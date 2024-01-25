@@ -75,13 +75,15 @@ class DynamoParser(GraphParser):
                 continue
             node_id = this_node.id
             for arg in raw_node.args:
-                if isinstance(arg, tuple):
-                    if len(arg) != 1:
-                        print_error_log('len arg != 1 in _parse_once')
-                    arg = arg[0]
-                arg_id = str(arg)
-                if arg_id not in self.graph.rawid_map:
-                    continue
+                self._add_raw_input(arg, node_id)
+
+    def _add_raw_input(self, arg, node_id):
+        if isinstance(arg, tuple):
+            for one_arg in arg:
+                self._add_raw_input(one_arg, node_id)
+        else:
+            arg_id = str(arg)
+            if arg_id in self.graph.rawid_map:
                 self._connect(self.graph.rawid_map.get(arg_id).id, node_id)
 
     def get_stack_info(self, node: fx.Node, is_forward=True):
