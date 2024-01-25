@@ -118,8 +118,7 @@ class DynamoParser(GraphParser):
         elif fx_node.op == "call_function":
             if 'source_fn' not in fx_node.meta:
                 node_type = NodeOp.function_api
-            elif isinstance(fx_node.meta['source_fn'][1], type) or \
-                 isinstance(fx_node.meta['source_fn'][1], str):
+            elif isinstance(fx_node.meta['source_fn'][1], (type, str)):
                 node_type = NodeOp.module_api
             elif callable(fx_node.meta['source_fn'][1]):
                 node_type = NodeOp.function_api
@@ -134,7 +133,7 @@ class DynamoParser(GraphParser):
     def _get_forward_stack_info(self, node: fx.Node):
         default_info = self._get_default_stack(True)
         if not node.meta:
-            return default
+            return default_info
         dynamo_stack_info = node.meta.get("nn_module_stack", {})
         stack_info = [
             (key, dynamo_stack_info.get(key)[1].__name__) for key in dynamo_stack_info
@@ -156,7 +155,7 @@ class DynamoParser(GraphParser):
         stack.clear()
         if f_node:
             f_node = f_node.upnode
-        while f_node and self.graph._is_root(f_node) :
+        while f_node and not self.graph._is_root(f_node) :
             stack.append((f_node.id + 'b', f_node.type))
             f_node = f_node.upnode
         stack.reverse()

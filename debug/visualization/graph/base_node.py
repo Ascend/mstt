@@ -57,6 +57,9 @@ class BaseNode:
             return
         if inode.id == onode.id:
             return
+        for early_inode in onode.inputs:
+            if inode.id == early_inode.id:
+                return
         inode.outputs.append(onode)
         onode.inputs.append(inode)
     
