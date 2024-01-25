@@ -17,7 +17,6 @@ import torch.fx as fx
 
 from tool.id_manager import IdManager
 from tool.log import print_error_log
-from graph.node_op import NodeOp
 
 
 class BaseNode:

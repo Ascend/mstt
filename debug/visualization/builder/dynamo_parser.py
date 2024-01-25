@@ -92,25 +92,42 @@ class DynamoParser(GraphParser):
 
     @staticmethod
     def get_type(fx_node: fx.Node):
-        node_str = str(fx_node).lower()
+        node_str = str(fx_node)
         if fx_node.op == "placeholder":
             return node_str
         elif fx_node.op == "call_function":
             splits = node_str.split('_')
             if len(splits) >= 2 and splits[-1].isdigit():
                 result = "_".join(splits[:-1])
-                return result.lower()
+                return result
             else:
                 return node_str
         elif fx_node.op == "output":
             return "output"
         else:
-            return "default"
+            print_error_log(f'unknown type for {str(fx_node)}')
+            return "unknown"
     
     @staticmethod
     def get_op(fx_node: fx.Node):
-        str_map = {"placeholder": NodeOp.tensor, "call_function": NodeOp.function, "output": NodeOp.default}
-        return str_map.get(fx_node.op, NodeOp.default)
+        node_type = NodeOp.output
+        if fx_node.op == "placeholder":
+            node_type = NodeOp.tensor
+        elif fx_node.op == "call_function":
+            if 'source_fn' not in fx_node.meta:
+                node_type = NodeOp.function_api
+            elif isinstance(fx_node.meta['source_fn'][1], type) or \
+                 isinstance(fx_node.meta['source_fn'][1], str):
+                node_type = NodeOp.module_api
+            elif callable(fx_node.meta['source_fn'][1]):
+                node_type = NodeOp.function_api
+            else:
+                print_error_log(f'unknown op for {str(fx_node)}')
+        elif fx_node.op == "output":
+            node_type = NodeOp.output
+        else:
+            print_error_log(f'unknown op for {str(fx_node)}')
+        return node_type
     
     def _get_forward_stack_info(self, node: fx.Node):
         default_info = self._get_default_stack(True)
