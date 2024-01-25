@@ -32,17 +32,22 @@ class DynamoParser(GraphParser):
     def parse(self, trace_out, model_class):
         f_graph = trace_out[0]
         self.graph = Graph()
-        self.graph.root = self._add_module('', model_class.__name__)
-        self._parse_once(trace_out, True)
+        self._parse_once(trace_out, model_class, True)
         if not trace_out[1]:
             return self.graph
-        self._parse_once(trace_out, False)
+        self._parse_once(trace_out, model_class, False)
         return self.graph
 
-    def _parse_once(self, trace_out, is_forward=True):
+    def _parse_once(self, trace_out, module_class, is_forward=True):
         if len(trace_out) != 2:
             print_error_log("len of trace_out != 2")
             return
+        if is_forward:
+            self.graph.root = self._add_module(module_class.__name__ + '_0', module_class.__name__)
+        else:
+            self.graph.recent_node = None
+            raw_id = self.graph.root.id + 'b'
+            self._add_module(raw_id, self.graph.root.type, False)  
         graph = trace_out[0 if is_forward else 1]
         self._generate_nodes(graph, is_forward)
         self._connect_graph(graph, is_forward)  
@@ -81,7 +86,7 @@ class DynamoParser(GraphParser):
 
     def get_stack_info(self, node: fx.Node, is_forward=True):
         if is_forward:
-            return DynamoParser._get_forward_stack_info(node)
+            return self._get_forward_stack_info(node)
         else:
             return self._get_backward_stack_info(node)
 
@@ -107,17 +112,18 @@ class DynamoParser(GraphParser):
         str_map = {"placeholder": NodeOp.tensor, "call_function": NodeOp.function, "output": NodeOp.default}
         return str_map.get(fx_node.op, NodeOp.default)
     
-    @staticmethod
-    def _get_forward_stack_info(node: fx.Node):
+    def _get_forward_stack_info(self, node: fx.Node):
+        default_info = self._get_default_stack(True)
         if not node.meta:
-            return []
+            return default
         dynamo_stack_info = node.meta.get("nn_module_stack", {})
         stack_info = [
             (key, dynamo_stack_info.get(key)[1].__name__) for key in dynamo_stack_info
         ]
-        return stack_info
+        return default_info + stack_info
     
     def _get_backward_stack_info(self, node: fx.Node):
+        stack = self._get_default_stack(False)
         # 获得他即将获得node_id
         op = DynamoParser.get_type(node)
         this_id = IdManager.get_next_id(op)
@@ -125,10 +131,10 @@ class DynamoParser(GraphParser):
         pair_id = IdManager.find_pair_id(this_id)
         if not pair_id or pair_id not in self.graph.node_map:
             print_warn_log(f'{this_id} pair id not found')
-            return []
+            return stack
         f_node = self.graph.node_map.get(pair_id)
         # 根据正向算子的调用栈生成对应的反向调用栈
-        stack = []
+        stack.clear()
         if f_node:
             f_node = f_node.upnode
         while f_node and self.graph._is_root(f_node) :
