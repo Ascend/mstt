@@ -205,7 +205,7 @@ def compare_tensor(out_device, out_bench, api_name):
                 else:
                     min_eb, exponent_num = -126, 23
                 eb = torch.where(abs_bench == 0, torch.zeros(out_bench.shape), torch.floor(torch.log2(abs_bench)))
-                eb = torch.maximum(eb, min_eb)
+                eb = torch.maximum(eb, min_eb * torch.ones(out_bench.shape))
                 if dtype_device == torch.float32:
                     ulp_err = (out_device.to(torch.float64) - out_bench).to(torch.float64) * torch.exp2(-eb + exponent_num).to(torch.float64)
                 else:
@@ -249,7 +249,7 @@ def compare_tensor(out_device, out_bench, api_name):
                 rmse = compute_rmse(abs_err, normal_value_mask)
                 error_balance = compute_error_balance(out_device, out_bench)
                 print("compare standard: benchmark standard")
-                print(f"small value error proportion is {{small_value_error_proportion}}")
+                print(f"small value error proportion is {{small_value_err_proportion}}")
                 print(f"maximum relative error is {{max_rel_err}}")
                 print(f"mean relative error is {{mean_rel_err}}")
                 print(f"root mean squared error is {{rmse}}")
@@ -298,9 +298,10 @@ def compare(out_device, out_bench, api_name):
 
 
 device = get_device()
-api_name = {api_name}
+api_name = "{api_name}"
 torch.manual_seed({random_seed})
 for i in range({iter_times}):
+    print(f"iter: {{i}}:")
     args_device, kwargs_device, args_bench, kwargs_bench = get_input()
     output_device = exec_api_device(args_device, kwargs_device)
     output_bench = exec_api_bench(args_bench, kwargs_bench)
