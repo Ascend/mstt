@@ -16,9 +16,6 @@ TORCH_INT_TYPE = ["torch.uint8", "torch.int8", "torch.int16", "torch.short", "to
 TORCH_FLOAT_TYPE = ["torch.float16", "torch.half", "torch.bfloat16", "torch.float32", "torch.float", 
                     "torch.float64", "torch.double"]
 TORCH_COMPLEX_TYPE = ["torch.complex32", "torch.chalf", "torch.complex64", "torch.cfloat", "torch.complex128", "torch.cdouble"]
-NUMPY_TYPE = ["numpy.int8", "numpy.int16", "numpy.int32", "numpy.int64", "numpy.uint8", "numpy.uint16", "numpy.uint32",
-              "numpy.uint64", "numpy.float16", "numpy.float32", "numpy.float64", "numpy.float128", "numpy.complex64", 
-              "numpy.complex128", "numpy.complex256", "numpy.bool_", "numpy.string_", "numpy.bytes_", "numpy.unicode_"]
 RAISE_PRECISION = {
     "torch.float16": "torch.float32",
     "torch.half": "torch.float32",
@@ -29,82 +26,94 @@ RAISE_PRECISION = {
 
 
 '''
-user_settings could be adjusted by user.
+user_settings could be set by user.
 keys:
-    full_api_name: api_type.api_name.ordinal_number
     direction_status: forward or backward
     json_path : path of forward json file or backward json file
-    mode : random_data_mode or real_data_mode
-    random_seed: if mode is random_data_mode, random seed is random_seed
-    iter_times: if mode is random_data_mode, generate iter_times group of data; if mode is real_data_mode, iter_times does not matter
-    real_data_path: path of real data
-    output_path : path of output files
+    mode : random_data or real_data
+    random_seed: if mode is random_data, random seed is random_seed; if mode is real_data, random_seed does not matter
+    iter_times: if mode is random_data, generate iter_times groups of data; if mode is real_data, iter_times does not matter
 '''
 user_settings = {
-    "full_api_name": "Torch.matmul.83",
     "direction_status": "forward",
     "json_path": "",
-    "mode": "real_data",
+    "mode": "random_data",
     "random_seed": 1234,
-    "iter_times": 5,
-    "real_data_path": "",       
-    "output_path": ""    
+    "iter_times": 5
 }
 
 
-def check_full_api_name(full_api_name):
+def check_json(json_path):
     '''
+    api_full_name: api_type.api_name.ordinal_number
     {api_type}_{api_name}_{api调用次数}
-    two things: new name format, what parts of full_api_name is needed
+    two things: new name format, what parts of api_full_name is needed
     '''
-    pass
+    json_file = os.path.realpath(json_path)
+    with open(json_file) as f:
+        json_content = json.load(f)
+    if not isinstance(json_content, dict):
+        raise ValueError("content of json file is not a dictionary!")
+    if len(list(json_content.items())) > 1:
+        raise ValueError("json file has more than one API, only one API is allowed!")
+    (api_full_name, api_info_dict) = list(json_content.items())[0]
+    (api_type, api_name, ordinal_number) = api_full_name.split(".", -1)
+    if api_type not in ("Functional", "Tensor", "Torch"):
+        raise ValueError("this type of API is not supported!")
+    return (api_full_name, api_info_dict)
 
 
 def check_user_settings(user_settings):
-    check_full_api_name(user_settings["full_api_name"])
-    if user_settings["mode"] != "random" and user_settings["mode"] != "real_data":
-        raise Exception("Error: mode must be random or real_data!")
-    if user_settings["mode"] == "real_data":
-        pass
-    with open(user_settings["json_path"]) as f:
-        json_content = json.load(f)
-    (api_full_name, api_info_dict) = list(json_content.items())[0]
-    return api_info_dict
+    if user_settings.get("direction_status") not in ("forward", "backward"):
+        raise ValueError("direction_status should be forward or backward!")
+    if user_settings.get("mode") not in ("random_data","real_data"):
+        raise ValueError("mode should be random_data or real_data!")
+    r_seed = user_settings.get("random_seed")
+    if not isinstance(r_seed, int):
+        raise ValueError("random_seed should be an integer!")
+    iter_t = user_settings.get("iter_times")
+    if not isinstance(iter_t, int) or iter_t <= 0:
+        raise ValueError("iter_times should be an integer bigger than zero!")
+    (api_full_name, api_info_dict) = check_json(user_settings.get("json_path"))    
+    return api_full_name, api_info_dict
 
 
 def get_settings():
     '''    
-    internal_settings contain all information needed for the program.
+    internal_settings contain all information needed for the operator program.
     keys:
-        full_api_name: api_type.api_name.ordinal_number
-        api_type: type of api, should be Functional, Torch or Tensor
-        api_name: name of api
+        api_full_name: api_type.api_name.ordinal_number
+        api_type: type of API, one of torch.nn.functional, torch.Tensor or Torch
+        api_name: name of API
         ordinal_number: how many times the same api has been called
         direction_status: forward or backward
-        json_path : path of forward json file or backward json file
-        mode : random_data_mode or real_data_mode
-        random_seed: if mode is random_data_mode, random seed is random_seed
-        iter_times: if mode is random_data_mode, generate iter_times group of data; if mode is real_data_mode, iter_times does not matter
-        real_data_path: path of real data
-        output_path : path of output files
+        random_seed: if mode is random_data, random seed is random_seed
+        iter_times: if mode is random_data, generate iter_times group of data; if mode is real_data, iter_times does not matter
+        args_element_assignment: code for args assignment
+        args_list_generator_device: code for generate args list on device
+        args_list_generator_bench: code for generate args list on bench
+        kwargs_value_assignment: code for kwargs assignment
+        kwargs_dict_generator_device: code for generate kwargs dict on device
+        kwargs_dict_generator_bench: code for generate kwargs dict on bench
     '''    
-    api_info_dict = check_user_settings(user_settings)
+    api_full_name, api_info_dict = check_user_settings(user_settings)
     args_info = api_info_dict.get("args")
     kwargs_info = api_info_dict.get("kwargs")
 
     internal_settings = {}
-    internal_settings["full_api_name"] = user_settings.get("full_api_name")
-    parts_of_full_api_name = internal_settings["full_api_name"].split(".", -1)
-    if parts_of_full_api_name[0] == "Functional":
+    internal_settings["api_full_name"] = api_full_name
+    (api_type, api_name, ordinal_number) = api_full_name.split(".", -1)
+    if api_type == "Functional":
         internal_settings["api_type"] = "torch.nn.functional"
-    elif parts_of_full_api_name[0] == "Tensor":
+    elif api_type == "Tensor":
         internal_settings["api_type"] = "torch.Tensor"
     else:
         internal_settings["api_type"] = "torch"
-    internal_settings["api_name"] = parts_of_full_api_name[1]
-    internal_settings["ordinal_number"] = parts_of_full_api_name[2]
+    internal_settings["api_name"] = api_name
+    internal_settings["ordinal_number"] = ordinal_number
+    internal_settings["direction_status"] = user_settings.get("direction_status")
     internal_settings["random_seed"] = user_settings.get("random_seed")
-    if user_settings.get("mode") == "random_data_mode":
+    if user_settings.get("mode") == "real_data":
         internal_settings["iter_times"] = 1
     else:
         internal_settings["iter_times"] = user_settings.get("iter_times")
@@ -244,7 +253,7 @@ def main():
     internal_settings = get_settings()
 
     template_path = os.path.join(os.path.dirname(__file__), "operator_replication.template")
-    operator_script_path = os.path.join(os.path.dirname(__file__), "{0}.py".format(internal_settings.get("full_api_name")))
+    operator_script_path = os.path.join(os.path.dirname(__file__), "{0}.py".format(internal_settings.get("api_full_name")))
 
     try:
         with open(template_path, 'r') as ftemp, open(operator_script_path, 'w') as fout:
@@ -258,4 +267,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Job done successfully.")
