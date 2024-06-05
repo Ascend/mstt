@@ -157,7 +157,7 @@ def recursive_args_list(args_info, flag_device=False, flag_bench=False):
                     args_list_generator += ".to(device)"
                 if flag_bench:
                     args_list_generator += '.to(torch.device("cpu"))'
-                    args_list_generator += ".to(RAISE_PRECISION.get(str(" + arg.get("parameter_name") + ".dtype), default=" + arg.get("paramter_name") + ".dtype))"
+                    args_list_generator += ".to(RAISE_PRECISION.get(str(" + arg.get("parameter_name") + ".dtype), default=" + arg.get("parameter_name") + ".dtype))"
         args_list_generator += ", "
     return args_list_generator
 
@@ -204,7 +204,7 @@ def recursive_kwargs_dict(info, flag_device=False, flag_bench=False):
                 kwargs_dict_generator += ".to(device)"
             if flag_bench:
                 kwargs_dict_generator += '.to(torch.device("cpu"))'
-                kwargs_dict_generator += ".to(RAISE_PRECISION.get(str(" + info.get("parameter_name") + ".dtype), default=" + info.get("paramter_name") + ".dtype))"
+                kwargs_dict_generator += ".to(RAISE_PRECISION.get(str(" + info.get("parameter_name") + ".dtype), default=" + info.get("parameter_name") + ".dtype))"
     else:
         kwargs_dict_generator = ""
         if isinstance(info, list):
