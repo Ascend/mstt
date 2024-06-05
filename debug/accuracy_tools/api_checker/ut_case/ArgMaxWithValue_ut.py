@@ -21,12 +21,13 @@ class ArgMaxWithValueUT(UTBase):
         len_args = len(args)
         self.axis = self.kwargs.get("axis") if self.kwargs else 0
         self.keep_dims = self.kwargs.get("keep_dims") if self.kwargs else False
+
     def forward_mindspore_impl(self, *args):
         x = args[0]
         net = ArgMaxWithValue(self.axis, self.keep_dims)
         out = net(x)
         return out
-    
+ 
     def forward_pytorch_impl(self, *args):
         input_pt_x = args[0]
         value, index = torch.max(input_pt_x, self.axis, self.keep_dims)
