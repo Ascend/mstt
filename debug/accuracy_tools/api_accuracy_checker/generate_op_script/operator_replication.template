@@ -1,13 +1,12 @@
 import json
 import os
 import math
+from enum import Enum
 import torch
 try:
     import torch_npu
 except ImportError:
     pass
-
-from api_accuracy_checker.compare.compare_utils import BinaryStandardApi, AbsoluteStandardApi, ULPStandardApi
 
 
 TENSOR_DATA_LIST = ["torch.Tensor", "torch.nn.parameter.Parameter"]
@@ -24,6 +23,14 @@ RAISE_PRECISION = {{
     "torch.float32": torch.float64,
     "torch.float": torch.float64
 }}
+
+
+class CompareStandard(Enum):
+    BINARY_EQUALITY_STANDARD = auto()
+    ABSOLUTE_THRESHOLD_STANDARD = auto()
+    ULP_ERROR_STANDARD = auto()
+    BENCHMARK_STANDARD = auto()
+
 
 def get_device():
     if torch.cuda.is_available():
@@ -162,8 +169,8 @@ def compare_tensor(out_device, out_bench, api_name):
     or str(dtype_device) in TORCH_INT_TYPE and str(dtype_bench) in TORCH_INT_TYPE \
     or str(dtype_device) in TORCH_BOOL_TYPE and str(dtype_bench) in TORCH_BOOL_TYPE:
         out_device = out_device.to(torch.device("cpu"))
-        if str(dtype_device) in TORCH_BOOL_TYPE or str(dtype_device) in TORCH_INT_TYPE or api_name in BinaryStandardApi:
-            print("compare standard: binary consistency standard:")
+        if str(dtype_device) in TORCH_BOOL_TYPE or str(dtype_device) in TORCH_INT_TYPE or compare_standard == CompareStandard.BINARY_EQUALITY_STANDARD:
+            print("compare standard: binary equality standard:")
             error_number = torch.sum(out_device != out_bench).item()
             error_rate = error_number / torch.numel(out_bench)
             print(f"error rate is {{error_rate}}.")
@@ -180,7 +187,7 @@ def compare_tensor(out_device, out_bench, api_name):
             bench_finite_mask = torch.isfinite(out_bench.to(dtype_device))
             both_finite_mask = torch.logical_and(device_finite_mask, bench_finite_mask)
             inf_nan_mask = torch.logical_not(both_finite_mask)
-            if api_name in AbsoluteStandardApi:
+            if compare_standard == CompareStandard.ABSOLUTE_THRESHOLD_STANDARD:
                 if dtype_device == torch.float16:
                     rtol, small_value, small_value_atol = 1.0e-3, 1.0e-3, 1.0e-5
                 elif dtype_device == torch.bfloat16:
@@ -206,7 +213,7 @@ def compare_tensor(out_device, out_bench, api_name):
                 print("compare standard: absolute threshold standard")
                 print(f"relative error ratio is {{rel_err_proportion}}")
                 print(f"absolute error ratio is {{abs_err_proportion}}")
-            elif api_name in ULPStandardApi:
+            elif compare_standard == CompareStandard.ULP_ERROR_STANDARD:
                 if dtype_device == torch.float16:
                     min_eb, exponent_num = -14, 10
                 elif dtype_device == torch.bfloat16:
@@ -308,6 +315,7 @@ def compare(out_device, out_bench, api_name):
 
 device = get_device()
 api_name = "{api_name}"
+compare_standard = {compare_standard}
 torch.manual_seed({random_seed})
 for i in range({iter_times}):
     print(f"iter: {{i}}:")

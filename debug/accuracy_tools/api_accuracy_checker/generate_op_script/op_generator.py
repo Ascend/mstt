@@ -8,6 +8,8 @@ try:
 except ImportError:
     pass
 
+from api_accuracy_checker.compare.compare_utils import BinaryStandardApi, AbsoluteStandardApi, ULPStandardApi
+
 
 TENSOR_DATA_LIST = ["torch.Tensor"]
 TORCH_BOOL_TYPE = ["torch.bool"]
@@ -39,7 +41,7 @@ user_settings = {
 def check_json(json_path):
     '''
     api_full_name: api_type.api_name.ordinal_number
-    {api_type}_{api_name}_{api调用次数}
+    {api_type}.{api_name}.{api调用次数}
     two things: new name format, what parts of api_full_name is needed
     '''
     json_file = os.path.realpath(json_path)
@@ -69,6 +71,16 @@ def check_user_settings(user_settings):
         raise ValueError("iter_times should be an integer bigger than zero!")
     (api_full_name, api_info_dict) = check_json(user_settings.get("json_path"))    
     return api_full_name, api_info_dict
+
+
+def get_compare_standard(api_name):
+    if api_name in BinaryStandardApi:
+        return "CompareStandard.BINARY_EQUALITY_STANDARD"
+    if api_name in AbsoluteStandardApi:
+        return "CompareStandard.ABSOLUTE_THRESHOLD_STANDARD"
+    if api_name in ULPStandardApi:
+        return "CompareStandard.ULP_ERROR_STANDARD"
+    return "CompareStandard.BENCHMARK_STANDARD"
 
 
 def get_settings():
@@ -103,6 +115,7 @@ def get_settings():
     else:
         internal_settings["api_type"] = "torch"
     internal_settings["api_name"] = api_name
+    internal_settings["compare_standard"] = get_compare_standard(api_name)
     internal_settings["ordinal_number"] = ordinal_number
     internal_settings["direction_status"] = user_settings.get("direction_status")
     internal_settings["random_seed"] = user_settings.get("random_seed")
