@@ -153,6 +153,9 @@ def compare_tensor(out_device, out_bench, api_name):
     if torch.numel(out_bench) == 0:
         print("Both out_device and out_bench have zero elements.")
         return None
+    print(f"shape is {{out_bench.shape}}")
+    print(f"dtype of out_device is {{out_device.dtype}}")
+    print(f"dtype of out_bench is {{out_bench.dtype}}")
     dtype_device = out_device.dtype
     dtype_bench = out_bench.dtype
     if str(dtype_device) in TORCH_FLOAT_TYPE and str(dtype_bench) in TORCH_FLOAT_TYPE \

@@ -52,7 +52,7 @@ def check_json(json_path):
     (api_full_name, api_info_dict) = list(json_content.items())[0]
     (api_type, api_name, ordinal_number) = api_full_name.split(".", -1)
     if api_type not in ("Functional", "Tensor", "Torch"):
-        raise ValueError("this type of API is not supported!")
+        raise ValueError("type {0} of API is not supported!".format(api_type))
     return (api_full_name, api_info_dict)
 
 
@@ -61,7 +61,7 @@ def check_user_settings(user_settings):
         raise ValueError("direction_status should be forward or backward!")
     if user_settings.get("mode") not in ("random_data","real_data"):
         raise ValueError("mode should be random_data or real_data!")
-    r_seed = user_settings.get("random_seed")
+    r_seed = user_settings.get("random_seed", 1234)
     if not isinstance(r_seed, int):
         raise ValueError("random_seed should be an integer!")
     iter_t = user_settings.get("iter_times")
