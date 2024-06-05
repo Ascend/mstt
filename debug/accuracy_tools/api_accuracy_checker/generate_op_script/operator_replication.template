@@ -17,13 +17,13 @@ TORCH_INT_TYPE = ["torch.uint8", "torch.int8", "torch.int16", "torch.short", "to
 TORCH_FLOAT_TYPE = ["torch.float16", "torch.half", "torch.bfloat16", "torch.float32", "torch.float", 
                     "torch.float64", "torch.double"]
 TORCH_COMPLEX_TYPE = ["torch.complex32", "torch.chalf", "torch.complex64", "torch.cfloat", "torch.complex128", "torch.cdouble"]
-RAISE_PRECISION = {
+RAISE_PRECISION = {{
     "torch.float16": torch.float32,
     "torch.half": torch.float32,
     "torch.bfloat16": torch.float32,
     "torch.float32": torch.float64,
     "torch.float": torch.float64
-}
+}}
 
 def get_device():
     if torch.cuda.is_available():
