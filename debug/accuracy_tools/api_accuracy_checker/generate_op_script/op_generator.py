@@ -16,13 +16,6 @@ TORCH_INT_TYPE = ["torch.uint8", "torch.int8", "torch.int16", "torch.short", "to
 TORCH_FLOAT_TYPE = ["torch.float16", "torch.half", "torch.bfloat16", "torch.float32", "torch.float", 
                     "torch.float64", "torch.double"]
 TORCH_COMPLEX_TYPE = ["torch.complex32", "torch.chalf", "torch.complex64", "torch.cfloat", "torch.complex128", "torch.cdouble"]
-RAISE_PRECISION = {
-    "torch.float16": "torch.float32",
-    "torch.half": "torch.float32",
-    "torch.bfloat16": "torch.float32",
-    "torch.float32": "torch.float64",
-    "torch.float": "torch.float64"
-}
 
 
 '''
@@ -163,10 +156,8 @@ def recursive_args_list(args_info, flag_device=False, flag_bench=False):
                 if flag_device:
                     args_list_generator += ".to(device)"
                 if flag_bench:
-                    data_dtype = arg.get("dtype")
-                    raised_dtype = RAISE_PRECISION.get(data_dtype)
-                    if raised_dtype:
-                        args_list_generator += ".to(" + raised_dtype + ")"
+                    args_list_generator += '.to(torch.device("cpu"))'
+                    args_list_generator += ".to(RAISE_PRECISION.get(str(" + arg.get("parameter_name") + ".dtype), default=" + arg.get("paramter_name") + ".dtype))"
         args_list_generator += ", "
     return args_list_generator
 
@@ -210,12 +201,10 @@ def recursive_kwargs_dict(info, flag_device=False, flag_bench=False):
         kwargs_dict_generator += info.get("parameter_name")
         if info.get("type") in TENSOR_DATA_LIST:
             if flag_device:
-                kwargs_dict_generator += "to(device)"
+                kwargs_dict_generator += ".to(device)"
             if flag_bench:
-                data_dtype = info.get("dtype")
-                raised_dtype = RAISE_PRECISION.get(data_dtype)
-                if raised_dtype:
-                    kwargs_dict_generator += "to(" + raised_dtype + ")"
+                kwargs_dict_generator += '.to(torch.device("cpu"))'
+                kwargs_dict_generator += ".to(RAISE_PRECISION.get(str(" + info.get("parameter_name") + ".dtype), default=" + info.get("paramter_name") + ".dtype))"
     else:
         kwargs_dict_generator = ""
         if isinstance(info, list):
