@@ -140,16 +140,12 @@ def generate_args_element_assignment_code(args_info):
 def recursive_args_list(args_info, flag_device=False, flag_bench=False):
     args_list_generator = ""
     for index, arg in enumerate(args_info):
-        if isinstance(arg, list):
-            args_list_generator += "["
+        if isinstance(arg, (list, tuple)):
+            (left_bracket, right_bracket) = ("[", "]") if isinstance(arg, list) else ("(", ")")
+            args_list_generator += left_bracket
             new_args_list_generator = recursive_args_list(arg, flag_device=flag_device, flag_bench=flag_bench)
             args_list_generator += new_args_list_generator
-            args_list_generator += "]"
-        elif isinstance(arg, tuple):
-            args_list_generator += "("
-            new_args_list_generator = recursive_args_list(arg, flag_device=flag_device, flag_bench=flag_bench)
-            args_list_generator += new_args_list_generator
-            args_list_generator += ")"
+            args_list_generator += right_bracket
         else:
             args_list_generator += arg.get("parameter_name")
             if arg.get("type") in TENSOR_DATA_LIST:
@@ -206,19 +202,12 @@ def recursive_kwargs_dict(info, flag_device=False, flag_bench=False):
                 kwargs_dict_generator += '.to(torch.device("cpu"))'
                 kwargs_dict_generator += ".to(RAISE_PRECISION.get(str(" + info.get("parameter_name") + ".dtype), " + info.get("parameter_name") + ".dtype))"
     else:
-        kwargs_dict_generator = ""
-        if isinstance(info, list):
-            kwargs_dict_generator += "["
-            for arg in info:
-                kwargs_dict_generator += recursive_kwargs_dict(arg, flag_device=flag_device, flag_bench=flag_bench)
-                kwargs_dict_generator += ", "
-            kwargs_dict_generator += "]"
-        else:
-            kwargs_dict_generator += "("
-            for arg in info:
-                kwargs_dict_generator += recursive_kwargs_dict(arg, flag_device=flag_device, flag_bench=flag_bench)
-                kwargs_dict_generator += ", "
-            kwargs_dict_generator += ")"
+        (left_bracket, right_bracket) = ("[", "]") if isinstance(info, list) else ("(", ")")
+        kwargs_dict_generator += left_bracket
+        for arg in info:
+            kwargs_dict_generator += recursive_kwargs_dict(arg, flag_device=flag_device, flag_bench=flag_bench)
+            kwargs_dict_generator += ", "
+        kwargs_dict_generator += right_bracket
     return kwargs_dict_generator
 
 
