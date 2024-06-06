@@ -1,3 +1,20 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+# Copyright (C) 2024. Huawei Technologies Co., Ltd. All rights reserved.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+"""
+import argparse
 import json
 import os
 import math
@@ -20,30 +37,7 @@ TORCH_FLOAT_TYPE = ["torch.float16", "torch.half", "torch.bfloat16", "torch.floa
 TORCH_COMPLEX_TYPE = ["torch.complex32", "torch.chalf", "torch.complex64", "torch.cfloat", "torch.complex128", "torch.cdouble"]
 
 
-'''
-user_settings could be set by user.
-keys:
-    direction_status: forward or backward
-    json_path : path of forward json file or backward json file
-    mode : random_data or real_data
-    random_seed: if mode is random_data, random seed is random_seed; if mode is real_data, random_seed does not matter
-    iter_times: if mode is random_data, generate iter_times groups of data; if mode is real_data, iter_times does not matter
-'''
-user_settings = {
-    "direction_status": "forward",
-    "json_path": "",
-    "mode": "random_data",
-    "random_seed": 1234,
-    "iter_times": 5
-}
-
-
 def check_json(json_path):
-    '''
-    api_full_name: api_type.api_name.ordinal_number
-    {api_type}.{api_name}.{api调用次数}
-    two things: new name format, what parts of api_full_name is needed
-    '''
     json_file = os.path.realpath(json_path)
     with open(json_file) as f:
         json_content = json.load(f)
@@ -58,18 +52,11 @@ def check_json(json_path):
     return (api_full_name, api_info_dict)
 
 
-def check_user_settings(user_settings):
-    if user_settings.get("direction_status") not in ("forward", "backward"):
-        raise ValueError("direction_status should be forward or backward!")
-    if user_settings.get("mode") not in ("random_data","real_data"):
-        raise ValueError("mode should be random_data or real_data!")
-    r_seed = user_settings.get("random_seed", 1234)
-    if not isinstance(r_seed, int):
-        raise ValueError("random_seed should be an integer!")
-    iter_t = user_settings.get("iter_times")
-    if not isinstance(iter_t, int) or iter_t <= 0:
+def check_user_settings(cmd_args):
+    iter_t = cmd_args.iter_times
+    if iter_t <= 0:
         raise ValueError("iter_times should be an integer bigger than zero!")
-    (api_full_name, api_info_dict) = check_json(user_settings.get("json_path"))    
+    (api_full_name, api_info_dict) = check_json(cmd_args.forward_json_path)    
     return api_full_name, api_info_dict
 
 
@@ -83,7 +70,7 @@ def get_compare_standard(api_name):
     return "CompareStandard.BENCHMARK_STANDARD"
 
 
-def get_settings():
+def get_settings(cmd_args):
     '''    
     internal_settings contain all information needed for the operator program.
     keys:
@@ -91,7 +78,7 @@ def get_settings():
         api_type: type of API, one of torch.nn.functional, torch.Tensor or Torch
         api_name: name of API
         ordinal_number: how many times the same api has been called
-        direction_status: forward or backward
+        direction_status: forward
         random_seed: if mode is random_data, random seed is random_seed
         iter_times: if mode is random_data, generate iter_times group of data; if mode is real_data, iter_times does not matter
         args_element_assignment: code for args assignment
@@ -101,7 +88,7 @@ def get_settings():
         kwargs_dict_generator_device: code for generate kwargs dict on device
         kwargs_dict_generator_bench: code for generate kwargs dict on bench
     '''    
-    api_full_name, api_info_dict = check_user_settings(user_settings)
+    api_full_name, api_info_dict = check_user_settings(cmd_args)
     args_info = api_info_dict.get("args")
     kwargs_info = api_info_dict.get("kwargs")
 
@@ -117,12 +104,12 @@ def get_settings():
     internal_settings["api_name"] = api_name
     internal_settings["compare_standard"] = get_compare_standard(api_name)
     internal_settings["ordinal_number"] = ordinal_number
-    internal_settings["direction_status"] = user_settings.get("direction_status")
-    internal_settings["random_seed"] = user_settings.get("random_seed")
-    if user_settings.get("mode") == "real_data":
+    internal_settings["direction_status"] = "forward"
+    internal_settings["random_seed"] = cmd_args.random_seed
+    if cmd_args.mode == "real_data":
         internal_settings["iter_times"] = 1
     else:
-        internal_settings["iter_times"] = user_settings.get("iter_times")
+        internal_settings["iter_times"] = cmd_args.iter_times
     internal_settings["args_element_assignment"] = generate_args_element_assignment_code(args_info)
     internal_settings["args_list_generator_device"] = generate_args_list_device(args_info)
     internal_settings["args_list_generator_bench"] = generate_args_list_bench(args_info)
@@ -251,8 +238,25 @@ def generate_kwargs_dict_bench(kwargs_info):
     return kwargs_dict_generator_bench
 
 
+def op_generator_parser(parser):
+    parser.add_argument("-forward", "forward_json_path", dest="forward_json_path", type=str,
+                        help="<Required> Path of forward API json file.",
+                        required=True)
+    parser.add_argument("-m", "--mode", dest="mode", type=str, choices=("random_data", "real_data"),
+                        help="<Required> Execute mode, should be random_data or real_data.",
+                        required=True)
+    parser.add_argement("-rs", "--random_seed", dest = "random_seed", type=int, default=1234,
+                        help="<Optional> If mode is random_data, it is random seed.",
+                        required=False)
+    parser.add_argument("-it", "--iter_times", dest="iter_times", type=int, default=5,
+                        help="<Optional> If mode is random_data, generate iter_times group of data."
+                        required=False)
+
+
 def main():
-    internal_settings = get_settings()
+    parser = argparse.ArgumentParser()    
+    cmd_args = parser.parse_args()
+    internal_settings = get_settings(cmd_args)
 
     template_path = os.path.join(os.path.dirname(__file__), "operator_replication.template")
     operator_script_path = os.path.join(os.path.dirname(__file__), "{0}.py".format(internal_settings.get("api_full_name")))
