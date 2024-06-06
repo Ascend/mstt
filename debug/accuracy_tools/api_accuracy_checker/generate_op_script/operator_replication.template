@@ -1,7 +1,7 @@
 import json
 import os
 import math
-from enum import Enum
+from enum import Enum, auto
 import torch
 try:
     import torch_npu
