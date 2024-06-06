@@ -243,7 +243,8 @@ def op_generator_parser(parser):
 
 
 def main():
-    parser = argparse.ArgumentParser()    
+    parser = argparse.ArgumentParser()
+    op_generator_parser(parser)
     cmd_args = parser.parse_args()
     internal_settings = get_settings(cmd_args)
 
