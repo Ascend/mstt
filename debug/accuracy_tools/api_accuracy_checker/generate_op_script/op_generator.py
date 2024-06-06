@@ -238,7 +238,7 @@ def op_generator_parser(parser):
                         help="<Optional> If mode is random_data, it is random seed.",
                         required=False)
     parser.add_argument("-it", "--iter_times", dest="iter_times", type=int, default=5,
-                        help="<Optional> If mode is random_data, generate iter_times group of data."
+                        help="<Optional> If mode is random_data, generate iter_times group of data.",
                         required=False)
 
 
