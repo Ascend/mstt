@@ -234,7 +234,7 @@ def op_generator_parser(parser):
     parser.add_argument("-m", "--mode", dest="mode", type=str, choices=("random_data", "real_data"),
                         help="<Required> Execute mode, should be random_data or real_data.",
                         required=True)
-    parser.add_argement("-rs", "--random_seed", dest = "random_seed", type=int, default=1234,
+    parser.add_argument("-rs", "--random_seed", dest = "random_seed", type=int, default=1234,
                         help="<Optional> If mode is random_data, it is random seed.",
                         required=False)
     parser.add_argument("-it", "--iter_times", dest="iter_times", type=int, default=5,
