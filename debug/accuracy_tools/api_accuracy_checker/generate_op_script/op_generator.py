@@ -228,7 +228,7 @@ def generate_kwargs_dict_bench(kwargs_info):
 
 
 def op_generator_parser(parser):
-    parser.add_argument("-forward", "forward_json_path", dest="forward_json_path", type=str,
+    parser.add_argument("-forward", "--forward_json_path", dest="forward_json_path", type=str,
                         help="<Required> Path of forward API json file.",
                         required=True)
     parser.add_argument("-m", "--mode", dest="mode", type=str, choices=("random_data", "real_data"),
