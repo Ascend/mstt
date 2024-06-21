@@ -213,4 +213,5 @@ def build_graph(dump_path, out_path):
     path_checker.common_check()
     construct_path = os.path.join(dump_path, GraphConst.CONSTRUCT_FILE)
     data_path = os.path.join(dump_path, GraphConst.DUMP_FILE)
-    do_build_graph(construct_path, data_path, out_path)
+    output_path = os.path.join(out_path, GraphConst.GRAPH_FILE)
+    do_build_graph(construct_path, data_path, output_path)
