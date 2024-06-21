@@ -12,6 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import re
 
 
 class BaseNode:
@@ -47,23 +48,51 @@ class BaseNode:
             for item in del_list:
                 if item in value:
                     del value[item]
-            BaseNode._formate_floats(value)
+            BaseNode._format_data(value)
 
         return data_dict
 
     @staticmethod
-    def _formate_floats(data_dict):
+    def _format_data(data_dict):
+        """
+        格式化数据，小数保留6位，处理一些异常值
+        """
         for key, value in data_dict.items():
-            if isinstance(value, float):
-                data_dict[key] = round(value, 6)
             if isinstance(value, str):
                 # 将单引号删掉，None换成null避免前端解析错误
                 value = value.replace("'", "").replace('None', 'null')
-            if value is None:
+                value = BaseNode._format_decimal_string(value)
+            if value is None or value == ' ':
                 value = 'null'
+            if isinstance(value, float):
+                value = round(value, 6)
             if not isinstance(value, (list, tuple, dict, str)):
                 value = str(value)
             data_dict[key] = value
+
+    @staticmethod
+    def _format_decimal_string(s):
+        """
+        使用正则表达式匹配包含数字、小数点和可选的百分号的字符串
+        """
+        pattern = re.compile(r'\d+\.\d+%?')
+        matches = pattern.findall(s)
+        for match in matches:
+            is_percent = match.endswith('%')
+            number_str = match.rstrip('%')
+            decimal_part = number_str.split('.')[1]
+            # 如果小数位数大于6，进行处理
+            if len(decimal_part) > 6:
+                number_float = float(number_str)
+                if is_percent:
+                    number_float /= 100
+                formatted_number = f"{number_float:.6f}"
+                # 如果原来是百分数，加回百分号
+                if is_percent:
+                    formatted_number += '%'
+                # 替换原字符串中的数值部分
+                s = s.replace(match, formatted_number)
+        return s
 
     def get_info(self):
         info = f'{self.id}\t{self.op}'

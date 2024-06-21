@@ -1,7 +1,7 @@
 import os
 import json
 import stat
-from .graph_utils import ToolTip, Suggestions
+from .graph_utils import ToolTip, Suggestions, GraphConst
 from .graph.node_op import NodeOp
 from ..compare.acc_compare import read_op, merge_tensor, get_accuracy, result_to_csv
 from ...core.utils import CompareConst, Const
@@ -25,9 +25,11 @@ class CompareTree:
         self.fill_b_nodes_dict(self.tree_b)
         self.compare_nodes(self.tree_n)
 
-    # 获取节点所有祖先的列表
     @staticmethod
     def get_ancestors(node):
+        """
+        获取节点所有祖先的列表
+        """
         ancestors = []
         current_node = node.upnode
         while current_node:
@@ -37,10 +39,14 @@ class CompareTree:
 
     @staticmethod
     def add_real_compare_node_error_key(node_data):
+        """
+        精度疑似有问题，这些指标将在前端标红
+        """
         for key, value in node_data.items():
             if not isinstance(value, dict):
                 continue
-            value['error_key'] = [CompareConst.ONE_THOUSANDTH_ERR_RATIO, CompareConst.FIVE_THOUSANDTHS_ERR_RATIO]
+            value[GraphConst.ERROR_KEY] = [CompareConst.ONE_THOUSANDTH_ERR_RATIO,
+                                           CompareConst.FIVE_THOUSANDTHS_ERR_RATIO]
             node_data[key] = value
 
     @staticmethod
@@ -48,12 +54,15 @@ class CompareTree:
         for key, value in node_data.items():
             if not isinstance(value, dict):
                 continue
-            value['error_key'] = ['Max Magnitude Diff', 'Min Magnitude Diff', 'Mean Magnitude Diff',
-                                  'L2norm Magnitude Diff']
+            value[GraphConst.ERROR_KEY] = [CompareConst.MAX_RELATIVE_ERR, CompareConst.MIN_RELATIVE_ERR,
+                                           CompareConst.MEAN_RELATIVE_ERR, CompareConst.NORM_RELATIVE_ERR]
             node_data[key] = value
 
     @staticmethod
     def add_real_compare_suggestions(node):
+        """
+        精度疑似有问题，给一些建议
+        """
         if node.op == NodeOp.module:
             node.suggestions['text'] = Suggestions.Module
             node.suggestions[Suggestions.PTDBG] = Suggestions.PTDBG_URL
@@ -62,20 +71,32 @@ class CompareTree:
             node.suggestions[Suggestions.API_ACCURACY_CHECKER] = Suggestions.API_ACCURACY_CHECKER_URL
 
     @staticmethod
+    def convert_percentage_to_float(percentage_str):
+        """
+        百分比字符串转换为浮点型
+        Args:
+            percentage_str: '0.00%'、'23.4%'
+        Returns: float 0.00、0.234
+        """
+        try:
+            percentage_str = percentage_str.replace('%', '')
+            return float(percentage_str) / 100
+        except ValueError:
+            return 0
+
+    @staticmethod
     def _match_data(data_dict, compare_data, key_list, id_list):
+        """
+        绑定精度指标到node的input_data和output_data中
+        """
         if len(key_list) != len(id_list):
             return
         for i, key in enumerate(key_list):
             data = compare_data[id_list[i]]
-            if data is not None and 'nan' not in str(data):
+            if data is not None and 'nan' not in str(data) and str(data) != ' ':
                 data_dict[key] = compare_data[id_list[i]]
-
-    @staticmethod
-    def _del_item_by_list(data_dict, del_list):
-        if isinstance(data_dict, dict):
-            for item in del_list:
-                if item in data_dict:
-                    del data_dict[item]
+            else:
+                data_dict[key] = 'null'
 
     def have_same_ancestors(self, node_a, node_b):
         """
@@ -199,47 +220,26 @@ class CompareTree:
 
     def add_summary_compare_data(self, node_data, compare_data_dict):
         precision_status = True
-        precision_index = 1
+        max_relative_err = 0
         for key, value in node_data.items():
             if not isinstance(value, dict):
                 continue
             compare_data = compare_data_dict.get(key)
             if compare_data:
+                # 对应比对结果csv的列
                 key_list = [CompareConst.MAX_DIFF, CompareConst.MIN_DIFF, CompareConst.MEAN_DIFF,
-                            CompareConst.NORM_DIFF]
-                # 取npu和bench数据进行比较，用完删除
-                del_list = [CompareConst.NPU_MAX, CompareConst.NPU_MIN, CompareConst.NPU_MEAN,
-                            CompareConst.NPU_NORM, CompareConst.BENCH_MAX, CompareConst.BENCH_MIN,
-                            CompareConst.BENCH_MEAN, CompareConst.BENCH_NORM]
-                key_list.extend(del_list)
-                id_list = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+                            CompareConst.NORM_DIFF, CompareConst.MAX_RELATIVE_ERR, CompareConst.MIN_RELATIVE_ERR,
+                            CompareConst.MEAN_RELATIVE_ERR, CompareConst.NORM_RELATIVE_ERR]
+                id_list = [6, 7, 8, 9, 10, 11, 12, 13]
                 self._match_data(value, compare_data, key_list, id_list)
-                # summary比对是否通过
-                precision_status, precision_index = self._summary_compare_judgment(value, precision_status,
-                                                                                   precision_index)
-                self._del_item_by_list(value, del_list)
+                # 相对误差大于0.5疑似有精度问题
+                for item in key_list[4:]:
+                    relative_err = CompareTree.convert_percentage_to_float(value.get(item))
+                    max_relative_err = max(max_relative_err, relative_err)
                 node_data[key] = value
-        return precision_status, precision_index
-
-    @staticmethod
-    def _summary_compare_judgment(data_dict, precision_status, precision_index):
-        max_magnitude_diff = 0
-        item_dict = {(CompareConst.NPU_MAX, CompareConst.BENCH_MAX): (CompareConst.MAX_DIFF, 'Max Magnitude Diff'),
-                     (CompareConst.NPU_MIN, CompareConst.BENCH_MIN): (CompareConst.MIN_DIFF, 'Min Magnitude Diff'),
-                     (CompareConst.NPU_MEAN, CompareConst.BENCH_MEAN): (CompareConst.MEAN_DIFF, 'Mean Magnitude Diff'),
-                     (CompareConst.NPU_NORM, CompareConst.BENCH_NORM): (
-                         CompareConst.NORM_DIFF, 'L2norm Magnitude Diff')}
-        for key, value in item_dict.items():
-            if isinstance(data_dict.get(key[0]), (float, int)) and isinstance(data_dict.get(key[1]), (float, int)) \
-                    and isinstance(data_dict.get(value[0]), (float, int)):
-                magnitude_diff = abs(data_dict.get(value[0])) / (
-                        max(abs(data_dict.get(key[0])), abs(data_dict.get(key[1]))) + 1e-10)
-                magnitude_diff = 1 if magnitude_diff > 1 else magnitude_diff
-                data_dict[value[1]] = magnitude_diff
-                if magnitude_diff > 0.3:
-                    precision_status = False
-                max_magnitude_diff = max(max_magnitude_diff, magnitude_diff)
-                precision_index = 1 - max_magnitude_diff
+        if max_relative_err > 0.5:
+            precision_status = False
+        precision_index = 1 - max_relative_err
         return precision_status, precision_index
 
     def add_md5_compare_data(self, node_data, compare_data_dict):
@@ -307,7 +307,3 @@ class CompareTree:
                 CompareConst.MAX_ABS_ERR: ToolTip.MAX_ABS_ERR,
                 CompareConst.MAX_RELATIVE_ERR: ToolTip.MAX_RELATIVE_ERR}
         return json.dumps(tips)
-
-
-
-

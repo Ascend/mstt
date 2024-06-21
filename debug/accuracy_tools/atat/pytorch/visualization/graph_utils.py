@@ -23,9 +23,10 @@ class Suggestions:
     API_ACCURACY_CHECKER_URL = 'https://gitee.com/ascend/att/tree/master/debug/accuracy_tools/api_accuracy_checker'
 
 
-class Const:
+class GraphConst:
     CONSTRUCT_FILE = 'construct.json'
     DUMP_FILE = 'dump.json'
     STACK_FILE = 'stack.json'
     GRAPH_FILE = 'graph.vis'
     CSV_NAME = 'compare_result'
+    ERROR_KEY = 'error_key'

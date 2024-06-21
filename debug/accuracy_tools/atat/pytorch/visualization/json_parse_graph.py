@@ -4,7 +4,7 @@ import re
 import time
 import pandas as pd
 from .compare_tree import CompareTree
-from .graph_utils import Const
+from .graph_utils import GraphConst
 from .graph.graph import Graph
 from .graph.base_node import BaseNode
 from .graph.node_op import NodeOp
@@ -54,6 +54,9 @@ def _add_node_data(node_data, node):
 
 
 def _get_data_info(item):
+    """
+    将api的参数信息拼接成字符串进行匹配
+    """
     if isinstance(item, dict):
         return str(item.get('type', 'na')) + '_' + str(item.get('dtype', 'na')) + '_' + str(item.get('shape', 'na'))
     elif isinstance(item, (list, tuple)):
@@ -68,8 +71,10 @@ def _process_node_data_info(items):
     return info_str
 
 
-# 节点所有输入、输出的type、dtype和shape要一样
 def _get_node_data_info(input_args, input_kwargs, output):
+    """
+    节点所有输入、输出的type、dtype和shape要一样
+    """
     return _process_node_data_info(input_args) + _process_node_data_info(input_kwargs) + _process_node_data_info(output)
 
 
@@ -191,13 +196,13 @@ def compare_graph(dump_path_n, dump_path_b, out_path):
     n_path_checker.common_check()
     b_path_checker = FileChecker(dump_path_b, FileCheckConst.DIR, FileCheckConst.READ_WRITE_ABLE)
     b_path_checker.common_check()
-    construct_path_n = os.path.join(dump_path_n, Const.CONSTRUCT_FILE)
-    construct_path_b = os.path.join(dump_path_b, Const.CONSTRUCT_FILE)
-    data_path_n = os.path.join(dump_path_n, Const.DUMP_FILE)
-    data_path_b = os.path.join(dump_path_b, Const.DUMP_FILE)
-    stack_path = os.path.join(dump_path_n, Const.STACK_FILE)
-    output_path = os.path.join(out_path, Const.GRAPH_FILE)
-    csv_path = os.path.join(os.path.realpath(out_path), add_time_as_suffix(Const.CSV_NAME))
+    construct_path_n = os.path.join(dump_path_n, GraphConst.CONSTRUCT_FILE)
+    construct_path_b = os.path.join(dump_path_b, GraphConst.CONSTRUCT_FILE)
+    data_path_n = os.path.join(dump_path_n, GraphConst.DUMP_FILE)
+    data_path_b = os.path.join(dump_path_b, GraphConst.DUMP_FILE)
+    stack_path = os.path.join(dump_path_n, GraphConst.STACK_FILE)
+    output_path = os.path.join(out_path, GraphConst.GRAPH_FILE)
+    csv_path = os.path.join(os.path.realpath(out_path), add_time_as_suffix(GraphConst.CSV_NAME))
     do_compare_graph([construct_path_n, construct_path_b], [data_path_n, data_path_b],
                      stack_path, output_path,csv_path)
 
@@ -206,6 +211,6 @@ def build_graph(dump_path, out_path):
     create_directory(out_path)
     path_checker = FileChecker(dump_path, FileCheckConst.DIR, FileCheckConst.READ_WRITE_ABLE)
     path_checker.common_check()
-    construct_path = os.path.join(dump_path, Const.CONSTRUCT_FILE)
-    data_path = os.path.join(dump_path, Const.DUMP_FILE)
+    construct_path = os.path.join(dump_path, GraphConst.CONSTRUCT_FILE)
+    data_path = os.path.join(dump_path, GraphConst.DUMP_FILE)
     do_build_graph(construct_path, data_path, out_path)
