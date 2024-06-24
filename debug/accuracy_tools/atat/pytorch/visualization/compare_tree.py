@@ -239,6 +239,7 @@ class CompareTree:
                 node_data[key] = value
         if max_relative_err > 0.5:
             precision_status = False
+        max_relative_err = 1 if max_relative_err > 1 else max_relative_err
         precision_index = 1 - max_relative_err
         return precision_status, precision_index
 
@@ -254,7 +255,7 @@ class CompareTree:
                 self._match_data(value, compare_data, key_list, id_list)
                 # md5比对是否通过
                 if value.get('md5 Compare Result') != CompareConst.PASS:
-                    precision_status = False
+                    precision_status = False 
                 node_data[key] = value
         return precision_status
 
