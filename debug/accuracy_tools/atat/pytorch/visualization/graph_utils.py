@@ -30,3 +30,5 @@ class GraphConst:
     GRAPH_FILE = 'graph.vis'
     CSV_NAME = 'compare_result'
     ERROR_KEY = 'error_key'
+    DECIMAL = 6
+    MAX_RELATIVE_ERR = 0.5

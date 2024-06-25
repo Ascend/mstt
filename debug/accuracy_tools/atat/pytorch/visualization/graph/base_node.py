@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import re
+from ..graph_utils import GraphConst
 
 
 class BaseNode:
@@ -65,7 +66,7 @@ class BaseNode:
             if value is None or value == ' ':
                 value = 'null'
             if isinstance(value, float):
-                value = round(value, 6)
+                value = round(value, GraphConst.DECIMAL)
             if not isinstance(value, (list, tuple, dict, str)):
                 value = str(value)
             data_dict[key] = value
@@ -82,11 +83,11 @@ class BaseNode:
             number_str = match.rstrip('%')
             decimal_part = number_str.split('.')[1]
             # 如果小数位数大于6，进行处理
-            if len(decimal_part) > 6:
+            if len(decimal_part) > GraphConst.DECIMAL:
                 number_float = float(number_str)
                 if is_percent:
                     number_float /= 100
-                formatted_number = f"{number_float:.6f}"
+                formatted_number = f"{number_float:.{GraphConst.DECIMAL}f}"
                 # 如果原来是百分数，加回百分号
                 if is_percent:
                     formatted_number += '%'

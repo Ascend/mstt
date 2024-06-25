@@ -31,6 +31,8 @@ class CompareTree:
         获取节点所有祖先的列表
         """
         ancestors = []
+        if not node:
+            return ancestors
         current_node = node.upnode
         while current_node:
             ancestors.append(current_node.type)
@@ -237,7 +239,7 @@ class CompareTree:
                     relative_err = CompareTree.convert_percentage_to_float(value.get(item))
                     max_relative_err = max(max_relative_err, relative_err)
                 node_data[key] = value
-        if max_relative_err > 0.5:
+        if max_relative_err > GraphConst.MAX_RELATIVE_ERR:
             precision_status = False
         max_relative_err = 1 if max_relative_err > 1 else max_relative_err
         precision_index = 1 - max_relative_err
