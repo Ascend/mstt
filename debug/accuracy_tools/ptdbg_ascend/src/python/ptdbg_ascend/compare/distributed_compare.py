@@ -68,7 +68,7 @@ def compare_distributed(npu_dump_dir, bench_dump_dir, output_path, **kwargs):
         if not pkl_path:
             print_error_log(f'No file is found in dump dir {dirname}. ')
             raise CompareException(CompareException.NO_DUMP_FILE_ERROR)
-        # Check if the name of pkl file meets the criteria, and raise ValueError if not
+        # Check if the name of pkl file meets the criteria, or raise ValueError if not
         check_regex_prefix_format_valid(name_body)
 
         pattern = re.compile(f'{name_body}$')
