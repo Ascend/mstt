@@ -2,7 +2,7 @@
 
 ## 版本过渡提示
 
-当前版本ptdbg维护到2024/09/30，准备于2024/09/30下线，相关目录att/debug/accuracy_tools/ptdbg_ascend将于2024/09/30删除。新版本ptdbg已经合到att/debug/accuracy_tools/atat目录下。
+当前版本ptdbg维护到2024/09/30，准备于2024/09/30下线，相关目录att/debug/accuracy_tools/ptdbg_ascend将于2024/09/30删除。新版本ptdbg已经合到att/debug/accuracy_tools/atat目录下。新版本链接为：https://gitee.com/ascend/att/tree/v7.0.RC2/debug/accuracy_tools/atat
 
 ## 快速安装
 
