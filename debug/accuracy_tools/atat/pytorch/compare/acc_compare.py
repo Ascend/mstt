@@ -850,14 +850,14 @@ def compare_process(file_handles, stack_mode, fuzzy_match, summary_compare=False
 
     ops_npu_iter = iter(npu_json_data['data'])
     ops_bench_iter = iter(bench_json_data['data'])
-    read_err_npu = True
+    read_npu_finish = False
 
     while True:
-        if not read_err_npu:
+        if read_npu_finish:
             break
         try:
             op_name_npu = next(ops_npu_iter)
-            read_err_npu = True
+            read_npu_finish = False
 
             npu_op_data = npu_json_data['data'][op_name_npu]
             npu_op_parsed_list = read_op(npu_op_data, op_name_npu)
@@ -868,7 +868,7 @@ def compare_process(file_handles, stack_mode, fuzzy_match, summary_compare=False
 
             npu_ops_queue.append(merge_tensor(npu_op_parsed_list, summary_compare, md5_compare))
         except StopIteration:
-            read_err_npu = False
+            read_npu_finish = True
         try:
             op_name_bench = next(ops_bench_iter)
 
