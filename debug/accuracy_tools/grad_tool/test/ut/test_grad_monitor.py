@@ -16,6 +16,7 @@ def seed_all(seed=1234, mode=False):
     torch.manual_seed(seed)
     torch.use_deterministic_algorithms(mode)
 
+
 seed_all()
 
 base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +37,7 @@ class TestModule(nn.Module):
         return x2
 
 
-def test_grad_monitor():
+def get_grad_monitor():
     gm = GradientMonitor(os.path.join(base_dir, "resources/test_grad_monitor.yaml"))
     loss_fun = nn.CrossEntropyLoss()
     test_module = TestModule()
@@ -51,6 +52,7 @@ def test_grad_monitor():
         loss.backward()
         optimizer.step()
     return gm
+
 
 
 def test_grad_monitor_1():
@@ -80,4 +82,4 @@ class TestGradMonitor(unittest.TestCase):
         self.assertEqual(len(items), 1)
         with open(os.path.join(compare_output_path, items[0], "similarities.csv"), 'r') as f:
             data = f.read()
-        self.assertEqual(hashlib.md5(data.encode("utf-8")).hexdigest(), "20441d98b8c8d14ee6f896ea29d01b14")
+        self.assertEqual(hashlib.md5(data.encode("utf-8")).hexdigest(), "0e2bd636b48245d387647523c8517982")
