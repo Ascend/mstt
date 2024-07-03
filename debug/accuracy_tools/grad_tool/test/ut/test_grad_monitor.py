@@ -37,33 +37,16 @@ class MockModule(nn.Module):
         return x2
 
 
-def get_grad_monitor():
-    gm = GradientMonitor(os.path.join(base_dir, "resources/test_grad_monitor.yaml"))
+def get_grad_monitor(conf_file_path):
+    gm = GradientMonitor(os.path.join(base_dir, conf_file_path))
     loss_fun = nn.CrossEntropyLoss()
-    test_module = MockModule()
-    nn.init.constant_(test_module.linear.weight, 1.0)
-    nn.init.constant_(test_module.linear.bias, 1.0)
-    gm.monitor(test_module)
-    optimizer = torch.optim.SGD(test_module.parameters(), lr=1e-2)
+    module = MockModule()
+    nn.init.constant_(module.linear.weight, 1.0)
+    nn.init.constant_(module.linear.bias, 1.0)
+    gm.monitor(module)
+    optimizer = torch.optim.SGD(module.parameters(), lr=1e-2)
     for input_data, label in zip(inputs, labels):
-        output = test_module(input_data)
-        loss = loss_fun(output, label)
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-    return gm
-
-
-def get_grad_monitor_1():
-    gm = GradientMonitor(os.path.join(base_dir, "resources/test_save_grad.yaml"))
-    loss_fun = nn.CrossEntropyLoss()
-    test_module = MockModule()
-    nn.init.constant_(test_module.linear.weight, 1.0)
-    nn.init.constant_(test_module.linear.bias, 1.0)
-    gm.monitor(test_module)
-    optimizer = torch.optim.SGD(test_module.parameters(), lr=1e-2)
-    for input_data, label in zip(inputs, labels):
-        output = test_module(input_data)
+        output = module(input_data)
         loss = loss_fun(output, label)
         optimizer.zero_grad()
         loss.backward()
@@ -73,8 +56,8 @@ def get_grad_monitor_1():
 
 class TestGradMonitor(unittest.TestCase):
     def test_compare(self):
-        gm1 = get_grad_monitor()
-        gm2 = get_grad_monitor_1()
+        gm1 = get_grad_monitor("resources/test_grad_monitor.yaml")
+        gm2 = get_grad_monitor("resources/test_save_grad.yaml")
         compare_output_path = os.path.join(os.path.dirname(gm1._output_path), "grad_compare")
         GradComparator.compare_distributed(gm1._output_path, gm2._output_path, compare_output_path)
         items = os.listdir(compare_output_path)
