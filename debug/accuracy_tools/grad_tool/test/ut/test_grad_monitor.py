@@ -54,11 +54,10 @@ def get_grad_monitor():
     return gm
 
 
-
-def test_grad_monitor_1():
+def get_grad_monitor_1():
     gm = GradientMonitor(os.path.join(base_dir, "resources/test_save_grad.yaml"))
     loss_fun = nn.CrossEntropyLoss()
-    test_module = TestModule()
+    test_module = MockModule()
     nn.init.constant_(test_module.linear.weight, 1.0)
     nn.init.constant_(test_module.linear.bias, 1.0)
     gm.monitor(test_module)
@@ -74,8 +73,8 @@ def test_grad_monitor_1():
 
 class TestGradMonitor(unittest.TestCase):
     def test_compare(self):
-        gm1 = test_grad_monitor()
-        gm2 = test_grad_monitor_1()
+        gm1 = get_grad_monitor()
+        gm2 = get_grad_monitor_1()
         compare_output_path = os.path.join(os.path.dirname(gm1._output_path), "grad_compare")
         GradComparator.compare_distributed(gm1._output_path, gm2._output_path, compare_output_path)
         items = os.listdir(compare_output_path)
