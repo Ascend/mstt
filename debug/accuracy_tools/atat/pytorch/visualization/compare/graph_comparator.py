@@ -17,7 +17,7 @@ import os
 import pandas as pd
 from ....core.utils import Const, print_info_log
 from ..builder.msprobe_adapter import compare_node, get_compare_mode, run_real_data
-from ..utils import GraphConst, load_json_file, load_data_json_file, write_csv_data
+from ..utils import GraphConst, load_json_file, load_data_json_file, get_csv_df
 from ..graph.graph import Graph
 from .mode_adapter import ModeAdapter
 
@@ -83,25 +83,16 @@ class GraphComparator:
     def _postcompare(self):
         if not self.ma.is_real_data_compare():
             return
-        csv_path = os.path.join(self.output_path, GraphConst.CSV_FILE)
-        try:
-            write_csv_data(csv_path, self.ma.is_md5_compare(), self.ma.is_summary_compare(), True, self.ma.csv_data)
-            run_real_data(self.dump_path_param, csv_path)
-            # 从csv文件读取精度指标，添加到node节点中
-            df = pd.read_csv(csv_path)
-            compare_data_dict = {row[0]: row.tolist() for _, row in df.iterrows()}
-            for node in self.ma.compare_nodes:
-                precision_status, precision_index, _ = self.ma.parse_result(node, [compare_data_dict])
-                node.data[GraphConst.JSON_STATUS_KEY] = precision_status
-                node.data[GraphConst.JSON_INDEX_KEY] = precision_index
-                if not precision_status:
-                    self.ma.add_error_key(node.output_data)
-                    node.add_suggestions()
-        except (FileNotFoundError, IOError) as e:
-            print_info_log('File error in _postcompare: {e}')
-        finally:
-            if os.path.isfile(csv_path):
-                os.remove(csv_path)
+        df = get_csv_df(self.ma.is_md5_compare(), self.ma.is_summary_compare(), True, self.ma.csv_data)
+        df = run_real_data(self.dump_path_param, df)
+        compare_data_dict = {row[0]: row.tolist() for _, row in df.iterrows()}
+        for node in self.ma.compare_nodes:
+            precision_status, precision_index, _ = self.ma.parse_result(node, [compare_data_dict])
+            node.data[GraphConst.JSON_STATUS_KEY] = precision_status
+            node.data[GraphConst.JSON_INDEX_KEY] = precision_index
+            if not precision_status:
+                self.ma.add_error_key(node.output_data)
+                node.add_suggestions()
     
     def _compare_nodes(self, node_n):
         #递归遍历NPU树中的节点，如果在Bench中找到具有相同名称的节点，检查他们的祖先和参数信息，检查一致则及逆行精度数据对比

@@ -49,14 +49,11 @@ def save_json_file(file_path, data):
         f.write(json.dumps(data, indent=4))
 
 
-def write_csv_data(csv_path, md5_compare, summary_compare, stack, csv_data):
+def get_csv_df(md5_compare, summary_compare, stack, csv_data):
     """
     调用acc接口写入csv
     """
-    if os.path.exists(csv_path):
-        os.remove(csv_path)
-    with os.fdopen(os.open(csv_path, os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR | stat.S_IRGRP), 'w+') as f:
-        result_to_csv(md5_compare, summary_compare, stack, csv_data, f)
+    return result_to_csv(md5_compare, summary_compare, stack, csv_data, None)
 
 
 def str2float(percentage_str):
@@ -99,7 +96,6 @@ class GraphConst:
     DUMP_FILE = 'dump.json'
     STACK_FILE = 'stack.json'
     GRAPH_FILE = 'graph.vis'
-    CSV_FILE = 'tmp.csv'
     ERROR_KEY = 'error_key'
     SUMMARY_COMPARE = 0
     MD5_COMPARE = 1

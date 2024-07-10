@@ -50,7 +50,7 @@ def run_real_data(dump_path_param, csv_path):
         dump_path_param: 调用acc_compare接口所以来的参数结构
         csv_path: 生成文件路径
     """
-    _do_multi_process(dump_path_param, csv_path)
+    return _do_multi_process(dump_path_param, csv_path)
 
 
 def get_input_output(node_data, node_id):
@@ -134,7 +134,10 @@ def _parse_node(node_id, data_dict, stack_json_data, is_summary_compare, is_md5_
             {'full_op_name': node_id, 'full_info': stack_json_data[node_id]})
     else:
         op_parsed_list.append({'full_op_name': node_id, 'full_info': None})
-    return merge_tensor(op_parsed_list, is_summary_compare, is_md5_compare)
+    result = merge_tensor(op_parsed_list, is_summary_compare, is_md5_compare)
+    if not result:
+        result['op_name'] = []
+    return result
 
 
 def _format_decimal_string(s):
