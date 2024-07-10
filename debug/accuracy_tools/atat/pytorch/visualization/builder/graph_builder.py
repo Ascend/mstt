@@ -1,4 +1,4 @@
-# Copyright (c) 2023, Huawei Technologies Co., Ltd.
+# Copyright (c) 2024, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -12,39 +12,42 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import json
 
-from ....core.file_check_util import FileOpen
+from .graph_parser import GraphParser
+from ..utils import load_json_file, save_json_file
 
 
 class GraphBuilder:
-
+    @staticmethod
+    def build(construct_path, data_path, model_name):
+        construct_dict = load_json_file(construct_path)
+        data_dict = load_json_file(data_path).get('data', {})
+        graph = GraphParser().parse(construct_dict, data_dict, model_name)
+        return graph
+    
     @staticmethod
     def export_to_json(filename, graph):
-        result = {}
-        result['root'] = graph.root.id if graph.root else 'None'
-        result['node'] = {}
-        GraphBuilder._export_dfs(graph.root, result['node'])
-        with FileOpen(filename, 'w') as f:
-            f.write(json.dumps(result, indent=4))
-
-    @staticmethod
-    def get_graph_result(graph):
-        result = {}
-        result['root'] = graph.root.id if graph.root else 'None'
-        result['node'] = {}
-        GraphBuilder._export_dfs(graph.root, result['node'])
-        return result
-
+        result = GraphBuilder._get_graph_dict(graph)
+        save_json_file(filename, result)
+    
+    # todo 吧两个export归一
     @staticmethod
     def export_graphs_to_json(filename, graph_n, graph_b, tool_tip):
         result = {}
-        result['NPU'] = GraphBuilder.get_graph_result(graph_n)
-        result['Bench'] = GraphBuilder.get_graph_result(graph_b)
+        result['NPU'] = GraphBuilder._get_graph_dict(graph_n)
+        result['Bench'] = GraphBuilder._get_graph_dict(graph_b)
         result['Tooltip'] = tool_tip
-        with FileOpen(filename, 'w') as f:
-            f.write(json.dumps(result, indent=4))
-
+        save_json_file(filename, result)
+    
+    @staticmethod
+    def _get_graph_dict(graph):
+        result = {}
+        result['root'] = graph.root.id if graph.root else 'None'
+        result['node'] = {}
+        # todo 可以把这个遍历删除
+        GraphBuilder._export_dfs(graph.root, result['node'])
+        return result
+    
     @staticmethod
     def _export_dfs(node, result):
         info = node.get_yaml_dict()

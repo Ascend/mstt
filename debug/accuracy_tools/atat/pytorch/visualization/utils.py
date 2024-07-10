@@ -1,12 +1,62 @@
+# Copyright (c) 2024, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import json
+import os
+import stat
+from ...core.file_check_util import FileOpen
+from ..compare.acc_compare import result_to_csv
+
+
+def load_json_file(file_path):
+    try:
+        with FileOpen(file_path, 'r') as f:
+            file_dict = json.load(f)
+            if not isinstance(file_dict, dict):
+                return {}
+            return file_dict
+    except json.JSONDecodeError:
+        return {}
+
+def save_json_file(file_path, data):
+    with FileOpen(file_path, 'w') as f:
+        f.write(json.dumps(data, indent=4))
+
+def write_csv_data(csv_path, md5_compare, summary_compare, stack, csv_data):
+    with os.fdopen(os.open(csv_path, os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR | stat.S_IRGRP), 'w+') as f:
+        result_to_csv(md5_compare, summary_compare, stack, csv_data, f)
+
+def convert_percentage_to_float(percentage_str):
+    """
+    百分比字符串转换转换为浮点型
+    Args:
+        percentage_str: '0.00%', '23.4%'
+    Returns: float 0.00, 0.234
+    """
+    try:
+        percentage_str = percentage_str.replace('%', '')
+        return float(percentage_str) / 100
+    except ValueError:
+        return 0
+
+
 class ToolTip:
     MAX_DIFF = 'NPU与标杆API统计信息比对，最大值的差值'
     MIN_DIFF = 'NPU与标杆API统计信息比对，最小值的差值'
     MEAN_DIFF = 'NPU与标杆API统计信息比对，平均值的差值'
     NORM_DIFF = 'NPU与标杆API统计信息比对，2范数（平方根）的差值'
-    MAX_MAGNITUDE_DIFF = 'NPU与标杆API统计信息比对，最大值的差值相对误差'
-    MIN_MAGNITUDE_DIFF = 'NPU与标杆API统计信息比对，最小值的差值相对误差'
-    MEAN_MAGNITUDE_DIFF = 'NPU与标杆API统计信息比对，平均值的差值相对误差'
-    NORM_MAGNITUDE_DIFF = 'NPU与标杆API统计信息比对，2范数（平方根）的差值相对误差'
     MD5 = '数据MD5信息，用于比较两个数据信息是否完全一致'
     ONE_THOUSANDTH_ERR_RATIO = 'Tensor中的元素逐个与对应的标杆数据对比，相对误差大于千分之一的比例占总元素个数的比例小于千分之一'
     COSINE = '通过计算两个向量的余弦值来判断其相似度，数值越接近于1说明计算出的两个张量越相似，实际可接受阈值为大于0.99。在计算中可能会存在nan，主要由于可能会出现其中一个向量为0'
@@ -28,7 +78,8 @@ class GraphConst:
     DUMP_FILE = 'dump.json'
     STACK_FILE = 'stack.json'
     GRAPH_FILE = 'graph.vis'
-    CSV_NAME = 'compare_result'
+    CSV_FILE = 'tmp.csv'
     ERROR_KEY = 'error_key'
-    DECIMAL = 6
-    MAX_RELATIVE_ERR = 0.5
+    SUMMARY_COMPARE = 0
+    MD5_COMPARE = 1
+    REAL_DATA_COMPARE = 2

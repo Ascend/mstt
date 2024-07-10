@@ -12,15 +12,15 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+
 import re
-from ..graph_utils import GraphConst
 
 
 class BaseNode:
-    def __init__(self, node_op, node_type, up_node=None, is_forward=True):
+    def __init__(self, node_op, node_id, up_node=None):
         self.op = node_op
-        self.type = node_type
-        self.id = node_type
+        self.type = node_id
+        self.id = node_id
         self.data = {}
         self.outputs = []
         self.inputs = []
@@ -30,16 +30,17 @@ class BaseNode:
         self.subnodes = []
         if up_node:
             up_node.add_subnode(self)
-        self.is_forward = is_forward
+        self.is_forward = True
         self.pair = None
         self.matched_node_link = []
         self.data_info = ''
         self.suggestions = {}
-
+        # todo 这些都在做什么，都应该确认一下
+    
     def __str__(self):
         info = f'id:\t{self.id}'
         return info
-
+    
     @staticmethod
     def _handle_item(data_dict):
         del_list = ['requires_grad', 'data_name', 'full_op_name']
@@ -66,7 +67,7 @@ class BaseNode:
             if value is None or value == ' ':
                 value = 'null'
             if isinstance(value, float):
-                value = round(value, GraphConst.DECIMAL)
+                value = round(value, 6)
             if not isinstance(value, (list, tuple, dict, str)):
                 value = str(value)
             data_dict[key] = value
@@ -83,11 +84,11 @@ class BaseNode:
             number_str = match.rstrip('%')
             decimal_part = number_str.split('.')[1]
             # 如果小数位数大于6，进行处理
-            if len(decimal_part) > GraphConst.DECIMAL:
+            if len(decimal_part) > 6:
                 number_float = float(number_str)
                 if is_percent:
                     number_float /= 100
-                formatted_number = f"{number_float:.{GraphConst.DECIMAL}f}"
+                formatted_number = f"{number_float:.6f}"
                 # 如果原来是百分数，加回百分号
                 if is_percent:
                     formatted_number += '%'
@@ -125,3 +126,14 @@ class BaseNode:
         result['matched_node_link'] = self.matched_node_link
         result['suggestions'] = self.suggestions
         return result
+    
+    def get_ancestors(self):
+        """
+        获取节点所有祖先的列表
+        """
+        ancestors = []
+        current_node = self.upnode
+        while current_node:
+            ancestors.append(current_node.id)
+            current_node = current_node.upnode
+        return list(reversed(ancestors))

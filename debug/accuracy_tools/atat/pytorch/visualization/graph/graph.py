@@ -15,14 +15,14 @@
 
 
 class Graph:
+    # todo，这里应该加入一些和图相关的操作
+    # 可以把root node 的初始化放进Graph里面
     def __init__(self):
         self.root = None
-        self.recent_node = None
-        self.depth = 0
         self.node_map = {}
-        self.rawid_map = {}
-
+    
     def __str__(self):
         infos = [f'{str(self.node_map.get(node_id))}' for node_id in self.node_map]
         info = "\n".join(infos)
         return info
+    

@@ -14,6 +14,7 @@
 # limitations under the License.
 
 from enum import Enum
+import re
 
 
 class NodeOp(Enum):
@@ -22,3 +23,11 @@ class NodeOp(Enum):
     module_api = 3
     tensor = 4
     output = 5
+
+    @staticmethod
+    def get_node_op(node_name: str):
+        pattern = r'^(Tensor|Torch|Functional|NPU|VF|Distributed|Aten)'
+        if re.match(pattern, node_name):
+            return NodeOp.function_api
+        else:
+            return NodeOp.module
