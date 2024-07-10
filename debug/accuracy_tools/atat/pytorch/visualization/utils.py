@@ -21,6 +21,9 @@ from ..compare.acc_compare import result_to_csv
 
 
 def load_json_file(file_path):
+    """
+    加载json文件
+    """
     try:
         with FileOpen(file_path, 'r') as f:
             file_dict = json.load(f)
@@ -30,13 +33,31 @@ def load_json_file(file_path):
     except json.JSONDecodeError:
         return {}
 
+
+def load_data_json_file(file_path):
+    """
+    加载dump.json中的data字段
+    """
+    return load_json_file(file_path).get(GraphConst.DATA_KEY, {})
+
+
 def save_json_file(file_path, data):
+    """
+    保存json文件
+    """
     with FileOpen(file_path, 'w') as f:
         f.write(json.dumps(data, indent=4))
 
+
 def write_csv_data(csv_path, md5_compare, summary_compare, stack, csv_data):
+    """
+    调用acc接口写入csv
+    """
+    if os.path.exists(csv_path):
+        os.remove(csv_path)
     with os.fdopen(os.open(csv_path, os.O_RDWR | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR | stat.S_IRGRP), 'w+') as f:
         result_to_csv(md5_compare, summary_compare, stack, csv_data, f)
+
 
 def convert_percentage_to_float(percentage_str):
     """
@@ -83,3 +104,17 @@ class GraphConst:
     SUMMARY_COMPARE = 0
     MD5_COMPARE = 1
     REAL_DATA_COMPARE = 2
+    JSON_NPU_KEY = 'NPU'
+    JSON_BENCH_KEY = 'Bench'
+    JSON_TIP_KEY = 'Tooltip'
+    JSON_MD5_KEY = 'md5 Compare Result'
+    JSON_ROOT_KEY = 'root'
+    JSON_NODE_KEY = 'node'
+    DATA_KEY = 'data'
+    REAL_DATA_TH = 0.1
+    MAX_RELATIVE_ERR_TH = 0.5
+    ROUND_TH = 6
+    JSON_STATUS_KEY = 'precision_status'
+    JSON_INDEX_KEY = 'precision_index'
+    SUGGEST_KEY = 'text'
+    TAG_NA = 'na'

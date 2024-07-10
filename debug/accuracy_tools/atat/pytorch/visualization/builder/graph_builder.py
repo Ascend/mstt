@@ -13,44 +13,75 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from .graph_parser import GraphParser
-from ..utils import load_json_file, save_json_file
+from ..graph.graph import Graph
+from ..graph.node_op import NodeOp
+from ..utils import load_json_file, load_data_json_file, save_json_file, GraphConst
+from .msprobe_adapter import parse_raw_data, get_input_output, get_node_tag
 
 
 class GraphBuilder:
     @staticmethod
-    def build(construct_path, data_path, model_name):
+    def build(construct_path, data_path, model_name='DefaultModel'):
+        """
+        GraphBuilder的对外提供的构图方法
+        Args:
+            construct_path: construct.json路径
+            data_path: dump.json路径
+            model_name: 模型名字，依赖外部输入
+        Returns: Graph，代表图的数据结构
+        """
         construct_dict = load_json_file(construct_path)
-        data_dict = load_json_file(data_path).get('data', {})
-        graph = GraphParser().parse(construct_dict, data_dict, model_name)
+        data_dict = load_data_json_file(data_path)
+        graph = Graph(model_name)
+        GraphBuilder._init_nodes(graph, construct_dict, data_dict)
         return graph
     
     @staticmethod
-    def export_to_json(filename, graph):
-        result = GraphBuilder._get_graph_dict(graph)
+    def export_to_json(filename, graph_n, graph_b=None, tool_tip=None):
+        """
+        将graph到处成.vis文件的接口
+        Args:
+            filename: 输出文件路径
+            graph_n: Graph
+            graph_b: bench Graph，为空是只输出graph_b，不为空会同时输出两个graph，作为对比的结果
+            tool_tip: 在对比模型下输出的意见
+        """
+        result = {}
+        if graph_b:
+            result[GraphConst.JSON_NPU_KEY] = graph_n.get_dict2()
+            result[GraphConst.JSON_BENCH_KEY] = graph_b.get_dict2()
+        else:
+            result = graph_n.get_dict2()
+        if tool_tip:
+            result[GraphConst.JSON_TIP_KEY] = tool_tip
         save_json_file(filename, result)
     
-    # todo 吧两个export归一
     @staticmethod
-    def export_graphs_to_json(filename, graph_n, graph_b, tool_tip):
-        result = {}
-        result['NPU'] = GraphBuilder._get_graph_dict(graph_n)
-        result['Bench'] = GraphBuilder._get_graph_dict(graph_b)
-        result['Tooltip'] = tool_tip
-        save_json_file(filename, result)
-    
+    def _init_nodes(graph, construct_dict, data_dict):
+        for subnode_id, upnode_id in construct_dict.items():
+            if upnode_id:
+                upnode_op = NodeOp.get_node_op(upnode_id)
+                upnode = GraphBuilder._create_or_get_node(graph, data_dict, upnode_op, upnode_id)
+            else:
+                upnode = graph.root
+            node_op = NodeOp.get_node_op(subnode_id)
+            GraphBuilder._create_or_get_node(graph, data_dict, node_op, subnode_id, upnode)
+
     @staticmethod
-    def _get_graph_dict(graph):
-        result = {}
-        result['root'] = graph.root.id if graph.root else 'None'
-        result['node'] = {}
-        # todo 可以把这个遍历删除
-        GraphBuilder._export_dfs(graph.root, result['node'])
-        return result
-    
-    @staticmethod
-    def _export_dfs(node, result):
-        info = node.get_yaml_dict()
-        result[node.id] = info
-        for subnode in node.subnodes:
-            GraphBuilder._export_dfs(subnode, result)
+    def _create_or_get_node(graph, data_dict, op, name, upnode=None):
+        if name in graph.node_map:
+            node = graph.get_node(name)
+        else:
+            graph.add_node(op, name, upnode)
+            node = graph.get_node(name)
+            node_data = data_dict.get(name, {})
+            input_args, input_kwargs, output = parse_raw_data(node_data)
+            # 添加输入输出数据
+            input_data, output_data = get_input_output(node_data, node.id)
+            # 添加输入输出数据信息组成的标识，用来匹配npu和标杆的节点
+            tag = get_node_tag([input_args, input_kwargs, output])
+            # 跟新数据
+            node.set_input_output_tag(input_data, output_data, tag)
+        # 添加节点
+        node.add_upnode(upnode)
+        return node

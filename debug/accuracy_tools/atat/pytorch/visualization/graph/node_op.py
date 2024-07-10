@@ -26,6 +26,9 @@ class NodeOp(Enum):
 
     @staticmethod
     def get_node_op(node_name: str):
+        """
+        基于代表节点的字符串，解析节点种类
+        """
         pattern = r'^(Tensor|Torch|Functional|NPU|VF|Distributed|Aten)'
         if re.match(pattern, node_name):
             return NodeOp.function_api

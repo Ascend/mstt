@@ -21,6 +21,8 @@ import filecmp
 from .compare.graph_comparator import GraphComparator
 from .utils import GraphConst
 from .builder.graph_builder import GraphBuilder
+from ...core.utils import print_info_log
+from ...core.file_check_util import FileOpen, create_directory
 
 
 def compare_graph(dump_path_n, dump_path_b, out_path):
@@ -36,7 +38,8 @@ def compare_graph(dump_path_n, dump_path_b, out_path):
     graph_comparator = GraphComparator([graph_n, graph_b], [data_path_n, data_path_b], stack_path, out_path)
     graph_comparator.compare()
     output_path = os.path.join(out_path, 'compare.vis')
-    GraphBuilder.export_graphs_to_json(output_path, graph_n, graph_b, graph_comparator.comparator.get_tool_tip())
+    GraphBuilder.export_to_json(output_path, graph_n, graph_b, graph_comparator.ma.get_tool_tip())
+
 
 def build_graph(dump_path, out_path):
     construct_path = os.path.join(dump_path, GraphConst.CONSTRUCT_FILE)
@@ -45,11 +48,12 @@ def build_graph(dump_path, out_path):
     graph = GraphBuilder.build(construct_path, data_path, 'TestNet')
     GraphBuilder.export_to_json(output_path, graph)
 
+
 def run_st(data_path):
     start_time = time.time()
     run_bench(data_path, 'output2')
     end_time = time.time()
-    print('run_st time cost:', end_time - start_time)
+    print_info_log(f'run_st time cost: {end_time - start_time}')
     # 比较output2的结果和output1 的bench结果差距
     for data_dir in os.listdir(data_path):
         data_dir = os.path.join(data_path, data_dir)
@@ -63,9 +67,10 @@ def run_st(data_path):
             file2 = os.path.join(output2, vis_file)
             result = filecmp.cmp(file1, file2)
             if result:
-                print('pass ' + file1)
+                print_info_log('pass ' + file1)
             else:
-                print('not pass ' + file1)
+                print_info_log('not pass ' + file1)
+
 
 def run_bench(data_path, output_dir):
     for data_dir in os.listdir(data_path):
@@ -76,6 +81,6 @@ def run_bench(data_path, output_dir):
         output_path = os.path.join(data_dir, output_dir)
         if os.path.exists(output_path):
             shutil.rmtree(output_path)
-        os.makedirs(output_path)
+        create_directory(output_path)
         build_graph(run_data_path, output_path)
         compare_graph(run_data_path, run_data_path, output_path)

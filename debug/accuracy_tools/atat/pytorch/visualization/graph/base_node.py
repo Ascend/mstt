@@ -13,116 +13,81 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import re
+from ..utils import Suggestions, GraphConst
+from ..builder.msprobe_adapter import format_node_data
 
 
 class BaseNode:
     def __init__(self, node_op, node_id, up_node=None):
         self.op = node_op
-        self.type = node_id
         self.id = node_id
         self.data = {}
-        self.outputs = []
-        self.inputs = []
         self.output_data = {}
         self.input_data = {}
-        self.upnode = up_node
+        self.upnode = None
+        self.add_upnode(up_node)
         self.subnodes = []
-        if up_node:
-            up_node.add_subnode(self)
-        self.is_forward = True
-        self.pair = None
         self.matched_node_link = []
-        self.data_info = ''
+        self.tag = ''
         self.suggestions = {}
-        # todo 这些都在做什么，都应该确认一下
     
     def __str__(self):
         info = f'id:\t{self.id}'
         return info
+
+    def get_suggestions(self):
+        """
+        精度疑似有问题时，提供一些建议
+        """
+        if self.op == NodeOp.module:
+            self.suggestions[GraphConst.SUGGEST_KEY] = Suggestions.Module
+            self.suggestions[Suggestions.PTDBG] = Suggestions.PTDBG_URL
+        elif self.op == NodeOp.function_api:
+            self.suggestions[GraphConst.SUGGEST_KEY] = Suggestions.API
+            self.suggestions[Suggestions.API_ACCURACY_CHECKER] = Suggestions.API_ACCURACY_CHECKER_URL
     
-    @staticmethod
-    def _handle_item(data_dict):
-        del_list = ['requires_grad', 'data_name', 'full_op_name']
-        for key, value in data_dict.items():
-            if not isinstance(value, dict):
-                continue
-            for item in del_list:
-                if item in value:
-                    del value[item]
-            BaseNode._format_data(value)
+    def set_input_output_tag(self, input_data, output_data, tag):
+        self.input_data = input_data
+        self.output_data = output_data
+        self.tag = tag
 
-        return data_dict
-
-    @staticmethod
-    def _format_data(data_dict):
+    def add_upnode(self, node):
         """
-        格式化数据，小数保留6位，处理一些异常值
+        绑定upnode，用于对两个节点进行上下级关联
         """
-        for key, value in data_dict.items():
-            if isinstance(value, str):
-                # 将单引号删掉，None换成null避免前端解析错误
-                value = value.replace("'", "").replace('None', 'null')
-                value = BaseNode._format_decimal_string(value)
-            if value is None or value == ' ':
-                value = 'null'
-            if isinstance(value, float):
-                value = round(value, 6)
-            if not isinstance(value, (list, tuple, dict, str)):
-                value = str(value)
-            data_dict[key] = value
-
-    @staticmethod
-    def _format_decimal_string(s):
-        """
-        使用正则表达式匹配包含数字、小数点和可选的百分号的字符串
-        """
-        pattern = re.compile(r'\d+\.\d+%?')
-        matches = pattern.findall(s)
-        for match in matches:
-            is_percent = match.endswith('%')
-            number_str = match.rstrip('%')
-            decimal_part = number_str.split('.')[1]
-            # 如果小数位数大于6，进行处理
-            if len(decimal_part) > 6:
-                number_float = float(number_str)
-                if is_percent:
-                    number_float /= 100
-                formatted_number = f"{number_float:.6f}"
-                # 如果原来是百分数，加回百分号
-                if is_percent:
-                    formatted_number += '%'
-                # 替换原字符串中的数值部分
-                s = s.replace(match, formatted_number)
-        return s
-
-    def get_info(self):
-        info = f'{self.id}\t{self.op}'
-        if not self.is_forward:
-            info += '(b)'
-        for key in self.data:
-            info += f'\n{key}:\t{self.data.get(key)}'
-        return info
-
-    def add_subnode(self, node):
-        if node.id == self.id:
+        if not node or node.id == self.id or self.upnode:
             return
-        self.subnodes.append(node)
+        self.upnode = node
+        node.subnodes.append(self)
+    
+    def add_link(self, node, ancestors):
+        """
+        在节点匹配成功后进行匹配数据的录入
+        Args:
+            node: 和self相互匹配的节点
+            ancestors: 对面节点的祖先信息
+        """
+        self.matched_node_link = ancestors
+        node.matched_node_link = ancestors
 
     def get_yaml_dict(self):
+        """
+        输出数据
+        """
+        # 输出件优化
         result = {}
         result['id'] = self.id
         result['node_type'] = self.op.value
-        result['type'] = self.type
+        result['type'] = self.id
         result['data'] = self.data
-        result['output_data'] = self._handle_item(self.output_data)
-        result['input_data'] = self._handle_item(self.input_data)
-        result['outputs'] = [(edge_id, node.id) for edge_id, node in self.outputs]
-        result['inputs'] = [(edge_id, node.id) for edge_id, node in self.inputs]
+        result['output_data'] = format_node_data(self.output_data)
+        result['input_data'] = format_node_data(self.input_data)
+        result['outputs'] = []
+        result['inputs'] = []
         result['upnode'] = self.upnode.id if self.upnode else 'None'
         result['subnodes'] = [node.id for node in self.subnodes]
-        result['is_forward'] = self.is_forward
-        result['pair'] = self.pair.id if self.pair else 'None'
+        result['is_forward'] = True
+        result['pair'] = 'None'
         result['matched_node_link'] = self.matched_node_link
         result['suggestions'] = self.suggestions
         return result
