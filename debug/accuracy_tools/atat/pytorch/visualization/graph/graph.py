@@ -39,9 +39,8 @@ class Graph:
         if not node_n or node_n.id not in graph_b.node_map:
             return None, []
         node_b = graph_b.node_map.get(node_n.id)
-        if node_n.tag != node_b.tag:
+        if node_n != node_b:
             return None, []
-        
         ancestors_n = node_n.get_ancestors()
         ancestors_b = node_b.get_ancestors()
         if ancestors_n != ancestors_b:
@@ -50,7 +49,7 @@ class Graph:
     
     @staticmethod
     def dfs(node, result):
-        info = node.get_yaml_dict()
+        info = node.to_dict()
         result[node.id] = info
         for subnode in node.subnodes:
             Graph.dfs(subnode, result)
@@ -64,7 +63,7 @@ class Graph:
             up_node：对应节点的父节点
         """
         if node_id in self.node_map:
-            return self.node_map.get(node_id)
+            return
         node = BaseNode(node_op, node_id, up_node)
         self.node_map[node_id] = node
     
@@ -74,7 +73,7 @@ class Graph:
         """
         return self.node_map.get(node_id, None)
     
-    def get_dict(self):
+    def to_dict(self):
         """
         用于数据输出
         """
@@ -82,11 +81,11 @@ class Graph:
         result[GraphConst.JSON_ROOT_KEY] = self.root.id if self.root else 'None'
         result[GraphConst.JSON_NODE_KEY] = {}
         for node_id in self.node_map:
-            info = self.node_map.get(node_id).get_yaml_dict()
+            info = self.node_map.get(node_id).to_dict()
             result[GraphConst.JSON_NODE_KEY][node_id] = info
         return result
     
-    def get_dict2(self):
+    def to_dict2(self):
         # 输出件优化
         # 为了防止输出件变动临时使用方法，会在后续重构中删除
         # 递归遍历，在正式交付中尽量避免

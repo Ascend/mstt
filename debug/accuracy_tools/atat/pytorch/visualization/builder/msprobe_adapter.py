@@ -19,6 +19,13 @@ from ..utils import GraphConst
 from ....core.utils import print_info_log
 
 
+# 用于将节点名字解析成对应的NodeOp的规则
+op_patterns = [
+    r'^(Module)', #NodeOp.module
+    r'^(Tensor|Torch|Functional|NPU|VF|Distributed|Aten)' #NodeOp.function_api
+]
+
+
 def get_compare_mode(dump_path_param):
     """
     获得比较模式，包括summary、MD5和真实数据三种模式
@@ -35,6 +42,7 @@ def get_compare_mode(dump_path_param):
         compare_mode = GraphConst.REAL_DATA_COMPARE
     return compare_mode
 
+
 def run_real_data(dump_path_param, csv_path):
     """
     多进程运行生成真实数据
@@ -44,19 +52,6 @@ def run_real_data(dump_path_param, csv_path):
     """
     _do_multi_process(dump_path_param, csv_path)
 
-def parse_raw_data(data_dict: dict):
-    """
-    进行dump的原始数据解析，提取三个关键字段以进一步处理
-    """
-    input_args = data_dict.get('input_args', [])
-    input_kwargs = data_dict.get('input_kwargs', {})
-    output = data_dict.get('output', [])
-
-    input_args = input_args if isinstance(input_args, list) else []
-    input_kwargs = input_kwargs if isinstance(input_kwargs, dict) else {}
-    output = output if isinstance(output, list) else []
-
-    return input_args, input_kwargs, output
 
 def get_input_output(node_data, node_id):
     """
@@ -70,23 +65,36 @@ def get_input_output(node_data, node_id):
     op_parsed_list = read_op(node_data, node_id)
     for item in op_parsed_list:
         full_op_name = item.get('full_op_name', '')
-        if 'output' in full_op_name:
+        if not full_op_name:
+            continue
+        splits = full_op_name.split('.')
+        if len(splits) <= GraphConst.OUTPUT_INDEX:
+            continue
+        if 'output' in splits[GraphConst.OUTPUT_INDEX]:
             output_data[full_op_name] = item
         else:
             input_data[full_op_name] = item
     return input_data, output_data
 
-def get_node_tag(inputs):
+
+def compare_data(data_dict1, data_dict2):
     """
-    基于inputs生成节点专属tag，一次判断节点是否相同
+    比较get_input_output中输出的结果是否结构一致，比较一致返回True
     """
-    result = ""
-    for single_input in inputs:
-        info = ''
-        for item in single_input:
-            info += _get_single_tag(item) 
-        result += info
-    return result
+    if len(data_dict1) != len(data_dict2):
+        return False
+    # 用于比较两个节点是否相等的关键字段
+    tag_keys = ['type', 'dtype', 'shape']
+    for key1, key2 in zip(data_dict1, data_dict2):
+        dict1 = data_dict1[key1]
+        dict2 = data_dict2[key2]
+        for tag_key in tag_keys:
+            tag_value1 = dict1.get(tag_key, None)
+            tag_value2 = dict2.get(tag_key, None)
+            if tag_value1 != tag_value2:
+                return False
+    return True
+
 
 def format_node_data(data_dict):
     """
@@ -102,6 +110,7 @@ def format_node_data(data_dict):
         _format_data(value)
     return data_dict
 
+
 def compare_node(node_ids, data_dicts, stack_json_data, is_summary_compare, is_md5_compare):
     """
     调用acc_compare.py中的get_accuracy获得精度对比指标
@@ -114,12 +123,6 @@ def compare_node(node_ids, data_dicts, stack_json_data, is_summary_compare, is_m
     get_accuracy(result, merge_n, merge_b, is_summary_compare, is_md5_compare)
     return result
 
-def _get_single_tag(item):
-    if isinstance(item, dict):
-        return str(item.get('type', GraphConst.TAG_NA)) + '_' + str(item.get('dtype', GraphConst.TAG_NA)) + '_' + str(item.get('shape', GraphConst.TAG_NA))
-    elif isinstance(item, (list, tuple)):
-        return str([_get_single_tag(sub_item) for sub_item in item])
-    return ''
 
 def _parse_node(node_id, data_dict, stack_json_data, is_summary_compare, is_md5_compare):
     """
@@ -132,6 +135,7 @@ def _parse_node(node_id, data_dict, stack_json_data, is_summary_compare, is_md5_
     else:
         op_parsed_list.append({'full_op_name': node_id, 'full_info': None})
     return merge_tensor(op_parsed_list, is_summary_compare, is_md5_compare)
+
 
 def _format_decimal_string(s):
     """
@@ -155,6 +159,7 @@ def _format_decimal_string(s):
             # 替换原字符串中的数值部分
             s = s.replace(match, formatted_number)
     return s
+
 
 def _format_data(data_dict):
     """

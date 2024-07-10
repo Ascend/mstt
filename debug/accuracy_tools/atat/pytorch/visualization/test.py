@@ -38,7 +38,7 @@ def compare_graph(dump_path_n, dump_path_b, out_path):
     graph_comparator = GraphComparator([graph_n, graph_b], [data_path_n, data_path_b], stack_path, out_path)
     graph_comparator.compare()
     output_path = os.path.join(out_path, 'compare.vis')
-    GraphBuilder.export_to_json(output_path, graph_n, graph_b, graph_comparator.ma.get_tool_tip())
+    GraphBuilder.to_json(output_path, graph_n, graph_b, graph_comparator.ma.get_tool_tip())
 
 
 def build_graph(dump_path, out_path):
@@ -46,7 +46,7 @@ def build_graph(dump_path, out_path):
     data_path = os.path.join(dump_path, GraphConst.DUMP_FILE)
     output_path = os.path.join(out_path, 'build.vis')
     graph = GraphBuilder.build(construct_path, data_path, 'TestNet')
-    GraphBuilder.export_to_json(output_path, graph)
+    GraphBuilder.to_json(output_path, graph)
 
 
 def run_st(data_path):

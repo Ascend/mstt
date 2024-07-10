@@ -15,7 +15,7 @@
 
 import json
 from ....core.utils import CompareConst, Const
-from ..utils import ToolTip, GraphConst, convert_percentage_to_float
+from ..utils import ToolTip, GraphConst, str2float
 
 
 class ModeAdapter:
@@ -91,7 +91,7 @@ class ModeAdapter:
                 ModeAdapter._match_data(value, compare_data, key_list, id_list)
                 # 相对误差大于0.5疑似有精度问题
                 for item in key_list[4:]:
-                    relative_err = convert_percentage_to_float(value.get(item))
+                    relative_err = str2float(value.get(item))
                     max_relative_err = max(max_relative_err, relative_err)
                 node_data[key] = value
         if max_relative_err > GraphConst.MAX_RELATIVE_ERR_TH:

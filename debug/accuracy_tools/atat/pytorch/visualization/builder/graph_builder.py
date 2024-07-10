@@ -16,7 +16,7 @@
 from ..graph.graph import Graph
 from ..graph.node_op import NodeOp
 from ..utils import load_json_file, load_data_json_file, save_json_file, GraphConst
-from .msprobe_adapter import parse_raw_data, get_input_output, get_node_tag
+from .msprobe_adapter import get_input_output
 
 
 class GraphBuilder:
@@ -37,9 +37,9 @@ class GraphBuilder:
         return graph
     
     @staticmethod
-    def export_to_json(filename, graph_n, graph_b=None, tool_tip=None):
+    def to_json(filename, graph_n, graph_b=None, tool_tip=None):
         """
-        将graph到处成.vis文件的接口
+        将graph导出成.vis文件的接口
         Args:
             filename: 输出文件路径
             graph_n: Graph
@@ -48,10 +48,10 @@ class GraphBuilder:
         """
         result = {}
         if graph_b:
-            result[GraphConst.JSON_NPU_KEY] = graph_n.get_dict2()
-            result[GraphConst.JSON_BENCH_KEY] = graph_b.get_dict2()
+            result[GraphConst.JSON_NPU_KEY] = graph_n.to_dict2()
+            result[GraphConst.JSON_BENCH_KEY] = graph_b.to_dict2()
         else:
-            result = graph_n.get_dict2()
+            result = graph_n.to_dict2()
         if tool_tip:
             result[GraphConst.JSON_TIP_KEY] = tool_tip
         save_json_file(filename, result)
@@ -75,13 +75,10 @@ class GraphBuilder:
             graph.add_node(op, name, upnode)
             node = graph.get_node(name)
             node_data = data_dict.get(name, {})
-            input_args, input_kwargs, output = parse_raw_data(node_data)
             # 添加输入输出数据
             input_data, output_data = get_input_output(node_data, node.id)
-            # 添加输入输出数据信息组成的标识，用来匹配npu和标杆的节点
-            tag = get_node_tag([input_args, input_kwargs, output])
             # 跟新数据
-            node.set_input_output_tag(input_data, output_data, tag)
+            node.set_input_output(input_data, output_data)
         # 添加节点
         node.add_upnode(upnode)
         return node

@@ -14,7 +14,7 @@
 # limitations under the License.
 
 from ..utils import Suggestions, GraphConst
-from ..builder.msprobe_adapter import format_node_data
+from ..builder.msprobe_adapter import format_node_data, compare_data
 
 
 class BaseNode:
@@ -28,12 +28,21 @@ class BaseNode:
         self.add_upnode(up_node)
         self.subnodes = []
         self.matched_node_link = []
-        self.tag = ''
         self.suggestions = {}
     
     def __str__(self):
         info = f'id:\t{self.id}'
         return info
+    
+    def __eq__(self,other):
+        """
+        用来判断两个节点是否可以被匹配上，认为结构上是否一致
+        """
+        if not compare_data(self.input_data, other.input_data):
+            return False
+        if not compare_data(self.output_data, other.output_data):
+            return False
+        return True
 
     def get_suggestions(self):
         """
@@ -46,10 +55,9 @@ class BaseNode:
             self.suggestions[GraphConst.SUGGEST_KEY] = Suggestions.API
             self.suggestions[Suggestions.API_ACCURACY_CHECKER] = Suggestions.API_ACCURACY_CHECKER_URL
     
-    def set_input_output_tag(self, input_data, output_data, tag):
+    def set_input_output(self, input_data, output_data):
         self.input_data = input_data
         self.output_data = output_data
-        self.tag = tag
 
     def add_upnode(self, node):
         """
@@ -70,7 +78,7 @@ class BaseNode:
         self.matched_node_link = ancestors
         node.matched_node_link = ancestors
 
-    def get_yaml_dict(self):
+    def to_dict(self):
         """
         输出数据
         """

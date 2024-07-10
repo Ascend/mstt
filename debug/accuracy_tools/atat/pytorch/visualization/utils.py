@@ -59,7 +59,7 @@ def write_csv_data(csv_path, md5_compare, summary_compare, stack, csv_data):
         result_to_csv(md5_compare, summary_compare, stack, csv_data, f)
 
 
-def convert_percentage_to_float(percentage_str):
+def str2float(percentage_str):
     """
     百分比字符串转换转换为浮点型
     Args:
@@ -67,7 +67,7 @@ def convert_percentage_to_float(percentage_str):
     Returns: float 0.00, 0.234
     """
     try:
-        percentage_str = percentage_str.replace('%', '')
+        percentage_str = percentage_str.strip('%')
         return float(percentage_str) / 100
     except ValueError:
         return 0
@@ -118,3 +118,4 @@ class GraphConst:
     JSON_INDEX_KEY = 'precision_index'
     SUGGEST_KEY = 'text'
     TAG_NA = 'na'
+    OUTPUT_INDEX = -2
