@@ -30,7 +30,7 @@ def get_compare_mode(dump_path_param):
     """
     获得比较模式，包括summary、MD5和真实数据三种模式
     Args:
-        dump_path_param: 调用acc_compare接口所以来的参数结构
+        dump_path_param: 调用acc_compare接口所依赖的参数
     Returns: 0 summary mode, 1 md5 mode, 2 true data mode
     """
     summary_compare, md5_compare = task_dumppath_get(dump_path_param)
@@ -47,7 +47,7 @@ def run_real_data(dump_path_param, csv_path):
     """
     多进程运行生成真实数据
     Args:
-        dump_path_param: 调用acc_compare接口所以来的参数结构
+        dump_path_param: 调用acc_compare接口所依赖的参数
         csv_path: 生成文件路径
     """
     return _do_multi_process(dump_path_param, csv_path)
@@ -77,17 +77,17 @@ def get_input_output(node_data, node_id):
     return input_data, output_data
 
 
-def compare_data(data_dict1, data_dict2):
+def compare_data(data_dict_list1, data_dict_list2):
     """
     比较get_input_output中输出的结果是否结构一致，比较一致返回True
     """
-    if len(data_dict1) != len(data_dict2):
+    if len(data_dict_list1) != len(data_dict_list2):
         return False
     # 用于比较两个节点是否相等的关键字段
     tag_keys = ['type', 'dtype', 'shape']
-    for key1, key2 in zip(data_dict1, data_dict2):
-        dict1 = data_dict1[key1]
-        dict2 = data_dict2[key2]
+    for key1, key2 in zip(data_dict_list1, data_dict_list2):
+        dict1 = data_dict_list1[key1]
+        dict2 = data_dict_list2[key2]
         for tag_key in tag_keys:
             tag_value1 = dict1.get(tag_key, None)
             tag_value2 = dict2.get(tag_key, None)

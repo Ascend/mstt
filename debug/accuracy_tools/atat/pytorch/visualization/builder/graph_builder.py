@@ -77,7 +77,7 @@ class GraphBuilder:
             node_data = data_dict.get(name, {})
             # 添加输入输出数据
             input_data, output_data = get_input_output(node_data, node.id)
-            # 跟新数据
+            # 更新数据
             node.set_input_output(input_data, output_data)
         # 添加节点
         node.add_upnode(upnode)

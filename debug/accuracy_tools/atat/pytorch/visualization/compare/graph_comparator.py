@@ -31,11 +31,6 @@ class GraphComparator:
     def compare(self):
         """
         比较函数，初始化结束后单独调用。比较结果写入graph_n
-        Args:
-            construct_path: construct.json路径
-            data_path: dump.json路径
-            model_name: 模型名字，依赖外部输入
-        Returns: Graph，代表图的数据结构
         """
         self._compare_nodes(self.graph_n.root)
         self._postcompare()
