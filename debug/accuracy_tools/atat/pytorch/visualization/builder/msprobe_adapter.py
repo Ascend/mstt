@@ -153,8 +153,6 @@ def _format_decimal_string(s):
         # 如果小数位数大于6，进行处理
         if len(decimal_part) > GraphConst.ROUND_TH:
             number_float = float(number_str)
-            if is_percent:
-                number_float /= 100
             formatted_number = f"{number_float:.{GraphConst.ROUND_TH}f}"
             # 如果原来是百分数，加回百分号
             if is_percent:
@@ -168,6 +166,7 @@ def _format_data(data_dict):
     """
     格式化数据，小数保留6位，处理一些异常值
     """
+    pattern = r'^[+-]?(\d+(.\d*)?|.\d+)([eE][+-]?\d+)$'
     for key, value in data_dict.items():
         if isinstance(value, str):
             # 将单引号删掉，None换成null避免前端解析错误
@@ -175,6 +174,9 @@ def _format_data(data_dict):
             value = _format_decimal_string(value)
         if value is None or value == ' ':
             value = 'null'
+        # 科学计数法1.123123123123e-11，格式化为1.123123e-11
+        if isinstance(value, float) and re.match(pattern, str(value)):
+            value = "{:.6e}".format(value)
         if isinstance(value, float):
             value = round(value, GraphConst.ROUND_TH)
         if not isinstance(value, (list, tuple, dict, str)):
