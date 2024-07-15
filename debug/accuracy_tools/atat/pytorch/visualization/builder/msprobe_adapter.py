@@ -172,13 +172,13 @@ def _format_data(data_dict):
             # 将单引号删掉，None换成null避免前端解析错误
             value = value.replace("'", "").replace('None', 'null')
             value = _format_decimal_string(value)
-        if value is None or value == ' ':
+        elif value is None or value == ' ':
             value = 'null'
         # 科学计数法1.123123123123e-11，格式化为1.123123e-11
-        if isinstance(value, float) and re.match(pattern, str(value)):
+        elif isinstance(value, float) and re.match(pattern, str(value)):
             value = "{:.6e}".format(value)
-        if isinstance(value, float):
+        elif isinstance(value, float):
             value = round(value, GraphConst.ROUND_TH)
-        if not isinstance(value, (list, tuple, dict, str)):
+        elif not isinstance(value, (list, tuple, dict, str)):
             value = str(value)
         data_dict[key] = value
