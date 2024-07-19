@@ -91,9 +91,9 @@ class ModeAdapter:
                 ModeAdapter._match_data(value, compare_data, key_list, id_list)
                 # 相对误差大于0.5疑似有精度问题，小值域1e-3不比较相对误差
                 for index, item in enumerate(key_list[4:]):
-                    value_diff = value.get(index)
-                    if abs(value_diff) < GraphConst.SMALL_VALUE:
-                        value[index] = ToolTip.SMALL_VALUE_TIP.format(key_list[index])
+                    value_diff = value.get(key_list[index])
+                    if isinstance(value_diff, float) and abs(value_diff) < GraphConst.SMALL_VALUE:
+                        value[item] = ToolTip.SMALL_VALUE_TIP.format(key_list[index])
                         continue
                     relative_err = str2float(value.get(item))
                     max_relative_err = max(max_relative_err, relative_err)
