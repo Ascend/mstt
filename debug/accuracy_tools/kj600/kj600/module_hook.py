@@ -278,9 +278,9 @@ class TrainerMon:
 
         for name in self.param2name.values():
             context = self.grad_context[name]
-
-            write_metrics_tensorboard('norm', self.summary_writer, context.pre, step)
-            write_metrics_tensorboard('norm', self.summary_writer, context.post, step)
+            for metric_name in self.ops:
+                write_metrics_tensorboard(metric_name, self.summary_writer, context.pre, step)
+                write_metrics_tensorboard(metric_name, self.summary_writer, context.post, step)
 
             context.reset()
 
