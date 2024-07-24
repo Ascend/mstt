@@ -21,7 +21,7 @@ from kj600.utils import print_warn_log, print_info_log, get_param_struct
 try:
     import torch_npu
     DEVICE = 'npu'
-except:
+except ImportError:
     DEVICE= 'cuda'
 
 class ModuleHookContext:
