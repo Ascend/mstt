@@ -20,7 +20,7 @@ import filecmp
 from .compare.graph_comparator import GraphComparator
 from .utils import GraphConst
 from .builder.graph_builder import GraphBuilder
-from ...core.common.log import logger
+from ...pytorch.common.log import logger
 from ...core.common.file_check import create_directory
 
 
