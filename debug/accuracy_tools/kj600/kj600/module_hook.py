@@ -147,6 +147,7 @@ class TrainerMon:
         anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
         
         self.optimizer_hooked = False
+        self.vpp = False
         output_base_dir = os.getenv('KJ600_OUTPUT_DIR', './kj600_output')
         cur_time = datetime.now().strftime('%b%d_%H-%M-%S')
         unique_id = str(uuid.uuid4())[:8]
@@ -490,16 +491,33 @@ class TrainerMon:
             with torch.no_grad():
                 context.grad_acc += grad
 
+        def register_hooks(model_chunk, prefix=''):
+            for param_name, param in model_chunk.named_parameters():
+                name = prefix + param_name
+                for target in self.config['targets'].keys():
+                    context = self.grad_context[name]
+                    if param_name.startswith(target) and param.requires_grad:
+                        self._smallest_rank_print(f'>> monitoring: {name}')
+                        self.param2name[param] = name
+                        param.register_hook(partial(param_hook, context=context))
+                        context.grad_acc = torch.zeros_like(param).to(DEVICE)
+
+
         if self.print_struct:
             self.module_struct = {
                 module_name: 1. for module_name, module in model.named_modules()}
             return
 
-        for name, param in model.named_parameters():
-            for target in self.config['targets'].keys():
-                context = self.grad_context[name]
-                if name.startswith(target) and param.requires_grad:
-                    self._smallest_rank_print(f'>> monitoring: {name}')
-                    self.param2name[param] = name
-                    param.register_hook(partial(param_hook, context=context))
-                    context.grad_acc = torch.zeros_like(param).to(DEVICE)
+        if isinstance(model, list):
+            if len(model) > 1:
+                self.vpp = True
+                self._smallest_rank_print('vpp enabled')
+            
+            for vpp_stage, model_chunk in enumerate(model):
+                prefix = f'{vpp_stage}_' if self.vpp else ''
+                register_hooks(model_chunk, prefix=prefix)
+        
+        else:
+            register_hooks(model)
+            
+        
