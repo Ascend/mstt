@@ -83,12 +83,14 @@ class GradContext:
     def __init__(self) -> None:
         self.pre = []
         self.post = []
-        self.grad_acc = None
+        self.grad_acc = {}
+        self.micro_step = -1
 
     def reset(self):
         self.pre.clear()
         self.post.clear()
-        self.grad_acc.fill_(0.)
+        for k,v in self.grad_acc.items():
+            v.fill_(0.)
 
 
 class TrainerMon:
@@ -101,7 +103,7 @@ class TrainerMon:
         self.module_bwd_hook_context_by_module = defaultdict(ModuleHookContext)
         self.optimizer_context = defaultdict(OptimizerContext)
         self.cc_context = defaultdict(CommunicationContext)
-        self.grad_context = defaultdict(GradContext)
+        self.grad_context = GradContext()
         self.params_have_main_grad = params_have_main_grad
         self.config = get_config(config_file_path)
         self.module_rank_list = self.config.get("module_ranks", [])
@@ -160,7 +162,12 @@ class TrainerMon:
         # A HeatmapVisualizer instance is associated with an image
         self.update_heatmap_visualizer = defaultdict(HeatmapVisualizer)
         self.ratio_heatmap_visualizer = defaultdict(HeatmapVisualizer)
-        self.micro_batch_number = 0
+        self.micro_batch_number = 1
+        self.step = -1
+        self.rank = dist.get_rank()
+
+        self.weight_hooked = False
+        self.optimizer_hooked = False
 
         self.param_name_list = []
         self.param2name = defaultdict(str)
@@ -220,10 +227,46 @@ class TrainerMon:
             self.hook_optimizer()
         return
 
+    def _get_wg_metric(self, tag='pre_grad'):
+        grad_dict = {}
+        for param, name in self.param2name.items():
+            grad = param.main_grad if self.params_have_main_grad else param.grad
+            if grad is None:
+                print_warn_log(f"grad is None: {name}, maybe something wrong happened.")
+                continue
+            key = get_summary_writer_tag_name(name, tag, self.rank)
+            grad_dict[key]  = grad
+        metric_dict = {}
+        for metric_name in self.ops:
+            metric_dict[metric_name] = get_metrics(metric_name, grad_dict, self.eps)
+        return metric_dict
+
+
     def monitor_gnorm_with_ad(self, model, grad_acc_steps):
-        self._hook_weights(model)
         self.hook_optimizer()
+
+        if self.print_struct:
+            self.module_struct = {vpp_stage:[module_name for module_name, module in model_chunk.named_modules()] for vpp_stage, model_chunk in enumerate(model)}
+            return
+        self._register_param_name(model)
+        
         self.micro_batch_number = grad_acc_steps
+
+        def model_backward_hook(module, input_grad, output_grad):
+            
+            if self.wg_distribution:
+                self.grad_context.micro_step += 1 ## error if vpp
+                if self.grad_context.micro_step == (self.micro_batch_number - 1):
+                    print('>> pre grad from backward')
+                    self.grad_context.micro_step = -1
+                    wg_metric_dict = self._get_wg_metric(tag='pre_grad')
+                    self.grad_context.pre.append(wg_metric_dict)
+
+        # for model_chunk in model:
+        #     model_chunk.register_full_backward_hook(model_backward_hook)
+
+        self._hook_weights()
+
 
     def build_tbtag_tensor_map(self, module_name, tag, tensor):
         metrics = {}
@@ -277,13 +320,12 @@ class TrainerMon:
         if not self.wg_distribution:
             return
 
-        for name in self.param2name.values():
-            context = self.grad_context[name]
-            for metric_name in self.ops:
-                write_metrics_tensorboard(metric_name, self.summary_writer, context.pre, step)
-                write_metrics_tensorboard(metric_name, self.summary_writer, context.post, step)
+        for metric_name in self.ops:
+            # write_metrics_tensorboard(metric_name, self.summary_writer, self.grad_context.pre, step)
+            write_metrics_tensorboard(metric_name, self.summary_writer, self.grad_context.post, step)
+            write_metrics_tensorboard(metric_name, self.summary_writer, self.grad_context.xx, step)
 
-            context.reset()
+        self.grad_context.reset()
 
     def hook_optimizer(self):
         # in DDP by default use params_have_main_grad
@@ -303,7 +345,18 @@ class TrainerMon:
             context.param_exp_avg, context.param_exp_avg_sq, context.param_adam_update, context.param_adam_ratio = self.mix_precision_optimizer_mon.fetch_mv(self,
                 optimizer, self.param2name)
             
-            rank = dist.get_rank() if dist.is_initialized() else None
+            if self.wg_distribution:
+                if self.weight_hooked:
+                    print('>>> pre grad from weight hook')
+                    metric_dict = {}
+                    for metric_name in self.ops:
+                        metric_dict[metric_name] = get_metrics(metric_name, self.grad_context.grad_acc, self.eps)
+                    # self.grad_context.grad.append(metric_dict)
+                    self.grad_context.xx = [metric_dict]
+  
+                wg_metric_dict = self._get_wg_metric(tag='post_grad')
+                self.grad_context.post.append(wg_metric_dict)
+
             for param, name in self.param2name.items():
                 if "params_effrank" in self.config and name in self.config["params_effrank"]:
                     context.param_effective_rank[name] = eff_rank(param.detach())
@@ -311,18 +364,6 @@ class TrainerMon:
                 if grad is None:
                     print_warn_log(f"grad is None: {name}, maybe something wrong happened.")
                     continue
-                if self.wg_distribution:
-                    metric_dict = {}
-                    key = get_summary_writer_tag_name(name, 'post_grad', rank)
-                    for metric_name in self.ops:
-                        metric_dict[metric_name] = get_metrics(metric_name, {key: grad}, self.eps)
-                    self.grad_context[name].post.append(metric_dict)
-
-                    metric_dict = {}
-                    key = get_summary_writer_tag_name(name, 'pre_grad', rank)
-                    for metric_name in self.ops:
-                        metric_dict[metric_name] = get_metrics(metric_name, {key: self.grad_context[name].grad_acc}, self.eps)
-                    self.grad_context[name].pre.append(metric_dict)
 
                 if self.mg_direction:
                     if context.step == 0:
@@ -389,6 +430,22 @@ class TrainerMon:
                     print_info_log(msg)
         else:
             print_info_log(msg)
+
+    def _register_param_name(self, model):
+        if isinstance(model, list):
+            if len(model) > 1:
+                self.vpp = True
+                self._smallest_rank_print('vpp enabled')
+            
+            for vpp_stage, model_chunk in enumerate(model):
+                prefix = f'{vpp_stage}_' if self.vpp else ''
+                for param_name, param in model_chunk.named_parameters():
+                    name = prefix + param_name
+                    for target in self.config['targets'].keys():
+                        if param_name.startswith(target) and param.requires_grad:
+                            self._smallest_rank_print(f'>> monitoring: {name}')
+                            self.param2name[param] = name
+
 
     def _hook_module(self, target_names, module: torch.nn.Module, fwd_or_bkd):
         if '_modules' not in module.__dict__:
@@ -483,41 +540,16 @@ class TrainerMon:
                 hooked_count += 1
         return hooked_count
 
-    def _hook_weights(self, model):
-        self.wg_distribution = True
-        rank = dist.get_rank() if dist.is_initialized() else None
+    def _hook_weights(self):
+        context = self.grad_context
 
-        def param_hook(grad, context):
+        def param_hook(grad, grad_acc):
             with torch.no_grad():
-                context.grad_acc += grad
+                grad_acc += grad
 
-        def register_hooks(model_chunk, prefix=''):
-            for param_name, param in model_chunk.named_parameters():
-                name = prefix + param_name
-                for target in self.config['targets'].keys():
-                    context = self.grad_context[name]
-                    if param_name.startswith(target) and param.requires_grad:
-                        self._smallest_rank_print(f'>> monitoring: {name}')
-                        self.param2name[param] = name
-                        param.register_hook(partial(param_hook, context=context))
-                        context.grad_acc = torch.zeros_like(param).to(DEVICE)
+        for param, name in self.param2name.items():
+            key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
+            context.grad_acc[key] = torch.zeros_like(param).to(DEVICE)
+            param.register_hook(partial(param_hook, grad_acc=context.grad_acc[key]))
 
-
-        if self.print_struct:
-            self.module_struct = {
-                module_name: 1. for module_name, module in model.named_modules()}
-            return
-
-        if isinstance(model, list):
-            if len(model) > 1:
-                self.vpp = True
-                self._smallest_rank_print('vpp enabled')
-            
-            for vpp_stage, model_chunk in enumerate(model):
-                prefix = f'{vpp_stage}_' if self.vpp else ''
-                register_hooks(model_chunk, prefix=prefix)
-        
-        else:
-            register_hooks(model)
-            
-        
+        self.weight_hooked = True
