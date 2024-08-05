@@ -39,8 +39,8 @@ pip install .
 模型训练状态的异常通常会反映在loss和梯度上，通过对模型各个模块梯度的监控，可以帮助快速定位异常的第一现场。
 
 
-1. 配置tensorboard写入的目录
-监控结果写入tensorboard的event文件中，设置输出路径（默认为`kj600_output`）
+1. 输出目录
+监控结果写入tensorboard的event文件/csv中，设置输出路径（默认为`kj600_output`）
 
 ```bash
 export KJ600_OUTPUT_DIR=/xxx/output_dir
