@@ -12,7 +12,7 @@ from kj600.optimizer_collect import MixPrecsionOptimizerMon, print_rank_0, Optim
 from kj600.features import eff_rank, get_sign_matches
 from kj600.visualizer import HeatmapVisualizer
 from kj600.anomaly_detect import AnomalyScanner, SummaryWriterWithAD, CSVWriterWithAD
-from kj600.anomaly_inform import AnomalyInformFactory
+# from kj600.anomaly_inform import AnomalyInformFactory
 from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics
 from kj600.distributed.wrap_distributed import api_register, create_hooks,  op_aggregate
 from kj600.utils import print_warn_log, print_info_log, get_param_struct
@@ -149,9 +149,11 @@ class TrainerMon:
         alert_setting = self.config.get('alert', {"rules":[]})
         self.alert_rules = AnomalyScanner.load_rules(alert_setting["rules"])
         
-        anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
+        # anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
+        anomaly_inform = None
         
         self.optimizer_hooked = False
+        self.param_registered = False
         self.vpp = False
         output_base_dir = os.getenv('KJ600_OUTPUT_DIR', './kj600_output')
         cur_time = datetime.now().strftime('%b%d_%H-%M-%S')
@@ -179,7 +181,6 @@ class TrainerMon:
         self.weight_hooked = False
         self.optimizer_hooked = False
 
-        self.param_name_list = []
         self.param2name = defaultdict(str)
 
         self.mix_precision_optimizer_mon = OptimizerMonFactory.create_optimizer_mon(opt_ty)
@@ -232,7 +233,6 @@ class TrainerMon:
                 print_rank_0(f"\t{name}")
                 for target_module, _ in self.config['targets'].items():
                     if name.startswith(target_module) and param.requires_grad: # name : language_model.encoder.layers.0.mlp.weight, target_module:language_model.encoder.layers.0
-                        self.param_name_list.append(name)
                         self.param2name[param] = name
             self.hook_optimizer()
         return
@@ -263,6 +263,7 @@ class TrainerMon:
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
         # self._hook_weights()
+        self.hook_modules(model[0], grad_acc_steps)
 
 
     def build_tbtag_tensor_map(self, module_name, tag, tensor):
@@ -300,6 +301,7 @@ class TrainerMon:
         if not self.xy_distribution:
             return
         for _, fwd_context in self.module_fwd_hook_context_by_module.items():
+            print(fwd_context.actv)
             if not len(fwd_context.actv) == self.micro_batch_number:
                 print_warn_log(f"fwd_context.actv not equal to micro_batch_number: {len(fwd_context.actv)}, {self.micro_batch_number}")
             self.write_metrics(self.ops, self.summary_writer, fwd_context.actv, step, 'actv')
@@ -424,6 +426,8 @@ class TrainerMon:
             print_info_log(msg)
 
     def _register_param_name(self, model):
+        if self.param_registered:
+            return
         if isinstance(model, list):
             if len(model) > 1:
                 self.vpp = True
@@ -437,6 +441,8 @@ class TrainerMon:
                         if param_name.startswith(target) and param.requires_grad:
                             self._smallest_rank_print(f'>> monitoring: {name}')
                             self.param2name[param] = name
+
+        self.param_registered = True
 
 
     def _hook_module(self, target_names, module: torch.nn.Module, fwd_or_bkd):
@@ -519,7 +525,7 @@ class TrainerMon:
                 context.step += 1
             return
 
-        hooked_count = 0
+        hooked_count = 0 
         for name, submodule in module.named_modules():
             self.module_struct[name] = {}
             if name in target_names:
