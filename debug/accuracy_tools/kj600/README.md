@@ -62,16 +62,18 @@ hooker.monitor_gnorm_with_ad(model=model, grad_acc_steps=args.global_batch_size/
 3. 在json文件中配置工具
 ```
 {  
-    "targets": {  
-        "module.language_model.encoder.layers.0": {}  
+    "targets": {
+        "module": {},
+        "module.module.language_model.encoder.layers.0": {"input_grad":"tuple[1]:0", "output_grad":"tuple[2]:0"}
     },
     "print_struct": false, # 若不了解模型结构，可以打开print_struct打印模型结构
     "module_ranks": [0,1,2,3], # 需要监控的rank
     "wg_distribution": true,
+    "format": "csv",
     "alert": {
         "rules": [{"rule_name": "AnomalyTurbulence", "args": {"threshold": 0.5}}]
     },
-    "ops": ["norm"],
+    "ops": ["norm", "min", "max", "mean"],
     "eps": 1e-8
 }  
 ```
