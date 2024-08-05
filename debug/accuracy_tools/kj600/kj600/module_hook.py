@@ -42,8 +42,8 @@ class ModuleHookContext:
             self.format_by_arg[key_name] = target_config[self.module_name][key_name]
         elif key_name in ['input', 'input_grad']:
             self.ignore_in = True
-        else:
-            raise KeyError(f"Missing key: {key_name} of {self.module_name} in config.json")
+        # else:
+        #     raise KeyError(f"Missing key: {key_name} of {self.module_name} in config.json")
 
 
 class OptimizerContext:
@@ -121,6 +121,7 @@ class TrainerMon:
         self.forward_only = self.config.get('forward_only', False) 
         if self.forward_only: 
             print_rank_0("> only module forward is monitored. ")
+        self.backward_only = self.config.get('backward_only', False) 
 
         self.ur_distribution = self.config.get('ur_distribution', False)
         if not self.ur_distribution:
@@ -255,6 +256,7 @@ class TrainerMon:
         self.hook_optimizer()
         self.micro_batch_number = grad_acc_steps
         self.wg_distribution = True
+        self.backward_only = True
 
         if self.print_struct:
             self.module_struct = {vpp_stage:[module_name for module_name, module in model_chunk.named_modules()] for vpp_stage, model_chunk in enumerate(model)}
@@ -300,15 +302,18 @@ class TrainerMon:
         if not self.xy_distribution:
             return
         for _, fwd_context in self.module_fwd_hook_context_by_module.items():
-            print(fwd_context.actv)
             if not len(fwd_context.actv) == self.micro_batch_number:
                 print_warn_log(f"fwd_context.actv not equal to micro_batch_number: {len(fwd_context.actv)}, {self.micro_batch_number}")
+            if len(bwd_context.actv) == 0:
+                continue
             self.write_metrics(self.ops, self.summary_writer, fwd_context.actv, step, 'actv')
             fwd_context.actv.clear()
 
         for _, bwd_context in self.module_bwd_hook_context_by_module.items():
             if not len(bwd_context.actvgrad) == self.micro_batch_number:
                 print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
+            if len(bwd_context.actvgrad) == 0:
+                continue
             self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
             bwd_context.actvgrad.clear()
 
@@ -431,19 +436,21 @@ class TrainerMon:
     def _register_param_name(self, model):
         if self.param_registered:
             return
-        if isinstance(model, list):
-            if len(model) > 1:
-                self.vpp = True
-                self._smallest_rank_print('vpp enabled')
-            
-            for vpp_stage, model_chunk in enumerate(model):
-                prefix = f'{vpp_stage}_' if self.vpp else ''
-                for param_name, param in model_chunk.named_parameters():
-                    name = prefix + param_name
-                    for target in self.config['targets'].keys():
-                        if param_name.startswith(target) and param.requires_grad:
-                            self._smallest_rank_print(f'>> monitoring: {name}')
-                            self.param2name[param] = name
+        if not isinstance(model, list):
+            model = [model]
+
+        if len(model) > 1:
+            self.vpp = True
+            self._smallest_rank_print('vpp enabled')
+        
+        for vpp_stage, model_chunk in enumerate(model):
+            prefix = f'{vpp_stage}_' if self.vpp else ''
+            for param_name, param in model_chunk.named_parameters():
+                name = prefix + param_name
+                for target in self.config['targets'].keys():
+                    if param_name.startswith(target) and param.requires_grad:
+                        self._smallest_rank_print(f'>> monitoring: {name}')
+                        self.param2name[param] = name
 
         self.param_registered = True
 
@@ -502,6 +509,8 @@ class TrainerMon:
             if not context.format_by_arg:
                 context.set_format_by_arg('input_grad', self.config['targets'])
                 context.set_format_by_arg('output_grad', self.config['targets'])
+            if not context.format_by_arg:
+                return
             if not context.verified:
                 if not context.ignore_in:
                     context.focused_in_col = validate_config_spec(context.format_by_arg['input_grad'], input_grad, context.module_name, 'input_grad')
@@ -532,8 +541,9 @@ class TrainerMon:
         for name, submodule in module.named_modules():
             self.module_struct[name] = {}
             if name in target_names:
-                submodule.register_forward_hook(fwd_hook_fun)
-                self.module_fwd_hook_context_by_module[submodule] = ModuleHookContext(name)
+                if not self.backward_only:
+                    submodule.register_forward_hook(fwd_hook_fun)
+                    self.module_fwd_hook_context_by_module[submodule] = ModuleHookContext(name)
                 if not self.forward_only:
                     submodule.register_full_backward_hook(bwd_hook_fun)
                     self.module_bwd_hook_context_by_module[submodule] = ModuleHookContext(name)
