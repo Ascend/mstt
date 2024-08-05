@@ -227,7 +227,6 @@ class TrainerMon:
             return
 
         if not self.optimizer_hooked:
-            self.optimizer_hooked = True
             print_rank_0("> parameter names:")
             for name, param in model.named_parameters():
                 print_rank_0(f"\t{name}")
@@ -409,9 +408,13 @@ class TrainerMon:
             context.step += 1
 
             return
+        
+        if self.optimizer_hooked:
+            return
         if not self.module_rank_list or (dist.is_initialized() and dist.get_rank() in self.module_rank_list):
             register_optimizer_step_pre_hook(optimizer_pre_step_hook)
             register_optimizer_step_post_hook(optimizer_post_step_hook)
+        self.optimizer_hooked = True
         return
 
     def _smallest_rank_print(self, msg):
