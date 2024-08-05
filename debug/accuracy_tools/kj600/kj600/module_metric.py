@@ -134,12 +134,12 @@ class IdentMetric(Metric):
         return tensor
 
     @staticmethod
-    def metric_tensorboard(metric_name, summary_writer, metric_value, step): #metric_value is a dict, key is parameter name and value is a list of scalar tensor
+    def metric_tensorboard(metric_name, summary_writer, metric_value, context): #metric_value is a dict, key is parameter name and value is a list of scalar tensor
         if len(metric_value) == 1:
             for key, value in metric_value[0][metric_name].items():
                 if not value:
                     continue
-                summary_writer.add_scalar(f'{key}_identical', value.item(), step)
+                summary_writer.add_scalar(f'{key}_identical', value.item(), context)
 
 
 def get_metrics(metric_name, tag2tensor, eps):
@@ -150,9 +150,9 @@ def get_metrics(metric_name, tag2tensor, eps):
         raise ValueError(f"Not supported this metric, expected metric: {config_metric_registry.keys()}, actual metric: {metric_name}") from e
 
 
-def write_metrics_tensorboard(metric_name, summary_writer, metric_value, step):
+def write_metrics_tensorboard(metric_name, summary_writer, metric_value, context):
     try:
         fun_metric = config_metric_registry[metric_name]
-        return fun_metric.metric_tensorboard(metric_name, summary_writer, metric_value, step)
+        return fun_metric.metric_tensorboard(metric_name, summary_writer, metric_value, context)
     except KeyError as e:
         raise ValueError(f"Not supported this metric, expected metric: {config_metric_registry.keys()}, actual metric: {metric_name}") from e
