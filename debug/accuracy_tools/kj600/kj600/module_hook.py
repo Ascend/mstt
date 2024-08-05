@@ -154,27 +154,32 @@ class TrainerMon:
         output_base_dir = os.getenv('KJ600_OUTPUT_DIR', './kj600_output')
         cur_time = datetime.now().strftime('%b%d_%H-%M-%S')
         unique_id = str(uuid.uuid4())[:8]
+        
         if dist.is_initialized():
             rank = dist.get_rank()
+            tensorboard_dir = os.path.join(output_base_dir, f"{cur_time}-rank{rank}-{unique_id}")
             pp_stage = dist.get_group_rank(self.process_group, rank)
             group_mates = dist.get_process_group_ranks(self.process_group)
-            if (rank in self.module_rank_list) or len(self.module_rank_list) == 0:
-                self.anomaly_data_factory = AnomalyDataFactory(rank, pp_stage, group_mates)
-                self.summary_writer = SummaryWriterWithAD(
-                    os.path.join(output_base_dir, f"{cur_time}-rank{rank}-{unique_id}"), 
-                    self.alert_rules, 
-                    unique_id, 
-                    anomaly_inform, 
-                    self.anomaly_data_factory)
         else:
             rank = 0
-            self.anomaly_data_factory = AnomalyDataFactory(rank, 0, [0])
+            tensorboard_dir = os.path.join(output_base_dir, f"{cur_time}-{unique_id}")
+            pp_stage = 0
+            group_mates = [0]
+
+        if (rank in self.module_rank_list) or len(self.module_rank_list) == 0:
+            # 初始化AnomalyData工厂
+            self.anomaly_data_factory = AnomalyDataFactory(rank, pp_stage, group_mates)
             self.summary_writer = SummaryWriterWithAD(
-                os.path.join(output_base_dir, f"{cur_time}-{unique_id}"), 
+                tensorboard_dir, 
                 self.alert_rules, 
                 unique_id, 
                 anomaly_inform, 
                 self.anomaly_data_factory)
+            # 初始化anomaly deteted文件目录
+            self.anomaly_data_writer = AnomalyDataWriter(
+                os.path.join(output_base_dir, "anomaly_detected"), rank)
+            self.anomaly_data_writer.init_detected_json()
+
         # A HeatmapVisualizer instance is associated with an image
         self.update_heatmap_visualizer = defaultdict(HeatmapVisualizer)
         self.ratio_heatmap_visualizer = defaultdict(HeatmapVisualizer)
@@ -193,9 +198,6 @@ class TrainerMon:
         self.struct_printed = False
         self.module_struct = {}
         self.call_id = 0 # 用以对hook调用顺序进行排序
-        self.anomaly_data_writer = AnomalyDataWriter(
-            os.path.join(output_base_dir, "anomaly_detected"), rank)
-        self.anomaly_data_writer.init_detected_json()
         return
 
     def __del__(self):
