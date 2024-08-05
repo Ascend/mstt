@@ -1,7 +1,7 @@
 import math
 import statistics
 
-from kj600.features import square_sum, get_max, get_min, get_zeros, get_nans, get_norm
+from kj600.features import square_sum, get_max, get_min, get_zeros, get_nans, get_norm, get_mean
 
 
 def get_summary_writer_tag_name(module_or_param_name:str, tag:str, rank):
@@ -73,6 +73,19 @@ class MinMetric(Metric):
         for key in metric_value[0][metric_name].keys():
             min_value = min([item[metric_name][key].item() for item in metric_value])
             summary_writer.add_scalar(f'{key}_min', min_value, step)
+
+
+@register_config_metric("mean")
+class MeanMetric(Metric):
+    @staticmethod
+    def get_metric_value(tensor, eps):
+        return get_mean(tensor)
+
+    @staticmethod
+    def metric_tensorboard(metric_name, summary_writer, metric_value, step):
+        for key in metric_value[0][metric_name].keys():
+            mean_value = sum([item[metric_name][key].item() for item in metric_value]) / len(metric_value)
+            summary_writer.add_scalar(f'{key}_mean', mean_value, step)
 
 
 @register_config_metric("max")
