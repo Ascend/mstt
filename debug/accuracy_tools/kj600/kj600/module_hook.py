@@ -302,18 +302,18 @@ class TrainerMon:
         if not self.xy_distribution:
             return
         for _, fwd_context in self.module_fwd_hook_context_by_module.items():
-            if not len(fwd_context.actv) == self.micro_batch_number:
-                print_warn_log(f"fwd_context.actv not equal to micro_batch_number: {len(fwd_context.actv)}, {self.micro_batch_number}")
             if len(bwd_context.actv) == 0:
                 continue
+            if not len(fwd_context.actv) == self.micro_batch_number:
+                print_warn_log(f"fwd_context.actv not equal to micro_batch_number: {len(fwd_context.actv)}, {self.micro_batch_number}")
             self.write_metrics(self.ops, self.summary_writer, fwd_context.actv, step, 'actv')
             fwd_context.actv.clear()
 
         for _, bwd_context in self.module_bwd_hook_context_by_module.items():
-            if not len(bwd_context.actvgrad) == self.micro_batch_number:
-                print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
             if len(bwd_context.actvgrad) == 0:
                 continue
+            if not len(bwd_context.actvgrad) == self.micro_batch_number:
+                print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
             self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
             bwd_context.actvgrad.clear()
 
