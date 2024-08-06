@@ -51,7 +51,7 @@ class BaseNode:
         """
         if self.op == NodeOp.module:
             self.suggestions[GraphConst.SUGGEST_KEY] = Suggestions.Module
-            self.suggestions[Suggestions.PTDBG] = Suggestions.PTDBG_URL
+            self.suggestions[Suggestions.DUMP] = Suggestions.DUMP_URL
         elif self.op == NodeOp.function_api:
             self.suggestions[GraphConst.SUGGEST_KEY] = Suggestions.API
             self.suggestions[Suggestions.API_ACCURACY_CHECKER] = Suggestions.API_ACCURACY_CHECKER_URL

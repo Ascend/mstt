@@ -82,12 +82,12 @@ class ToolTip:
 
 
 class Suggestions:
-    Module = '此模块精度比对结果疑似异常，请使用ptdbg工具对模块中的api进行dump比对'
-    API = '此api精度比对结果疑似异常，请使用api accuracy checker工具对api进行精度检测'
-    PTDBG = 'ptdbg工具'
-    PTDBG_URL = 'https://gitee.com/ascend/att/tree/master/debug/accuracy_tools/ptdbg_ascend'
-    API_ACCURACY_CHECKER = 'api accuracy checker工具'
-    API_ACCURACY_CHECKER_URL = 'https://gitee.com/ascend/att/tree/master/debug/accuracy_tools/api_accuracy_checker'
+    Module = '此模块精度比对结果疑似异常，请使用msprobe工具的数据采集功能对模块中的api进行dump比对'
+    API = '此api精度比对结果疑似异常，请使用msprobe工具的预检功能对api进行精度检测'
+    DUMP = 'msprobe工具的数据采集功能'
+    DUMP_URL = 'https://gitee.com/ascend/mstt/blob/master/debug/accuracy_tools/msprobe/pytorch/doc/dump.md'
+    API_ACCURACY_CHECKER = 'msprobe工具的预检功能'
+    API_ACCURACY_CHECKER_URL = 'https://gitee.com/ascend/mstt/blob/master/debug/accuracy_tools/msprobe/pytorch/doc/api_accuracy_checker.md'
 
 
 class GraphConst:
