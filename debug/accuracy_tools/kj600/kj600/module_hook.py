@@ -85,7 +85,6 @@ class GradContext:
         self.post = []
         self.acc_metric = []
         self.acc = {}
-        self.micro_step = -1
 
     def reset(self):
         self.pre.clear()
@@ -258,9 +257,6 @@ class TrainerMon:
         self.wg_distribution = True
         self.backward_only = True
 
-        if self.print_struct:
-            self.module_struct = {vpp_stage:[module_name for module_name, module in model_chunk.named_modules()] for vpp_stage, model_chunk in enumerate(model)}
-            return
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
         # self._hook_weights()
