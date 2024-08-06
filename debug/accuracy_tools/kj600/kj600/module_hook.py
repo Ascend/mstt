@@ -399,6 +399,7 @@ class TrainerMon:
             context.metric_list.clear()
             context.step += 1
             self.anomaly_data_writer.write_detected_json(self.summary_writer.get_anomalies())
+            self.summary_writer.clear_anomalies()
             self.call_id = 0
             return
         if not self.module_rank_list or (dist.is_initialized() and dist.get_rank() in self.module_rank_list):
@@ -521,7 +522,7 @@ class TrainerMon:
 
         def register_hooks(model_chunk, vpp_stage=None):
             for param_name, param in model_chunk.named_parameters():
-                prefix = ""  if vpp_stage is None else f"{vpp_stage}_"
+                prefix = ""  if not self.vpp else f"vpp{vpp_stage}_"
                 name = prefix + param_name
                 for target in self.config['targets'].keys():
                     context = self.grad_context[name]
@@ -532,21 +533,19 @@ class TrainerMon:
                         param.register_hook(partial(param_hook, context=context))
                         context.grad_acc = torch.zeros_like(param).to(DEVICE)
 
+        model = [model] if not isinstance(model, list) else model
+        if len(model) > 1:
+            self.vpp = True
+            self._smallest_rank_print('vpp enabled')
 
         if self.print_struct:
-            self.module_struct = {
-                module_name: 1. for module_name, module in model.named_modules()}
+            for vpp_stage, model_chunk in enumerate(model):
+                prefix = "" if not self.vpp else f"vpp{vpp_stage}_"
+                self.module_struct = {
+                    prefix + f"{module_name}": {} for module_name, _ in model_chunk.named_modules()}
             return
-
-        if isinstance(model, list):
-            if len(model) > 1:
-                self.vpp = True
-                self._smallest_rank_print('vpp enabled')
             
-            for index, model_chunk in enumerate(model):
-                vpp_stage = index if self.vpp else 0
-                register_hooks(model_chunk, vpp_stage=vpp_stage)
+        for index, model_chunk in enumerate(model):
+            vpp_stage = index if self.vpp else 0
+            register_hooks(model_chunk, vpp_stage=vpp_stage)
         
-        else:
-            register_hooks(model)
-            

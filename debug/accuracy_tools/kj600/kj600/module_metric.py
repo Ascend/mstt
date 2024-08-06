@@ -8,7 +8,7 @@ def get_summary_writer_tag_name(module_or_param_name:str, tag:str, rank):
     if rank is None:
         return f"{module_or_param_name}/{tag}"
     else:
-        return f"{module_or_param_name}/{rank}/{tag}"
+        return f"{module_or_param_name}/rank{rank}/{tag}"
 
 
 # 用于存储所有metric实现类的注册表

@@ -23,7 +23,7 @@ import os
 from pathlib import Path
 import sys
 
-from kj600.utils import print_info_log
+from kj600.utils import print_info_log, print_warn_log
 from kj600.anomaly_detect import GradAnomalyData
 from kj600.file_check import (
     change_mode,
@@ -38,11 +38,26 @@ class AnomalyDataWriter:
     """
     异常数据写入类，负责将异常数据写入到JSON文件中。
     """
-
     def __init__(self, dump_path, rank) -> None:
         self.dump_path = dump_path
         self.dump_rank_dir = os.path.join(self.dump_path, f"rank{rank}")
         self.json_path = os.path.join(self.dump_rank_dir, "anomaly.json")
+
+    @staticmethod
+    def get_anomaly_dict(anomalies):
+        """将GradAnomalyData列表转换为json
+        """
+        anomalies_json = {}
+        for anomaly in anomalies:
+            anomalies_json.update({anomaly.get_key(): anomaly.to_dict()})
+        return anomalies_json
+    
+    @staticmethod
+    def write_data_in_single_json(json_path, anomalies_data):
+        with FileOpen(json_path, "w+") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            json.dump(anomalies_data, f, indent=1)
+            fcntl.flock(f, fcntl.LOCK_UN)
 
     def init_detected_json(self):
         """初始化落盘文件"""
@@ -81,28 +96,23 @@ class AnomalyDataWriter:
             data_to_write = {}
         data_to_write.update(anomalies_json)
         self.write_data_in_single_json(self.json_path, data_to_write)
-
-    @staticmethod
-    def get_anomaly_dict(anomalies):
-        """将GradAnomalyData列表转换为json
-        """
-        anomalies_json = {}
-        for anomaly in anomalies:
-            anomalies_json.update({anomaly.get_key(): anomaly.to_dict()})
-        return anomalies_json
-    
-    @staticmethod
-    def write_data_in_single_json(json_path, anomalies_data):
-        with FileOpen(json_path, "w+") as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
-            json.dump(anomalies_data, f, indent=1)
-            fcntl.flock(f, fcntl.LOCK_UN)
-
     
 class AnomalyDataLoader:
     def __init__(self, data_path) -> None:
         self.data_path = data_path
         
+    @staticmethod
+    def create_instances_from_dict(anomalies_dict: dict):
+        instances = []
+        for values in anomalies_dict.values():
+            try:
+                instances.append(GradAnomalyData(**values))
+            except KeyError as e:
+                print_warn_log(f"Missing key in anomaly data: {e}")
+            except ValueError as e:
+                print_warn_log(f"Value error when creating a GradAnomalyData instance: {e}")
+        return instances
+
     def get_anomalies_from_jsons(self):
         """遍历文件夹,从rankK/anomaly.json中读取异常数据
         return: anomalies: GradAnomalyData对象列表
@@ -125,17 +135,6 @@ class AnomalyDataLoader:
             instances = self.create_instances_from_dict(data_anomalies)
             anomalies.extend(instances)
         return anomalies
-        
-    def create_instances_from_dict(self, anomalies_dict: dict):
-        instances = []
-        for values in anomalies_dict.values():
-            try:
-                instances.append(GradAnomalyData(**values))
-            except KeyError as e:
-                print_info_log(f"Missing key in anomaly data: {e}")
-            except ValueError as e:
-                print_info_log(f"Value error when creating a GradAnomalyData instance: {e}")
-        return instances
 
 class AnomalyAnalyse:
     def __init__(self) -> None:
@@ -148,7 +147,7 @@ class AnomalyAnalyse:
         if not step_list:
             filtered_anomalies = anomalies
         else:
-            filtered_anomalies = [anomaly for anomaly in anomalies if anomaly.step in step_list]
+            filtered_anomalies = [anomaly for anomaly in anomalies if str(anomaly.step) in step_list]
         if topk >= len(filtered_anomalies):
             self.sorted_anomalies = sorted(filtered_anomalies)
         else:

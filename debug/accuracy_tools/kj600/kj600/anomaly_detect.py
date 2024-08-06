@@ -2,10 +2,10 @@ import statistics  as st
 from abc import ABC
 from typing import List
 import sys
+from dataclasses import dataclass, field
 from torch.utils.tensorboard import SummaryWriter
 from collections import defaultdict
 from kj600.utils import print_info_log
-from dataclasses import dataclass, field
 
 class ScanRule(ABC):
     def apply(self, history, cur):
@@ -129,7 +129,8 @@ class GradAnomalyData:
         return self.__dict__
     
     def get_key(self):
-        return self.tag_name + "_call_" + str(self.call_id)
+        return ''.join(
+            (str(self.tag_name), "_step_", str(self.step),  "_call_" , str(self.call_id)))
 
 class SummaryWriterWithAD(SummaryWriter):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None):
@@ -157,11 +158,15 @@ class SummaryWriterWithAD(SummaryWriter):
             if self.anomaly_factory:
                 self.anomalies.append(self.anomaly_factory.create(tag, exception_message, global_step))
         return super().add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
-    
-    def _ad(self, scalar_value, history):
-        return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
 
     def get_anomalies(self):
         """返回已检测到的异常列表
         """
         return self.anomalies
+
+    def clear_anomalies(self):
+        self.anomalies.clear()
+    
+    def _ad(self, scalar_value, history):
+        return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
+    
