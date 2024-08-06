@@ -6,6 +6,7 @@ from functools import partial
 from datetime import datetime
 import torch
 import torch.distributed as dist
+from torch import Stream
 from torch.optim.optimizer import register_optimizer_step_pre_hook, register_optimizer_step_post_hook
 from kj600.module_spec_verifier import get_config, validate_config_spec
 from kj600.optimizer_collect import MixPrecsionOptimizerMon, print_rank_0, OptimizerMonFactory, MegatronDistributedOptimizerMon
@@ -85,6 +86,7 @@ class GradContext:
         self.post = []
         self.acc_metric = []
         self.acc = {}
+        self.actv = []
 
     def reset(self):
         self.pre.clear()
@@ -182,6 +184,7 @@ class TrainerMon:
         self.optimizer_hooked = False
 
         self.param2name = defaultdict(str)
+        self.metric_stream = torch.cuda.Stream()
 
         self.mix_precision_optimizer_mon = OptimizerMonFactory.create_optimizer_mon(opt_ty)
         if opt_ty is None:
@@ -298,20 +301,23 @@ class TrainerMon:
         if not self.xy_distribution:
             return
         for _, fwd_context in self.module_fwd_hook_context_by_module.items():
-            if len(bwd_context.actv) == 0:
+            if len(fwd_context.actv) == 0:
                 continue
             if not len(fwd_context.actv) == self.micro_batch_number:
                 print_warn_log(f"fwd_context.actv not equal to micro_batch_number: {len(fwd_context.actv)}, {self.micro_batch_number}")
             self.write_metrics(self.ops, self.summary_writer, fwd_context.actv, step, 'actv')
             fwd_context.actv.clear()
 
-        for _, bwd_context in self.module_bwd_hook_context_by_module.items():
-            if len(bwd_context.actvgrad) == 0:
-                continue
-            if not len(bwd_context.actvgrad) == self.micro_batch_number:
-                print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
-            self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
-            bwd_context.actvgrad.clear()
+        # for _, bwd_context in self.module_bwd_hook_context_by_module.items():
+        #     if len(bwd_context.actvgrad) == 0:
+        #         continue
+        #     if not len(bwd_context.actvgrad) == self.micro_batch_number:
+        #         print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
+        #     self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
+        #     bwd_context.actvgrad.clear()
+
+        self.write_metrics(self.ops, self.summary_writer, self.grad_context.actv, step, 'grad_actv')
+        self.grad_context.actv.clear()
 
     def write_grad_tb(self, step):
         if not self.wg_distribution:
@@ -525,8 +531,13 @@ class TrainerMon:
             if context.micro_step == 0 and context.actvgrad:
                 print_warn_log(f"actvgrad context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
                 context.actvgrad.clear()
-            context.actvgrad.append(metric_dict)
+            # context.actvgrad.append(metric_dict)
 
+            if len(self.grad_context.actv) == context.micro_step:
+                self.grad_context.actv.append({metric_name:{} for metric_name in self.ops})
+            for metric_name in self.ops:
+                self.grad_context.actv[context.micro_step][metric_name].update(metric_dict[metric_name])
+            
             context.micro_step += 1
             if context.micro_step == self.micro_batch_number:
                 context.micro_step = 0
