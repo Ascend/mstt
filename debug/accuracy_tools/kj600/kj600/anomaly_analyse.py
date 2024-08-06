@@ -145,9 +145,12 @@ class AnomalyAnalyse:
         """
         获取前topk个step_list范围内的异常。
         """
-        filtered_anomalies = [anomaly for anomaly in anomalies if anomaly.step in step_list]
+        if not step_list:
+            filtered_anomalies = anomalies
+        else:
+            filtered_anomalies = [anomaly for anomaly in anomalies if anomaly.step in step_list]
         if topk >= len(filtered_anomalies):
-            self.sorted_anomalies = filtered_anomalies
+            self.sorted_anomalies = sorted(filtered_anomalies)
         else:
             self.sorted_anomalies = list(heapq.nsmallest(topk, filtered_anomalies))
         return self.sorted_anomalies
@@ -175,7 +178,7 @@ def _get_parse_args():
     parser.add_argument("-o", "--out_path", dest="out_path", default="", type=str,
                         help="<optional> The analyse task result out path.",
                         required=False)
-    parser.add_argument('-k', "--topk", dest="top_k_number", default=8,
+    parser.add_argument('-k', "--topk", dest="top_k_number", default=8, type=int,
                         help="<optional> Top K number of earliest anomalies.", required=False)
     parser.add_argument("-s", "--step", dest="step_list", default=[], type=list,
                         help="<optional> Analyse which steps.", required=False)
@@ -188,6 +191,8 @@ def _anomaly_analyse():
     analyser = AnomalyAnalyse()
     top_anomalies = analyser.get_range_top_K(args.top_k_number, args.step_list, anomalies)
     analyser.rewrite_sorted_anomalies(args.out_path if args.out_path else args.data_path_dir)
+
+    print_info_log(f"Top {args.top_k_number} anomalies are listed as follows:")
     for index, anomaly in enumerate(top_anomalies):
         print_info_log(f"{index}: {anomaly.message}")
 

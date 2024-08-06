@@ -108,16 +108,16 @@ class GradAnomalyData:
     def __lt__(self, other):
         if not isinstance(other, GradAnomalyData):
             return NotImplemented
-        if self.step < other.step:
-            return True
-        if self.micro_step < other.micro_step:
-            return True
-        if self.pp_stage > other.pp_stage:
-            return True
-        if self.vpp_stage > other.vpp_stage:
-            return True
-        if self.call_id < other.call_id:
-            return True
+        if self.step != other.step:
+            return self.step < other.step
+        if self.micro_step != other.micro_step:
+            return self.micro_step < other.micro_step
+        if self.pp_stage != other.pp_stage:
+            return self.pp_stage > other.pp_stage
+        if self.vpp_stage != other.vpp_stage:
+            return self.vpp_stage > other.vpp_stage
+        if self.call_id != other.call_id:
+            return self.call_id < other.call_id
         return False
     
     def __le__(self, other):
