@@ -31,33 +31,37 @@ from kj600.file_check import (
     FileCheckConst,
     check_path_before_create,
     FileChecker,
-    FileOpen
+    FileOpen,
 )
+
+ANOMALY_JSON = "anomaly.json"
+ANALYSE_JSON = "anomaly_analyse.json"
 
 class AnomalyDataWriter:
     """
     异常数据写入类，负责将异常数据写入到JSON文件中。
     """
+
     def __init__(self, dump_path, rank) -> None:
         self.dump_path = dump_path
         self.dump_rank_dir = os.path.join(self.dump_path, f"rank{rank}")
-        self.json_path = os.path.join(self.dump_rank_dir, "anomaly.json")
+        self.json_path = os.path.join(self.dump_rank_dir, ANOMALY_JSON)
 
     @staticmethod
     def get_anomaly_dict(anomalies):
-        """将GradAnomalyData列表转换为json
-        """
+        """将GradAnomalyData列表转换为json"""
         anomalies_json = {}
         for anomaly in anomalies:
             anomalies_json.update({anomaly.get_key(): anomaly.to_dict()})
         return anomalies_json
-    
+
     @staticmethod
     def write_data_in_single_json(json_path, anomalies_data):
         with FileOpen(json_path, "w+") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             json.dump(anomalies_data, f, indent=1)
             fcntl.flock(f, fcntl.LOCK_UN)
+        change_mode(json_path, FileCheckConst.DATA_FILE_AUTHORITY)
 
     def init_detected_json(self):
         """初始化落盘文件"""
@@ -75,18 +79,22 @@ class AnomalyDataWriter:
             )
 
         if os.path.exists(self.json_path):
+            file_check = FileChecker(
+                self.json_path, FileCheckConst.FILE, FileCheckConst.WRITE_ABLE
+            )
+            file_check.common_check()
             os.remove(self.json_path)
         Path(self.json_path).touch()
         change_mode(self.json_path, FileCheckConst.DATA_FILE_AUTHORITY)
 
     def write_detected_json(self, anomalies):
-        """落盘异常数据
-
-        参数: 
+        """
+        落盘异常数据
+        Args:
         anomalies: GradAnomalyData对象列表
         """
         anomalies_json = self.get_anomaly_dict(anomalies)
-        print_info_log(f"anomaly.json is at {self.dump_rank_dir}. ")
+        print_info_log(f"{ANOMALY_JSON} is at {self.dump_rank_dir}.")
         if Path(self.json_path).exists() and os.path.getsize(self.json_path) > 0:
             with FileOpen(self.json_path, "r+") as f:
                 fcntl.flock(f, fcntl.LOCK_EX)
@@ -96,11 +104,12 @@ class AnomalyDataWriter:
             data_to_write = {}
         data_to_write.update(anomalies_json)
         self.write_data_in_single_json(self.json_path, data_to_write)
-    
+
+
 class AnomalyDataLoader:
     def __init__(self, data_path) -> None:
         self.data_path = data_path
-        
+
     @staticmethod
     def create_instances_from_dict(anomalies_dict: dict):
         instances = []
@@ -110,7 +119,9 @@ class AnomalyDataLoader:
             except KeyError as e:
                 print_warn_log(f"Missing key in anomaly data: {e}")
             except ValueError as e:
-                print_warn_log(f"Value error when creating a GradAnomalyData instance: {e}")
+                print_warn_log(
+                    f"Value error when creating a GradAnomalyData instance: {e}"
+                )
         return instances
 
     def get_anomalies_from_jsons(self):
@@ -123,18 +134,21 @@ class AnomalyDataLoader:
             rank_path = os.path.join(self.data_path, rank_dir)
             if not os.path.isdir(rank_path):
                 continue
-            json_path =  os.path.join(rank_path, "anomaly.json")
+            json_path = os.path.join(rank_path, ANOMALY_JSON)
             if not os.path.exists(json_path):
                 continue
-            file_check = FileChecker(json_path, FileCheckConst.FILE, FileCheckConst.READ_ABLE)
+            file_check = FileChecker(
+                json_path, FileCheckConst.FILE, FileCheckConst.READ_ABLE
+            )
             file_check.common_check()
-            with FileOpen(json_path, 'r+') as f:
+            with FileOpen(json_path, "r+") as f:
                 fcntl.flock(f, fcntl.LOCK_EX)
                 data_anomalies = json.load(f)
                 fcntl.flock(f, fcntl.LOCK_UN)
             instances = self.create_instances_from_dict(data_anomalies)
             anomalies.extend(instances)
         return anomalies
+
 
 class AnomalyAnalyse:
     def __init__(self) -> None:
@@ -147,7 +161,9 @@ class AnomalyAnalyse:
         if not step_list:
             filtered_anomalies = anomalies
         else:
-            filtered_anomalies = [anomaly for anomaly in anomalies if str(anomaly.step) in step_list]
+            filtered_anomalies = [
+                anomaly for anomaly in anomalies if str(anomaly.step) in step_list
+            ]
         if topk >= len(filtered_anomalies):
             self.sorted_anomalies = sorted(filtered_anomalies)
         else:
@@ -158,43 +174,63 @@ class AnomalyAnalyse:
         """
         将排序后的异常数据重新落盘
         """
-        file_check = FileChecker(output_path, FileCheckConst.DIR, FileCheckConst.WRITE_ABLE)
+        file_check = FileChecker(
+            output_path, FileCheckConst.DIR, FileCheckConst.WRITE_ABLE
+        )
         file_check.common_check()
 
         sorted_data = AnomalyDataWriter.get_anomaly_dict(self.sorted_anomalies)
-        json_path =os.path.join(output_path, "anomaly_analyse.json")
+        print_info_log(f"{ANALYSE_JSON} is at {output_path}.")
+        json_path = os.path.join(output_path, ANALYSE_JSON)
         if os.path.exists(json_path):
+            file_check = FileChecker(
+                json_path, FileCheckConst.FILE, FileCheckConst.WRITE_ABLE
+            )
+            file_check.common_check()
             os.remove(json_path)
         Path(json_path).touch()
         change_mode(json_path, FileCheckConst.DATA_FILE_AUTHORITY)
         AnomalyDataWriter.write_data_in_single_json(json_path, sorted_data)
 
+
 def _get_parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("-d", "--data_path", dest="data_path_dir", default="", type=str,
-                        help="<Required> The anomaly detect result dictionary: generate from kj600 tool.",
-                        required=True)
+        help="<Required> The anomaly detect result dictionary: generate from kj600 tool.",
+        required=True,
+    )
     parser.add_argument("-o", "--out_path", dest="out_path", default="", type=str,
-                        help="<optional> The analyse task result out path.",
-                        required=False)
-    parser.add_argument('-k', "--topk", dest="top_k_number", default=8, type=int,
-                        help="<optional> Top K number of earliest anomalies.", required=False)
+        help="<optional> The analyse task result out path.",
+        required=False,
+    )
+    parser.add_argument("-k", "--topk", dest="top_k_number", default=8, type=int,
+        help="<optional> Top K number of earliest anomalies.",
+        required=False,
+    )
     parser.add_argument("-s", "--step", dest="step_list", default=[], type=list,
-                        help="<optional> Analyse which steps.", required=False)
+        help="<optional> Analyse which steps.",
+        required=False,
+    )
     return parser.parse_args(sys.argv[1:])
+
 
 def _anomaly_analyse():
     args = _get_parse_args()
     loader = AnomalyDataLoader(args.data_path_dir)
     anomalies = loader.get_anomalies_from_jsons()
     analyser = AnomalyAnalyse()
-    top_anomalies = analyser.get_range_top_K(args.top_k_number, args.step_list, anomalies)
-    analyser.rewrite_sorted_anomalies(args.out_path if args.out_path else args.data_path_dir)
+    top_anomalies = analyser.get_range_top_K(
+        args.top_k_number, args.step_list, anomalies
+    )
+    analyser.rewrite_sorted_anomalies(
+        args.out_path if args.out_path else args.data_path_dir
+    )
 
     print_info_log(f"Top {args.top_k_number} anomalies are listed as follows:")
     for index, anomaly in enumerate(top_anomalies):
         print_info_log(f"{index}: {anomaly.message}")
 
-if __name__=='__main__':
+
+if __name__ == "__main__":
     _anomaly_analyse()
     print_info_log("Analyse task completed.")

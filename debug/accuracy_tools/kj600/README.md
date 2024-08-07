@@ -78,7 +78,7 @@ hooker.monitor_gnorm_with_ad(model=model, grad_acc_steps=args.global_batch_size/
 ### 梯度异常时序判断
 1. 进入工具路径启动脚本：
 ```shell
-cd  kj600/kj600
+cd  kj600/
 python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 ```
 支持以下参数配置

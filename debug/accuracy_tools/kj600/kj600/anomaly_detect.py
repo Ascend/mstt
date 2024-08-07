@@ -91,7 +91,7 @@ class AnomalyDataFactory(ABC):
             tag_name,
             message,
             self.group_mates
-            )
+        )
     
 @dataclass(eq=True)
 class GradAnomalyData:
