@@ -220,17 +220,18 @@ class TrainerMon:
     def hook_modules(self, model:torch.nn.Module, grad_acc_steps):
         # fwd=0, bkd=1
         # targets is module name list like ["xx.xxx1", "xxx.xxx2"] which can be obtained when first run. 
-        print_rank_0("> module names:")
-        for name, _ in model.named_modules():
-            print_rank_0(f"\t{name}")
-        self.micro_batch_number = grad_acc_steps
-
-        if not self.module_rank_list or (dist.is_initialized() and dist.get_rank() in self.module_rank_list):
-            targets = [x for x, _ in model.named_modules()] if self.print_struct else self.config['targets'].keys()
-            hooked_count = self._hook_module(targets, model, fwd_or_bkd=0)
-            print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
-        else:
+        if  (dist.is_initialized() and dist.get_rank() not in self.module_rank_list):
             return
+        
+        if not isinstance(model, list):
+            model = [model]
+
+        self.micro_batch_number = grad_acc_steps
+        for vpp_stage, model_chunk in enumerate(model):
+            vpp_stage = f'{vpp_stage}_' if self.vpp else ''
+            targets = [x for x, _ in model_chunk.named_modules()] if self.print_struct else self.config['targets'].keys()
+            hooked_count = self._hook_module(targets, model_chunk, vpp_stage)
+            print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
 
         if not self.optimizer_hooked:
             print_rank_0("> parameter names:")
@@ -265,8 +266,8 @@ class TrainerMon:
 
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
-        # self._hook_weighfts()
-        self.hook_modules(model[0], grad_acc_steps)
+        # self._hook_weights()
+        self.hook_modules(model, grad_acc_steps)
 
 
     def build_tbtag_tensor_map(self, module_name, tag, tensor):
@@ -319,7 +320,7 @@ class TrainerMon:
         #     self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
         #     bwd_context.actvgrad.clear()
         if not len(self.grad_context.actv) == self.micro_batch_number:
-            print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
+            print_warn_log(f"grad_context.actv not equal to micro_batch_number: {len(self.grad_context.actv)}, {self.micro_batch_number}")
         self.write_metrics(self.ops, self.summary_writer, self.grad_context.actv, step, 'grad_actv')
         self.grad_context.actv.clear()
 
@@ -463,7 +464,7 @@ class TrainerMon:
         self.param_registered = True
 
 
-    def _hook_module(self, target_names, module: torch.nn.Module, fwd_or_bkd):
+    def _hook_module(self, target_names, module: torch.nn.Module, vpp_stage=''):
         if '_modules' not in module.__dict__:
             # nothing to hook
             return 0
@@ -550,10 +551,14 @@ class TrainerMon:
                 context.step += 1
             return
 
+        if self.backward_only and self.forward_only:
+            print_warn_log('not enable backward_only and forward_only simultaneously')
+
         hooked_count = 0 
-        for name, submodule in module.named_modules():
+        for module_name, submodule in module.named_modules():
+            name = vpp_stage + module_name
             self.module_struct[name] = {}
-            if name in target_names:
+            if name in target_names or module_name in target_names:
                 if not self.backward_only:
                     submodule.register_forward_hook(fwd_hook_fun)
                     self.module_fwd_hook_context_by_module[submodule] = ModuleHookContext(name)
