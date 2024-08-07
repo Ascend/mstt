@@ -13,9 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import json
-from ....core.common.const import CompareConst, Const
-from ..utils import ToolTip, GraphConst, str2float
+from msprobe.core.common.const import CompareConst, Const
+from msprobe.pytorch.visualization.utils import ToolTip, GraphConst, str2float
 
 
 class ModeAdapter:
