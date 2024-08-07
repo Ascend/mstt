@@ -14,8 +14,8 @@
 # limitations under the License.
 
 import json
-from ...core.common.file_check import FileOpen
-from ..compare.acc_compare import result_to_csv
+from msprobe.core.common.file_check import FileOpen
+from msprobe.pytorch.compare.acc_compare import result_to_csv
 
 
 def load_json_file(file_path):
