@@ -15,7 +15,7 @@ from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWrit
 from kj600.anomaly_inform import AnomalyInformFactory
 from kj600.anomaly_analyse import AnomalyDataWriter
 from kj600.module_metric import get_metrics, write_metrics_tensorboard, get_summary_writer_tag_name, TensorMetrics
-from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, check_process_group
+from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
 from kj600.utils import print_warn_log, print_info_log, get_param_struct
 
 
@@ -105,7 +105,7 @@ class TrainerMon:
         self.optimizer_context = defaultdict(OptimizerContext)
         self.cc_context = defaultdict(CommunicationContext)
         self.grad_context = defaultdict(GradContext)
-        self.process_group = check_process_group(process_group)
+        self.process_group = get_process_group(process_group)
         self.params_have_main_grad = params_have_main_grad
         self.config = get_config(config_file_path)
         self.module_rank_list = self.config.get("module_ranks", [])

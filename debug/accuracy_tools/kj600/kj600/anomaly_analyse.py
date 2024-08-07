@@ -56,7 +56,7 @@ class AnomalyDataWriter:
         return anomalies_json
 
     @staticmethod
-    def write_data_in_single_json(json_path, anomalies_data):
+    def update_data_in_single_json(json_path, anomalies_data):
         with FileOpen(json_path, "w+") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             json.dump(anomalies_data, f, indent=1)
@@ -83,6 +83,7 @@ class AnomalyDataWriter:
                 self.json_path, FileCheckConst.FILE, FileCheckConst.WRITE_ABLE
             )
             file_check.common_check()
+            print_warn_log(f"The existing file will be deleted: {self.json_path}.")
             os.remove(self.json_path)
         Path(self.json_path).touch()
         change_mode(self.json_path, FileCheckConst.DATA_FILE_AUTHORITY)
@@ -103,7 +104,7 @@ class AnomalyDataWriter:
         else:
             data_to_write = {}
         data_to_write.update(anomalies_json)
-        self.write_data_in_single_json(self.json_path, data_to_write)
+        self.update_data_in_single_json(self.json_path, data_to_write)
 
 
 class AnomalyDataLoader:
@@ -137,10 +138,6 @@ class AnomalyDataLoader:
             json_path = os.path.join(rank_path, ANOMALY_JSON)
             if not os.path.exists(json_path):
                 continue
-            file_check = FileChecker(
-                json_path, FileCheckConst.FILE, FileCheckConst.READ_ABLE
-            )
-            file_check.common_check()
             with FileOpen(json_path, "r+") as f:
                 fcntl.flock(f, fcntl.LOCK_EX)
                 data_anomalies = json.load(f)
@@ -187,15 +184,16 @@ class AnomalyAnalyse:
                 json_path, FileCheckConst.FILE, FileCheckConst.WRITE_ABLE
             )
             file_check.common_check()
+            print_warn_log(f"The existing file will be deleted: {json_path}.")
             os.remove(json_path)
         Path(json_path).touch()
         change_mode(json_path, FileCheckConst.DATA_FILE_AUTHORITY)
-        AnomalyDataWriter.write_data_in_single_json(json_path, sorted_data)
+        AnomalyDataWriter.update_data_in_single_json(json_path, sorted_data)
 
 
 def _get_parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("-d", "--data_path", dest="data_path_dir", default="", type=str,
+    parser.add_argument("-d", "--data_path", dest="data_path_dir", default="./", type=str,
         help="<Required> The anomaly detect result dictionary: generate from kj600 tool.",
         required=True,
     )
