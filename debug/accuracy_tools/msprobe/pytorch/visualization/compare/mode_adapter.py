@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import json
 from msprobe.core.common.const import CompareConst, Const
 from msprobe.pytorch.visualization.utils import ToolTip, GraphConst, str2float
 
@@ -31,10 +32,9 @@ class ModeAdapter:
                 continue
             compare_data = compare_data_dict.get(key)
             if compare_data:
-                key_list = [CompareConst.RESULT]
                 headers = CompareConst.MD5_COMPARE_RESULT_HEADER
-                id_list = [headers.index(x) for x in key_list]
-                ModeAdapter._match_data(value, compare_data, key_list, id_list)
+                id_list = [headers.index(x) for x in GraphConst.MD5_INDEX_LIST]
+                ModeAdapter._match_data(value, compare_data, GraphConst.MD5_INDEX_LIST, id_list)
                 # md5比对是否通过
                 if value.get(CompareConst.RESULT) != CompareConst.PASS:
                     precision_status = False 
@@ -50,11 +50,9 @@ class ModeAdapter:
                 continue
             compare_data = compare_data_dict.get(key)
             if compare_data:
-                key_list = [CompareConst.COSINE, CompareConst.MAX_ABS_ERR, CompareConst.MAX_RELATIVE_ERR,
-                            CompareConst.ONE_THOUSANDTH_ERR_RATIO, CompareConst.FIVE_THOUSANDTHS_ERR_RATIO]
                 headers = CompareConst.COMPARE_RESULT_HEADER
-                id_list = [headers.index(x) for x in key_list]
-                ModeAdapter._match_data(value, compare_data, key_list, id_list)
+                id_list = [headers.index(x) for x in GraphConst.REAL_DATA_INDEX_LIST]
+                ModeAdapter._match_data(value, compare_data, GraphConst.REAL_DATA_INDEX_LIST, id_list)
                 # 获取一个节点所有的输入或输出最小的双千指标
                 thousandth = value.get(CompareConst.ONE_THOUSANDTH_ERR_RATIO)
                 # 可能是None，可能是非数字内容str
@@ -82,9 +80,7 @@ class ModeAdapter:
             compare_data = compare_data_dict.get(key)
             if compare_data:
                 # 对应比对结果csv的列
-                key_list = [CompareConst.MAX_DIFF, CompareConst.MIN_DIFF, CompareConst.MEAN_DIFF,
-                            CompareConst.NORM_DIFF, CompareConst.MAX_RELATIVE_ERR, CompareConst.MIN_RELATIVE_ERR,
-                            CompareConst.MEAN_RELATIVE_ERR, CompareConst.NORM_RELATIVE_ERR]
+                key_list = GraphConst.SUMMARY_INDEX_LIST
                 headers = CompareConst.SUMMARY_COMPARE_RESULT_HEADER
                 id_list = [headers.index(x) for x in key_list]
                 ModeAdapter._match_data(value, compare_data, key_list, id_list)
@@ -204,7 +200,8 @@ class ModeAdapter:
         else:
             tips = {
                 CompareConst.ONE_THOUSANDTH_ERR_RATIO: ToolTip.ONE_THOUSANDTH_ERR_RATIO,
+                CompareConst.FIVE_THOUSANDTHS_ERR_RATIO: ToolTip.FIVE_THOUSANDTHS_ERR_RATIO,
                 CompareConst.COSINE: ToolTip.COSINE,
                 CompareConst.MAX_ABS_ERR: ToolTip.MAX_ABS_ERR,
                 CompareConst.MAX_RELATIVE_ERR: ToolTip.MAX_RELATIVE_ERR}
-        return tips
+        return json.dumps(tips)
