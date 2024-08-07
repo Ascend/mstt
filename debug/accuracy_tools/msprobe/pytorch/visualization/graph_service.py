@@ -14,9 +14,9 @@
 # limitations under the License.
 
 import os
-from .compare.graph_comparator import GraphComparator
-from .utils import GraphConst
-from .builder.graph_builder import GraphBuilder
+from msprobe.pytorch.visualization.compare.graph_comparator import GraphComparator
+from msprobe.pytorch.visualization.utils import GraphConst
+from msprobe.pytorch.visualization.builder.graph_builder import GraphBuilder
 
 
 def compare_graph(dump_path_n, dump_path_b, out_path, model_name='TestNet'):

@@ -13,10 +13,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from ..builder.msprobe_adapter import compare_node, get_compare_mode, run_real_data
-from ..utils import GraphConst, load_json_file, load_data_json_file, get_csv_df
-from ..graph.graph import Graph
-from .mode_adapter import ModeAdapter
+from msprobe.pytorch.visualization.builder.msprobe_adapter import compare_node, get_compare_mode, run_real_data
+from msprobe.pytorch.visualization.utils import GraphConst, load_json_file, load_data_json_file, get_csv_df
+from msprobe.pytorch.visualization.graph.graph import Graph
+from msprobe.pytorch.visualization.compare.mode_adapter import ModeAdapter
 
 
 class GraphComparator:

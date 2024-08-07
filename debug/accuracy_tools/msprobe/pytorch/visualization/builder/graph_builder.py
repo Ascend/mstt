@@ -13,10 +13,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from ..graph.graph import Graph
-from ..graph.node_op import NodeOp
-from ..utils import load_json_file, load_data_json_file, save_json_file, GraphConst
-from .msprobe_adapter import get_input_output
+from msprobe.pytorch.visualization.graph.graph import Graph
+from msprobe.pytorch.visualization.graph.node_op import NodeOp
+from msprobe.pytorch.visualization.utils import load_json_file, load_data_json_file, save_json_file, GraphConst
+from msprobe.pytorch.visualization.builder.msprobe_adapter import get_input_output
 
 
 class GraphBuilder:

@@ -102,7 +102,6 @@ class GraphConst:
     JSON_NPU_KEY = 'NPU'
     JSON_BENCH_KEY = 'Bench'
     JSON_TIP_KEY = 'Tooltip'
-    JSON_MD5_KEY = 'md5 Compare Result'
     JSON_ROOT_KEY = 'root'
     JSON_NODE_KEY = 'node'
     DATA_KEY = 'data'

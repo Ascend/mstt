@@ -32,12 +32,12 @@ class ModeAdapter:
                 continue
             compare_data = compare_data_dict.get(key)
             if compare_data:
-                key_list = [GraphConst.JSON_MD5_KEY]
+                key_list = [CompareConst.RESULT]
                 headers = CompareConst.MD5_COMPARE_RESULT_HEADER
                 id_list = [headers.index(x) for x in key_list]
                 ModeAdapter._match_data(value, compare_data, key_list, id_list)
                 # md5比对是否通过
-                if value.get(GraphConst.JSON_MD5_KEY) != CompareConst.PASS:
+                if value.get(CompareConst.RESULT) != CompareConst.PASS:
                     precision_status = False 
                 node_data[key] = value
         return precision_status
@@ -130,7 +130,7 @@ class ModeAdapter:
             precision_status = precision_status_in and precision_status_out
             precision_index = 1 if precision_status else 0
             other_result = CompareConst.PASS if precision_status else CompareConst.DIFF
-            other_dict[GraphConst.JSON_MD5_KEY] = other_result
+            other_dict[CompareConst.RESULT] = other_result
         elif self.is_summary_compare():
             precision_status_in, precision_index_in = ModeAdapter._add_summary_compare_data(node.input_data, compare_data_dict[0])
             precision_status_out, precision_index_out = ModeAdapter._add_summary_compare_data(node.output_data, compare_data_dict[1])

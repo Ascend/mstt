@@ -13,9 +13,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from .base_node import BaseNode
-from .node_op import NodeOp
-from ..utils import GraphConst
+from msprobe.pytorch.visualization.graph.base_node import BaseNode
+from msprobe.pytorch.visualization.graph.node_op import NodeOp
+from msprobe.pytorch.visualization.utils import GraphConst
 
 
 class Graph:

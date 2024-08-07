@@ -14,9 +14,9 @@
 # limitations under the License.
 
 import re
-from ...compare.acc_compare import read_op, merge_tensor, get_accuracy, _do_multi_process
-from ....core.common.utils import task_dumppath_get
-from ..utils import GraphConst
+from msprobe.pytorch.compare.acc_compare import read_op, merge_tensor, get_accuracy, _do_multi_process
+from msprobe.core.common.utils import task_dumppath_get
+from msprobe.pytorch.visualization.utils import GraphConst
 
 
 # 用于将节点名字解析成对应的NodeOp的规则
