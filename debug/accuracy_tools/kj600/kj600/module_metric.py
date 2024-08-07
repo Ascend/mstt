@@ -171,7 +171,7 @@ def write_metrics_tensorboard(ops, summary_writer, metric_value, step, prefix=''
         except KeyError as e:
             raise ValueError(f"Not supported this metric, expected metric: {config_metric_registry.keys()}, actual metric: {metric_name}") from e
 
-def write_metrics_csv(ops, summary_writer, metric_value, step, preifx=''):
+def write_metrics_csv(ops, summary_writer, metric_value, step, prefix=''):
     for metric_name in ops:
         try:
             fun_metric = config_metric_registry[metric_name]
@@ -182,11 +182,9 @@ def write_metrics_csv(ops, summary_writer, metric_value, step, preifx=''):
             raise ValueError(f"Not supported this metric, expected metric: {config_metric_registry.keys()}, actual metric: {metric_name}") from e
     
     if not summary_writer.header:
-        keys = metric_value[0][metric_name].keys()
-        if len(keys) > 1:
-            summary_writer.header = ['param_name']
-            for key in keys:
-                summary_writer.header.extend([f'{key.split("/")[-1]}_{op}' for op in ops])
+        if prefix in ['actv', 'grad_actv']:
+            summary_writer.header = ['param_name'] + ['input_'+op for op in ops] + ['output_'+op for op in ops]
         else:
             summary_writer.header = ['param_name'] + ops
-    summary_writer.write_csv(preifx, step)
+    summary_writer.write_csv(prefix, step)
+    summary_writer.header = []
