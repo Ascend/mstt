@@ -192,7 +192,10 @@ class TrainerMon:
                 raise Exception("ur_distribution cannot be enabled with unknown optimizer.")
             if self.mv_distribution:
                 raise Exception("mv_distribution cannot be enabled with unknown optimizer.")
+        self.verbose = False
         self.print_struct = self.config.get("print_struct", False)
+        if self.print_struct:
+            self.verbose = True
         self.struct_printed = False
         self.module_struct = {}
         return
@@ -262,7 +265,7 @@ class TrainerMon:
 
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
-        # self._hook_weights()
+        # self._hook_weighfts()
         self.hook_modules(model[0], grad_acc_steps)
 
 
@@ -315,7 +318,8 @@ class TrainerMon:
         #         print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
         #     self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
         #     bwd_context.actvgrad.clear()
-
+        if not len(self.grad_context.actv) == self.micro_batch_number:
+            print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
         self.write_metrics(self.ops, self.summary_writer, self.grad_context.actv, step, 'grad_actv')
         self.grad_context.actv.clear()
 
@@ -425,6 +429,8 @@ class TrainerMon:
         return
 
     def _smallest_rank_print(self, msg):
+        if not self.verbose:
+            return
         if dist.is_initialized():
             if self.module_rank_list:
                 if dist.get_rank() == min(self.module_rank_list):
