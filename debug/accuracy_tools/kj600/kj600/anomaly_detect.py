@@ -115,6 +115,9 @@ class CSVWriterWithAD(BaseWriterWithAD):
         name = tag.split('/')[0]
         self.context_dict[name].append(scalar_value)
 
+    def close(self):
+        pass
+
 class SummaryWriterWithAD(SummaryWriter, BaseWriterWithAD):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False):
         super().__init__(path)
