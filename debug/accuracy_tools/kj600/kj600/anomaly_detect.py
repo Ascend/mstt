@@ -110,7 +110,7 @@ class CSVWriterWithAD(BaseWriterWithAD):
         self.context_dict = defaultdict(list)
     
     def add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
-        super()._add_scalar(tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False)
+        super()._add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
 
         name = tag.split('/')[0]
         self.context_dict[name].append(scalar_value)
@@ -127,6 +127,6 @@ class SummaryWriterWithAD(SummaryWriter, BaseWriterWithAD):
         self.anomaly_inform = anomaly_inform
     
     def add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
-        super()._add_scalar(tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False)
+        super()._add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
         return super().add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
     
