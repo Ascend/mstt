@@ -28,7 +28,7 @@ class TensorMetrics:
         self.metrics = {} #tensor_tag --> []
         self.cur_idx = {}
 
-    fun_map = {"norm": get_norm, "max": get_max, "min": get_min}
+    fun_map = {"norm": get_norm, "max": get_max, "min": get_min, "mean": get_mean}
     #get stats and insert into metrics dictionary
     def stat_insert(self, tensor, stat_ops, module_name, tensor_name, rank, eps=1e-8):
         prefix = get_summary_writer_tag_name(module_name, tensor_name, rank)
