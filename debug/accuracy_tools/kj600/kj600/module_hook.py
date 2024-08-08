@@ -86,14 +86,17 @@ class GradContext:
         self.post = []
         self.acc_metric = []
         self.acc = {}
-        self.actv = []
+        self.actv = defaultdict(dict)
+        self.tensors = []
 
     def reset(self):
         self.pre.clear()
         self.post.clear()
         self.acc_metric.clear()
+        self.actv.clear()
         for k,v in self.acc.items():
             v.fill_(0.)
+        self.tensors.clear()
             
 
 
@@ -178,7 +181,7 @@ class TrainerMon:
         self.ratio_heatmap_visualizer = defaultdict(HeatmapVisualizer)
         self.micro_batch_number = 1
         self.step = -1
-        self.rank = dist.get_rank()
+        self.rank = dist.get_rank() if dist.is_initialized() else None
 
         self.weight_hooked = False
         self.optimizer_hooked = False
@@ -232,14 +235,14 @@ class TrainerMon:
             targets = [x for x, _ in model_chunk.named_modules()] if self.print_struct else self.config['targets'].keys()
             hooked_count = self._hook_module(targets, model_chunk, vpp_stage)
             print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
-
-        if not self.optimizer_hooked:
             print_rank_0("> parameter names:")
-            for name, param in model.named_parameters():
+            for name, param in model_chunk.named_parameters():
                 print_rank_0(f"\t{name}")
                 for target_module, _ in self.config['targets'].items():
                     if name.startswith(target_module) and param.requires_grad: # name : language_model.encoder.layers.0.mlp.weight, target_module:language_model.encoder.layers.0
                         self.param2name[param] = name
+
+        if not self.optimizer_hooked:
             self.hook_optimizer()
         return
 
@@ -261,7 +264,6 @@ class TrainerMon:
     def monitor_gnorm_with_ad(self, model, grad_acc_steps):
         self.hook_optimizer()
         self.micro_batch_number = grad_acc_steps
-        self.wg_distribution = True
         self.backward_only = True
 
         self._register_param_name(model)
@@ -319,10 +321,12 @@ class TrainerMon:
         #         print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
         #     self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
         #     bwd_context.actvgrad.clear()
-        if not len(self.grad_context.actv) == self.micro_batch_number:
-            print_warn_log(f"grad_context.actv not equal to micro_batch_number: {len(self.grad_context.actv)}, {self.micro_batch_number}")
-        self.write_metrics(self.ops, self.summary_writer, self.grad_context.actv, step, 'grad_actv')
-        self.grad_context.actv.clear()
+        for tensor in self.grad_context.tensors:
+            for metric_name in self.ops:
+                self.grad_context.actv[metric_name].update(get_metrics(metric_name, tensor, self.eps))
+        self.grad_context.tensors.clear()
+
+        self.write_metrics(self.ops, self.summary_writer, [self.grad_context.actv], step, 'grad_actv')
 
     def write_grad_tb(self, step):
         if not self.wg_distribution:
@@ -333,7 +337,6 @@ class TrainerMon:
         if self.weight_hooked:
             self.write_metrics(self.ops, self.summary_writer, self.grad_context.acc_metric, step, 'grad_accumulated')
 
-        self.grad_context.reset()
 
     def hook_optimizer(self):
         # in DDP by default use params_have_main_grad
@@ -418,6 +421,7 @@ class TrainerMon:
                 self.write_metrics(self.ops, self.summary_writer, context.metric_list, context.step, 'other')
             context.metric_list.clear()
             context.step += 1
+            self.grad_context.reset()
 
             return
         
@@ -529,22 +533,25 @@ class TrainerMon:
             tbtag_tensor_map = {}
             if not context.ignore_in:
                 cared_input_grad = input_grad if context.focused_in_col is None else input_grad[context.focused_in_col]
-                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name, 'input_grad', cared_input_grad))
+                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', f'input_grad', cared_input_grad))
             cared_output_grad = output_grad if context.focused_out_col is None else output_grad[context.focused_out_col]
-            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name, 'output_grad', cared_output_grad))
-            metric_dict = {}
-            for metric_name in self.ops:
-                metric_dict[metric_name] = get_metrics(metric_name, tbtag_tensor_map, self.eps)
+            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', f'output_grad', cared_output_grad))
+
             if context.micro_step == 0 and context.actvgrad:
                 print_warn_log(f"actvgrad context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
                 context.actvgrad.clear()
             # context.actvgrad.append(metric_dict)
 
-            if len(self.grad_context.actv) == context.micro_step:
-                self.grad_context.actv.append({metric_name:{} for metric_name in self.ops})
-            for metric_name in self.ops:
-                self.grad_context.actv[context.micro_step][metric_name].update(metric_dict[metric_name])
-            
+            self.grad_context.tensors.append(tbtag_tensor_map)
+
+            # calcularte the metric of last micro step
+            if len(self.grad_context.tensors) == 200:
+                for tensor in self.grad_context.tensors:
+                    for metric_name in self.ops:
+                        self.grad_context.actv[metric_name].update(get_metrics(metric_name, tensor, self.eps))
+                
+                self.grad_context.tensors.clear()
+        
             context.micro_step += 1
             if context.micro_step == self.micro_batch_number:
                 context.micro_step = 0
