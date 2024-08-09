@@ -86,7 +86,7 @@ class BaseWriterWithAD:
 
 class CSVWriterWithAD(BaseWriterWithAD):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False):
-        self.path = path
+        self.log_dir = path
         create_directory(path)
         self.tag2scalars = defaultdict(list)
         self.ad_rules = ad_rules
@@ -98,7 +98,7 @@ class CSVWriterWithAD(BaseWriterWithAD):
     def write_csv(self, prefix, step):
         if len(self.context_dict) == 0:
             return
-        filepath = os.path.join(self.path, f'{prefix}_{step}.csv')
+        filepath = os.path.join(self.log_dir, f'{prefix}_{step}.csv')
         if not os.path.exists(filepath):
             make_file_safety(filepath)
             data_frame = pd.DataFrame(columns=self.header)
