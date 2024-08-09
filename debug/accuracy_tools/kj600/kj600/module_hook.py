@@ -21,9 +21,8 @@ from kj600.utils import print_warn_log, print_info_log, get_param_struct
 
 try:
     import torch_npu
-    DEVICE = 'npu'
 except ImportError:
-    DEVICE= 'cuda'
+    pass
 
 class ModuleHookContext:
     def __init__(self, module_name) -> None:
@@ -187,7 +186,6 @@ class TrainerMon:
         self.optimizer_hooked = False
 
         self.param2name = defaultdict(str)
-        self.metric_stream = torch.cuda.Stream()
 
         self.mix_precision_optimizer_mon = OptimizerMonFactory.create_optimizer_mon(opt_ty)
         if opt_ty is None:
@@ -268,7 +266,7 @@ class TrainerMon:
 
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
-        # self._hook_weights()
+        self._hook_weights()
         self.hook_modules(model, grad_acc_steps)
 
 
@@ -600,7 +598,7 @@ class TrainerMon:
 
         for param, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
-            context.acc[key] = torch.zeros_like(param).to(DEVICE)
+            context.acc[key] = torch.zeros_like(param).to(param.device)
             param.register_hook(partial(param_hook, grad_acc=context.acc[key]))
 
         self.weight_hooked = True
