@@ -97,21 +97,39 @@ def train(rank, world_size):
             micro_step = 0
             get_grad(model, unreduced)
             
+            works = []
             for parameter in model.parameters():
-                dist.all_reduce(parameter.grad, group=dp_group)
+                works.append(dist.all_reduce(parameter.grad, group=dp_group,async_op=True))
+                
+            for work in works:
+                work.wait()
+
+            total_norm = 0.
+            for parameter in model.parameters():
+                total_norm += parameter.grad.norm()**2
+            
+            # work = dist.all_reduce(total_norm, group = tp_group, async_op=True)
+            # work.wait()
+
+            total_norm = total_norm ** 0.5
 
             get_grad(model, reduced)
             optimizer.step()
             optimizer.zero_grad()
 
 
-
-    print(unreduced)
+    print(f"rank {rank} | total_norm {total_norm.item()}")
+    # print(unreduced)
     print(reduced)
+
+def get_csv_file(rank):
+    pass
 
 def check_grad(reduced, unreduced):
     pass
     
+def check_total_norm(total_norm):
+    pass
     
 
 if __name__ == "__main__":
