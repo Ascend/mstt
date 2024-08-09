@@ -63,7 +63,7 @@ def train(rank, world_size):
     grad_acc = gbs/mbs/dp
 
     model = Model().to(device=device)
-    hooker = TrainerMon(os.path.join(os.path.dirname(__file__),"config_basic_functions.json"), False)  # or opt_ty=Megatron_DistributedOptimizer
+    hooker = TrainerMon(os.path.join(os.path.dirname(__file__),"config_grad_monitor.json"), False)  # or opt_ty=Megatron_DistributedOptimizer
     hooker.monitor_gnorm_with_ad(model=model, grad_acc_steps=grad_acc)
 
     train_ds = ToyDataset()
