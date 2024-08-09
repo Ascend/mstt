@@ -23,8 +23,8 @@ OP_FUNCS = {
 }
 
 def ddp_setup(rank, world_size):
-    os.environ["MASTER_ADDR"] = "localhost"
-    os.environ["MASTER_PORT"] = "12345"
+    os.environ["MASTER_ADDR"] = "127.0.0.1"
+    os.environ["MASTER_PORT"] = "6006"
     dist.init_process_group(backend=BACKEND, rank=rank, world_size=world_size)
 
 def reset_context(context):
