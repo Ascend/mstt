@@ -1,15 +1,44 @@
 import torch
 import json
 import os
+import shutil
 import pandas as pd
+import unittest
 import torch.multiprocessing as mp
 from torch.utils.data import DistributedSampler, DataLoader, Dataset
 from torch.nn.parallel import DistributedDataParallel as DDP
 import torch.distributed as dist
-import torch_npu
+# import torch_npu
 
 from kj600.module_hook import TrainerMon
-from kj600.unittest.cc_utils import ddp_setup, BACKEND
+from kj600.unittest.cc_utils import ddp_setup, BACKEND, DEVICE
+
+class ToyOptimizer:
+    def __init__(self, opt, grad_clip=1., mp_group=None):
+        self.opt = opt
+        self.grad_clip = grad_clip
+        self.mp_group = mp_group
+
+    def step(self):
+        total_norm = 0.
+        for param_group in self.opt.param_groups:
+            for parameter in param_group['params']:
+                total_norm += parameter.grad.norm()**2
+
+        if self.mp_group:
+            dist.all_reduce(total_norm, group = self.mp_group)
+
+        total_norm = total_norm ** 0.5
+        coef = self.grad_clip / total_norm
+        if coef < 1.:
+            for param_group in self.opt.param_groups:
+                for parameter in param_group['params']:
+                    parameter.grad *= coef
+        self.opt.step()
+        return total_norm
+    
+    def zero_grad(self):
+        self.opt.zero_grad()
 
 class Model(torch.nn.Module):
     def __init__(self):
@@ -30,10 +59,14 @@ class ToyDataset(Dataset):
         return idx, self.data[idx], self.labels[idx]
 
 def get_config():
-    os.environ["KJ600_OUTPUT_DIR"] = "./test_kj600_output"
     with open(os.path.join(os.path.dirname(__file__),"config_basic_functions.json"), 'r') as file:
         config_test = json.load(file)
     return config_test
+
+def clean_output():
+    return
+    folder_path = os.environ.get("KJ600_OUTPUT_DIR")
+
 
 def get_grad(model, res):
     for name, parameter in model.named_parameters():
@@ -58,44 +91,49 @@ def init_parallel(model_parallel, data_parallel):
         ranks = range(start, end)
         if rank in ranks:
             mp_group = dist.new_group(ranks)
-            # mp_group = list(ranks)
+            print(rank, 'mp', ranks)
 
-        for j in range(num_dp_group):
-            ranks = range(j, model_parallel*data_parallel, model_parallel)
-            if rank in ranks:
-                dp_group = dist.new_group(ranks)
-                # dp_group = list(ranks)
+    for j in range(num_dp_group):
+        ranks = range(j, model_parallel*data_parallel, model_parallel)
+        if rank in ranks:
+            dp_group = dist.new_group(ranks)
+            print(rank, 'dp', ranks)
 
     return dp_group, mp_group
 
 
-def train(rank, world_size):
+def train(rank, world_size, res):
     ddp_setup(rank, world_size)
-    
-    device = f'npu:{rank}'
+    device = f'{DEVICE}:{rank}'
+    grad_clip = 0.5
     mbs = 2
     gbs = 16
-    model_parallel = 1
+    model_parallel = 4
     data_parallel = world_size // model_parallel
     grad_acc = gbs/mbs//data_parallel
 
     dp_group, mp_group = init_parallel(model_parallel, data_parallel)
-    # print(rank, dp_group, mp_group)
 
     model = Model().to(device=device)
+    pt_opt = torch.optim.AdamW(model.parameters(), lr=0.0001)
+    optimizer = ToyOptimizer(pt_opt, grad_clip, mp_group)
+
+
     hooker = TrainerMon(os.path.join(os.path.dirname(__file__),"config_grad_monitor.json"), False)  # or opt_ty=Megatron_DistributedOptimizer
-    hooker.monitor_gnorm_with_ad(model=model, grad_acc_steps=grad_acc)
+    hooker.monitor_gnorm_with_ad(model=model, grad_acc_steps=grad_acc, optimizer=optimizer)
+    file_path = hooker.summary_writer.log_dir
 
     train_ds = ToyDataset()
     sampler = DistributedSampler(train_ds, num_replicas=data_parallel, rank=dist.get_group_rank(dp_group, rank))
     train_loader = DataLoader(train_ds, batch_size=mbs, sampler=sampler)
     
-    optimizer = torch.optim.AdamW(model.parameters(), lr=0.0001)
+    
     unreduced = {}
     reduced = {}
     
     micro_step = 0
     step = 0
+    total_norms = []
     optimizer.zero_grad()
     for (idx, inputs, targets) in train_loader:
         micro_step += 1
@@ -126,47 +164,86 @@ def train(rank, world_size):
                 start += numel
 
             get_grad(model, reduced)
-            
-            total_norm = 0.
-            for parameter in model.parameters():
-                total_norm += parameter.grad.norm()**2
 
-            # dist.all_reduce(total_norm, group = mp_group)
-
-            total_norm = total_norm ** 0.5
+            total_norm = optimizer.step()
+            total_norms.append(total_norm.item())
 
             print(f"step {step} | rank {rank} | total_norm {total_norm.item()} | loss {loss.item()}")
-
-            optimizer.step()
+            
             optimizer.zero_grad()
 
             step += 1
 
-    reduced_monitor, unreduced_monitor = get_csv_files(hooker.summary_writer.log_dir, step)
-    check_grad(reduced, unreduced, reduced_monitor, unreduced_monitor, step)
-    
+    res[rank] = [file_path, step, total_norms, dist.get_process_group_ranks(mp_group), dist.get_process_group_ranks(dp_group)]
+
 def assert_info(a, b):
     assert round(a,5)==round(b,5), f'{a}, {b}'
 
-def get_csv_files(logdir, step):
-    return [pd.read_csv(os.path.join(logdir, f'grad_reduced_{i}.csv')) for i in range(step)], \
-    [pd.read_csv(os.path.join(logdir, f'grad_unreduced_{i}.csv')) for i in range(step)]
+def get_csv_files(meta):
+    res = {}
+    for rank, m in meta.items():
+        logdir = m[0]
+        step = m[1]
+        res[rank] = [[pd.read_csv(os.path.join(logdir, f'grad_reduced_{i}.csv')) for i in range(step)], \
+    [pd.read_csv(os.path.join(logdir, f'grad_unreduced_{i}.csv')) for i in range(step)]]
 
-def check_grad(reduced, unreduced, reduced_monitor, unreduced_monitor, step):
-    for i in range(step):
-        try:
-            assert_info(unreduced_monitor[i].loc[0,'norm'], unreduced['fc.weight'][i].item())
-            assert_info(reduced_monitor[i].loc[0,'norm'], reduced['fc.weight'][i].item())
-        except AssertionError as e:
-            print(f'mismatch in rank {dist.get_rank()} step {i}: (monitored | from training) {e}')
-    
-def check_total_norm(total_norm):
-    pass
-    
+    return res
+
+class TestKj600(unittest.TestCase):
+    def __init__(self, method_name: str) -> None:
+        super(TestKj600, self).__init__(method_name)
+        self.config_test = get_config()
+        self.res = None
+
+    @classmethod
+    def setUpClass(self):
+        self.world_size = 4
+        torch.manual_seed(1234)
+        with mp.Manager() as manager:
+            meta = manager.dict()
+            mp.spawn(train, args=(self.world_size,meta,), nprocs=self.world_size)
+            self.meta = meta.copy()
+
+    def setUp(self):
+        self.config_test = get_config()
+        self.steps = self.meta[0][1]
+        self.res = get_csv_files(self.meta)
+
+    def test_mean(self):
+        for rank in range(self.world_size):
+            dp_group = self.meta[rank][4]
+            for step in range(self.steps):
+                mean = 0.
+                for dp_stage in dp_group:
+                    mean += self.res[dp_stage][1][step].loc[0,'mean']
+                reduced_mean = self.res[rank][0][step].loc[0,'mean']
+                print(f'checking mean of step {step}, rank {rank}', mean, reduced_mean)
+                assert_info(mean, reduced_mean)
+        
+    def test_gnorm(self):
+        for rank in range(self.world_size):
+            mp_group = self.meta[rank][3]
+            for step in range(self.steps):
+                total_norm = 0.
+                for mp_stage in mp_group:
+                    total_norm += self.res[mp_stage][0][step].loc[0,'norm']**2
+                print(f'checking total norm of step {step}, rank {rank}', total_norm, self.meta[rank][2][step]**2)
+                assert_info(total_norm, self.meta[rank][2][step]**2)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        return
+        self.clean_output()
+
+    def clean_output(self):
+        return
+        for rank in range(self.world_size):
+            folder_path = self.meta[rank][0]
+            if os.path.exists(folder_path):
+                shutil.rmtree(folder_path)
+
 
 if __name__ == "__main__":
-    world_size=4
-    torch.manual_seed(1234)
-    mp.spawn(train, args=(world_size,), nprocs=world_size)
+    unittest.main()
 
     
