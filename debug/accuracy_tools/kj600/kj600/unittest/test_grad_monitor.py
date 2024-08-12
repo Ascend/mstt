@@ -59,13 +59,14 @@ class ToyDataset(Dataset):
         return idx, self.data[idx], self.labels[idx]
 
 def get_config():
-    with open(os.path.join(os.path.dirname(__file__),"config_basic_functions.json"), 'r') as file:
+    with open(os.path.join(os.path.dirname(__file__),"config_grad_monitor.json"), 'r') as file:
         config_test = json.load(file)
     return config_test
 
 def clean_output():
-    return
     folder_path = os.environ.get("KJ600_OUTPUT_DIR")
+    if os.path.exists(folder_path):
+        shutil.rmtree(folder_path)
 
 
 def get_grad(model, res):
@@ -91,13 +92,13 @@ def init_parallel(model_parallel, data_parallel):
         ranks = range(start, end)
         if rank in ranks:
             mp_group = dist.new_group(ranks)
-            print(rank, 'mp', ranks)
+            print(f'rank {rank} in model parallel group {list(ranks)}')
 
     for j in range(num_dp_group):
         ranks = range(j, model_parallel*data_parallel, model_parallel)
         if rank in ranks:
             dp_group = dist.new_group(ranks)
-            print(rank, 'dp', ranks)
+            print(f'rank {rank} in data parallel group {list(ranks)}')
 
     return dp_group, mp_group
 
@@ -108,7 +109,7 @@ def train(rank, world_size, res):
     grad_clip = 0.5
     mbs = 2
     gbs = 16
-    model_parallel = 4
+    model_parallel = 1
     data_parallel = world_size // model_parallel
     grad_acc = gbs/mbs//data_parallel
 
@@ -118,7 +119,6 @@ def train(rank, world_size, res):
     pt_opt = torch.optim.AdamW(model.parameters(), lr=0.0001)
     optimizer = ToyOptimizer(pt_opt, grad_clip, mp_group)
 
-
     hooker = TrainerMon(os.path.join(os.path.dirname(__file__),"config_grad_monitor.json"), False)  # or opt_ty=Megatron_DistributedOptimizer
     hooker.monitor_gnorm_with_ad(model=model, grad_acc_steps=grad_acc, optimizer=optimizer)
     file_path = hooker.summary_writer.log_dir
@@ -126,7 +126,6 @@ def train(rank, world_size, res):
     train_ds = ToyDataset()
     sampler = DistributedSampler(train_ds, num_replicas=data_parallel, rank=dist.get_group_rank(dp_group, rank))
     train_loader = DataLoader(train_ds, batch_size=mbs, sampler=sampler)
-    
     
     unreduced = {}
     reduced = {}
@@ -197,6 +196,7 @@ class TestKj600(unittest.TestCase):
 
     @classmethod
     def setUpClass(self):
+        os.environ["KJ600_OUTPUT_DIR"] = "./test_kj600_output"
         self.world_size = 4
         torch.manual_seed(1234)
         with mp.Manager() as manager:
@@ -227,20 +227,14 @@ class TestKj600(unittest.TestCase):
                 total_norm = 0.
                 for mp_stage in mp_group:
                     total_norm += self.res[mp_stage][0][step].loc[0,'norm']**2
-                print(f'checking total norm of step {step}, rank {rank}', total_norm, self.meta[rank][2][step]**2)
+                print(f'checking total norm of step {step}, rank {rank}', total_norm**0.5, self.meta[rank][2][step])
                 assert_info(total_norm, self.meta[rank][2][step]**2)
 
     @classmethod
     def tearDownClass(cls) -> None:
-        return
-        self.clean_output()
+        clean_output()
 
-    def clean_output(self):
-        return
-        for rank in range(self.world_size):
-            folder_path = self.meta[rank][0]
-            if os.path.exists(folder_path):
-                shutil.rmtree(folder_path)
+
 
 
 if __name__ == "__main__":
