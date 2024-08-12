@@ -259,14 +259,14 @@ class TrainerMon:
         return metric_dict
 
 
-    def monitor_gnorm_with_ad(self, model, grad_acc_steps):
-        self.hook_optimizer()
+    def monitor_gnorm_with_ad(self, model, grad_acc_steps=1, optimizer=None):
+        self.hook_optimizer(optimizer)
         self.micro_batch_number = grad_acc_steps
         self.backward_only = True
 
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
-        self._hook_weights()
+        # self._hook_weights()
         self.hook_modules(model, grad_acc_steps)
 
 
@@ -336,7 +336,7 @@ class TrainerMon:
             self.write_metrics(self.ops, self.summary_writer, self.grad_context.acc_metric, step, 'grad_accumulated')
 
 
-    def hook_optimizer(self):
+    def hook_optimizer(self, optimizer=None):
         # in DDP by default use params_have_main_grad
         def optimizer_pre_step_hook(optimizer, args, kwargs):
             context = self.optimizer_context[optimizer]
@@ -423,11 +423,26 @@ class TrainerMon:
 
             return
         
+        def patch_step(func, optimizer):
+            def wrapper(*args, **kwargs):
+                optimizer_pre_step_hook(optimizer, args, kwargs)
+                out = func(*args, **kwargs)
+                optimizer_post_step_hook(optimizer, args, kwargs)
+                return out
+
+            return wrapper
+
         if self.optimizer_hooked:
             return
-        if not self.module_rank_list or (dist.is_initialized() and dist.get_rank() in self.module_rank_list):
-            register_optimizer_step_pre_hook(optimizer_pre_step_hook)
-            register_optimizer_step_post_hook(optimizer_post_step_hook)
+
+        if optimizer:
+            optimizer.__class__.step = patch_step(
+                optimizer.__class__.step, optimizer)
+
+        else:
+            if not self.module_rank_list or (dist.is_initialized() and dist.get_rank() in self.module_rank_list):
+                register_optimizer_step_pre_hook(optimizer_pre_step_hook)
+                register_optimizer_step_post_hook(optimizer_post_step_hook)
         self.optimizer_hooked = True
         return
 
