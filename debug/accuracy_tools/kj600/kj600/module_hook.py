@@ -24,6 +24,15 @@ try:
 except ImportError:
     pass
 
+
+def param_is_not_tensor_parallel_duplicate(param, tp_group):
+    return (hasattr(param, 'tensor_model_parallel') and param.tensor_model_parallel) or (
+        torch.distributed.get_rank(group=tp_group) == 0
+    )
+
+def param_is_data_parallel_duplicate(dp_group):
+    return torch.distributed.get_rank(group=dp_group) != 0
+
 class ModuleHookContext:
     def __init__(self, module_name) -> None:
         self.step = 0
@@ -156,9 +165,7 @@ class TrainerMon:
         # anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
         anomaly_inform = None
         
-        self.optimizer_hooked = False
-        self.param_registered = False
-        self.vpp = False
+        
         output_base_dir = os.getenv('KJ600_OUTPUT_DIR', './kj600_output')
         cur_time = datetime.now().strftime('%b%d_%H-%M-%S')
         unique_id = str(uuid.uuid4())[:8]
@@ -184,6 +191,8 @@ class TrainerMon:
 
         self.weight_hooked = False
         self.optimizer_hooked = False
+        self.param_registered = False
+        self.vpp = False
 
         self.param2name = defaultdict(str)
 
@@ -227,18 +236,14 @@ class TrainerMon:
         if not isinstance(model, list):
             model = [model]
 
+        self._register_param_name(model)
+
         self.micro_batch_number = grad_acc_steps
         for vpp_stage, model_chunk in enumerate(model):
             vpp_stage = f'{vpp_stage}_' if self.vpp else ''
             targets = [x for x, _ in model_chunk.named_modules()] if self.print_struct else self.config['targets'].keys()
             hooked_count = self._hook_module(targets, model_chunk, vpp_stage)
             print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
-            print_rank_0("> parameter names:")
-            for name, param in model_chunk.named_parameters():
-                print_rank_0(f"\t{name}")
-                for target_module, _ in self.config['targets'].items():
-                    if name.startswith(target_module) and param.requires_grad: # name : language_model.encoder.layers.0.mlp.weight, target_module:language_model.encoder.layers.0
-                        self.param2name[param] = name
 
         if not self.optimizer_hooked:
             self.hook_optimizer()
@@ -247,6 +252,11 @@ class TrainerMon:
     def _get_wg_metric(self, tag):
         grad_dict = {}
         for param, name in self.param2name.items():
+            if tag == 'post_grad':
+                if self.tp_group and not param_is_not_tensor_parallel_duplicate(param, self.tp_group):
+                    continue
+                if self.dp_group and param_is_data_parallel_duplicate(self.dp_group):
+                    continue    
             grad = param.main_grad if self.params_have_main_grad else param.grad
             if grad is None:
                 print_warn_log(f"grad is None: {name}, maybe something wrong happened.")
@@ -259,14 +269,18 @@ class TrainerMon:
         return metric_dict
 
 
-    def monitor_gnorm_with_ad(self, model, grad_acc_steps=1, optimizer=None):
+    def monitor_gnorm_with_ad(self, model, grad_acc_steps=1, optimizer=None, tp_group=None, dp_group=None):
+        print_info_log(f'grad acc steps {grad_acc_steps}')
         self.hook_optimizer(optimizer)
         self.micro_batch_number = grad_acc_steps
         self.backward_only = True
 
+        self.dp_group = dp_group
+        self.tp_group = tp_group
+
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
-        # self._hook_weights()
+        self._hook_weights()
         self.hook_modules(model, grad_acc_steps)
 
 
@@ -592,9 +606,10 @@ class TrainerMon:
     def _hook_model_for_grad_acc(self, model):
         def model_backward_hook(module, input_grad, output_grad):
             model_chunk.micro_step += 1 ## error if vpp
-            if model_chunk.micro_step == (self.micro_batch_number):
+            if model_chunk.micro_step == 1:
                 model_chunk.micro_step = 0
                 wg_metric_dict = self._get_wg_metric(tag='pre_grad')
+                print_rank_0(wg_metric_dict['norm'])
                 self.grad_context.pre.append(wg_metric_dict)
         
         if not isinstance(model, list):
@@ -610,6 +625,7 @@ class TrainerMon:
         def param_hook(grad, grad_acc):
             with torch.no_grad():
                 grad_acc += grad
+                print_rank_0('acc', grad.norm())
 
         for param, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
