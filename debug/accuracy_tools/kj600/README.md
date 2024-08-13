@@ -80,7 +80,7 @@ hooker.monitor_gnorm_with_ad(
 ```bash
 python kj600/unittest/test_monitor.py -m kj600_output/Aug13_02-27-5 -l logs/train_gpt3_TP2_PP1_VPP2_CP1_monitor.log
 ```
-`-m`指定落盘csv的路径前缀。'-l'指定训练日志。脚本通过关键词`grad norm: `匹配训练日志中的grad norm，根据实际情况修改。从落盘数据计算的grad norm和日志中的grad norm相对偏差超过1%，会有警告。
+`-m`指定落盘csv的路径前缀。`-l`指定训练日志。脚本通过关键词`grad norm: `匹配训练日志中的grad norm，根据实际情况修改。从落盘数据计算的grad norm和日志中的grad norm相对偏差超过1%，会有警告。
 示例输出：
 ```txt
 world size:  4
