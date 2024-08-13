@@ -76,7 +76,7 @@ def valid_reduce(reduced, unreduced, tp_size, dp_size, sequence_parallel):
     if errors:
         print(errors)
     else:
-        print(f'grad mean is in consisten between unreduced grad and reduced grad monitord.')
+        print(f'grad mean is in consist between unreduced grad and reduced grad monitord.')
         
     
 
@@ -105,7 +105,7 @@ def valid_total_norm(total_norm, reduced, dp_size):
     if errors:
         print('total norm errors: ', errors)
     else:
-        print('grad norm in consiste between training log and reduced gradients monitored')
+        print('grad norm in consist between training log and reduced gradients monitored')
 
 
 if __name__ == "__main__":
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     parser.add_argument('--logfile', '-l', type=str, required=True, help='path to the training log file')
     parser.add_argument('--tp_size', '-t', type=int, required=True, help='tp parallel size')
     parser.add_argument('--dp_size', '-d', type=int, required=True, help='dp parallel size')
-    parser.add_argument('--sequence_parallel', '-s', type=bool, default=True, help='whether sequence parallel is enabled')
+    parser.add_argument('--sequence_parallel', '-s', action="store_true", default=False, help='whether sequence parallel is enabled. Add -s to store true')
     
     args = parser.parse_args()
     total_norm = parse_logfile(args.logfile)
