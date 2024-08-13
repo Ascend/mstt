@@ -78,25 +78,21 @@ hooker.monitor_gnorm_with_ad(
 4. 结果验证
 训练日志中通常会打屏一个训练步的grad norm。提供了脚本校验落盘数据和打屏信息的一致性。
 ```bash
-python kj600/unittest/test_monitor.py -m kj600_output/Aug13_02-27-5 -l logs/train_gpt3_TP2_PP1_VPP2_CP1_monitor.log
+python kj600/unittest/test_monitor.py -m kj600_output/Aug13_02-27-5 -l logs/train_gpt3_TP2_PP1_CP1_monitor.log -d 2 -t 2
 ```
-`-m`指定落盘csv的路径前缀。`-l`指定训练日志。脚本通过关键词`grad norm: `匹配训练日志中的grad norm，根据实际情况修改。从落盘数据计算的grad norm和日志中的grad norm相对偏差超过1%，会有警告。
+`-m`指定落盘csv的路径前缀。`-l`指定训练日志。脚本通过关键词`grad norm: `匹配训练日志中的grad norm，根据实际情况修改。从落盘数据计算的grad norm和日志中的grad norm相对偏差超过1%，会有警告。`-d`、`--dp_size`声明data parallel size，`-t`、`--tp_size`声明tensor paralllel size。
 示例输出：
 ```txt
-world size:  4
 rank 2 is duplicated in dp group
 rank 3 is duplicated in dp group
-checking total norm of step 0
-checking total norm of step 1
-checking total norm of step 2
-checking total norm of step 3
-checking total norm of step 4
-checking total norm of step 5
-checking total norm of step 6
-checking total norm of step 7
-checking total norm of step 8
-checking total norm of step 9
+grad norm in consiste between training log and reduced gradients monitored
+grad mean is in consisten between unreduced grad and reduced grad monitord.
 ```
+需要提供并行相关参数，具体参见:
+```bash
+python kj600/unittest/test_monitor.py -h
+```
+
 ##  详细配置
 
    下面以Ascend/ModelLink训练框架为例，给出kj600工具的使用方法。
