@@ -102,8 +102,7 @@ class GradContext:
         self.post.clear()
         self.acc_metric.clear()
         self.actv.clear()
-        for k,v in self.acc.items():
-            v.fill_(0.)
+        self.acc.clear()
         self.tensors.clear()
             
 
@@ -253,6 +252,7 @@ class TrainerMon:
         grad_dict = {}
         for param, name in self.param2name.items():
             if tag == 'post_grad':
+                pass
                 if self.tp_group and not param_is_not_tensor_parallel_duplicate(param, self.tp_group):
                     continue
                 if self.dp_group and param_is_data_parallel_duplicate(self.dp_group):
@@ -263,6 +263,7 @@ class TrainerMon:
                 continue
             key = get_summary_writer_tag_name(name, tag, self.rank)
             grad_dict[key]  = grad
+
         metric_dict = {}
         for metric_name in self.ops:
             metric_dict[metric_name] = get_metrics(metric_name, grad_dict, self.eps)
@@ -279,8 +280,7 @@ class TrainerMon:
         self.tp_group = tp_group
 
         self._register_param_name(model)
-        self._hook_model_for_grad_acc(model)
-        # self._hook_weights()
+        self._hook_weights()
         self.hook_modules(model, grad_acc_steps)
 
 
@@ -344,10 +344,8 @@ class TrainerMon:
         if not self.wg_distribution:
             return
 
-        self.write_metrics(self.ops, self.summary_writer, self.grad_context.pre, step, 'grad_unreduced')
         self.write_metrics(self.ops, self.summary_writer, self.grad_context.post, step, 'grad_reduced')
-        if self.weight_hooked:
-            self.write_metrics(self.ops, self.summary_writer, self.grad_context.acc_metric, step, 'grad_accumulated')
+        self.write_metrics(self.ops, self.summary_writer, self.grad_context.acc_metric, step, 'grad_unreduced')
 
 
     def hook_optimizer(self, optimizer=None):
@@ -490,6 +488,7 @@ class TrainerMon:
                 for target in self.config['targets'].keys():
                     if param_name.startswith(target) and param.requires_grad:
                         self._smallest_rank_print(f'>> monitoring: {name}')
+                        setattr(param, "zero_out_wgrad", True)
                         self.param2name[param] = name
 
         self.param_registered = True
@@ -603,32 +602,19 @@ class TrainerMon:
                 hooked_count += 1
         return hooked_count
 
-    def _hook_model_for_grad_acc(self, model):
-        def model_backward_hook(module, input_grad, output_grad):
-            model_chunk.micro_step += 1 ## error if vpp
-            if model_chunk.micro_step == self.micro_batch_number:
-                model_chunk.micro_step = 0
-                wg_metric_dict = self._get_wg_metric(tag='pre_grad')
-                self.grad_context.pre.append(wg_metric_dict)
-        
-        if not isinstance(model, list):
-            model = [model]
-
-        for model_chunk in model:
-            setattr(model_chunk,'micro_step', 0)
-            model_chunk.register_full_backward_hook(model_backward_hook)
-
     def _hook_weights(self):
         context = self.grad_context
 
-        def param_hook(grad, grad_acc):
-            with torch.no_grad():
-                grad_acc += grad
-                print_rank_0('acc', grad.norm())
-
+        @torch.no_grad
+        def param_hook(grad, context_dict, param, key):
+            param.micro_step += 1
+            if param.micro_step == self.micro_batch_number:
+                param.micro_step = 0
+                context_dict[key] = (param.main_grad+grad).clone() if self.params_have_main_grad else (param.grad+grad).clone()
+                
         for param, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
-            context.acc[key] = torch.zeros_like(param).to(param.device)
-            param.register_hook(partial(param_hook, grad_acc=context.acc[key]))
+            setattr(param, 'micro_step', 0)
+            param.register_hook(partial(param_hook, context_dict=context.acc, param=param, key=key))
 
         self.weight_hooked = True
