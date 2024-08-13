@@ -72,7 +72,7 @@ def valid_reduce(reduced, unreduced, tp_size, dp_size, sequence_parallel):
             try:
                 assert_equal(unreduced_mean, reduced_mean)
             except AssertionError as e:
-                errors.append(param, step, e, is_tp_duplicate)
+                errors.append([param, step, e, is_tp_duplicate])
     if errors:
         print(errors)
     else:
