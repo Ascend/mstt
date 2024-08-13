@@ -234,9 +234,6 @@ class TestKj600(unittest.TestCase):
     def tearDownClass(cls) -> None:
         clean_output()
 
-
-
-
 if __name__ == "__main__":
     unittest.main()
 
