@@ -280,7 +280,7 @@ class TrainerMon:
 
         self._register_param_name(model)
         self._hook_model_for_grad_acc(model)
-        self._hook_weights()
+        # self._hook_weights()
         self.hook_modules(model, grad_acc_steps)
 
 
@@ -606,10 +606,9 @@ class TrainerMon:
     def _hook_model_for_grad_acc(self, model):
         def model_backward_hook(module, input_grad, output_grad):
             model_chunk.micro_step += 1 ## error if vpp
-            if model_chunk.micro_step == 1:
+            if model_chunk.micro_step == self.micro_batch_number:
                 model_chunk.micro_step = 0
                 wg_metric_dict = self._get_wg_metric(tag='pre_grad')
-                print_rank_0(wg_metric_dict['norm'])
                 self.grad_context.pre.append(wg_metric_dict)
         
         if not isinstance(model, list):
