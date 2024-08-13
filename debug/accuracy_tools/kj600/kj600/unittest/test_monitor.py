@@ -26,31 +26,71 @@ def parse_monitor_output(output_dir):
         unreduced[rank] = []
         reduced[rank] = []
         for file in os.listdir(dir):
+            # step = int(re.search("(?<=reduced\_)[\d]*", file)[0])
+            # if  step != 0:
+            #     continue
             df = pd.read_csv(os.path.join(dir, file))
             if '_unreduced_' in file:
                 unreduced[rank].append(df)
                 pass
             elif '_reduced_' in file:
                 reduced[rank].append(df)
-            elif 'acc' in file:
-                # unreduced[rank].append(df)
-                pass
             else:
                 print(f'unexpected file {file} in {dir}')
     return reduced, unreduced
-           
+        
+def valid_reduce(reduced, unreduced, tp_size, dp_size, sequence_parallel):
+    steps = len(reduced[0])
+    world_size = len(reduced)
+    errors = []
+    for index, row in unreduced[0][0].iterrows():
+        param = row['param_name']
+        is_tp_duplicate = False
+        for step in range(2):
+            # sum reduced
+            reduced_mean = 0.
+            for rank in range(world_size):
+                if len(reduced[rank]) == 0:
+                    continue
+                df = reduced[rank][step]
+                value = list(df[df['param_name'] == param]['mean'])
+                if value == []:
+                    if step == 0:
+                        is_tp_duplicate = True
+                    continue
+                reduced_mean += value[0]
+
+            # sum unreduced
+            unreduced_mean = 0.
+            for rank in range(world_size):
+                df = unreduced[rank][step]
+                unreduced_mean += list(df[df['param_name'] == param]['mean'])[0]
+            
+            unreduced_mean /= dp_size
+            if is_tp_duplicate and (not sequence_parallel or 'embedding' in param):
+                unreduced_mean /= tp_size
+            try:
+                assert_equal(unreduced_mean, reduced_mean)
+            except AssertionError as e:
+                errors.append(param, step, e, is_tp_duplicate)
+    if errors:
+        print(errors)
+    else:
+        print(f'grad mean is in consisten between unreduced grad and reduced grad monitord.')
+        
+    
 
 def assert_equal(a, b):
-    assert abs(a/b-1)<0.01, f'{a}, {b}'
+    rel_diff = abs(a/b-1)
+    assert rel_diff<0.01, f'{a}, {b}, {rel_diff}'
 
 
-def valid_total_norm(total_norm, reduced):
+def valid_total_norm(total_norm, reduced, dp_size):
     steps = len(total_norm)
     world_size = len(reduced)
-    print('world size: ', world_size)
+    errors = []
     for step in range(steps):
         calculated_norm = 0.
-        dp_size = 0
         for rank in range(world_size):
             if len(reduced[rank]) == 0:
                 if step == 0:
@@ -58,18 +98,27 @@ def valid_total_norm(total_norm, reduced):
                 continue
             for index, row in reduced[rank][step].iterrows():
                 calculated_norm += row['norm']**2
-            dp_size += 1
-        print(f'checking total norm of step {step}')
-        assert_equal(calculated_norm**0.5, total_norm[step])
-    
+        try:
+            assert_equal(calculated_norm**0.5, total_norm[step])
+        except AssertionError as e:
+            errors.append([step, e])
+    if errors:
+        print('total norm errors: ', errors)
+    else:
+        print('grad norm in consiste between training log and reduced gradients monitored')
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('--monitor_output', '-m', type=str, required=True, help='path prefix to the output of monitor e.g. kj600_output/Aug12_07-16')
     parser.add_argument('--logfile', '-l', type=str, required=True, help='path to the training log file')
+    parser.add_argument('--tp_size', '-t', type=int, required=True, help='tp parallel size')
+    parser.add_argument('--dp_size', '-d', type=int, required=True, help='dp parallel size')
+    parser.add_argument('--sequence_parallel', '-s', type=bool, default=True, help='whether sequence parallel is enabled')
     
     args = parser.parse_args()
     total_norm = parse_logfile(args.logfile)
     reduced, unreduced = parse_monitor_output(args.monitor_output)
 
-    valid_total_norm(total_norm, reduced)
+    valid_total_norm(total_norm, reduced, args.dp_size)
+    valid_reduce(reduced, unreduced, args.tp_size, args.dp_size, args.sequence_parallel)
