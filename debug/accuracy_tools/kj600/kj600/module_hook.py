@@ -610,7 +610,13 @@ class TrainerMon:
             param.micro_step += 1
             if param.micro_step == self.micro_batch_number:
                 param.micro_step = 0
-                context_dict[key] = (param.main_grad+grad).clone() if self.params_have_main_grad else (param.grad+grad).clone()
+                if self.params_have_main_grad:
+                    context_dict[key] = (param.main_grad+grad).clone()  
+                elif param.grad is not None:
+                    context_dict[key] = (param.grad+grad).clone()
+                else:
+                    context_dict[key] = grad.clone()
+                    
                 
         for param, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
