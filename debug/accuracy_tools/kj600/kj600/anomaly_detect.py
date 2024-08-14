@@ -85,7 +85,7 @@ class BaseWriterWithAD:
         return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
 
 class CSVWriterWithAD(BaseWriterWithAD):
-    def __init__(self, path, ad_rules, job_id, anomaly_inform=False):
+    def __init__(self, path, ad_rules, job_id, anomaly_inform=False, ndigits=6):
         self.log_dir = path
         create_directory(path)
         self.tag2scalars = defaultdict(list)
@@ -94,6 +94,7 @@ class CSVWriterWithAD(BaseWriterWithAD):
         self.anomaly_inform = anomaly_inform
         self.context_dict = defaultdict(list)
         self.header = []
+        self.ndigits = ndigits
 
     def write_csv(self, prefix, step):
         if len(self.context_dict) == 0:
@@ -105,7 +106,7 @@ class CSVWriterWithAD(BaseWriterWithAD):
             data_frame.to_csv(filepath, index=False)
 
         check_file_valid_writable(filepath)
-        new_data = pd.DataFrame([[name]+metric_value for name, metric_value in self.context_dict.items()])
+        new_data = pd.DataFrame([[name]+metric_value if 'vpp' not in name else name.lstrip('vpp').split(':')+metric_value for name, metric_value in self.context_dict.items()])
         new_data.to_csv(filepath, mode='a+', header=False, index=False)
         self.context_dict = defaultdict(list)
     
@@ -113,18 +114,19 @@ class CSVWriterWithAD(BaseWriterWithAD):
         super()._add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
 
         name = tag.split('/')[0]
-        self.context_dict[name].append(scalar_value)
+        self.context_dict[name].append(round(scalar_value, self.ndigits))
 
     def close(self):
         pass
 
 class SummaryWriterWithAD(SummaryWriter, BaseWriterWithAD):
-    def __init__(self, path, ad_rules, job_id, anomaly_inform=False):
+    def __init__(self, path, ad_rules, job_id, anomaly_inform=False, ndigits=6):
         super().__init__(path)
         self.tag2scalars = defaultdict(list)
         self.ad_rules = ad_rules
         self.job_id = job_id
         self.anomaly_inform = anomaly_inform
+        self.ndigits = ndigits
     
     def add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
         super()._add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)

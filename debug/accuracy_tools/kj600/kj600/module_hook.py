@@ -14,7 +14,7 @@ from kj600.features import eff_rank, get_sign_matches
 from kj600.visualizer import HeatmapVisualizer
 from kj600.anomaly_detect import AnomalyScanner, SummaryWriterWithAD, CSVWriterWithAD
 # from kj600.anomaly_inform import AnomalyInformFactory
-from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics
+from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
 from kj600.distributed.wrap_distributed import api_register, create_hooks,  op_aggregate
 from kj600.utils import print_warn_log, print_info_log, get_param_struct
 
@@ -124,6 +124,7 @@ class TrainerMon:
         self.format = self.config.get('format', 'tensorboard')
         self.eps = self.config.get('eps', 1e-8)
         self.ops = self.config.get('ops', [])
+        self.ndigits = self.config.get('ndigits', 6)
         self.xy_distribution = self.config.get('xy_distribution', False)
         if not self.xy_distribution:
             print_rank_0("> module input/output input_grad/output_grad is not monitored. ")
@@ -178,7 +179,7 @@ class TrainerMon:
         if dist.is_initialized():
             if (dist.get_rank() in self.module_rank_list) or len(self.module_rank_list) == 0:
                 self.summary_writer = writer(
-                    os.path.join(output_base_dir, f"{cur_time}-rank{dist.get_rank()}-{unique_id}"), self.alert_rules, unique_id, anomaly_inform)
+                    os.path.join(output_base_dir, f"{cur_time}-rank{dist.get_rank()}-{unique_id}"), self.alert_rules, unique_id, anomaly_inform, self.ndigits)
         else:
             self.summary_writer = writer(os.path.join(output_base_dir, f"{cur_time}-{unique_id}"), self.alert_rules, unique_id, anomaly_inform)
         # A HeatmapVisualizer instance is associated with an image
@@ -482,9 +483,9 @@ class TrainerMon:
             self._smallest_rank_print('vpp enabled')
         
         for vpp_stage, model_chunk in enumerate(model):
-            prefix = f'{vpp_stage}_' if self.vpp else ''
+            prefix = f'vpp{vpp_stage}:' if self.vpp else ''
             for param_name, param in model_chunk.named_parameters():
-                name = prefix + param_name
+                name = prefix + squash_param_name(param_name)
                 for target in self.config['targets'].keys():
                     if param_name.startswith(target) and param.requires_grad:
                         self._smallest_rank_print(f'>> monitoring: {name}')

@@ -1,4 +1,5 @@
 import math
+import re
 import statistics
 
 from kj600.features import square_sum, get_max, get_min, get_zeros, get_nans, get_norm, get_mean
@@ -10,6 +11,13 @@ def get_summary_writer_tag_name(module_or_param_name:str, tag:str, rank):
     else:
         return f"{module_or_param_name}/{rank}/{tag}"
 
+def squash_param_name(param_name):
+    name = ''
+    for pattern in ['(?<=layers.)[d]*.*', '(?<=embedding.).*', 'final.*', 'output.*']:
+        match = re.findall(pattern, param_name)
+        if match:
+            name += match[0]
+    return name
 
 # 用于存储所有metric实现类的注册表
 config_metric_registry = {}
@@ -186,5 +194,10 @@ def write_metrics_csv(ops, summary_writer, metric_value, step, prefix=''):
             summary_writer.header = ['param_name'] + ['input_'+op for op in ops] + ['output_'+op for op in ops]
         else:
             summary_writer.header = ['param_name'] + ops
+
+        for key in metric_value[0][ops[0]].keys():
+            if 'vpp' in key:
+                summary_writer.header.insert(0, 'vpp_stage')
+            break
     summary_writer.write_csv(prefix, step)
     summary_writer.header = []
