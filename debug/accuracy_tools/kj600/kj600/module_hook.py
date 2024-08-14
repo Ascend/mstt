@@ -174,6 +174,7 @@ class TrainerMon:
             tensorboard_dir = os.path.join(output_base_dir, f"{cur_time}-{unique_id}")
             pp_stage = 0
             group_mates = [0]
+        self.rank = rank
 
         # 初始化AnomalyData工厂
         self.anomaly_data_factory = AnomalyDataFactory(rank, pp_stage, group_mates) if alert_setting.get('dump', False) else None
@@ -205,8 +206,6 @@ class TrainerMon:
         self.update_heatmap_visualizer = defaultdict(HeatmapVisualizer)
         self.ratio_heatmap_visualizer = defaultdict(HeatmapVisualizer)
         self.micro_batch_number = 1
-        self.step = -1
-        self.rank = dist.get_rank() if dist.is_initialized() else None
 
         self.weight_hooked = False
         self.optimizer_hooked = False
@@ -252,7 +251,7 @@ class TrainerMon:
     def hook_modules(self, model:torch.nn.Module, grad_acc_steps):
         # fwd=0, bkd=1
         # targets is module name list like ["xx.xxx1", "xxx.xxx2"] which can be obtained when first run. 
-        if  (dist.is_initialized() and dist.get_rank() not in self.module_rank_list):
+        if self.module_rank_list and (self.rank not in self.module_rank_list):
             return
         
         if not isinstance(model, list):
