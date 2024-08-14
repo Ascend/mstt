@@ -186,7 +186,6 @@ def write_metrics_csv(ops, summary_writer, metric_value, step, prefix=''):
             fun_metric.metric_tensorboard(metric_name, summary_writer, metric_value, step)
             
         except KeyError as e:
-            print(e)
             raise ValueError(f"Not supported this metric, expected metric: {config_metric_registry.keys()}, actual metric: {metric_name}") from e
     
     if not summary_writer.header:

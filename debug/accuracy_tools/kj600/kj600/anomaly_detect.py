@@ -1,12 +1,12 @@
 import os
+import sys
 import statistics  as st
 from abc import ABC
 from typing import List
-import pandas as pd
-import sys
-from dataclasses import dataclass, field
-from torch.utils.tensorboard import SummaryWriter
 from collections import defaultdict
+import pandas as pd
+from torch.utils.tensorboard import SummaryWriter
+from dataclasses import dataclass, field
 from kj600.utils import print_info_log, check_file_valid_writable, make_file_safety, create_directory
 
 
@@ -71,6 +71,7 @@ class AnomalyDataFactory(ABC):
         self.group_mates = group_mates
         self.micro_step = 0
         self.vpp_stage = 0
+        self.name2callid = {}
     
     def set_call_id(self, name2callid):
         """根据当前GradContext信息更新call_id vpp_stage等信息
@@ -148,7 +149,7 @@ class BaseWriterWithAD:
         self.anomalies = []
         self.ndigits = ndigits
 
-    def _add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
+    def _add_scalar(self, tag, scalar_value, global_step=None):
         new_avg = avg = scalar_value
         if tag in self.tag2scalars:
             N = len(self.tag2scalars[tag])
@@ -176,8 +177,6 @@ class BaseWriterWithAD:
     def clear_anomalies(self):
         self.anomalies.clear()
     
-    def _ad(self, scalar_value, history):
-        return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
 
 class CSVWriterWithAD(BaseWriterWithAD):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6):
@@ -202,8 +201,8 @@ class CSVWriterWithAD(BaseWriterWithAD):
         new_data.to_csv(filepath, mode='a+', header=False, index=False)
         self.context_dict = defaultdict(list)
     
-    def add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
-        super()._add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
+    def add_scalar(self, tag, scalar_value, global_step):
+        super()._add_scalar(tag, scalar_value, global_step)
 
         name = tag.split('/')[0]
         self.context_dict[name].append(round(scalar_value, self.ndigits))
@@ -216,7 +215,7 @@ class SummaryWriterWithAD(SummaryWriter, BaseWriterWithAD):
         super(SummaryWriter, self).__init__(path, ad_rules, job_id, anomaly_inform, anomaly_factory, ndigits)
         super().__init__(path)
     
-    def add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
-        super()._add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
-        return super().add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
+    def add_scalar(self, tag, scalar_value, global_step):
+        super()._add_scalar(tag, scalar_value, global_step)
+        return super().add_scalar(tag, scalar_value, global_step)
     

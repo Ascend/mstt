@@ -52,9 +52,6 @@ class ModuleHookContext:
             self.format_by_arg[key_name] = target_config[self.module_name][key_name]
         elif key_name in ['input', 'input_grad']:
             self.ignore_in = True
-        # else:
-        #     raise KeyError(f"Missing key: {key_name} of {self.module_name} in config.json")
-
 
 class OptimizerContext:
     def __init__(self) -> None:
@@ -211,6 +208,8 @@ class TrainerMon:
         self.optimizer_hooked = False
         self.param_registered = False
         self.vpp = False
+        self.dp_group = None
+        self.tp_group = None
 
         self.param2name = defaultdict(str)
         self.param_name_call_id = {}
@@ -249,8 +248,6 @@ class TrainerMon:
         TrainerMon.tensor_metrics.stat_insert(target_tensor, ops_list, module_name, tensor_name, rank)
 
     def hook_modules(self, model:torch.nn.Module, grad_acc_steps):
-        # fwd=0, bkd=1
-        # targets is module name list like ["xx.xxx1", "xxx.xxx2"] which can be obtained when first run. 
         if self.module_rank_list and (self.rank not in self.module_rank_list):
             return
         
@@ -270,7 +267,7 @@ class TrainerMon:
             self.hook_optimizer()
         return
 
-    def _get_wg_metric(self, tag):
+    def generate_wgrad_metrics(self, tag):
         grad_dict = {}
         for param, name in self.param2name.items():
             if tag == 'post_grad':
@@ -348,14 +345,6 @@ class TrainerMon:
             self.write_metrics(self.ops, self.summary_writer, fwd_context.actv, step, 'actv')
             fwd_context.actv.clear()
 
-        # for _, bwd_context in self.module_bwd_hook_context_by_module.items():
-        #     if len(bwd_context.actvgrad) == 0:
-        #         continue
-        #     if not len(bwd_context.actvgrad) == self.micro_batch_number:
-        #         print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
-        #     self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
-        #     bwd_context.actvgrad.clear()
-
         self.write_metrics(self.ops, self.summary_writer, [self.grad_context.actv], step, 'grad_actv')
 
     def write_grad_tb(self, step):
@@ -390,7 +379,7 @@ class TrainerMon:
                         metric_dict[metric_name] = get_metrics(metric_name, self.grad_context.acc, self.eps)
                     self.grad_context.acc_metric = [metric_dict]
   
-                wg_metric_dict = self._get_wg_metric(tag='post_grad')
+                wg_metric_dict = self.generate_wgrad_metrics(tag='post_grad')
                 self.grad_context.post.append(wg_metric_dict)
 
             for param, name in self.param2name.items():
@@ -414,8 +403,6 @@ class TrainerMon:
                 tbtag_tensor_map.update(self.generate_param_metrics('exp_avg_sq', context.param_exp_avg_sq))
             if self.mg_direction:
                 tbtag_tensor_map.update(self.generate_param_metrics('mg_direction', context.param_mg_direction))
-            # if not tbtag_tensor_map:
-            #     return
             metric_dict = {}
             for metric_name in self.ops:
                 metric_dict[metric_name] = get_metrics(metric_name, tbtag_tensor_map, self.eps)
@@ -588,7 +575,6 @@ class TrainerMon:
             if context.micro_step == 0 and context.actvgrad:
                 print_warn_log(f"actvgrad context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
                 context.actvgrad.clear()
-            # context.actvgrad.append(metric_dict)
 
             for metric_name in self.ops:
                 self.grad_context.actv[metric_name].update(get_metrics(metric_name, tbtag_tensor_map, self.eps))
