@@ -4,9 +4,9 @@ import statistics  as st
 from abc import ABC
 from typing import List
 from collections import defaultdict
+from dataclasses import dataclass, field
 import pandas as pd
 from torch.utils.tensorboard import SummaryWriter
-from dataclasses import dataclass, field
 from kj600.utils import print_info_log, check_file_valid_writable, make_file_safety, create_directory
 
 
@@ -82,7 +82,7 @@ class AnomalyDataFactory(ABC):
         """如果检查出异常, 调用当前接口生成GradAnomalyData实例
         """
         param_name = tag_name.split('/')[0]
-        call_id = self.name2callid[param_name]
+        call_id = self.name2callid.get(param_name,-1)
         if 'vpp' in param_name:
             vpp_stage = int(param_name.lstrip('vpp').split(':')[0])
         else:
@@ -149,6 +149,14 @@ class BaseWriterWithAD:
         self.anomalies = []
         self.ndigits = ndigits
 
+    def get_anomalies(self):
+        """返回已检测到的异常列表
+        """
+        return self.anomalies
+
+    def clear_anomalies(self):
+        self.anomalies.clear()
+
     def _add_scalar(self, tag, scalar_value, global_step=None):
         new_avg = avg = scalar_value
         if tag in self.tag2scalars:
@@ -168,15 +176,7 @@ class BaseWriterWithAD:
 
     def _ad(self, scalar_value, history):
         return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
-    
-    def get_anomalies(self):
-        """返回已检测到的异常列表
-        """
-        return self.anomalies
 
-    def clear_anomalies(self):
-        self.anomalies.clear()
-    
 
 class CSVWriterWithAD(BaseWriterWithAD):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6):
