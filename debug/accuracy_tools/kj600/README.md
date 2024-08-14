@@ -23,8 +23,8 @@
 方式一：下载源码安装
 
 ```
-git clone https://gitee.com/qiangge123a/att.git
-cd kj600
+git clone -b poc https://gitee.com/ascend/mstt.git
+cd mstt/debug/accuracy_tools/kj600
 pip install .
 ```
 
@@ -47,6 +47,7 @@ from kj600.module_hook import TrainerMon
 model, optimizer, opt_param_scheduler = setup_model_and_optimizer(
         model_provider, model_type) 
 # 模型、优化器初始化后插入工具代码
+hooker = TrainerMon("./monitor_config.json", process_group=mpu.get_pipeline_model_parallel_group(), params_have_main_grad=True)
 hooker.monitor_gnorm_with_ad(
         model, grad_acc_steps=args.global_batch_size//args.data_parallel_size//args.micro_batch_size, optimizer=optimizer, dp_group=mpu.get_data_parallel_group(), tp_group=mpu.get_tensor_model_parallel_group())
 ```
@@ -94,6 +95,14 @@ grad mean is in consisten between unreduced grad and reduced grad monitord.
 python kj600/unittest/test_monitor.py -h
 ```
 ### 梯度异常时序判断
+0. 训练前配置相关参数
+工具支持自动判断训练过程中的梯度异常，需要在配置文件中设置alert相关字段。`AnomalyTurbulence`会将当前数值与历史均值比较，如果相对偏差超过阈值，会在打屏信息中提示用户。如果打开`dump`选项，则会将异常梯度相关信息落盘，用于后续时序判断。
+```json
+    "alert": {
+        "rules": [{"rule_name": "AnomalyTurbulence", "args": {"threshold": 0.5}}],
+        "dump": true
+    },
+```
 1. 进入工具路径启动脚本：
 ```shell
 cd  kj600/
@@ -127,7 +136,8 @@ python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
     "cc_distribution": {"enable":true, "cc_codeline":[]},
     "alert": {
         "rules": [{"rule_name": "AnomalyTurbulence", "args": {"threshold": 0.5}}],
-        "inform": {"recipient": "database", "connection_str": "mysql+pymysql://username:password@host:port/database"}
+        "inform": {"recipient": "database", "connection_str": "mysql+pymysql://username:password@host:port/database"},
+        "dump": true
     },
     "ops": ["min", "max", "norm", "zeros", "id"],
     "eps": 1e-8
