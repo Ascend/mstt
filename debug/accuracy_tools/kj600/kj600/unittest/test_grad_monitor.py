@@ -55,11 +55,14 @@ class ToyOptimizer:
 class Model(torch.nn.Module):
     def __init__(self):
         super().__init__()
-        self.fc = torch.nn.Linear(2, 2, bias=False)
+        self.layers = torch.nn.Sequential(
+            torch.nn.Linear(2, 2, bias=False),
+            torch.nn.Linear(2, 2, bias=False)
+            )
         self.relu = torch.nn.ReLU()
 
     def forward(self, x):
-        return self.relu(self.fc(x))
+        return self.relu(self.layers(x))
 
 class ToyDataset(Dataset):
     def __init__(self):
@@ -131,7 +134,7 @@ def train(rank, world_size, res):
     pt_opt = torch.optim.AdamW(model.parameters(), lr=0.0001)
     optimizer = ToyOptimizer(pt_opt, grad_clip, mp_group)
 
-    hooker = TrainerMon(os.path.join(os.path.dirname(__file__),"config_grad_monitor.json"), False)  # or opt_ty=Megatron_DistributedOptimizer
+    hooker = TrainerMon(os.path.join(os.path.dirname(__file__),"config_grad_monitor.json"), params_have_main_grad=False)  # or opt_ty=Megatron_DistributedOptimizer
     hooker.monitor_gnorm_with_ad(model=model, grad_acc_steps=grad_acc, optimizer=optimizer)
     file_path = hooker.summary_writer.log_dir
 
