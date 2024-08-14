@@ -139,8 +139,14 @@ class GradAnomalyData:
             (str(self.tag_name), "_step_", str(self.step),  "_call_" , str(self.call_id)))
 
 class BaseWriterWithAD:
-    def __init__(self):
-        pass
+    def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6):
+        self.tag2scalars = defaultdict(list)
+        self.ad_rules = ad_rules
+        self.job_id = job_id
+        self.anomaly_inform = anomaly_inform
+        self.anomaly_factory = anomaly_factory
+        self.anomalies = []
+        self.ndigits = ndigits
 
     def _add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
         new_avg = avg = scalar_value
@@ -175,13 +181,7 @@ class BaseWriterWithAD:
 
 class CSVWriterWithAD(BaseWriterWithAD):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6):
-        self.tag2scalars = defaultdict(list)
-        self.ad_rules = ad_rules
-        self.job_id = job_id
-        self.anomaly_inform = anomaly_inform
-        self.anomaly_factory = anomaly_factory
-        self.anomalies = []
-        self.ndigits = ndigits
+        super().__init__(path, ad_rules, job_id, anomaly_inform, anomaly_factory, ndigits)
 
         self.log_dir = path
         create_directory(path)
@@ -214,14 +214,8 @@ class CSVWriterWithAD(BaseWriterWithAD):
     
 class SummaryWriterWithAD(SummaryWriter, BaseWriterWithAD):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6): 
+        super(SummaryWriter, self).__init__(path, ad_rules, job_id, anomaly_inform, anomaly_factory, ndigits)
         super().__init__(path)
-        self.tag2scalars = defaultdict(list)
-        self.ad_rules = ad_rules
-        self.job_id = job_id
-        self.anomaly_inform = anomaly_inform
-        self.anomaly_factory = anomaly_factory
-        self.anomalies = []
-        self.ndigits = ndigits
     
     def add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):
         super()._add_scalar(tag, scalar_value, global_step, walltime, new_style, double_precision)
