@@ -163,7 +163,7 @@ class BaseWriterWithAD:
                 self.anomaly_inform.run(exception_message, self.job_id)
 
             if self.anomaly_factory:
-                    self.anomalies.append(self.anomaly_factory.create(tag, exception_message, global_step))
+                self.anomalies.append(self.anomaly_factory.create(tag, exception_message, global_step))
 
     def _ad(self, scalar_value, history):
         return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
@@ -188,7 +188,6 @@ class CSVWriterWithAD(BaseWriterWithAD):
         self.context_dict = defaultdict(list)
         self.header = []
         
-
     def write_csv(self, prefix, step):
         if len(self.context_dict) == 0:
             return
