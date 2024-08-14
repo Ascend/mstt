@@ -607,21 +607,20 @@ class TrainerMon:
         context = self.grad_context
 
         @torch.no_grad
-        def param_hook(grad, context_dict, param, key):
+        def param_hook(*args, context_dict, param, key):
             param.micro_step += 1
             if param.micro_step == self.micro_batch_number:
                 param.micro_step = 0
                 if self.params_have_main_grad:
-                    context_dict[key] = (param.main_grad+grad).clone()  
-                elif param.grad is not None:
-                    context_dict[key] = (param.grad+grad).clone()
+                    context_dict[key] = param.main_grad.clone()
                 else:
-                    context_dict[key] = grad.clone()
-                    
+                    context_dict[key] = param.grad.clone()
                 
         for param, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
             setattr(param, 'micro_step', 0)
-            param.register_hook(partial(param_hook, context_dict=context.acc, param=param, key=key))
+            param_tmp = param.expand_as(param)
+            grad_acc = param_tmp.grad_fn.next_functions[0][0]
+            grad_acc.register_hook(partial(param_hook, context_dict=context.acc, param=param, key=key))
 
         self.weight_hooked = True
