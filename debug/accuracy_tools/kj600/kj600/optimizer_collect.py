@@ -3,6 +3,8 @@ from collections import defaultdict, namedtuple
 import torch
 import torch.distributed as dist
 
+from kj600.utils import print_warn_log
+
 
 def print_rank_0(message, debug=False, force=False):
     if dist.is_initialized():
@@ -53,8 +55,12 @@ class MixPrecisionOptimizerMon(OptimizerMon):
                 param = self.fp16_to_fp32_param[param]
 
             if param in torch_opt.state:
-                exp_avg = torch_opt.state[param]["exp_avg"]
-                exp_avg_sq = torch_opt.state[param]["exp_avg_sq"]
+                state_param = torch_opt.state.get(param, None)
+                exp_avg = state_param.get("exp_avg", None)
+                exp_avg_sq = state_param.get("exp_avg_sq", None)
+                if exp_avg is None or exp_avg_sq is None:
+                    print_warn_log(f"exp_avg or exp_avg_sq of {name} is None, maybe something wrong happened.")
+                    continue
                 if monitor.mv_distribution:
                     exp_avg_dict[name] = exp_avg
                     exp_avg_sq_dict[name] = exp_avg_sq
@@ -93,8 +99,12 @@ class MegatronFP32OptimizerMon(OptimizerMon):
 
         for param, name in params2name.items():
             if param in torch_opt.state:
-                exp_avg = torch_opt.state[param]["exp_avg"]
-                exp_avg_sq = torch_opt.state[param]["exp_avg_sq"]
+                state_param = torch_opt.state.get(param, None)
+                exp_avg = state_param.get("exp_avg", None)
+                exp_avg_sq = state_param.get("exp_avg_sq", None)
+                if exp_avg is None or exp_avg_sq is None:
+                    print_warn_log(f"exp_avg or exp_avg_sq of {name} is None, maybe something wrong happened.")
+                    continue
                 if monitor.mv_distribution:
                     exp_avg_dict[name] = exp_avg
                     exp_avg_sq_dict[name] = exp_avg_sq
