@@ -71,7 +71,8 @@ hooker.monitor_gnorm_with_ad(
     "wg_distribution": true,
     "format": "csv",
     "ops": ["norm", "min", "max", "mean"],
-    "eps": 1e-8
+    "eps": 1e-8,
+    "ndigits: 6
 }  
 ```
 
