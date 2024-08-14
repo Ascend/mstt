@@ -64,6 +64,9 @@ def valid_reduce(reduced, unreduced, tp_size, dp_size, sequence_parallel):
             unreduced_mean = 0.
             for rank in range(world_size):
                 df = unreduced[rank][step]
+                value = list(df[df['param_name'] == param]['mean'])
+                if value == []:
+                    continue
                 unreduced_mean += list(df[df['param_name'] == param]['mean'])[0]
             
             unreduced_mean /= dp_size
@@ -85,7 +88,7 @@ def assert_equal(a, b):
     assert rel_diff<0.01, f'{a}, {b}, {rel_diff}'
 
 
-def valid_total_norm(total_norm, reduced, dp_size):
+def valid_total_norm(total_norm, reduced, duplicate_embedding):
     steps = len(total_norm)
     world_size = len(reduced)
     errors = []
@@ -97,6 +100,8 @@ def valid_total_norm(total_norm, reduced, dp_size):
                     print(f'rank {rank} is duplicated in dp group')
                 continue
             for index, row in reduced[rank][step].iterrows():
+                if duplicate_embedding and 'word_embedding' in row['param_name']:
+                    continue
                 calculated_norm += row['norm']**2
         try:
             assert_equal(calculated_norm**0.5, total_norm[step])
@@ -114,11 +119,15 @@ if __name__ == "__main__":
     parser.add_argument('--logfile', '-l', type=str, required=True, help='path to the training log file')
     parser.add_argument('--tp_size', '-t', type=int, required=True, help='tp parallel size')
     parser.add_argument('--dp_size', '-d', type=int, required=True, help='dp parallel size')
+    parser.add_argument('--pp_size', '-p', type=int, required=True, help='pp parallel size')
+    parser.add_argument('--untie_embeddings_and_output_weights', '-u', action="store_true", default=False, help='whether untie_embeddings_and_output_weights in pp parallel')
     parser.add_argument('--sequence_parallel', '-s', action="store_true", default=False, help='whether sequence parallel is enabled. Add -s to store true')
     
     args = parser.parse_args()
     total_norm = parse_logfile(args.logfile)
     reduced, unreduced = parse_monitor_output(args.monitor_output)
 
-    valid_total_norm(total_norm, reduced, args.dp_size)
+    duplicate_embedding = not args.untie_embeddings_and_output_weights and args.pp_size > 1 
+
+    valid_total_norm(total_norm, reduced, duplicate_embedding)
     valid_reduce(reduced, unreduced, args.tp_size, args.dp_size, args.sequence_parallel)
