@@ -4,6 +4,7 @@ from abc import ABC
 from typing import List
 import pandas as pd
 import sys
+from dataclasses import dataclass, field
 from torch.utils.tensorboard import SummaryWriter
 from collections import defaultdict
 from kj600.utils import print_info_log, check_file_valid_writable, make_file_safety, create_directory
@@ -62,6 +63,80 @@ class bcolors:
     BOLD = '\033[1m'
     UNDERLINE = '\033[4m'
 
+class AnomalyDataFactory(ABC):
+    def __init__(self, rank, pp_stage, group_mates):
+        super().__init__()
+        self.rank = rank
+        self.pp_stage = pp_stage
+        self.group_mates = group_mates
+        self.micro_step = 0
+        self.vpp_stage = 0
+    
+    def set_call_id(self, name2callid):
+        """根据当前GradContext信息更新call_id vpp_stage等信息
+        """
+        self.name2callid = name2callid
+
+    def create(self, tag_name, message, step):
+        """如果检查出异常, 调用当前接口生成GradAnomalyData实例
+        """
+        param_name = tag_name.split('/')[0]
+        call_id = self.name2callid[param_name]
+        if 'vpp' in param_name:
+            vpp_stage = int(param_name.lstrip('vpp').split(':')[0])
+        else:
+            vpp_stage = 0
+
+        return GradAnomalyData(
+            self.rank,
+            step,
+            self.micro_step,
+            self.pp_stage,
+            self.vpp_stage,
+            call_id,
+            tag_name,
+            message,
+            self.group_mates
+        )
+    
+@dataclass(eq=True)
+class GradAnomalyData:
+    rank: int = 0
+    step: int = 0
+    micro_step: int = 0
+    pp_stage: int = 0
+    vpp_stage: int = 0
+    call_id: int = 0
+    tag_name: str = field(default=None, compare=False)
+    message: str = field(default="", compare=False)
+    group_mates: list = field(default=None, compare=False)
+
+    def __lt__(self, other):
+        if not isinstance(other, GradAnomalyData):
+            return NotImplemented
+        if self.step != other.step:
+            return self.step < other.step
+        if self.micro_step != other.micro_step:
+            return self.micro_step < other.micro_step
+        if self.pp_stage != other.pp_stage:
+            return self.pp_stage > other.pp_stage
+        if self.vpp_stage != other.vpp_stage:
+            return self.vpp_stage > other.vpp_stage
+        if self.call_id != other.call_id:
+            return self.call_id < other.call_id
+        return False
+    
+    def __le__(self, other):
+        if not isinstance(other, GradAnomalyData):
+            return NotImplemented
+        return self == other or self < other
+    
+    def to_dict(self):
+        return self.__dict__
+    
+    def get_key(self):
+        return ''.join(
+            (str(self.tag_name), "_step_", str(self.step),  "_call_" , str(self.call_id)))
 
 class BaseWriterWithAD:
     def __init__(self):
@@ -76,25 +151,43 @@ class BaseWriterWithAD:
         self.tag2scalars[tag].append((scalar_value, new_avg))    
         detected, rule_name = self._ad(scalar_value, history=avg)
         if detected:
-            print_info_log(f"{bcolors.WARNING}> Rule {rule_name} reports anomaly signal in {tag} at step {global_step}.{bcolors.ENDC}")
-            exception_message = f"{bcolors.WARNING}> Rule {rule_name} reports anomaly signal in {tag} at step {global_step}.{bcolors.ENDC}"
+            exception_message = f"Rule {rule_name} reports anomaly signal in {tag} at step {global_step}."
+            print_info_log(f"{bcolors.WARNING}> {exception_message}{bcolors.ENDC}")
             if self.anomaly_inform:
                 self.anomaly_inform.run(exception_message, self.job_id)
 
+            if self.anomaly_factory:
+                    self.anomalies.append(self.anomaly_factory.create(tag, exception_message, global_step))
+
+    def _ad(self, scalar_value, history):
+        return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
+    
+    def get_anomalies(self):
+        """返回已检测到的异常列表
+        """
+        return self.anomalies
+
+    def clear_anomalies(self):
+        self.anomalies.clear()
+    
     def _ad(self, scalar_value, history):
         return AnomalyScanner.scan(self.ad_rules, history, cur=scalar_value)
 
 class CSVWriterWithAD(BaseWriterWithAD):
-    def __init__(self, path, ad_rules, job_id, anomaly_inform=False, ndigits=6):
-        self.log_dir = path
-        create_directory(path)
+    def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6):
         self.tag2scalars = defaultdict(list)
         self.ad_rules = ad_rules
         self.job_id = job_id
         self.anomaly_inform = anomaly_inform
+        self.anomaly_factory = anomaly_factory
+        self.anomalies = []
+        self.ndigits = ndigits
+
+        self.log_dir = path
+        create_directory(path)
         self.context_dict = defaultdict(list)
         self.header = []
-        self.ndigits = ndigits
+        
 
     def write_csv(self, prefix, step):
         if len(self.context_dict) == 0:
@@ -118,14 +211,16 @@ class CSVWriterWithAD(BaseWriterWithAD):
 
     def close(self):
         pass
-
+    
 class SummaryWriterWithAD(SummaryWriter, BaseWriterWithAD):
-    def __init__(self, path, ad_rules, job_id, anomaly_inform=False, ndigits=6):
+    def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6): 
         super().__init__(path)
         self.tag2scalars = defaultdict(list)
         self.ad_rules = ad_rules
         self.job_id = job_id
         self.anomaly_inform = anomaly_inform
+        self.anomaly_factory = anomaly_factory
+        self.anomalies = []
         self.ndigits = ndigits
     
     def add_scalar(self, tag, scalar_value, global_step=None, walltime=None, new_style=False, double_precision=False):

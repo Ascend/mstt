@@ -12,10 +12,11 @@ from kj600.module_spec_verifier import get_config, validate_config_spec
 from kj600.optimizer_collect import MixPrecsionOptimizerMon, print_rank_0, OptimizerMonFactory, MegatronDistributedOptimizerMon
 from kj600.features import eff_rank, get_sign_matches
 from kj600.visualizer import HeatmapVisualizer
-from kj600.anomaly_detect import AnomalyScanner, SummaryWriterWithAD, CSVWriterWithAD
-# from kj600.anomaly_inform import AnomalyInformFactory
+from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD, CSVWriterWithAD
+from kj600.anomaly_inform import AnomalyInformFactory
+from kj600.anomaly_analyse import AnomalyDataWriter
 from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
-from kj600.distributed.wrap_distributed import api_register, create_hooks,  op_aggregate
+from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
 from kj600.utils import print_warn_log, print_info_log, get_param_struct
 
 
@@ -87,7 +88,6 @@ class CommunicationContext:
     def aggregate(self):
         self.data = self._agg(self.data)
 
-
 class GradContext:
     def __init__(self) -> None:
         self.pre = []
@@ -95,29 +95,26 @@ class GradContext:
         self.acc_metric = []
         self.acc = {}
         self.actv = defaultdict(dict)
-        self.tensors = []
 
     def reset(self):
         self.pre.clear()
         self.post.clear()
         self.acc_metric.clear()
-        self.actv.clear()
         self.acc.clear()
-        self.tensors.clear()
+        self.actv.clear()
             
-
-
 class TrainerMon:
 
     tensor_metrics = TensorMetrics()
 
     # opt_ty: "Megatron_Float16OptimizerWithFloat16Params" or "Megatron_DistributedOptimizer"
-    def __init__(self, config_file_path, params_have_main_grad=True, opt_ty=None) -> None:
+    def __init__(self, config_file_path, process_group=None, params_have_main_grad=True, opt_ty=None) -> None:
         self.module_fwd_hook_context_by_module = defaultdict(ModuleHookContext)
         self.module_bwd_hook_context_by_module = defaultdict(ModuleHookContext)
         self.optimizer_context = defaultdict(OptimizerContext)
         self.cc_context = defaultdict(CommunicationContext)
         self.grad_context = GradContext()
+        self.process_group = get_process_group(process_group)
         self.params_have_main_grad = params_have_main_grad
         self.config = get_config(config_file_path)
         self.module_rank_list = self.config.get("module_ranks", [])
@@ -160,15 +157,26 @@ class TrainerMon:
             api_register.redirect_api()
 
         alert_setting = self.config.get('alert', {"rules":[]})
-        self.alert_rules = AnomalyScanner.load_rules(alert_setting["rules"])
-        
-        # anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
-        anomaly_inform = None
-        
+        self.alert_rules = AnomalyScanner.load_rules(alert_setting["rules"])        
+        anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
         
         output_base_dir = os.getenv('KJ600_OUTPUT_DIR', './kj600_output')
         cur_time = datetime.now().strftime('%b%d_%H-%M-%S')
         unique_id = str(uuid.uuid4())[:8]
+        
+        if dist.is_initialized():
+            rank = dist.get_rank()
+            tensorboard_dir = os.path.join(output_base_dir, f"{cur_time}-rank{rank}-{unique_id}")
+            pp_stage = dist.get_group_rank(self.process_group, rank)
+            group_mates = dist.get_process_group_ranks(self.process_group)
+        else:
+            rank = 0
+            tensorboard_dir = os.path.join(output_base_dir, f"{cur_time}-{unique_id}")
+            pp_stage = 0
+            group_mates = [0]
+
+        # 初始化AnomalyData工厂
+        self.anomaly_data_factory = AnomalyDataFactory(rank, pp_stage, group_mates) if alert_setting.get('dump', False) else None
 
         if self.format == 'tensorboard':
             writer = SummaryWriterWithAD
@@ -176,12 +184,23 @@ class TrainerMon:
         elif self.format == 'csv':
             writer = CSVWriterWithAD
             self.write_metrics = write_metrics_csv
-        if dist.is_initialized():
-            if (dist.get_rank() in self.module_rank_list) or len(self.module_rank_list) == 0:
-                self.summary_writer = writer(
-                    os.path.join(output_base_dir, f"{cur_time}-rank{dist.get_rank()}-{unique_id}"), self.alert_rules, unique_id, anomaly_inform, self.ndigits)
-        else:
-            self.summary_writer = writer(os.path.join(output_base_dir, f"{cur_time}-{unique_id}"), self.alert_rules, unique_id, anomaly_inform)
+
+        if (rank in self.module_rank_list) or len(self.module_rank_list) == 0:
+            
+            self.summary_writer = writer(
+                tensorboard_dir, 
+                self.alert_rules, 
+                unique_id, 
+                anomaly_inform, 
+                self.anomaly_data_factory,
+                self.ndigits
+                )
+            # 初始化anomaly deteted文件目录
+            if self.anomaly_data_factory:
+                self.anomaly_data_writer = AnomalyDataWriter(
+                    os.path.join(output_base_dir, "anomaly_detected"), rank)
+                self.anomaly_data_writer.init_detected_json()
+
         # A HeatmapVisualizer instance is associated with an image
         self.update_heatmap_visualizer = defaultdict(HeatmapVisualizer)
         self.ratio_heatmap_visualizer = defaultdict(HeatmapVisualizer)
@@ -195,6 +214,8 @@ class TrainerMon:
         self.vpp = False
 
         self.param2name = defaultdict(str)
+        self.param_name_call_id = {}
+        self.call_id = 0
 
         self.mix_precision_optimizer_mon = OptimizerMonFactory.create_optimizer_mon(opt_ty)
         if opt_ty is None:
@@ -208,6 +229,7 @@ class TrainerMon:
             self.verbose = True
         self.struct_printed = False
         self.module_struct = {}
+        
         return
 
     def __del__(self):
@@ -334,10 +356,6 @@ class TrainerMon:
         #         print_warn_log(f"bwd_context.actvgrad not equal to micro_batch_number: {len(bwd_context.actvgrad)}, {self.micro_batch_number}")
         #     self.write_metrics(self.ops, self.summary_writer, bwd_context.actvgrad, step, 'grad_actv')
         #     bwd_context.actvgrad.clear()
-        for tensor in self.grad_context.tensors:
-            for metric_name in self.ops:
-                self.grad_context.actv[metric_name].update(get_metrics(metric_name, tensor, self.eps))
-        self.grad_context.tensors.clear()
 
         self.write_metrics(self.ops, self.summary_writer, [self.grad_context.actv], step, 'grad_actv')
 
@@ -347,8 +365,7 @@ class TrainerMon:
 
         self.write_metrics(self.ops, self.summary_writer, self.grad_context.post, step, 'grad_reduced')
         self.write_metrics(self.ops, self.summary_writer, self.grad_context.acc_metric, step, 'grad_unreduced')
-
-
+        
     def hook_optimizer(self, optimizer=None):
         # in DDP by default use params_have_main_grad
         def optimizer_pre_step_hook(optimizer, args, kwargs):
@@ -418,6 +435,8 @@ class TrainerMon:
             context = self.optimizer_context[optimizer]
             rank = dist.get_rank() if dist.is_initialized() else None
 
+            if self.anomaly_data_factory:
+                self.anomaly_data_factory.set_call_id(self.param_name_call_id)
             self.write_xy_tb(context.step)
             self.write_grad_tb(context.step)
             self.write_adhoc_check(context.step)
@@ -433,7 +452,11 @@ class TrainerMon:
             context.metric_list.clear()
             context.step += 1
             self.grad_context.reset()
-
+            if self.anomaly_data_factory:
+                self.anomaly_data_writer.write_detected_json(self.summary_writer.get_anomalies())
+            self.summary_writer.clear_anomalies()
+            self.call_id = 0
+            self.param_name_call_id.clear()
             return
         
         def patch_step(func, optimizer):
@@ -449,8 +472,7 @@ class TrainerMon:
             return
 
         if optimizer:
-            optimizer.__class__.step = patch_step(
-                optimizer.__class__.step, optimizer)
+            optimizer.__class__.step = patch_step(optimizer.__class__.step, optimizer)
 
         else:
             if not self.module_rank_list or (dist.is_initialized() and dist.get_rank() in self.module_rank_list):
@@ -569,16 +591,9 @@ class TrainerMon:
                 context.actvgrad.clear()
             # context.actvgrad.append(metric_dict)
 
-            self.grad_context.tensors.append(tbtag_tensor_map)
-
-            # calcularte the metric of last micro step
-            if len(self.grad_context.tensors) == 200:
-                for tensor in self.grad_context.tensors:
-                    for metric_name in self.ops:
-                        self.grad_context.actv[metric_name].update(get_metrics(metric_name, tensor, self.eps))
+            for metric_name in self.ops:
+                self.grad_context.actv[metric_name].update(get_metrics(metric_name, tbtag_tensor_map, self.eps))
                 
-                self.grad_context.tensors.clear()
-        
             context.micro_step += 1
             if context.micro_step == self.micro_batch_number:
                 context.micro_step = 0
@@ -607,20 +622,22 @@ class TrainerMon:
         context = self.grad_context
 
         @torch.no_grad
-        def param_hook(*args, context_dict, param, key):
+        def param_hook(*args, context_dict, param, key, name):
             param.micro_step += 1
+            self.param_name_call_id[name] = self.call_id
+            self.call_id += 1
             if param.micro_step == self.micro_batch_number:
                 param.micro_step = 0
                 if self.params_have_main_grad:
                     context_dict[key] = param.main_grad.clone()
                 else:
                     context_dict[key] = param.grad.clone()
-                
+        
         for param, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
             setattr(param, 'micro_step', 0)
             param_tmp = param.expand_as(param)
             grad_acc = param_tmp.grad_fn.next_functions[0][0]
-            grad_acc.register_hook(partial(param_hook, context_dict=context.acc, param=param, key=key))
+            grad_acc.register_hook(partial(param_hook, context_dict=context.acc, param=param, key=key, name=name))
 
         self.weight_hooked = True
