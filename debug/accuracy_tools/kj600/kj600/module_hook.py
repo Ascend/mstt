@@ -8,7 +8,7 @@ import torch
 import torch.distributed as dist
 from torch.optim.optimizer import register_optimizer_step_pre_hook, register_optimizer_step_post_hook
 from kj600.module_spec_verifier import get_config, validate_config_spec
-from kj600.optimizer_collect import MixPrecsionOptimizerMon, print_rank_0, OptimizerMonFactory, MegatronDistributedOptimizerMon
+from kj600.optimizer_collect import OptimizerMon, print_rank_0, OptimizerMonFactory
 from kj600.features import eff_rank, get_sign_matches
 from kj600.visualizer import HeatmapVisualizer
 from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD
@@ -114,11 +114,11 @@ class TrainerMon:
         self.xy_distribution = self.config.get('xy_distribution', False)
         if not self.xy_distribution:
             print_rank_0("> module input/output input_grad/output_grad is not monitored. ")
-        
+
         # backward hook cause megatron-lm pipeline parallel schedule assert exception. 
         # TBD: backward hook cause output tensor is view of some base tensor. root cause invesigation pending.
-        self.forward_only = self.config.get('forward_only', False) 
-        if self.forward_only: 
+        self.forward_only = self.config.get('forward_only', False)
+        if self.forward_only:
             print_rank_0("> only module forward is monitored. ")
 
         self.ur_distribution = self.config.get('ur_distribution', False)
@@ -147,14 +147,14 @@ class TrainerMon:
 
         alert_setting = self.config.get('alert', {"rules":[]})
         self.alert_rules = AnomalyScanner.load_rules(alert_setting["rules"])
-        
+
         anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
         self.optimizer_hooked = False
         self.vpp = False
         output_base_dir = os.getenv('KJ600_OUTPUT_DIR', './kj600_output')
         cur_time = datetime.now().strftime('%b%d_%H-%M-%S')
         unique_id = str(uuid.uuid4())[:8]
-        
+
         if dist.is_initialized():
             rank = dist.get_rank()
             tensorboard_dir = os.path.join(output_base_dir, f"{cur_time}-rank{rank}-{unique_id}")
@@ -170,10 +170,10 @@ class TrainerMon:
             # 初始化AnomalyData工厂
             self.anomaly_data_factory = AnomalyDataFactory(rank, pp_stage, group_mates)
             self.summary_writer = SummaryWriterWithAD(
-                tensorboard_dir, 
-                self.alert_rules, 
-                unique_id, 
-                anomaly_inform, 
+                tensorboard_dir,
+                self.alert_rules,
+                unique_id,
+                anomaly_inform,
                 self.anomaly_data_factory)
             # 初始化anomaly deteted文件目录
             self.anomaly_data_writer = AnomalyDataWriter(
@@ -203,10 +203,10 @@ class TrainerMon:
     def __del__(self):
         if hasattr(self, "summary_writer"):
             self.summary_writer.close()
-    
+
     @staticmethod
     def set_wrapped_optimizer(_wrapped_optimizer):
-        MixPrecsionOptimizerMon.set_wrapped_optimizer(_wrapped_optimizer)
+        OptimizerMon.set_wrapped_optimizer(_wrapped_optimizer)
 
     @staticmethod
     def adhoc_check(target_tensor:torch.tensor, module_name:str, tensor_name:str, rank_list, ops_list):
@@ -246,7 +246,7 @@ class TrainerMon:
 
     def monitor_gnorm_with_ad(self, model, grad_acc_steps, process_group=None):
         self.micro_batch_number = grad_acc_steps
-        
+
         self._hook_weights(model)
         self.hook_optimizer()
 
@@ -267,7 +267,7 @@ class TrainerMon:
                 continue
             metrics[key] = param_tensor[name]
         return metrics
-    
+
     def generate_cc_metrics(self, cc_name, cc_tensor):
         metrics = defaultdict(dict)
         rank = dist.get_rank() if dist.is_initialized() else None
@@ -324,11 +324,13 @@ class TrainerMon:
                 self._smallest_rank_print("> Used communication ops and corresponding stack")
                 self._smallest_rank_print(json.dumps({k:[i.split(';') for i in v] for k,v in self.cc_logged_stack.items()}, indent=4))
                 raise Exception("exit after first step when print cc stack")
-            
 
-            context.param_exp_avg, context.param_exp_avg_sq, context.param_adam_update, context.param_adam_ratio = self.mix_precision_optimizer_mon.fetch_mv(self,
-                optimizer, self.param2name)
-            
+            mv_result = self.mix_precision_optimizer_mon.fetch_mv(self, optimizer, self.param2name)
+            context.param_exp_avg = mv_result.exp_avg
+            context.param_exp_avg_sq = mv_result.exp_avg_sq
+            context.param_adam_update = mv_result.adam_update
+            context.param_adam_ratio = mv_result.adam_ratio
+
             rank = dist.get_rank() if dist.is_initialized() else None
             for param, name in self.param2name.items():
                 if "params_effrank" in self.config and name in self.config["params_effrank"]:
@@ -544,8 +546,7 @@ class TrainerMon:
                 self.module_struct = {
                     prefix + f"{module_name}": {} for module_name, _ in model_chunk.named_modules()}
             return
-            
+
         for index, model_chunk in enumerate(model):
             vpp_stage = index if self.vpp else 0
             register_hooks(model_chunk, vpp_stage=vpp_stage)
-        

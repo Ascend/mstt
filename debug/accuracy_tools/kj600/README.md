@@ -82,12 +82,13 @@ cd  kj600/
 python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 ```
 支持以下参数配置
-| 字段名字                                                       | 解释    | 是否必选释   | 
-| ------ | -------- | -------- | 
-|-d 或 --data_path| 指定梯度异常落盘文件夹，梯度监控功能输出，一般为$KJ600_OUTPUT_DIR/anomaly_detected。|是 |
-|-o 或 --out_path| 排序后的异常落盘文件地址，默认在--data_path路径下落盘一个anomaly_analyse.json文件| 否 |
-|-k 或 --topk| 指定保留前topk个异常，默认为8| 否 |
-|-s 或 --step_list| 指定分析的step范围，默认为[]| 否 |
+
+| 字段名字             | 解释                                                          | 是否必选 |
+|------------------|-------------------------------------------------------------|------| 
+| -d 或 --data_path | 指定梯度异常落盘文件夹，梯度监控功能输出，一般为$KJ600_OUTPUT_DIR/anomaly_detected。 | 是    |
+| -o 或 --out_path  | 排序后的异常落盘文件地址，默认在--data_path路径下落盘一个anomaly_analyse.json文件    | 否    |
+| -k 或 --topk      | 指定保留前topk个异常，默认为8                                           | 否    |
+| -s 或 --step_list | 指定分析的step范围，默认为[]                                           | 否    |
 
 ##  详细配置
 
@@ -177,7 +178,10 @@ python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
    
    如果不是Megatron-LM的训练框架， 可以设置对应的梯度累积步数grad_acc_steps。 
 
-   如果要监控混合精度优化器的动量和方差， 需要在混合精度优化器构造后加入如下代码。 目前只支持Megatron_DistributedOptimizer， 使用bf16或者fp16混合精度时开启分布式优化器。 或者Megatron_Float16OptimizerWithFloat16Params， 使用bf16或者fp16混合精度选项并且不开启分布式优化器。 
+   如果要监控优化器的动量和方差，需要在优化器构造后加入如下代码。 目前支持Megatron实现的优化器：
+   - Megatron_FP32OptimizerMon，普通优化器。
+   - Megatron_Float16OptimizerWithFloat16Params， 使用bf16或者fp16混合精度选项并且不开启分布式优化器。
+   - Megatron_DistributedOptimizer， 使用bf16或者fp16混合精度时开启分布式优化器。 
 
    ```
    model, optimizer, opt_param_scheduler = setup_model_and_optimizer(
