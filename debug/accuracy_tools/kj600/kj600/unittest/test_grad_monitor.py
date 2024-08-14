@@ -8,10 +8,22 @@ import torch.multiprocessing as mp
 from torch.utils.data import DistributedSampler, DataLoader, Dataset
 from torch.nn.parallel import DistributedDataParallel as DDP
 import torch.distributed as dist
-# import torch_npu
+try:
+    import torch_npu
+    BACKEND = 'hccl'
+    DEVICE = 'npu'
+except:
+    BACKEND = 'nccl'
+    DEVICE = 'cuda'
 
 from kj600.module_hook import TrainerMon
-from kj600.unittest.cc_utils import ddp_setup, BACKEND, DEVICE
+
+
+def ddp_setup(rank, world_size):
+    os.environ["MASTER_ADDR"] = "127.0.0.1"
+    os.environ["MASTER_PORT"] = "6006"
+    dist.init_process_group(backend=BACKEND, rank=rank, world_size=world_size)
+
 
 class ToyOptimizer:
     def __init__(self, opt, grad_clip=1., mp_group=None):
