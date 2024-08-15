@@ -84,7 +84,14 @@ def valid_reduce(reduced, unreduced, tp_size, dp_size, sequence_parallel):
     
 
 def assert_equal(a, b):
-    rel_diff = abs(a/b-1)
+    if b == 0 or a == 0:
+        return
+    if b == 0:
+        rel_diff = a
+    elif a == 0:
+        rel_diff = b
+    else:
+        rel_diff = abs(a/b-1)
     assert rel_diff<0.01, f'{a}, {b}, {rel_diff}'
 
 
@@ -124,6 +131,11 @@ if __name__ == "__main__":
     parser.add_argument('--sequence_parallel', '-s', action="store_true", default=False, help='whether sequence parallel is enabled. Add -s to store true')
     
     args = parser.parse_args()
+
+    assert args.tp_size > 0, 'if tp not enabled, set tp_size = 1'
+    assert args.dp_size > 0, 'if tp not enabled, set dp_size = 1'
+    assert args.pp_size > 0, 'if tp not enabled, set pp_size = 1'
+
     total_norm = parse_logfile(args.logfile)
     reduced, unreduced = parse_monitor_output(args.monitor_output)
 
