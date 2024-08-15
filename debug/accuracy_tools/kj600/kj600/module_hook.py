@@ -18,6 +18,7 @@ from kj600.anomaly_analyse import AnomalyDataWriter
 from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
 from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
 from kj600.utils import print_warn_log, print_info_log, get_param_struct
+from kj600.const import Const
 
 
 try:
@@ -258,7 +259,7 @@ class TrainerMon:
 
         self.micro_batch_number = grad_acc_steps
         for vpp_stage, model_chunk in enumerate(model):
-            vpp_stage = f'{vpp_stage}_' if self.vpp else ''
+            vpp_stage = f'{vpp_stage}{Const.vpp_sep}' if self.vpp else ''
             targets = [x for x, _ in model_chunk.named_modules()] if self.print_struct else self.config['targets'].keys()
             hooked_count = self._hook_module(targets, model_chunk, vpp_stage)
             print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
@@ -271,7 +272,6 @@ class TrainerMon:
         grad_dict = {}
         for param, name in self.param2name.items():
             if tag == 'post_grad':
-                pass
                 if self.tp_group and not param_is_not_tensor_parallel_duplicate(param, self.tp_group):
                     continue
                 if self.dp_group and param_is_data_parallel_duplicate(self.dp_group):
@@ -491,7 +491,7 @@ class TrainerMon:
             self._smallest_rank_print('vpp enabled')
         
         for vpp_stage, model_chunk in enumerate(model):
-            prefix = f'vpp{vpp_stage}:' if self.vpp else ''
+            prefix = f'{Const.vpp}{vpp_stage}{Const.vpp_sep}' if self.vpp else ''
             for param_name, param in model_chunk.named_parameters():
                 name = prefix + squash_param_name(param_name)
                 for target in self.config['targets'].keys():

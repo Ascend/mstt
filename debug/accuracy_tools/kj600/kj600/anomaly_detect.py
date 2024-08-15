@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 from torch.utils.tensorboard import SummaryWriter
 from kj600.utils import print_info_log, check_file_valid_writable, make_file_safety, create_directory
+from kj600.const import Const
 
 
 class ScanRule(ABC):
@@ -83,8 +84,8 @@ class AnomalyDataFactory(ABC):
         """
         param_name = tag_name.split('/')[0]
         call_id = self.name2callid.get(param_name,-1)
-        if 'vpp' in param_name:
-            vpp_stage = int(param_name.lstrip('vpp').split(':')[0])
+        if Const.vpp in param_name:
+            vpp_stage = int(param_name.lstrip(Const.vpp).split(Const.vpp_sep)[0])
         else:
             vpp_stage = 0
 
@@ -197,7 +198,13 @@ class CSVWriterWithAD(BaseWriterWithAD):
             data_frame.to_csv(filepath, index=False)
 
         check_file_valid_writable(filepath)
-        new_data = pd.DataFrame([[name]+metric_value if 'vpp' not in name else name.lstrip('vpp').split(':')+metric_value for name, metric_value in self.context_dict.items()])
+        new_data = []
+        for name, metric_value in self.context_dict.items():
+            if Const.vpp not in name:
+                new_data.append([name]+metric_value)
+            else:
+                new_data.append(name.lstrip(Const.vpp).split(Const.vpp_sep)+metric_value)
+        new_data = pd.DataFrame(new_data)
         new_data.to_csv(filepath, mode='a+', header=False, index=False)
         self.context_dict = defaultdict(list)
     
