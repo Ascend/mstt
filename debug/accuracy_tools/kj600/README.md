@@ -82,13 +82,12 @@ cd  kj600/
 python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 ```
 支持以下参数配置
-
-| 字段名字             | 解释                                                          | 是否必选 |
-|------------------|-------------------------------------------------------------|------| 
-| -d 或 --data_path | 指定梯度异常落盘文件夹，梯度监控功能输出，一般为$KJ600_OUTPUT_DIR/anomaly_detected。 | 是    |
-| -o 或 --out_path  | 排序后的异常落盘文件地址，默认在--data_path路径下落盘一个anomaly_analyse.json文件    | 否    |
-| -k 或 --topk      | 指定保留前topk个异常，默认为8                                           | 否    |
-| -s 或 --step_list | 指定分析的step范围，如[1,2,3]，默认为[]，表示使用全部step                       | 否    |
+| 字段名字                                                       | 解释    | 是否必选释   | 
+| ------ | -------- | -------- | 
+|-d 或 --data_path| 指定梯度异常落盘文件夹，梯度监控功能输出，一般为$KJ600_OUTPUT_DIR/anomaly_detected。|是 |
+|-o 或 --out_path| 排序后的异常落盘文件地址，默认在--data_path路径下落盘一个anomaly_analyse.json文件| 否 |
+|-k 或 --topk| 指定保留前topk个异常，默认为8| 否 |
+|-s 或 --step_list| 指定分析的step范围，默认为[]| 否 |
 
 ##  详细配置
 
