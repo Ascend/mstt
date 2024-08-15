@@ -9,6 +9,7 @@ import pandas as pd
 from torch.utils.tensorboard import SummaryWriter
 from kj600.utils import print_info_log, check_file_valid_writable, make_file_safety, create_directory
 from kj600.const import Const
+from kj600.file_check import change_mode, FileCheckConst
 
 
 class ScanRule(ABC):
@@ -196,6 +197,7 @@ class CSVWriterWithAD(BaseWriterWithAD):
             make_file_safety(filepath)
             data_frame = pd.DataFrame(columns=self.header)
             data_frame.to_csv(filepath, index=False)
+            change_mode(filepath, FileCheckConst.DATA_FILE_AUTHORITY)
 
         check_file_valid_writable(filepath)
         new_data = []
@@ -221,6 +223,7 @@ class SummaryWriterWithAD(SummaryWriter, BaseWriterWithAD):
     def __init__(self, path, ad_rules, job_id, anomaly_inform=False, anomaly_factory=None, ndigits=6): 
         super(SummaryWriter, self).__init__(path, ad_rules, job_id, anomaly_inform, anomaly_factory, ndigits)
         super().__init__(path)
+        change_mode(path, FileCheckConst.DATA_DIR_AUTHORITY)
     
     def add_scalar(self, tag, scalar_value, global_step):
         super()._add_scalar(tag, scalar_value, global_step)
