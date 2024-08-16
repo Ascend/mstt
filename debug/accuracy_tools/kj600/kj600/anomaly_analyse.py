@@ -220,7 +220,7 @@ def _get_step_and_stop(args):
     except (ValueError, SyntaxError, RecursionError) as e:
         raise Exception(
             f"The step list must be a resolvable list type"
-        )
+        ) from e
     if args.top_k_number <= 0:
         raise Exception("The top k number must be greater than 0.")
     return step_list, args.top_k_number
