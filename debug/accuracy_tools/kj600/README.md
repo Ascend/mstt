@@ -53,8 +53,8 @@ hooker.monitor_gnorm_with_ad(
         model, grad_acc_steps=args.global_batch_size//args.data_parallel_size//args.micro_batch_size, optimizer=optimizer, dp_group=mpu.get_data_parallel_group(), tp_group=mpu.get_tensor_model_parallel_group())
 
 
-# 可以在任意位置获取当前的梯度统计量
-hooker.fetch_wgrad_metrics()
+# 可以在任意位置获取当前的梯度统计量, 不同调用位置不能保证reduce已完成
+reduced, unreduced = hooker.generate_wgrad_metrics()
 ```
 
 
