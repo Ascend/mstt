@@ -514,8 +514,6 @@ class TrainerMon:
                 self.module_struct[context.module_name].update(
                     {"input": f"{get_param_struct(module_input)}", "output": f"{get_param_struct(module_output)}"})
                 return
-            if not self.xy_distribution:
-                return
             if not context.format_by_arg:
                 context.set_format_by_arg('input', self.config['targets'])
                 context.set_format_by_arg('output', self.config['targets'])
@@ -552,8 +550,6 @@ class TrainerMon:
                 self.module_struct[context.module_name].update(
                     {"input_grad": f"{get_param_struct(input_grad)}", "output_grad": f"{get_param_struct(output_grad)}"})
                 return
-            if not self.xy_distribution:
-                return
             if not context.format_by_arg:
                 context.set_format_by_arg('input_grad', self.config['targets'])
                 context.set_format_by_arg('output_grad', self.config['targets'])
@@ -589,18 +585,19 @@ class TrainerMon:
             print_warn_log('not enable backward_only and forward_only simultaneously')
 
         hooked_count = 0 
-        for module_name, submodule in module.named_modules():
-            name = vpp_stage + module_name
-            self.module_struct[name] = {}
-            if name in target_names or module_name in target_names:
-                if not self.backward_only:
-                    submodule.register_forward_hook(fwd_hook_fun)
-                    self.module_fwd_hook_context_by_module[submodule] = ModuleHookContext(name)
-                if not self.forward_only:
-                    submodule.register_full_backward_hook(bwd_hook_fun)
-                    self.module_bwd_hook_context_by_module[submodule] = ModuleHookContext(name)
-                print_rank_0(f"> {name} is monitored successfully")
-                hooked_count += 1
+        if self.xy_distribution:
+            for module_name, submodule in module.named_modules():
+                name = vpp_stage + module_name
+                self.module_struct[name] = {}
+                if name in target_names or module_name in target_names:
+                    if not self.backward_only:
+                        submodule.register_forward_hook(fwd_hook_fun)
+                        self.module_fwd_hook_context_by_module[submodule] = ModuleHookContext(name)
+                    if not self.forward_only:
+                        submodule.register_full_backward_hook(bwd_hook_fun)
+                        self.module_bwd_hook_context_by_module[submodule] = ModuleHookContext(name)
+                    print_rank_0(f"> {name} is monitored successfully")
+                    hooked_count += 1
         return hooked_count
 
     def _hook_weights(self):
