@@ -268,25 +268,35 @@ class TrainerMon:
             self.hook_optimizer()
         return
 
-    def generate_wgrad_metrics(self, tag):
+    def generate_wgrad_metrics(self):
+        if not self.wg_distribution:
+            return
+        
+        unreduced = {}
+        if self.weight_hooked:
+            for metric_name in self.ops:
+                unreduced[metric_name] = get_metrics(metric_name, self.grad_context.acc, self.eps)
+            self.grad_context.acc_metric = [unreduced]
+
         grad_dict = {}
         for param, name in self.param2name.items():
-            if tag == 'post_grad':
-                if self.tp_group and not param_is_not_tensor_parallel_duplicate(param, self.tp_group):
-                    continue
-                if self.dp_group and param_is_data_parallel_duplicate(self.dp_group):
-                    continue    
+            if self.tp_group and not param_is_not_tensor_parallel_duplicate(param, self.tp_group):
+                continue
+            if self.dp_group and param_is_data_parallel_duplicate(self.dp_group):
+                continue    
             grad = param.main_grad if self.params_have_main_grad else param.grad
             if grad is None:
                 print_warn_log(f"grad is None: {name}, maybe something wrong happened.")
                 continue
-            key = get_summary_writer_tag_name(name, tag, self.rank)
+            key = get_summary_writer_tag_name(name, 'post_grad', self.rank)
             grad_dict[key]  = grad
 
-        metric_dict = {}
+        reduced = {}
         for metric_name in self.ops:
-            metric_dict[metric_name] = get_metrics(metric_name, grad_dict, self.eps)
-        return metric_dict
+            reduced[metric_name] = get_metrics(metric_name, grad_dict, self.eps)
+        self.grad_context.post = [reduced]
+
+        return reduced, unreduced
 
 
     def monitor_gnorm_with_ad(self, model, grad_acc_steps=1, optimizer=None, tp_group=None, dp_group=None):
@@ -301,7 +311,6 @@ class TrainerMon:
         self._register_param_name(model)
         self._hook_weights()
         self.hook_modules(model, grad_acc_steps)
-
 
     def build_tbtag_tensor_map(self, module_name, tag, tensor):
         metrics = {}
@@ -372,15 +381,7 @@ class TrainerMon:
             context.param_exp_avg, context.param_exp_avg_sq, context.param_adam_update, context.param_adam_ratio = self.mix_precision_optimizer_mon.fetch_mv(self,
                 optimizer, self.param2name)
             
-            if self.wg_distribution:
-                if self.weight_hooked:
-                    metric_dict = {}
-                    for metric_name in self.ops:
-                        metric_dict[metric_name] = get_metrics(metric_name, self.grad_context.acc, self.eps)
-                    self.grad_context.acc_metric = [metric_dict]
-  
-                wg_metric_dict = self.generate_wgrad_metrics(tag='post_grad')
-                self.grad_context.post.append(wg_metric_dict)
+            self.generate_wgrad_metrics()
 
             for param, name in self.param2name.items():
                 if "params_effrank" in self.config and name in self.config["params_effrank"]:

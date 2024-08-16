@@ -43,13 +43,18 @@ export KJ600_OUTPUT_DIR=/xxx/output_dir
 
 ```
 from kj600.module_hook import TrainerMon
+hooker = TrainerMon("./monitor_config.json", process_group=mpu.get_pipeline_model_parallel_group(), params_have_main_grad=True)
 
 model, optimizer, opt_param_scheduler = setup_model_and_optimizer(
         model_provider, model_type) 
-# 模型、优化器初始化后插入工具代码
-hooker = TrainerMon("./monitor_config.json", process_group=mpu.get_pipeline_model_parallel_group(), params_have_main_grad=True)
+# 模型、优化器初始化后使能工具
+
 hooker.monitor_gnorm_with_ad(
         model, grad_acc_steps=args.global_batch_size//args.data_parallel_size//args.micro_batch_size, optimizer=optimizer, dp_group=mpu.get_data_parallel_group(), tp_group=mpu.get_tensor_model_parallel_group())
+
+
+# 可以在任意位置获取当前的梯度统计量
+hooker.fetch_wgrad_metrics()
 ```
 
 
