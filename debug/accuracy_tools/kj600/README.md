@@ -116,6 +116,14 @@ python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 |-k 或 --topk| 指定保留前topk个异常，默认为8| 否 |
 |-s 或 --step_list| 指定分析的step范围，默认为[]| 否 |
 
+## 已知问题
+- Megatron中使用流水线并行时，完成当前stage的计算并将output传递到下一个stage后，会调用`deallocate_output_tensor`释放output。当工具使能后，部分功能会给一些module注错反向hook，hook功能可能为output创建一个view副本，导致output内存无法释放。如果工具使能后出现如下报错，则需要跳过deallocate的步骤。在较新的megatron代码中，可以在`megatron/training/arguments.py`中将`kw_args['deallocate_pipeline_outputs']`设为False，或在`megatron/core/pipeline_parallel/schedules.py`中跳过`deallocate_output_tensor`的调用
+```bash
+File "~/Megatron-LM/megatron/core/pipeline_parallel/schedules.py", line 117, in deallocate_output_tensor
+    assert out._base is None, "counter-productive to free a view of another tensor."
+AssertionError: counter-productive to free a view of another tensor.
+```
+
 ##  详细配置
 
    下面以Ascend/ModelLink训练框架为例，给出kj600工具的使用方法。
