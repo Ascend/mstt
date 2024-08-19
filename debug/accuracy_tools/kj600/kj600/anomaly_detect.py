@@ -159,6 +159,9 @@ class BaseWriterWithAD:
     def clear_anomalies(self):
         self.anomalies.clear()
 
+    def add_scalar(self, tag, scalar_value, global_step):
+        self._add_scalar(tag, scalar_value, global_step)
+
     def _add_scalar(self, tag, scalar_value, global_step=None):
         new_avg = avg = scalar_value
         if tag in self.tag2scalars:
