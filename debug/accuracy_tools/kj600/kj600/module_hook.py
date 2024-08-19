@@ -511,6 +511,7 @@ class TrainerMon:
                             print_error_log(f'same name {name} for different param. Current param is {param_name}. \
                                             May be error of squash_param_name')
                         self.param2name[param] = name
+                        break
 
         self.param_registered = True
 
