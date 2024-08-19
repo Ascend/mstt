@@ -372,8 +372,8 @@ class TrainerMon:
             mv_result = self.mix_precision_optimizer_mon.fetch_mv(self, optimizer, self.param2name)
             context.param_exp_avg = mv_result.exp_avg
             context.param_exp_avg_sq = mv_result.exp_avg_sq
-            context.param_adam_update = mv_result.adam_update
-            context.param_adam_ratio = mv_result.adam_ratio
+            context.param_adam_update = mv_result.update
+            context.param_adam_ratio = mv_result.ratio
 
             if self.wg_distribution:
                 if self.weight_hooked:
