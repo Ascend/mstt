@@ -9,10 +9,10 @@ import torch.distributed as dist
 from torch import Stream
 from torch.optim.optimizer import register_optimizer_step_pre_hook, register_optimizer_step_post_hook
 from kj600.module_spec_verifier import get_config, validate_config_spec
-from kj600.optimizer_collect import MixPrecisionOptimizerMon, print_rank_0, OptimizerMonFactory, MegatronDistributedOptimizerMon
+from kj600.optimizer_collect import print_rank_0, OptimizerMonFactory
 from kj600.features import eff_rank, get_sign_matches
 from kj600.visualizer import HeatmapVisualizer
-from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD, CSVWriterWithAD
+from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD, CSVWriterWithAD, BaseWriterWithAD
 from kj600.anomaly_inform import AnomalyInformFactory
 from kj600.anomaly_analyse import AnomalyDataWriter
 from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
@@ -183,6 +183,9 @@ class TrainerMon:
         elif self.format == 'csv':
             writer = CSVWriterWithAD
             self.write_metrics = write_metrics_csv
+        elif self.format == 'api':
+            writer = BaseWriterWithAD
+            self.write_metrics = lambda *x: None
 
         if (rank in self.module_rank_list) or len(self.module_rank_list) == 0:
             
