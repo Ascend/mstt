@@ -187,7 +187,7 @@ class TrainerMon:
             self.write_metrics = write_metrics_csv
         elif self.format == 'api':
             writer = BaseWriterWithAD
-            self.write_metrics = lambda *x: None
+            self.write_metrics = write_metrics_tensorboard
 
         if (rank in self.module_rank_list) or len(self.module_rank_list) == 0:
             
