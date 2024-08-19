@@ -17,7 +17,7 @@ from kj600.anomaly_inform import AnomalyInformFactory
 from kj600.anomaly_analyse import AnomalyDataWriter
 from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
 from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
-from kj600.utils import print_warn_log, print_info_log, get_param_struct
+from kj600.utils import print_warn_log, print_info_log, print_error_log, get_param_struct
 from kj600.const import Const
 from kj600.file_check import FileOpen
 
@@ -507,6 +507,9 @@ class TrainerMon:
                     if param_name.startswith(target) and param.requires_grad:
                         self._smallest_rank_print(f'>> monitoring: {name}')
                         setattr(param, "zero_out_wgrad", True)
+                        if name in self.param2name.values() or name == '':
+                            print_error_log(f'same name {name} for different param. Current param is {param_name}. \
+                                            May be error of squash_param_name')
                         self.param2name[param] = name
 
         self.param_registered = True
