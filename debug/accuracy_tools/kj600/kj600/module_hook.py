@@ -275,7 +275,7 @@ class TrainerMon:
 
     def generate_wgrad_metrics(self):
         if not self.wg_distribution:
-            return
+            return {}, {}
         
         unreduced = {}
         if self.weight_hooked:
