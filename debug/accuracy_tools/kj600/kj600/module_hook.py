@@ -589,7 +589,7 @@ class TrainerMon:
             print_warn_log('not enable backward_only and forward_only simultaneously')
 
         hooked_count = 0 
-        if self.xy_distribution:
+        if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
                 name = vpp_stage + module_name
                 self.module_struct[name] = {}
