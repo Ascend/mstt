@@ -296,9 +296,7 @@ class TrainerMon:
             key = get_summary_writer_tag_name(name, 'post_grad', self.rank)
             grad_dict[key]  = grad
 
-        reduced = {}
-        for metric_name in self.ops:
-            reduced[metric_name] = get_metrics(metric_name, grad_dict, self.eps)
+        reduced = {op:get_metrics(metric_name, grad_dict, self.eps) for op in self.ops}
         self.grad_context.post = [reduced]
 
         return reduced, unreduced
@@ -510,6 +508,7 @@ class TrainerMon:
                         if name in self.param2name.values() or name == '':
                             print_error_log(f'same name {name} for different param. Current param is {param_name}. \
                                             May be error of squash_param_name')
+                            raise Exception("param with same name will be overwriten.")
                         self.param2name[param] = name
                         break
 
