@@ -43,7 +43,7 @@ export KJ600_OUTPUT_DIR=/xxx/output_dir
 
 ```
 from kj600.module_hook import TrainerMon
-hooker = TrainerMon("./monitor_config.json", process_group=mpu.get_pipeline_model_parallel_group(), params_have_main_grad=True)
+hooker = TrainerMon("./monitor_config.json", process_group=None, params_have_main_grad=True)
 
 model, optimizer, opt_param_scheduler = setup_model_and_optimizer(
         model_provider, model_type) 
@@ -108,7 +108,13 @@ python kj600/unittest/test_monitor.py -h
         "dump": true
     },
 ```
-1. 进入工具路径启动脚本：
+1. 实例化工具时传入流水线并行group
+```python
+hooker = TrainerMon("./monitor_config.json", process_group=mpu.get_pipeline_model_parallel_group(), params_have_main_grad=True)
+```
+照常开始训练
+
+2. 进入工具路径启动异常分析脚本：
 ```shell
 cd  kj600/
 python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
