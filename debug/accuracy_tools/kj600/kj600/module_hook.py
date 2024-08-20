@@ -296,7 +296,7 @@ class TrainerMon:
             key = get_summary_writer_tag_name(name, 'post_grad', self.rank)
             grad_dict[key]  = grad
 
-        reduced = {op:get_metrics(metric_name, grad_dict, self.eps) for op in self.ops}
+        reduced = {op:get_metrics(op, grad_dict, self.eps) for op in self.ops}
         self.grad_context.post = [reduced]
 
         return reduced, unreduced
