@@ -23,7 +23,7 @@ from msprobe.core.common.log import logger
 current_time = time.strftime("%Y%m%d%H%M%S")
 
 
-def compare_graph(dump_path_n, dump_path_b, out_path, model_name='TestNet'):
+def compare_graph(dump_path_n, dump_path_b, out_path, model_name='Model'):
     logger.info('Start building model graphs...')
     # 对两个数据进行构图
     construct_path_n = os.path.join(dump_path_n, GraphConst.CONSTRUCT_FILE)
@@ -42,11 +42,11 @@ def compare_graph(dump_path_n, dump_path_b, out_path, model_name='TestNet'):
     logger.info(f'Model graphs compared successfully, the result file is saved in {output_path}')
 
 
-def build_graph(dump_path, out_path, model_name='TestNet'):
-    logger.info('Start building model graphs...')
+def build_graph(dump_path, out_path, model_name='Model'):
+    logger.info('Start building model graph...')
     construct_path = os.path.join(dump_path, GraphConst.CONSTRUCT_FILE)
     data_path = os.path.join(dump_path, GraphConst.DUMP_FILE)
     output_path = os.path.join(out_path, f'build_{current_time}.vis')
     graph = GraphBuilder.build(construct_path, data_path, model_name)
     GraphBuilder.to_json(output_path, graph)
-    logger.info(f'Model graphs built successfully, the result file is saved in {output_path}')
+    logger.info(f'Model graph built successfully, the result file is saved in {output_path}')
