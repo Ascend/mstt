@@ -95,7 +95,6 @@ class GraphBuilder:
         """
         i = 0
         output = []
-        node_index = 0
         node_list = graph.root.subnodes
         while i < len(node_list):
             current_node = node_list[i]
@@ -111,11 +110,9 @@ class GraphBuilder:
                 # 检查api节点是否大于等于2个
                 if len(temp_nodes) >= 2:
                     # 创建新节点，将这些api节点放入新节点的subnodes属性
-                    api_collection_node_id = GraphConst.APIS_BETWEEN_MODULES + str(node_index)
-                    node_index += 1
-                    api_collection_node = BaseNode(NodeOp.api_collection, api_collection_node_id)
+                    api_collection_node = graph.add_node(NodeOp.api_collection, GraphConst.APIS_BETWEEN_MODULES,
+                                                         id_accumulation=True)
                     api_collection_node.subnodes = temp_nodes
-                    graph.node_map[api_collection_node_id] = api_collection_node
                     output.append(api_collection_node)
                 else:
                     # 如果连续的api节点不足2个，将它们原样添加到输出列表
