@@ -68,7 +68,7 @@ class Graph:
             if id_accumulation:
                 self.node_id_map[node_id] = 0
             else:
-                return
+                return node_id
         if id_accumulation:
             if node_id in self.node_id_map:
                 self.node_id_map[node_id] += 1
@@ -77,7 +77,7 @@ class Graph:
             node_id = f'{node_id}.{self.node_id_map[node_id]}'
         node = BaseNode(node_op, node_id, up_node)
         self.node_map[node_id] = node
-        return node
+        return node_id
     
     def get_node(self, node_id):
         """

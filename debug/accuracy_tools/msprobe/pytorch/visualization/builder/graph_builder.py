@@ -110,8 +110,9 @@ class GraphBuilder:
                 # 检查api节点是否大于等于2个
                 if len(temp_nodes) >= 2:
                     # 创建新节点，将这些api节点放入新节点的subnodes属性
-                    api_collection_node = graph.add_node(NodeOp.api_collection, GraphConst.APIS_BETWEEN_MODULES,
+                    node_id = graph.add_node(NodeOp.api_collection, GraphConst.APIS_BETWEEN_MODULES,
                                                          id_accumulation=True)
+                    api_collection_node = graph.get_node(node_id)
                     api_collection_node.subnodes = temp_nodes
                     output.append(api_collection_node)
                 else:
