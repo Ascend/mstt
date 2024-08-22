@@ -486,7 +486,26 @@ class TrainerMon:
                     print_info_log(msg)
         else:
             print_info_log(msg)
+    
+    def _is_target_param(self, param_name, param):
+        for target in self.config['targets'].keys():
+            if param_name.startswith(target) and param.requires_grad:
+                self._smallest_rank_print(f'>> monitoring: {param_name}')
+                setattr(param, "zero_out_wgrad", True)
+                return True
+        
+        return False
 
+    def _register_chunk(self, model_chunk, prefix):
+        for param_name, param in model_chunk.named_parameters():
+            name = prefix + squash_param_name(param_name)
+            if self._is_target_param(param_name, param):
+                if name in self.param2name.values() or name == '':
+                    print_error_log(f'same name {name} for different param. Current param is {param_name}. \
+                                    May be error of squash_param_name')
+                    raise Exception("param with same name will be overwritten.")
+                self.param2name[param] = name
+        
     def _register_param_name(self, model):
         if self.param_registered:
             return
@@ -499,19 +518,8 @@ class TrainerMon:
         
         for vpp_stage, model_chunk in enumerate(model):
             prefix = f'{Const.vpp}{vpp_stage}{Const.vpp_sep}' if self.vpp else ''
-            for param_name, param in model_chunk.named_parameters():
-                name = prefix + squash_param_name(param_name)
-                for target in self.config['targets'].keys():
-                    if param_name.startswith(target) and param.requires_grad:
-                        self._smallest_rank_print(f'>> monitoring: {name}')
-                        setattr(param, "zero_out_wgrad", True)
-                        if name in self.param2name.values() or name == '':
-                            print_error_log(f'same name {name} for different param. Current param is {param_name}. \
-                                            May be error of squash_param_name')
-                            raise Exception("param with same name will be overwriten.")
-                        self.param2name[param] = name
-                        break
-
+            self._register_chunk(model_chunk, prefix)
+                
         self.param_registered = True
 
 
