@@ -81,7 +81,6 @@ class GraphComparator:
         compare_data_dict = {row[0]: row.tolist() for _, row in df.iterrows()}
         for node in self.ma.compare_nodes:
             precision_status, precision_index, _ = self.ma.parse_result(node, [compare_data_dict])
-            node.data[GraphConst.JSON_STATUS_KEY] = precision_status
             node.data[GraphConst.JSON_INDEX_KEY] = precision_index
             if not precision_status:
                 self.ma.add_error_key(node.output_data)
