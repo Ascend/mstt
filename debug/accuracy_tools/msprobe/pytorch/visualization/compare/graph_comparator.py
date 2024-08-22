@@ -52,7 +52,6 @@ class GraphComparator:
                 compare_in_dict[item[0]] = item
         precision_status, precision_index, other_dict = (
             self.ma.parse_result(node, [compare_in_dict, compare_out_dict]))
-        node.data[GraphConst.JSON_STATUS_KEY] = precision_status
         node.data[GraphConst.JSON_INDEX_KEY] = precision_index
         node.data.update(other_dict)
         if not precision_status:
@@ -95,14 +94,10 @@ class GraphComparator:
         for node in self.graph_n.root.subnodes:
             if node.op == NodeOp.api_collection:
                 precision_index = 1
-                precision_status = True
                 for api in node.subnodes:
                     precision_index = min(precision_index, api.data.get(GraphConst.JSON_INDEX_KEY, 1))
-                    if precision_status:
-                        precision_status = api.data.get(GraphConst.JSON_STATUS_KEY, True)
                 node.data[GraphConst.JSON_INDEX_KEY] = precision_index
-                node.data[GraphConst.JSON_STATUS_KEY] = precision_status
-    
+
     def _compare_nodes(self, node_n):
         #递归遍历NPU树中的节点，如果在Bench中找到具有相同名称的节点，检查他们的祖先和参数信息，检查一致则及逆行精度数据对比
         #这里采用先序遍历，好处在于当这个节点被比较时，他的先序已经被匹配，这可以为后续的模糊匹配提供重要信息
