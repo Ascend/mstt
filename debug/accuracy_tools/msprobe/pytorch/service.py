@@ -15,7 +15,7 @@ from msprobe.pytorch.hook_module.api_registry import api_register
 from msprobe.pytorch.hook_module.hook_module import HOOKModule
 from msprobe.pytorch.module_processer import ModuleProcesser
 
-with torch.__version__ >= '2.0.0':
+if torch.__version__ >= '2.0.0':
     from torch.optim.optimizer import register_optimizer_step_pre_hook, register_optimizer_step_post_hook
 
 
