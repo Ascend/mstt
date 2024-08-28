@@ -17,7 +17,7 @@
 import os
 import re
 
-from kj600.utils import print_info_log
+from kj600.utils import print_error_log
 
 
 class CodedException(Exception):
@@ -94,7 +94,7 @@ class FileChecker:
     @staticmethod
     def _check_path_type(path_type):
         if path_type not in [FileCheckConst.DIR, FileCheckConst.FILE]:
-            print_info_log(
+            print_error_log(
                 f"The path_type must be {FileCheckConst.DIR} or {FileCheckConst.FILE}."
             )
             raise FileCheckException(FileCheckException.ILLEGAL_PARAM_ERROR)
@@ -167,7 +167,7 @@ class FileOpen:
             + self.SUPPORT_READ_WRITE_MODE
         )
         if self.mode not in support_mode:
-            print_info_log("File open not support %s mode" % self.mode)
+            print_error_log(f"File open not support {self.mode} mode")
             raise FileCheckException(FileCheckException.ILLEGAL_PARAM_ERROR)
         check_link(self.file_path)
         self.file_path = os.path.realpath(self.file_path)
@@ -194,52 +194,45 @@ class FileOpen:
 def check_link(path):
     abs_path = os.path.abspath(path)
     if os.path.islink(abs_path):
-        print_info_log("The file path {} is a soft link.".format(path))
+        print_error_log(f"The file path {path} is a soft link.")
         raise FileCheckException(FileCheckException.SOFT_LINK_ERROR)
 
 
-def check_path_length(path, name_length=None):
-    file_max_name_length = (
-        name_length if name_length else FileCheckConst.FILE_NAME_LENGTH
-    )
-    if (
-        len(path) > FileCheckConst.DIRECTORY_LENGTH
-        or len(os.path.basename(path)) > file_max_name_length
-    ):
-        print_info_log("The file path length exceeds limit.")
+def check_path_length(path):
+    if path_len_exceeds_limit(path):
+        print_error_log("The file path length exceeds limit.")
         raise FileCheckException(FileCheckException.ILLEGAL_PATH_ERROR)
 
 
 def check_path_exists(path):
     if not os.path.exists(path):
-        print_info_log("The file path %s does not exist." % path)
+        print_error_log(f"The file path {path} does not exist.")
         raise FileCheckException(FileCheckException.ILLEGAL_PATH_ERROR)
 
 
 def check_path_readability(path):
     if not os.access(path, os.R_OK):
-        print_info_log("The file path %s is not readable." % path)
+        print_error_log(f"The file path {path} is not readable.")
         raise FileCheckException(FileCheckException.FILE_PERMISSION_ERROR)
 
 
 def check_path_writability(path):
     if not os.access(path, os.W_OK):
-        print_info_log("The file path %s is not writable." % path)
+        print_error_log(f"The file path {path} is not writable.")
         raise FileCheckException(FileCheckException.FILE_PERMISSION_ERROR)
 
 
 def check_path_executable(path):
     if not os.access(path, os.X_OK):
-        print_info_log("The file path %s is not executable." % path)
+        print_error_log(f"The file path {path} is not executable.")
         raise FileCheckException(FileCheckException.FILE_PERMISSION_ERROR)
 
 
 def check_other_user_writable(path):
     st = os.stat(path)
     if st.st_mode & 0o002:
-        print_info_log(
-            "The file path %s may be insecure because other users have write permissions. "
-            % path
+        print_error_log(
+            f"The file path {path} may be insecure because other users have write permissions. "
         )
         raise FileCheckException(FileCheckException.FILE_PERMISSION_ERROR)
 
@@ -247,22 +240,22 @@ def check_other_user_writable(path):
 def check_path_owner_consistent(path):
     file_owner = os.stat(path).st_uid
     if file_owner != os.getuid():
-        print_info_log(
-            "The file path %s may be insecure because is does not belong to you." % path
+        print_error_log(
+            f"The file path {path} may be insecure because is does not belong to you."
         )
         raise FileCheckException(FileCheckException.FILE_PERMISSION_ERROR)
 
 
 def check_path_pattern_vaild(path):
     if not re.match(FileCheckConst.FILE_VALID_PATTERN, path):
-        print_info_log("The file path %s contains special characters." % (path))
+        print_error_log(f"The file path {path} contains special characters.")
         raise FileCheckException(FileCheckException.ILLEGAL_PATH_ERROR)
 
 
 def check_file_size(file_path, max_size):
     file_size = os.path.getsize(file_path)
     if file_size >= max_size:
-        print_info_log(f"The size of file path {file_path} exceeds {max_size} bytes.")
+        print_error_log(f"The size of file path {file_path} exceeds {max_size} bytes.")
         raise FileCheckException(FileCheckException.FILE_TOO_LARGE_ERROR)
 
 
@@ -277,18 +270,18 @@ def check_common_file_size(file_path):
 def check_file_suffix(file_path, file_suffix):
     if file_suffix:
         if not file_path.endswith(file_suffix):
-            print_info_log(f"The {file_path} should be a {file_suffix} file!")
+            print_error_log(f"The {file_path} should be a {file_suffix} file!")
             raise FileCheckException(FileCheckException.INVALID_FILE_ERROR)
 
 
 def check_path_type(file_path, file_type):
     if file_type == FileCheckConst.FILE:
         if not os.path.isfile(file_path):
-            print_info_log(f"The {file_path} should be a file!")
+            print_error_log(f"The {file_path} should be a file!")
             raise FileCheckException(FileCheckException.INVALID_FILE_ERROR)
     if file_type == FileCheckConst.DIR:
         if not os.path.isdir(file_path):
-            print_info_log(f"The {file_path} should be a dictionary!")
+            print_error_log(f"The {file_path} should be a dictionary!")
             raise FileCheckException(FileCheckException.INVALID_FILE_ERROR)
         
 
@@ -301,7 +294,7 @@ def check_path_before_create(path):
     if not re.match(FileCheckConst.FILE_PATTERN, os.path.realpath(path)):
         raise FileCheckException(
             FileCheckException.ILLEGAL_PATH_ERROR,
-            "The file path {} contains special characters.".format(path),
+            f"The file path {path} contains special characters."
         )
 
 
@@ -313,7 +306,7 @@ def change_mode(path, mode):
     except PermissionError as ex:
         raise FileCheckException(
             FileCheckException.FILE_PERMISSION_ERROR,
-            "Failed to change {} authority. {}".format(path, str(ex)),
+            f"Failed to change {path} authority. {str(ex)}",
         ) from ex
 
 
