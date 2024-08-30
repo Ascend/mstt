@@ -16,6 +16,15 @@
 """
 
 from setuptools import setup, find_packages
+import subprocess
+
+
+repository_url = "https://gitee.com/ascend/msit.git"
+target_dir = "./msprobe/msit"
+
+subprocess.check_call(["git", "submodule", "add", repository_url, target_dir])
+subprocess.check_call(["git", "submodule", "init"])
+subprocess.check_call(["git", "submodule", "update"])
 
 setup(
     name='ascend_training_accuracy_tools',
@@ -25,16 +34,23 @@ setup(
     packages=find_packages(),
     install_requires=[
         "wheel",
+        "einops",
         "numpy",
         "pandas >= 1.3.5",
         "pyyaml",
         "rich",
         "tqdm",
-        "openpyxl"
+        "openpyxl",
+        "pyOpenSSL",
+        "twisted",
+        "matplotlib",
+        "protobuf <= 3.20.1",
+        "service_identity"
     ],
     include_package_data=True,
     ext_modules=[],
     zip_safe=False,
     entry_points={
-        'console_scripts' : ['atat=atat.atat:main'],
+        'console_scripts' : ['atat=atat.atat:main',
+                             'path_add=msprobe.pytorch.graph_compare.msit_path_add:create_symlink'],
     },)
