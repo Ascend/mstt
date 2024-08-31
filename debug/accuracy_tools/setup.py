@@ -28,7 +28,7 @@ subprocess.check_call(["git", "submodule", "update"])
 
 setup(
     name='mindstudio-probe',
-    version='1.0',
+    version='1.0.3',
     description='This is a pytorch precision comparison tools',
     long_description='This is a pytorch precision comparison tools, include ptdbg and api accuracy checker',
     packages=find_packages(),
