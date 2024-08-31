@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-
+import setuptools
 from setuptools import setup, find_packages
 import subprocess
 
@@ -26,12 +26,22 @@ subprocess.check_call(["git", "submodule", "add", repository_url, target_dir])
 subprocess.check_call(["git", "submodule", "init"])
 subprocess.check_call(["git", "submodule", "update"])
 
+
+EXCLUDE_PKGS = [
+    "api_accuracy_checker*",
+    "grad_tool*",
+    "kj600*",
+    "ptdbg_ascend*",
+    "msprobe.test*",
+]
+
 setup(
     name='mindstudio-probe',
     version='1.0.3',
     description='This is a pytorch precision comparison tools',
     long_description='This is a pytorch precision comparison tools, include ptdbg and api accuracy checker',
-    packages=find_packages(),
+    # packages=find_packages(),
+    packages=setuptools.find_namespace_packages(exclude=EXCLUDE_PKGS, include=["msprobe", "msprobe*"]),
     install_requires=[
         "wheel",
         "einops",
