@@ -67,7 +67,12 @@ class MixPrecisionOptimizerMon(OptimizerMon):
                 if monitor.mg_direction:
                     exp_avg_dict[name] = exp_avg
                 if monitor.ur_distribution:
-                    step = state_param['step']
+                    step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
+                    if not step:
+                        step = torch_opt.param_groups.get('step', None)  # AdamW from mindspeed
+                    if not step:
+                        print_warn_log(f"step of {name} is None, maybe something wrong happened.")
+                        continue
                     update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
                     update_dict[name] = update_unbiased / (1 - torch_opt.defaults['beta'][0] ** step)
                     ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
@@ -112,7 +117,12 @@ class MegatronFP32OptimizerMon(OptimizerMon):
                 if monitor.mg_direction:
                     exp_avg_dict[name] = exp_avg
                 if monitor.ur_distribution:
-                    step = state_param['step']
+                    step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
+                    if not step:
+                        step = torch_opt.param_groups.get('step', None)  # AdamW from mindspeed
+                    if not step:
+                        print_warn_log(f"step of {name} is None, maybe something wrong happened.")
+                        continue
                     update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
                     update_dict[name] = update_unbiased / (1 - torch_opt.defaults['beta'][0] ** step)
                     ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
