@@ -27,7 +27,7 @@ subprocess.check_call(["git", "submodule", "init"])
 subprocess.check_call(["git", "submodule", "update"])
 
 setup(
-    name='ascend_training_accuracy_tools',
+    name='mindstudio-probe',
     version='1.0',
     description='This is a pytorch precision comparison tools',
     long_description='This is a pytorch precision comparison tools, include ptdbg and api accuracy checker',
