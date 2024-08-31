@@ -67,8 +67,11 @@ class MixPrecisionOptimizerMon(OptimizerMon):
                 if monitor.mg_direction:
                     exp_avg_dict[name] = exp_avg
                 if monitor.ur_distribution:
-                    update_dict[name] = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
-                    ratio_dict[name] = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
+                    step = state_param['step']
+                    update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
+                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['beta'][0] ** step)
+                    ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
+                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['beta'][1] ** step)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
@@ -109,8 +112,11 @@ class MegatronFP32OptimizerMon(OptimizerMon):
                 if monitor.mg_direction:
                     exp_avg_dict[name] = exp_avg
                 if monitor.ur_distribution:
-                    update_dict[name] = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
-                    ratio_dict[name] = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
+                    step = state_param['step']
+                    update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
+                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['beta'][0] ** step)
+                    ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
+                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['beta'][1] ** step)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
