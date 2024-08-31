@@ -41,7 +41,7 @@ setup(
     description='This is a pytorch precision comparison tools',
     long_description='This is a pytorch precision comparison tools, include ptdbg and api accuracy checker',
     # packages=find_packages(),
-    packages=setuptools.find_namespace_packages(exclude=EXCLUDE_PKGS, include=["msprobe", "msprobe*"]),
+    packages=setuptools.find_namespace_packages(exclude=EXCLUDE_PKGS, include=["msprobe", "msprobe*", "msprobe.msit.msit.components", "msprobe.msit.msit.components*"]),
     install_requires=[
         "wheel",
         "einops",
