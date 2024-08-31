@@ -14,13 +14,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
+import os
 import setuptools
 import subprocess
 from setuptools import setup
 
 
 repository_url = "https://gitee.com/ascend/msit.git"
-target_dir = "./msprobe/msit"
+current_dir = os.path.dirname(os.path.abspath(__file__))
+target_dir = os.path.join(current_dir, "./msprobe/msit")
 
 subprocess.check_call(["git", "submodule", "add", repository_url, target_dir])
 subprocess.check_call(["git", "submodule", "init"])
