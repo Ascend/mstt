@@ -56,10 +56,25 @@ class GraphBuilder:
         if tool_tip:
             result[GraphConst.JSON_TIP_KEY] = tool_tip
         save_json_file(filename, result)
-    
+
+    @staticmethod
+    def _handle_backward_upnode_missing(construct_dict, subnode_id, upnode_id):
+        """
+        如果backward节点的父级节点是null，则尝试从同名的forward节点寻找父级节点
+        """
+        if GraphConst.BACKWARD_WITH_DOTS in subnode_id and not upnode_id:
+            forward_upnode_id = construct_dict.get(
+                subnode_id.replace(GraphConst.BACKWARD_WITH_DOTS, GraphConst.FORWARD_WITH_DOTS))
+            if forward_upnode_id:
+                new_upnode_id = forward_upnode_id.replace(GraphConst.FORWARD_WITH_DOTS, GraphConst.BACKWARD_WITH_DOTS)
+                if new_upnode_id in construct_dict:
+                    return new_upnode_id
+        return upnode_id
+
     @staticmethod
     def _init_nodes(graph, construct_dict, data_dict):
         for subnode_id, upnode_id in construct_dict.items():
+            upnode_id = GraphBuilder._handle_backward_upnode_missing(construct_dict, subnode_id, upnode_id)
             if upnode_id:
                 upnode_op = NodeOp.get_node_op(upnode_id)
                 upnode = GraphBuilder._create_or_get_node(graph, data_dict, upnode_op, upnode_id)
