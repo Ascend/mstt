@@ -69,14 +69,14 @@ class MixPrecisionOptimizerMon(OptimizerMon):
                 if monitor.ur_distribution:
                     step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
                     if not step:
-                        step = torch_opt.param_groups.get('step', None)  # AdamW from mindspeed
+                        step = torch_opt.param_groups[0].get('step', None)  # AdamW from mindspeed
                     if not step:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
                     update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
-                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['beta'][0] ** step)
+                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['betas'][0] ** step)
                     ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
-                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['beta'][1] ** step)
+                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['betas'][1] ** step)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
@@ -119,14 +119,14 @@ class MegatronFP32OptimizerMon(OptimizerMon):
                 if monitor.ur_distribution:
                     step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
                     if not step:
-                        step = torch_opt.param_groups.get('step', None)  # AdamW from mindspeed
+                        step = torch_opt.param_groups[0].get('step', None)  # AdamW from mindspeed
                     if not step:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
                     update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
-                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['beta'][0] ** step)
+                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['betas'][0] ** step)
                     ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
-                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['beta'][1] ** step)
+                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['betas'][1] ** step)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
