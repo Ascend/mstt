@@ -21,10 +21,10 @@ def create_single_symlink(link_rel_path, source_rel_path):
         source_path = os.path.join(site_package_dir, source_rel_path)
         os.symlink(source_path, link_path)
         change_mode(link_path, FileCheckConst.DATA_DIR_AUTHORITY)
-        print("msit_llm link added successfully.")
+        logger.info("msit_llm link added successfully.")
     except FileNotFoundError:
-        logger.error(f"Source folder does not exist before create symlink.")
+        logger.error("Source folder does not exist before create symlink.")
     except PermissionError:
-        logger.error(f"Permission denied when trying to create the symlink.")
+        logger.error("Permission denied when trying to create the symlink.")
     except Exception as e:
         logger.error(f"An unexpected error occurred: {e}")

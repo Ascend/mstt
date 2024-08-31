@@ -15,8 +15,8 @@
 # limitations under the License.
 """
 import setuptools
-from setuptools import setup, find_packages
 import subprocess
+from setuptools import setup
 
 
 repository_url = "https://gitee.com/ascend/msit.git"
@@ -40,8 +40,7 @@ setup(
     version='1.0.3',
     description='This is a pytorch precision comparison tools',
     long_description='This is a pytorch precision comparison tools, include ptdbg and api accuracy checker',
-    # packages=find_packages(),
-    packages=setuptools.find_namespace_packages(exclude=EXCLUDE_PKGS, include=["msprobe", "msprobe*", "msprobe.msit.msit.components", "msprobe.msit.msit.components*"]),
+    packages=setuptools.find_namespace_packages(exclude=EXCLUDE_PKGS, include=["msprobe", "msprobe*"]),
     install_requires=[
         "wheel",
         "einops",
