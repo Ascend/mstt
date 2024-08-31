@@ -69,7 +69,7 @@ class MixPrecisionOptimizerMon(OptimizerMon):
                 if monitor.ur_distribution:
                     step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
                     if not step:
-                        step = torch_opt.param_groups.get('step', None)  # AdamW from mindspeed
+                        step = torch_opt.param_groups[0].get('step', None)  # AdamW from mindspeed
                     if not step:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
@@ -119,7 +119,7 @@ class MegatronFP32OptimizerMon(OptimizerMon):
                 if monitor.ur_distribution:
                     step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
                     if not step:
-                        step = torch_opt.param_groups.get('step', None)  # AdamW from mindspeed
+                        step = torch_opt.param_groups[0].get('step', None)  # AdamW from mindspeed
                     if not step:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
