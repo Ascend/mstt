@@ -17,7 +17,6 @@
 import subprocess
 import setuptools
 from setuptools import setup
-from msprobe.pytorch.graph_compare.import_repalce import import_replace
 
 
 repository_url = "https://gitee.com/ascend/msit.git"
@@ -27,7 +26,6 @@ subprocess.check_call(["git", "submodule", "add", repository_url, target_dir])
 subprocess.check_call(["git", "submodule", "init"])
 subprocess.check_call(["git", "submodule", "update"])
 
-import_replace()
 
 EXCLUDE_PKGS = [
     "api_accuracy_checker*",
@@ -63,5 +61,5 @@ setup(
     zip_safe=False,
     entry_points={
         'console_scripts': ['msprobe=msprobe.msprobe:main',
-                            'path_add=msprobe.pytorch.graph_compare.msit_path_add:create_symlink'],
+                            'add_torchair_compare_path=msprobe.pytorch.torchair_compare.msit_path_add:create_symlink'],
     },)
