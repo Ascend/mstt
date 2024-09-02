@@ -19,7 +19,7 @@ from collections import namedtuple
 from analysis.base_analysis import BaseRecipeAnalysis
 from common_func.constant import Constant
 from common_func.utils import describe_duration
-from cluster_statistics_export.mstx_mark_export import MstxMarkExport
+from cluster_statistics_export.mstx_event_export import MstxMarkExport, MstxRangeExport
 from cluster_statistics_export.mstx_step_export import MstxStepExport
 
 
@@ -105,8 +105,9 @@ class MstxSum(BaseRecipeAnalysis):
         if step_df is None or step_df.empty:
             step_df = pd.DataFrame({"start_ns": [0], "end_ns": [float("inf")], "step_id": [0]})
         mark_df = MstxMarkExport(data_map[1], analysis_class).read_export_db()
-        if mark_df is None or mark_df.empty:
-            print(f"[WARNING] There is no mark data in {data_map[1]}.")
+        range_df = MstxRangeExport(data_map[1], analysis_class).read_export_db()
+        if (mark_df is None or mark_df.empty) and (range_df is None or range_df.empty):
+            print(f"[WARNING] There is no mstx data in {data_map[1]}.")
             return None
         mark_df["framework_ts"] = mark_df["framework_ts"].astype("int64")
 

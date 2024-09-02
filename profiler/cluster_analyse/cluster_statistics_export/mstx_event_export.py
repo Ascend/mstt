@@ -16,7 +16,7 @@
 from cluster_statistics_export.stats_export import StatsExport
 
 
-QUERY = """
+MARK_QUERY = """
 WITH
     FRAMEWORK_API AS (
         SELECT
@@ -54,4 +54,30 @@ class MstxMarkExport(StatsExport):
 
     def __init__(self, db_path, recipe_name):
         super().__init__(db_path, recipe_name)
-        self._query = QUERY
+        self._query = MARK_QUERY
+
+
+RANGE_QUERY = '''
+SELECT
+    MSG_IDS.value AS "msg",
+    MSTX_EVENTS.startNs AS "cann_ts",
+    TASK.startNs AS "device_ts",
+    MSTX_EVENTS.globalTid AS "tid"
+FROM
+    MSTX_EVENTS
+LEFT JOIN
+    TASK
+    ON MSTX_EVENTS.connectionId == TASK.connectionId
+LEFT JOIN
+    STRING_IDS AS MSG_IDS
+    ON MSTX_EVENTS.message == MSG_IDS.id
+ORDER BY
+    MSTX_EVENTS.startNs
+    '''
+
+
+class MstxRangeExport(StatsExport):
+
+    def __init__(self, db_path, recipe_name):
+        super().__init__(db_path, recipe_name)
+        self._query = RANGE_QUERY
