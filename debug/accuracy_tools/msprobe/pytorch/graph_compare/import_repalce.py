@@ -23,6 +23,6 @@ def import_replace():
     if os.path.isfile(file_path):
         with FileOpen(file_path, 'r') as file:
             content = file.read()
-        new_content = re.sub(r'\bfrom msit_llm\.', 'from .', content)
+        new_content = re.sub(r'\bfrom msit_llm\.', 'from ..', content)
         with FileOpen(file_path, 'w') as file:
             file.write(new_content)
