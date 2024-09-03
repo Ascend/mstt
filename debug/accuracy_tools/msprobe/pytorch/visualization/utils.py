@@ -93,8 +93,6 @@ class Suggestions:
 
 
 class GraphConst:
-    FORWARD_WITH_DOTS = '.forward.'
-    BACKWARD_WITH_DOTS = '.backward.'
     CONSTRUCT_FILE = 'construct.json'
     DUMP_FILE = 'dump.json'
     STACK_FILE = 'stack.json'
