@@ -67,16 +67,17 @@ class MixPrecisionOptimizerMon(OptimizerMon):
                 if monitor.mg_direction:
                     exp_avg_dict[name] = exp_avg
                 if monitor.ur_distribution:
-                    step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
-                    if not step:
-                        step = torch_opt.param_groups[0].get('step', None)  # AdamW from mindspeed
-                    if not step:
+                    if 'step' in state_param:
+                        step = state_param['step']  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
+                    elif 'step' in torch_opt.param_groups[0]:
+                        step = torch_opt.param_groups[0]['step']  # AdamW from mindspeed
+                    else:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
                     exp_avg_hat = exp_avg / (1 - torch_opt.defaults['betas'][0] ** step)
                     exp_avg_sq_hat = exp_avg_sq / (1 - torch_opt.defaults['betas'][0] ** step)
                     update_dict[name] = exp_avg_hat / (torch.sqrt(exp_avg_sq_hat) + torch_opt.defaults['eps'])
-                    ratio_dict[name] = (exp_avg_hat / torch.sqrt(exp_avg_sq_hat)).nan_to_num(0)
+                    ratio_dict[name] = exp_avg_hat / torch.sqrt(exp_avg_sq_hat)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
@@ -117,16 +118,17 @@ class MegatronFP32OptimizerMon(OptimizerMon):
                 if monitor.mg_direction:
                     exp_avg_dict[name] = exp_avg
                 if monitor.ur_distribution:
-                    step = state_param.get('step', None)  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
-                    if not step:
-                        step = torch_opt.param_groups[0].get('step', None)  # AdamW from mindspeed
-                    if not step:
+                    if 'step' in state_param:
+                        step = state_param['step']  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
+                    elif 'step' in torch_opt.param_groups[0]:
+                        step = torch_opt.param_groups[0]['step']  # AdamW from mindspeed
+                    else:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
                     exp_avg_hat = exp_avg / (1 - torch_opt.defaults['betas'][0] ** step)
                     exp_avg_sq_hat = exp_avg_sq / (1 - torch_opt.defaults['betas'][0] ** step)
                     update_dict[name] = exp_avg_hat / (torch.sqrt(exp_avg_sq_hat) + torch_opt.defaults['eps'])
-                    ratio_dict[name] = (exp_avg_hat / torch.sqrt(exp_avg_sq_hat)).nan_to_num(0)
+                    ratio_dict[name] = exp_avg_hat / torch.sqrt(exp_avg_sq_hat)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
