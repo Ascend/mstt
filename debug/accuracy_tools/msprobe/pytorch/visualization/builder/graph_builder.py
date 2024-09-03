@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import re
 from msprobe.pytorch.visualization.graph.graph import Graph, BaseNode
 from msprobe.pytorch.visualization.graph.node_op import NodeOp
 from msprobe.pytorch.visualization.utils import load_json_file, load_data_json_file, save_json_file, GraphConst
@@ -62,11 +63,13 @@ class GraphBuilder:
         """
         如果backward节点的父级节点是null，则尝试从同名的forward节点寻找父级节点
         """
-        if GraphConst.BACKWARD_WITH_DOTS in subnode_id and not upnode_id:
-            forward_upnode_id = construct_dict.get(
-                subnode_id.replace(GraphConst.BACKWARD_WITH_DOTS, GraphConst.FORWARD_WITH_DOTS))
+        # 匹配以.backward.后跟一个或多个数字结尾的模式
+        backward_pattern = r"(\.backward\.)(\d+)$"
+        forward_pattern = r"(\.forward\.)(\d+)$"
+        if re.search(backward_pattern, subnode_id) and not upnode_id:
+            forward_upnode_id = construct_dict.get(re.sub(backward_pattern, r".forward.\2", subnode_id))
             if forward_upnode_id:
-                new_upnode_id = forward_upnode_id.replace(GraphConst.FORWARD_WITH_DOTS, GraphConst.BACKWARD_WITH_DOTS)
+                new_upnode_id = re.sub(forward_pattern, r".backward.\2", forward_upnode_id)
                 if new_upnode_id in construct_dict:
                     return new_upnode_id
         return upnode_id
