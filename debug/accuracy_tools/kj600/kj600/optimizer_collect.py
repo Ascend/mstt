@@ -73,10 +73,10 @@ class MixPrecisionOptimizerMon(OptimizerMon):
                     if not step:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
-                    update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
-                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['betas'][0] ** step)
-                    ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
-                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['betas'][1] ** step)
+                    exp_avg_hat = exp_avg / (1 - torch_opt.defaults['betas'][0] ** step)
+                    exp_avg_sq_hat = exp_avg_sq / (1 - torch_opt.defaults['betas'][0] ** step)
+                    update_dict[name] = exp_avg_hat / (torch.sqrt(exp_avg_sq_hat) + torch_opt.defaults['eps'])
+                    ratio_dict[name] = (exp_avg_hat / torch.sqrt(exp_avg_sq_hat)).nan_to_num(0)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
@@ -123,10 +123,10 @@ class MegatronFP32OptimizerMon(OptimizerMon):
                     if not step:
                         print_warn_log(f"step of {name} is None, maybe something wrong happened.")
                         continue
-                    update_unbiased = exp_avg / (torch.sqrt(exp_avg_sq) + torch_opt.defaults['eps'])
-                    update_dict[name] = update_unbiased / (1 - torch_opt.defaults['betas'][0] ** step)
-                    ratio_unbiased = (exp_avg / torch.sqrt(exp_avg_sq)).nan_to_num(0)
-                    ratio_dict[name] = ratio_unbiased / (1 - torch_opt.defaults['betas'][1] ** step)
+                    exp_avg_hat = exp_avg / (1 - torch_opt.defaults['betas'][0] ** step)
+                    exp_avg_sq_hat = exp_avg_sq / (1 - torch_opt.defaults['betas'][0] ** step)
+                    update_dict[name] = exp_avg_hat / (torch.sqrt(exp_avg_sq_hat) + torch_opt.defaults['eps'])
+                    ratio_dict[name] = (exp_avg_hat / torch.sqrt(exp_avg_sq_hat)).nan_to_num(0)
                     monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
