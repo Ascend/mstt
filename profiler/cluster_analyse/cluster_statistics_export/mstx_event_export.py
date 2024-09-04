@@ -45,6 +45,8 @@ LEFT JOIN
 LEFT JOIN
     STRING_IDS AS MSG_IDS
     ON MSTX_EVENTS.message == MSG_IDS.id
+WHERE
+    MSTX_EVENTS.eventType == 3
 ORDER BY
     MSTX_EVENTS.startNs
     """
@@ -60,8 +62,10 @@ class MstxMarkExport(StatsExport):
 RANGE_QUERY = '''
 SELECT
     MSG_IDS.value AS "msg",
-    MSTX_EVENTS.startNs AS "cann_ts",
-    TASK.startNs AS "device_ts",
+    MSTX_EVENTS.startNs AS "cann_start_ts",
+    MSTX_EVENTS.endNs AS "cann_end_ts",
+    TASK.startNs AS "device_start_ts",
+    TASK.endNs AS "device_end_ts",
     MSTX_EVENTS.globalTid AS "tid"
 FROM
     MSTX_EVENTS
@@ -71,6 +75,10 @@ LEFT JOIN
 LEFT JOIN
     STRING_IDS AS MSG_IDS
     ON MSTX_EVENTS.message == MSG_IDS.id
+WHERE
+    MSTX_EVENTS.eventType == 2
+AND
+    MSTX_EVENTS.connectionId != 4294967295
 ORDER BY
     MSTX_EVENTS.startNs
     '''
