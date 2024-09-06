@@ -132,3 +132,5 @@ class GraphConst:
     NONE = 'None'
     VALUE = 'value'
     BRACE = '{}'
+    DESCRIPTION = 'description'
+    COLORS = 'Colors'
