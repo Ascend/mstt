@@ -111,6 +111,8 @@ class GraphConst:
     MAX_RELATIVE_ERR_TH = 0.5
     ROUND_TH = 6
     JSON_INDEX_KEY = 'precision_index'
+    MAX_INDEX_KEY = 1
+    MIN_INDEX_KEY = 0
     SUGGEST_KEY = 'text'
     TAG_NA = 'na'
     OUTPUT_INDEX_TWO = -2
