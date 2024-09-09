@@ -7,6 +7,7 @@ from copy import deepcopy
 from datetime import datetime
 import torch
 import torch.distributed as dist
+from torch.utils.hooks import BackwardHook
 from torch.optim.optimizer import register_optimizer_step_pre_hook, register_optimizer_step_post_hook
 from kj600.module_spec_verifier import validate_config_spec
 from kj600.optimizer_collect import OptimizerMon, print_rank_0, OptimizerMonFactory
@@ -273,6 +274,25 @@ class TrainerMon:
             targets = [x for x, _ in model_chunk.named_modules()] if self.print_struct else self.config['targets'].keys()
             hooked_count = self._hook_module(targets, model_chunk, vpp_stage)
             print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
+
+        def clone_if_tensor(args):
+                if isinstance(args, tuple):
+                    return tuple([clone_if_tensor(arg) for arg in args])
+                elif isinstance(args, torch.Tensor):
+                    return args.clone()
+                else:
+                    return args
+
+        @torch.no_grad
+        def wrap_hook_setup(setup):
+            def wrapped_setup(*args, **kwargs):
+                args = setup(*args, **kwargs)
+                args = clone_if_tensor(args)
+                return args
+
+            return wrapped_setup
+
+        BackwardHook.setup_output_hook = wrap_hook_setup(BackwardHook.setup_output_hook)
 
         if not self.optimizer_hooked:
             self.hook_optimizer()
