@@ -202,10 +202,10 @@ class CSVWriterWithAD(BaseWriterWithAD):
         check_file_valid_writable(filepath)
         new_data = []
         for name, metric_value in self.context_dict.items():
-            if Const.vpp not in name:
+            if Const.vpp_sep not in name:
                 new_data.append([name]+metric_value)
             else:
-                new_data.append(name.lstrip(Const.vpp).split(Const.vpp_sep)+metric_value)
+                new_data.append(name.split(Const.vpp_sep)+metric_value)
         new_data = pd.DataFrame(new_data)
         new_data.to_csv(filepath, mode='a+', header=False, index=False)
         self.context_dict = defaultdict(list)
