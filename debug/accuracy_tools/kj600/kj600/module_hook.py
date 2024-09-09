@@ -599,8 +599,7 @@ class TrainerMon:
                     print_warn_log(
                         f"actv context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
                     context.actv.clear()
-                # context.actv[metric_name].update(get_metrics(metric_name, tbtag_tensor_map, self.eps))
-                context.actv[metric_name].update({k:torch.tensor(1.) for k in tbtag_tensor_map.keys()})
+                context.actv[metric_name].update(get_metrics(metric_name, tbtag_tensor_map, self.eps))
                 
             context.micro_step += 1
             if context.micro_step == self.micro_batch_number:
