@@ -49,8 +49,6 @@ class TupleValidator(ConfigValidator):
             index = 0
         length = int(length)
         index = int(index)
-        if length == 0:
-            return None
         if not (0 <= index < length):
             raise ValueError(f"Format of {module_name} {data_type} in config.json does not match the required format 'tuple[x]:y'. y must be greater than or equal to 0 and less than x.")
         if not isinstance(actual_data, tuple):
@@ -61,6 +59,7 @@ class TupleValidator(ConfigValidator):
 
 
 def validate_config_spec(config_spec:str, actual_data, module_name:str, data_type:str):
+    focused_col = None
     for _, validator_cls in config_validator_registry.items():
         config_validator = validator_cls()
         pattern_match = config_validator.check_pattern_match(config_spec)
@@ -69,6 +68,6 @@ def validate_config_spec(config_spec:str, actual_data, module_name:str, data_typ
                 focused_col = config_validator.validate(actual_data, module_name, data_type, pattern_match)
             except ValueError as e:
                 print_warn_log(str(e))
-                return None
             return focused_col
     print_warn_log(f"config spec in {module_name} {data_type} not supported, expected spec:'tuple\[(\d+)\]:(\d+)' or 'tensor', actual spec: {config_spec}.")
+    return focused_col

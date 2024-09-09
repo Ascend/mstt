@@ -2,9 +2,9 @@ import os
 import time
 import sys
 import re
+import warnings
 import torch
 
-import warnings
 warnings.filterwarnings("ignore", category=UserWarning, message="torch.distributed")
 
 FILE_MAX_SIZE = 10 * 1024 * 1024 * 1024
@@ -55,8 +55,7 @@ def get_param_struct(param):
         return f"list[{len(param)}]"
     if isinstance(param, torch.Tensor):
         return "tensor"
-    else:
-        print_info_log(f'uncatched struct: {type(param)}')
+    return f"{type(param)}"
 
 def check_link(path):
     abs_path = os.path.abspath(path)

@@ -569,10 +569,12 @@ class TrainerMon:
             context: ModuleHookContext = self.module_fwd_hook_context_by_module[module]
             if not context.struct:
                 context.struct = {"input": f"{get_param_struct(module_input)}", "output": f"{get_param_struct(module_output)}"}
-            if not module.training:
-                return
             if self.print_struct:
+                if context.module_name not in self.module_struct:
+                    self.module_struct[context.module_name] = {}
                 self.module_struct[context.module_name].update(context.struct)
+                return
+            if not module.training:
                 return
             if not context.format_by_arg:
                 context.set_format_by_arg('input', self.config['targets'])
@@ -588,16 +590,17 @@ class TrainerMon:
             tbtag_tensor_map = {}
             if not context.ignore_in:
                 cared_input = module_input if context.focused_in_col is None else module_input[context.focused_in_col]
-                tbtag_tensor_map.update(self.build_tbtag_tensor_map(vpp_stage + context.module_name+f'_{context.micro_step}', 'input', cared_input))
+                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'input', cared_input))
             cared_output = module_output if context.focused_out_col is None else module_output[context.focused_out_col]
-            tbtag_tensor_map.update(self.build_tbtag_tensor_map(vpp_stage + context.module_name+f'_{context.micro_step}', 'output', cared_output))
+            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'output', cared_output))
 
             for metric_name in self.ops:
                 if context.micro_step == 0 and len(context.actv[metric_name])>0:
                     print_warn_log(
                         f"actv context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
                     context.actv.clear()
-                context.actv[metric_name].update(get_metrics(metric_name, tbtag_tensor_map, self.eps))
+                # context.actv[metric_name].update(get_metrics(metric_name, tbtag_tensor_map, self.eps))
+                context.actv[metric_name].update({k:torch.tensor(1.) for k in tbtag_tensor_map.keys()})
                 
             context.micro_step += 1
             if context.micro_step == self.micro_batch_number:
@@ -609,9 +612,9 @@ class TrainerMon:
             context: ModuleHookContext = self.module_bwd_hook_context_by_module[module]
             if not context.struct:
                 context.struct = {"input_grad": f"{get_param_struct(input_grad)}", "output_grad": f"{get_param_struct(output_grad)}"}
-            if not module.training:
-                return
             if self.print_struct:
+                if context.module_name not in self.module_struct:
+                    self.module_struct[context.module_name] = {}
                 self.module_struct[context.module_name].update(context.struct)
                 return
             if not context.format_by_arg:
@@ -628,9 +631,9 @@ class TrainerMon:
             tbtag_tensor_map = {}
             if not context.ignore_in:
                 cared_input_grad = input_grad if context.focused_in_col is None else input_grad[context.focused_in_col]
-                tbtag_tensor_map.update(self.build_tbtag_tensor_map(vpp_stage + context.module_name+f'_{context.micro_step}', 'input_grad', cared_input_grad))
+                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'input_grad', cared_input_grad))
             cared_output_grad = output_grad if context.focused_out_col is None else output_grad[context.focused_out_col]
-            tbtag_tensor_map.update(self.build_tbtag_tensor_map(vpp_stage + context.module_name+f'_{context.micro_step}', 'output_grad', cared_output_grad))
+            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'output_grad', cared_output_grad))
 
             if context.micro_step == 0 and context.actvgrad:
                 print_warn_log(f"actvgrad context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
@@ -653,15 +656,13 @@ class TrainerMon:
         hooked_count = 0 
         if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
-                self.module_struct[module_name] = {}
                 name = None
                 for pattern in [vpp_stage + squash_param_name(module_name), module_name, vpp_stage+module_name]:
                     if pattern in target_names:
                         name = pattern
                         break
-                if self.all_xy or name:
-                    if name is None:
-                        name = vpp_stage + squash_param_name(module_name)
+                if self.all_xy or self.print_struct or name:
+                    name = vpp_stage + squash_param_name(module_name) if name is None else name
                     if not self.backward_only:
                         handle = submodule.register_forward_hook(fwd_hook_fun)
                         self.handles['xy'].append(handle)
