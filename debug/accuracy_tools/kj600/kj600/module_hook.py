@@ -15,7 +15,7 @@ from kj600.features import eff_rank, get_sign_matches
 from kj600.visualizer import HeatmapVisualizer
 from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD, CSVWriterWithAD, BaseWriterWithAD
 from kj600.anomaly_analyse import AnomalyDataWriter
-from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
+from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name, sqrt_norm_metric
 from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
 from kj600.utils import print_warn_log, print_info_log, print_error_log, get_param_struct
 from kj600.const import Const
@@ -307,8 +307,7 @@ class TrainerMon:
             for metric_name in self.ops:
                 unreduced[metric_name] = get_metrics(metric_name, self.grad_context.acc, self.eps)
             self.grad_context.acc_metric = [unreduced.copy()]
-        if 'norm' in unreduced:
-            unreduced["norm"] = {tag:metric**0.5 for tag, metric in unreduced["norm"].items()}
+        sqrt_norm_metric(unreduced)
 
         grad_dict = {}
         for param, name in self.param2name.items():
@@ -325,8 +324,7 @@ class TrainerMon:
 
         reduced = {op:get_metrics(op, grad_dict, self.eps) for op in self.ops}
         self.grad_context.post = [reduced.copy()]
-        if 'norm' in reduced:
-            reduced["norm"] = {tag: metric**0.5 for tag, metric in reduced["norm"].items()}
+        sqrt_norm_metric(reduced)
 
         return reduced, unreduced
 
@@ -376,14 +374,11 @@ class TrainerMon:
             for op in self.ops:
                 if op not in actv:
                     actv[op] = {}
-                if op == 'norm':
-                    actv[op].update({tag:metric**0.5 for tag, metric in fwd_context.actv[op].items()})
-                else:
-                    actv[op].update(fwd_context.actv[op])
+                actv[op].update(fwd_context.actv[op])
+        sqrt_norm_metric(actv)
         
         actv_grad = deepcopy(self.grad_context.actv)
-        if 'norm' in actv_grad:
-            actv_grad["norm"] = {tag:metric**0.5 for tag, metric in actv_grad["norm"].items()}
+        sqrt_norm_metric(actv_grad)
 
         return actv, actv_grad
 

@@ -173,6 +173,9 @@ class IdentMetric(Metric):
                     continue
                 summary_writer.add_scalar(f'{key}_identical', value.item(), context)
 
+def sqrt_norm_metric(metrics):
+    if 'norm' in metrics:
+        metrics["norm"] = {tag:metric**0.5 for tag, metric in metrics["norm"].items()}
 
 def get_metrics(metric_name, tag2tensor, eps):
     try:
