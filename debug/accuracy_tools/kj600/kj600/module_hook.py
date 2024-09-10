@@ -588,7 +588,7 @@ class TrainerMon:
         def fwd_hook_fun(module, module_input, module_output):
             context: ModuleHookContext = self.module_fwd_hook_context_by_module[module]
             if not context.struct:
-                context.struct = {"input": f"{get_param_struct(module_input)}", "output": f"{get_param_struct(module_output)}"}
+                context.struct = {Const.input: f"{get_param_struct(module_input)}", Const.output: f"{get_param_struct(module_output)}"}
             if self.print_struct:
                 if context.module_name not in self.module_struct:
                     self.module_struct[context.module_name] = {}
@@ -597,22 +597,22 @@ class TrainerMon:
             if not module.training:
                 return
             if not context.format_by_arg:
-                context.set_format_by_arg('input', self.config['targets'])
-                context.set_format_by_arg('output', self.config['targets'])
+                context.set_format_by_arg(Const.input, self.config['targets'])
+                context.set_format_by_arg(Const.output, self.config['targets'])
             if not context.format_by_arg:
                 return
             if not context.verified:
                 if not context.ignore_in:
-                    context.focused_in_col = validate_config_spec(context.format_by_arg['input'], module_input, context.module_name, 'input')
-                context.focused_out_col = validate_config_spec(context.format_by_arg['output'], module_output, context.module_name, 'output')
+                    context.focused_in_col = validate_config_spec(context.format_by_arg[Const.input], module_input, context.module_name, Const.input)
+                context.focused_out_col = validate_config_spec(context.format_by_arg[Const.output], module_output, context.module_name, Const.output)
                 context.verified = True
             # expect output be tensor type
             tbtag_tensor_map = {}
             if not context.ignore_in:
                 cared_input = module_input if context.focused_in_col is None else module_input[context.focused_in_col]
-                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'input', cared_input))
+                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.input, cared_input))
             cared_output = module_output if context.focused_out_col is None else module_output[context.focused_out_col]
-            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'output', cared_output))
+            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.output, cared_output))
 
             for metric_name in self.ops:
                 if context.micro_step == 0 and len(context.actv[metric_name])>0:
@@ -630,29 +630,29 @@ class TrainerMon:
         def bwd_hook_fun(module, input_grad, output_grad):
             context: ModuleHookContext = self.module_bwd_hook_context_by_module[module]
             if not context.struct:
-                context.struct = {"input_grad": f"{get_param_struct(input_grad)}", "output_grad": f"{get_param_struct(output_grad)}"}
+                context.struct = {Const.input_grad: f"{get_param_struct(input_grad)}", Const.output_grad: f"{get_param_struct(output_grad)}"}
             if self.print_struct:
                 if context.module_name not in self.module_struct:
                     self.module_struct[context.module_name] = {}
                 self.module_struct[context.module_name].update(context.struct)
                 return
             if not context.format_by_arg:
-                context.set_format_by_arg('input_grad', self.config['targets'])
-                context.set_format_by_arg('output_grad', self.config['targets'])
+                context.set_format_by_arg(Const.input_grad, self.config['targets'])
+                context.set_format_by_arg(Const.output_grad, self.config['targets'])
             if not context.format_by_arg:
                 return
             if not context.verified:
                 if not context.ignore_in:
-                    context.focused_in_col = validate_config_spec(context.format_by_arg['input_grad'], input_grad, context.module_name, 'input_grad')
-                context.focused_out_col = validate_config_spec(context.format_by_arg['output_grad'], output_grad, context.module_name, 'output_grad')
+                    context.focused_in_col = validate_config_spec(context.format_by_arg[Const.input_grad], input_grad, context.module_name, Const.input_grad)
+                context.focused_out_col = validate_config_spec(context.format_by_arg[Const.output_grad], output_grad, context.module_name, Const.output_grad)
                 context.verified = True
 
             tbtag_tensor_map = {}
             if not context.ignore_in:
                 cared_input_grad = input_grad if context.focused_in_col is None else input_grad[context.focused_in_col]
-                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'input_grad', cared_input_grad))
+                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.input_grad, cared_input_grad))
             cared_output_grad = output_grad if context.focused_out_col is None else output_grad[context.focused_out_col]
-            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'output_grad', cared_output_grad))
+            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.output_grad, cared_output_grad))
 
             if context.micro_step == 0 and context.actvgrad:
                 print_warn_log(f"actvgrad context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
