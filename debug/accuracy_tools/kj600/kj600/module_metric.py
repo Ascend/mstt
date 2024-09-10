@@ -222,7 +222,7 @@ def write_metrics_csv(ops, summary_writer, metric_value, step, prefix=''):
             summary_writer.header.extend(ops)
 
         for key in metric_value[0][ops[0]].keys():
-            if Const.vpp_sep in key:
+            if Const.VPP_SEP in key:
                 summary_writer.header.insert(0, 'vpp_stage')
             break
     summary_writer.write_csv(prefix, step)

@@ -1,8 +1,7 @@
 
 class Const:
-    vpp = "vpp"
-    vpp_sep = ":"
-    input = "input"
-    output = "output"
-    input_grad = "input_grad"
-    output_grad = "output_grad"
+    VPP_SEP = ":"
+    ACTV_IN = "input"
+    ACTV_OUT = "output"
+    ACTVGRAD_IN = "input_grad"
+    ACTVGRAD_OUT = "output_grad"
