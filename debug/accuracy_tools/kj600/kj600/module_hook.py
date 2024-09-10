@@ -683,6 +683,8 @@ class TrainerMon:
                         break
                 if self.all_xy or self.print_struct or name:
                     name = vpp_stage + squash_param_name(module_name) if name is None else name
+                    if Const.VPP_SEP not in name:
+                        name = vpp_stage + name
                     if not self.backward_only:
                         handle = submodule.register_forward_hook(fwd_hook_fun)
                         self.handles['xy'].append(handle)
