@@ -610,7 +610,7 @@ class TrainerMon:
             tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.ACTV_OUT, cared_output))
 
             for metric_name in self.ops:
-                if context.micro_step == 0 and len(context.actv[metric_name])>0:
+                if context.micro_step == 0 and context.actv.get(metric_name, []):
                     print_warn_log(
                         f"actv context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
                     context.actv.clear()
