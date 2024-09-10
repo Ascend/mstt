@@ -445,27 +445,24 @@ class TrainerMon:
             context.param_adam_update = mv_result.update
             context.param_adam_ratio = mv_result.ratio
 
-            for param, name in self.param2name.items():
-                if "params_effrank" in self.config and name in self.config["params_effrank"]:
-                    context.param_effective_rank[name] = eff_rank(param.detach())
-                grad = param.main_grad if self.params_have_main_grad else param.grad
-                if grad is None:
-                    print_warn_log(f"grad is None: {name}, maybe something wrong happened.")
-                    continue
+            tbtag_tensor_map = {}
+            if self.mv_distribution:
+                tbtag_tensor_map.update(self.generate_param_metrics('exp_avg', context.param_exp_avg))
+                tbtag_tensor_map.update(self.generate_param_metrics('exp_avg_sq', context.param_exp_avg_sq))
 
-                if self.mg_direction:
+            if self.mg_direction:
+                for param, name in self.param2name.items():
+                    grad = param.main_grad if self.params_have_main_grad else param.grad
+                    if grad is None:
+                        print_warn_log(f"grad is None: {name}, maybe something wrong happened.")
+                        continue
                     if context.step == 0:
                         same_direction_ratio = torch.tensor(1.)
                     else:
                         same_direction_ratio = get_sign_matches(grad, context.param_exp_avg[name])
                     context.param_mg_direction[name] = same_direction_ratio
-
-            tbtag_tensor_map = {}
-            if self.mv_distribution:
-                tbtag_tensor_map.update(self.generate_param_metrics('exp_avg', context.param_exp_avg))
-                tbtag_tensor_map.update(self.generate_param_metrics('exp_avg_sq', context.param_exp_avg_sq))
-            if self.mg_direction:
                 tbtag_tensor_map.update(self.generate_param_metrics('mg_direction', context.param_mg_direction))
+
             metric_dict = {}
             for metric_name in self.ops:
                 metric_dict[metric_name] = get_metrics(metric_name, tbtag_tensor_map, self.eps)
@@ -624,6 +621,7 @@ class TrainerMon:
                         f"actv context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
                     context.actv.clear()
                 context.actv[metric_name].update(get_metrics(metric_name, tbtag_tensor_map, self.eps))
+
                 
             context.micro_step += 1
             if context.micro_step == self.micro_batch_number:
