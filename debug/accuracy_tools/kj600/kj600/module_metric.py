@@ -181,6 +181,10 @@ def reorder_metric(metrics):
                 new_metrics[tag] = {}
             new_metrics[tag][op] = metric
     return new_metrics
+    
+def sqrt_norm_metric(metrics):
+    if 'norm' in metrics:
+        metrics["norm"] = {tag:metric**0.5 for tag, metric in metrics["norm"].items()}
 
 def get_metrics(metric_name, tag2tensor, eps):
     try:

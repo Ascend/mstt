@@ -15,7 +15,7 @@ from kj600.features import eff_rank, get_sign_matches
 from kj600.visualizer import HeatmapVisualizer
 from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD, CSVWriterWithAD, BaseWriterWithAD
 from kj600.anomaly_analyse import AnomalyDataWriter
-from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name, reorder_metric
+from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name, sqrt_norm_metric, reorder_metric
 from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
 from kj600.utils import print_warn_log, print_info_log, print_error_log, get_param_struct
 from kj600.const import Const
@@ -307,8 +307,7 @@ class TrainerMon:
             for metric_name in self.ops:
                 unreduced[metric_name] = get_metrics(metric_name, self.grad_context.acc, self.eps)
             self.grad_context.acc_metric = [unreduced.copy()]
-        if 'norm' in unreduced:
-            unreduced["norm"] = {tag:metric**0.5 for tag, metric in unreduced["norm"].items()}
+        sqrt_norm_metric(unreduced)
         unreduced = reorder_metric(unreduced)
 
         grad_dict = {}
@@ -326,8 +325,7 @@ class TrainerMon:
 
         reduced = {op:get_metrics(op, grad_dict, self.eps) for op in self.ops}
         self.grad_context.post = [reduced.copy()]
-        if 'norm' in reduced:
-            reduced["norm"] = {tag: metric**0.5 for tag, metric in reduced["norm"].items()}
+        sqrt_norm_metric(reduced)
         reduced = reorder_metric(reduced)
 
         return reduced, unreduced
@@ -378,15 +376,12 @@ class TrainerMon:
             for op in self.ops:
                 if op not in actv:
                     actv[op] = {}
-                if op == 'norm':
-                    actv[op].update({tag:metric**0.5 for tag, metric in fwd_context.actv[op].items()})
-                else:
-                    actv[op].update(fwd_context.actv[op])
-        actv = reorder_metric(actv) 
+                actv[op].update(fwd_context.actv[op])
+        sqrt_norm_metric(actv)
+        actv = reorder_metric(actv)
         
         actv_grad = deepcopy(self.grad_context.actv)
-        if 'norm' in actv_grad:
-            actv_grad["norm"] = {tag:metric**0.5 for tag, metric in actv_grad["norm"].items()}
+        sqrt_norm_metric(actv_grad)
         actv_grad = reorder_metric(actv_grad)
 
         return actv, actv_grad
@@ -589,7 +584,7 @@ class TrainerMon:
         def fwd_hook_fun(module, module_input, module_output):
             context: ModuleHookContext = self.module_fwd_hook_context_by_module[module]
             if not context.struct:
-                context.struct = {"input": f"{get_param_struct(module_input)}", "output": f"{get_param_struct(module_output)}"}
+                context.struct = {Const.input: f"{get_param_struct(module_input)}", Const.output: f"{get_param_struct(module_output)}"}
             if self.print_struct:
                 if context.module_name not in self.module_struct:
                     self.module_struct[context.module_name] = {}
@@ -598,22 +593,22 @@ class TrainerMon:
             if not module.training:
                 return
             if not context.format_by_arg:
-                context.set_format_by_arg('input', self.config['targets'])
-                context.set_format_by_arg('output', self.config['targets'])
+                context.set_format_by_arg(Const.input, self.config['targets'])
+                context.set_format_by_arg(Const.output, self.config['targets'])
             if not context.format_by_arg:
                 return
             if not context.verified:
                 if not context.ignore_in:
-                    context.focused_in_col = validate_config_spec(context.format_by_arg['input'], module_input, context.module_name, 'input')
-                context.focused_out_col = validate_config_spec(context.format_by_arg['output'], module_output, context.module_name, 'output')
+                    context.focused_in_col = validate_config_spec(context.format_by_arg[Const.input], module_input, context.module_name, Const.input)
+                context.focused_out_col = validate_config_spec(context.format_by_arg[Const.output], module_output, context.module_name, Const.output)
                 context.verified = True
             # expect output be tensor type
             tbtag_tensor_map = {}
             if not context.ignore_in:
                 cared_input = module_input if context.focused_in_col is None else module_input[context.focused_in_col]
-                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'input', cared_input))
+                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.input, cared_input))
             cared_output = module_output if context.focused_out_col is None else module_output[context.focused_out_col]
-            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'output', cared_output))
+            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.output, cared_output))
 
             for metric_name in self.ops:
                 if context.micro_step == 0 and len(context.actv[metric_name])>0:
@@ -632,29 +627,29 @@ class TrainerMon:
         def bwd_hook_fun(module, input_grad, output_grad):
             context: ModuleHookContext = self.module_bwd_hook_context_by_module[module]
             if not context.struct:
-                context.struct = {"input_grad": f"{get_param_struct(input_grad)}", "output_grad": f"{get_param_struct(output_grad)}"}
+                context.struct = {Const.input_grad: f"{get_param_struct(input_grad)}", Const.output_grad: f"{get_param_struct(output_grad)}"}
             if self.print_struct:
                 if context.module_name not in self.module_struct:
                     self.module_struct[context.module_name] = {}
                 self.module_struct[context.module_name].update(context.struct)
                 return
             if not context.format_by_arg:
-                context.set_format_by_arg('input_grad', self.config['targets'])
-                context.set_format_by_arg('output_grad', self.config['targets'])
+                context.set_format_by_arg(Const.input_grad, self.config['targets'])
+                context.set_format_by_arg(Const.output_grad, self.config['targets'])
             if not context.format_by_arg:
                 return
             if not context.verified:
                 if not context.ignore_in:
-                    context.focused_in_col = validate_config_spec(context.format_by_arg['input_grad'], input_grad, context.module_name, 'input_grad')
-                context.focused_out_col = validate_config_spec(context.format_by_arg['output_grad'], output_grad, context.module_name, 'output_grad')
+                    context.focused_in_col = validate_config_spec(context.format_by_arg[Const.input_grad], input_grad, context.module_name, Const.input_grad)
+                context.focused_out_col = validate_config_spec(context.format_by_arg[Const.output_grad], output_grad, context.module_name, Const.output_grad)
                 context.verified = True
 
             tbtag_tensor_map = {}
             if not context.ignore_in:
                 cared_input_grad = input_grad if context.focused_in_col is None else input_grad[context.focused_in_col]
-                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'input_grad', cared_input_grad))
+                tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.input_grad, cared_input_grad))
             cared_output_grad = output_grad if context.focused_out_col is None else output_grad[context.focused_out_col]
-            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', 'output_grad', cared_output_grad))
+            tbtag_tensor_map.update(self.build_tbtag_tensor_map(context.module_name+f'_{context.micro_step}', Const.output_grad, cared_output_grad))
 
             if context.micro_step == 0 and context.actvgrad:
                 print_warn_log(f"actvgrad context of {context.module_name} is not empty when first micro_step, maybe something wrong happened. Now clear it.")
@@ -678,7 +673,11 @@ class TrainerMon:
         if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
                 name = None
-                for pattern in [vpp_stage + squash_param_name(module_name), module_name, vpp_stage+module_name]:
+                for pattern in [
+                    vpp_stage + squash_param_name(module_name),
+                    module_name,
+                    vpp_stage + module_name,
+                ]:
                     if pattern in target_names:
                         name = pattern
                         break
