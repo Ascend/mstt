@@ -676,7 +676,11 @@ class TrainerMon:
         if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
                 name = None
-                for pattern in [vpp_stage + squash_param_name(module_name), module_name, vpp_stage+module_name]:
+                for pattern in [
+                    vpp_stage + squash_param_name(module_name),
+                    module_name,
+                    vpp_stage + module_name,
+                ]:
                     if pattern in target_names:
                         name = pattern
                         break
