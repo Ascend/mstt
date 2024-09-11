@@ -123,7 +123,7 @@ class TrainerMon:
         self.module_rank_list = self.config.get("module_ranks", [])
         self.format = self.config.get('format', 'tensorboard')
         self.eps = self.config.get('eps', 1e-8)
-        self._ops = self.config.get('ops', [])
+        self.ops = self.config.get('ops', [])
         self.ndigits = self.config.get('ndigits', 6)
         self.all_xy = self.config.get('all_xy', False)
         self.xy_distribution = self.config.get('xy_distribution', False)
