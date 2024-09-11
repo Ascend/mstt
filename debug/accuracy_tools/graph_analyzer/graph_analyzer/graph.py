@@ -32,8 +32,8 @@ class GraphNode:
 
 
 class Graph:
-    def __init__(nodes):
-        self.nodes = nodes.values()
+    def __init__(self, nodes):
+        self.nodes = set(nodes.values())
 
     def topological_sort(self):
         # 创建邻接表和入度表
@@ -80,10 +80,38 @@ class Graph:
                 for successor in node.successors:
                     if successor in subset_set:
                         visited.add(successor)
-        
         return independent_nodes
 
+def find_boundary_nodes(nodes, domain_level):
+    domain_structure = defaultdict(lambda: {'boundary': {'upper': set(), 'lower': set()}, 'nodes': set()})
 
-    def find_cell_boundary(self):
-        topo_order = self.topological_sort()
-        for node in topo_order:
+    for node in nodes:
+        if node.scope.startswith("Gradient"):
+            continue
+        node_new_scope = node.scope.split('/')
+        if domain_level <= len(node_new_scope) - 1:  # 确保不使用最后一级
+            current_domain = '/'.join(node_new_scope[:domain_level])
+            domain_structure[current_domain]['nodes'].add(node)
+
+    for domain, data in domain_structure.items():
+        # 遍历域内的节点，寻找上边界和下边界
+        for node in data['nodes']:
+            if not node.operator_name.startswith("Prim"):
+                continue
+            node_scope = node.scope.split('/')
+            for succ in node.successors:
+                succ_scope = succ.scope.split('/')
+                if succ.scope.startswith("Gradient") or len(succ_scope) == 2:
+                    continue
+                if (succ.operator_name != "Param" and succ.operator_name != "Constant") and node_scope[:domain_level] != succ_scope[:domain_level]:
+                    data['boundary']['lower'].add(node.name)
+            for pred in node.predecessors:
+                pred_scope = pred.scope.split('/')
+                if (pred.operator_name != "Param" and pred.operator_name != "Constant") and node_scope[:domain_level] != pred_scope[:domain_level]:
+                    data['boundary']['upper'].add(node.name)
+
+        # 递归处理子域
+        sub_nodes = [node for node in data['nodes'] if len(node.scope) > domain_level]
+        if sub_nodes:
+            domain_structure[domain].update(find_boundary_nodes(sub_nodes, domain_level + 1))
+    return domain_structure

@@ -81,7 +81,8 @@ class Parser:
             if not self.nodes.get(unique_name, None):
                 self.nodes[unique_name] = node_info
             else:
-                print(f">>> {unique_name} already exists, please check")
+                # print(f">>> {unique_name} already exists, please check")
+                pass
 
             for const in constants:
                 if const not in self.nodes:
