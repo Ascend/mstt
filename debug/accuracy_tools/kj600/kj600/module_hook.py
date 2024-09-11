@@ -17,7 +17,7 @@ from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWrit
 from kj600.anomaly_analyse import AnomalyDataWriter
 from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name, sqrt_norm_metric, reorder_metric
 from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
-from kj600.utils import print_warn_log, print_info_log, print_error_log, get_param_struct, validate_config
+from kj600.utils import print_warn_log, print_info_log, print_error_log, get_param_struct, validate_config, validate_ops
 from kj600.const import Const
 from kj600.file_check import FileOpen
 
@@ -123,7 +123,7 @@ class TrainerMon:
         self.module_rank_list = self.config.get("module_ranks", [])
         self.format = self.config.get('format', 'tensorboard')
         self.eps = self.config.get('eps', 1e-8)
-        self.ops = self.config.get('ops', [])
+        self._ops = self.config.get('ops', [])
         self.ndigits = self.config.get('ndigits', 6)
         self.all_xy = self.config.get('all_xy', False)
         self.xy_distribution = self.config.get('xy_distribution', False)
@@ -246,6 +246,14 @@ class TrainerMon:
     def __del__(self):
         if hasattr(self, "summary_writer"):
             self.summary_writer.close()
+
+    @property
+    def ops(self):
+        return self._ops
+
+    @ops.setter
+    def ops(self, value):
+        self._ops = validate_ops(value)
     
     @staticmethod
     def set_wrapped_optimizer(_wrapped_optimizer):
