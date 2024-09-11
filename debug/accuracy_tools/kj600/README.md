@@ -47,7 +47,7 @@ hooker.monitor_gnorm_with_ad(
 reduced, unreduced = hooker.generate_wgrad_metrics()
 ```
 
-| 字段名字                                                       | 是否必选    | 解释   | 
+| 字段名                                                       | 是否必选    | 解释   | 
 | ------------------------------------------------------------ | -------- | -------- | 
 |"grad_acc_steps"| 必选 |梯度累积的步数，当micro step=grad acc steps时，会触发反向hook获取模型梯度|
 |"optimizer"| 可选 |各种并行域reduce后的梯度在opt.step前获取，数据写入在step后进行。默认patch pytorch的优化器，传入其他优化器（如MegatronOptimizer）可以调整工具行为，如clip_grad发生在megatron的优化器中，pytorch的优化器之前。|
@@ -159,7 +159,7 @@ cd  kj600/
 python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 ```
 支持以下参数配置
-| 字段名字                                                       | 解释    | 是否必选释   | 
+| 字段名                                                       | 解释    | 是否必选释   | 
 | ------ | -------- | -------- | 
 |-d 或 --data_path| 指定梯度异常落盘文件夹，梯度监控功能输出，一般为$KJ600_OUTPUT_DIR/anomaly_detected。|是 |
 |-o 或 --out_path| 排序后的异常落盘文件地址，默认在--data_path路径下落盘一个anomaly_analyse.json文件| 否 |
