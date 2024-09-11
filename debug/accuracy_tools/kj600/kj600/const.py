@@ -7,3 +7,4 @@ class Const:
     ACTVGRAD_OUT = "output_grad"
 
     OP_LIST = ['min', 'max', 'norm', 'mean', 'id', 'zeros', 'nans']
+    
