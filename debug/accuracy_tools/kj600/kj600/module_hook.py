@@ -584,6 +584,23 @@ class TrainerMon:
                 
         self.param_registered = True
 
+    def _is_target_module(self, module_name, targets):
+        if self.all_xy or self.print_struct:
+            name = vpp_stage + squash_param_name(module_name)
+        else:
+            for pattern in [
+                vpp_stage + squash_param_name(module_name),
+                module_name,
+                vpp_stage + module_name,
+            ]:
+                if pattern in target_names:
+                    name = pattern
+                    if Const.VPP_SEP not in name:
+                        name = vpp_stage + name
+                        self.config['target'][name] = self.config['target'].get(module_name, {})
+                    break
+        return name
+
 
     def _hook_module(self, target_names, module: torch.nn.Module, vpp_stage=''):
         if '_modules' not in module.__dict__:
@@ -680,19 +697,8 @@ class TrainerMon:
         hooked_count = 0 
         if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
-                name = None
-                for pattern in [
-                    vpp_stage + squash_param_name(module_name),
-                    module_name,
-                    vpp_stage + module_name,
-                ]:
-                    if pattern in target_names:
-                        name = pattern
-                        break
-                if self.all_xy or self.print_struct or name:
-                    name = vpp_stage + squash_param_name(module_name) if name is None else name
-                    if Const.VPP_SEP not in name:
-                        name = vpp_stage + name
+                name = self.is_target_name(module_name, targets)
+                if name:
                     if not self.backward_only:
                         handle = submodule.register_forward_hook(fwd_hook_fun)
                         self.handles['xy'].append(handle)
