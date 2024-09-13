@@ -33,15 +33,15 @@ def get_torchair_ge_graph_path(my_path):
     if not os.path.isdir(my_path):
         return None
 
-    my_path_depth = len(my_path.split(os.sep))
     ge_graph_files = []
-
+    my_path_depth = len(my_path.split(os.sep))
+    timestamp_pattern = re.compile(r'(\d+)')
     for cur_path, dirs, file_names in os.walk(my_path):
         for file_name in file_names:
             if file_name.startswith(GE_GRAPH_FILE_PREFIX) and file_name.endswith(".txt"):
-                full_path = os.path.join(cur_path, file_name)
-                match = re.search(r'(\d+)', file_name)
+                match = timestamp_pattern.search(file_name)
                 if match:
+                    full_path = os.path.join(cur_path, file_name)
                     timestamp = int(match.group(1))
                     ge_graph_files.append((full_path, timestamp))
 
@@ -49,15 +49,14 @@ def get_torchair_ge_graph_path(my_path):
             if cur_depth > 5:  # Avoid going too deep
                 break
 
-    # # 明确返回 None 如果没有找到文件
     if ge_graph_files:
         sorted_ge_graph_files = [file for file, timestamp in sorted(ge_graph_files, key=lambda x: x[1])]
         return sorted_ge_graph_files
-    return None
+    return None     # 明确返回 None 如果没有找到文件
 
 
 def gather_data_with_token_id(data_path, fx=False):
-    token_dirs, gathered_files, cur_token_id = [], {}, 0
+    token_dirs, cur_token_id = [], 0
     # Detect the deepest dir level where sub dirs are all digits, and regard as tokens level.
     if fx:
         for cur_path, dirs, file_names in os.walk(data_path):
@@ -91,7 +90,6 @@ def gather_data_with_token_id(data_path, fx=False):
 
 
 def init_ge_dump_data_from_bin_path(ge_dump_path):
-    # gathered_files是一个字典，token_dir的最后一级目录为key，里面的npy文件的路径组成一个list，为这个key的值
     gathered_files_list = gather_data_with_token_id(ge_dump_path)
 
     dump_data_with_token_id_list = []
@@ -127,8 +125,6 @@ def init_ge_dump_data_from_bin_path(ge_dump_path):
 
 def init_fx_dump_data_from_path(fx_dump_path):
     gathered_files_list = gather_data_with_token_id(fx_dump_path, fx=True)
-    # gathered_files是一个字典，token_dir的最后一级目录为key，里面的npy文件的路径组成一个list，为这个key的值
-    # 遇到相同的token_dir，会合并
 
     dump_data_with_token_id_list = []
     for gathered_files in gathered_files_list:
@@ -147,7 +143,6 @@ def init_fx_dump_data_from_path(fx_dump_path):
                 cur_dump_data[cur_op_name] = cur_op_map
             if len(cur_dump_data) > 0:
                 dump_data_with_token_id[token_id - 1] = cur_dump_data  # For FX data, token starts from 1, while GE is 0
-        # return dump_data_with_token_id
         dump_data_with_token_id_list.append(dump_data_with_token_id)
     return dump_data_with_token_id_list
 
@@ -155,16 +150,13 @@ def init_fx_dump_data_from_path(fx_dump_path):
 def acc_compare(golden_path, my_path, output_path=".", ge_graph_path=None):
     logger.info(f"[compare_torchair], golden_path: {golden_path}, my_path: {my_path}, ge_graph_path: {ge_graph_path}")
     set_msaccucmp_path_from_cann()
+
     if ge_graph_path is None:
         ge_graph_path = get_torchair_ge_graph_path(my_path)
-    if isinstance(ge_graph_path, list):
-        graph_map_list = []
-        for path in ge_graph_path:
-            graph_map_list.append(parse_pbtxt_to_dict(path))    # 解析 GE 图，并将其转化为字典 graph_map
-    else:
-        raise TypeError
+    graph_map_list = []
+    for path in ge_graph_path:
+        graph_map_list.append(parse_pbtxt_to_dict(path))    # 解析 GE 图，并将其转化为字典 graph_map
 
-    graph_map_list = parse_pbtxt_to_dict(ge_graph_path)
     my_dump_data_list = init_ge_dump_data_from_bin_path(my_path)     # 从ge路径中提取ge数据
 
     is_golden_fx = get_torchair_ge_graph_path(golden_path) is None  # 判断是fx图还是ge图，fx图返回None，ge图不是None
