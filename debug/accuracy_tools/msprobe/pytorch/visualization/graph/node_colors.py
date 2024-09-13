@@ -29,20 +29,20 @@ class NodeColors(Enum):
     # value值左闭右开, 两个值相同代表固定值
     YELLOW_1 = ("#FFFCF3", {
         GraphConst.SUMMARY_COMPARE: {GraphConst.VALUE: [0, 0.2], GraphConst.DESCRIPTION: SUMMARY_DESCRIPTION},
-        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0, 0.04], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION},
+        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0, 0.05], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION},
         GraphConst.MD5_COMPARE: {GraphConst.VALUE: [1, 1], GraphConst.DESCRIPTION: MD5_DESCRIPTION_Y},
     })
     YELLOW_2 = ("#FFEDBE", {
         GraphConst.SUMMARY_COMPARE: {GraphConst.VALUE: [0.2, 0.4], GraphConst.DESCRIPTION: SUMMARY_DESCRIPTION},
-        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0.04, 0.08], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION}
+        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0.05, 0.1], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION}
     })
     ORANGE_1 = ("#FFDC7F", {
         GraphConst.SUMMARY_COMPARE: {GraphConst.VALUE: [0.4, 0.6], GraphConst.DESCRIPTION: SUMMARY_DESCRIPTION},
-        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0.12, 0.16], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION}
+        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0.1, 0.15], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION}
     })
     ORANGE_2 = ("#FFC62E", {
         GraphConst.SUMMARY_COMPARE: {GraphConst.VALUE: [0.6, 0.8], GraphConst.DESCRIPTION: SUMMARY_DESCRIPTION},
-        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0.16, 0.2], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION}
+        GraphConst.REAL_DATA_COMPARE: {GraphConst.VALUE: [0.15, 0.2], GraphConst.DESCRIPTION: REAL_DATA_DESCRIPTION}
     })
     RED = ("#E32020", {
         GraphConst.SUMMARY_COMPARE: {GraphConst.VALUE: [0.8, 1], GraphConst.DESCRIPTION: SUMMARY_DESCRIPTION},
