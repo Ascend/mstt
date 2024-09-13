@@ -18,7 +18,7 @@ class TestNodeColors(unittest.TestCase):
         self.assertEqual(md5_info[GraphConst.DESCRIPTION], NOT_MATCHED)
         node_red = NodeColors.RED
         real_info = node_red.get_info_by_mode(GraphConst.REAL_DATA_COMPARE)
-        self.assertEqual(real_info[GraphConst.VALUE], [0.4, 1])
+        self.assertEqual(real_info[GraphConst.VALUE], [0.2, 1])
         self.assertEqual(real_info[GraphConst.DESCRIPTION], REAL_DATA_DESCRIPTION)
 
         # 测试不存在的模式
@@ -38,7 +38,7 @@ class TestNodeColors(unittest.TestCase):
 
         # 确保返回的字典具有正确的描述和值范围
         expected_value_range = [0, 0.2]
-        expected_description = "此节点所有输入输出的统计量相对误差."
+        expected_description = "此节点所有输入输出的统计量相对误差, 值越大代表测量值与标杆值的偏差越大, 相对误差计算方式:|(测量值-标杆值)/标杆值|"
         self.assertEqual(colors_info["#FFFCF3"][GraphConst.VALUE], expected_value_range)
         self.assertEqual(colors_info["#FFFCF3"][GraphConst.DESCRIPTION], expected_description)
 
@@ -49,7 +49,7 @@ class TestNodeColors(unittest.TestCase):
         self.assertNotIn("#FFDC7F", colors_info)
 
         expected_value_range = [1, 1]
-        expected_description = "此节点所有输入输出的md5值相同."
+        expected_description = "与标杆相比, 此节点所有输入输出的md5值相同"
         self.assertEqual(colors_info["#FFFCF3"][GraphConst.VALUE], expected_value_range)
         self.assertEqual(colors_info["#FFFCF3"][GraphConst.DESCRIPTION], expected_description)
 
