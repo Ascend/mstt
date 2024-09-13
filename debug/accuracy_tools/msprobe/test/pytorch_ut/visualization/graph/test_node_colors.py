@@ -7,7 +7,6 @@ from msprobe.pytorch.visualization.utils import GraphConst
 class TestNodeColors(unittest.TestCase):
 
     def test_get_info_by_mode(self):
-        # 测试特定模式的信息获取
         node_yellow = NodeColors.YELLOW_1
         summary_info = node_yellow.get_info_by_mode(GraphConst.SUMMARY_COMPARE)
         self.assertEqual(summary_info[GraphConst.VALUE], [0, 0.2])
@@ -20,8 +19,6 @@ class TestNodeColors(unittest.TestCase):
         real_info = node_red.get_info_by_mode(GraphConst.REAL_DATA_COMPARE)
         self.assertEqual(real_info[GraphConst.VALUE], [0.2, 1])
         self.assertEqual(real_info[GraphConst.DESCRIPTION], REAL_DATA_DESCRIPTION)
-
-        # 测试不存在的模式
         none_info = node_yellow.get_info_by_mode("non_existent_mode")
         self.assertEqual(none_info, {})
 
