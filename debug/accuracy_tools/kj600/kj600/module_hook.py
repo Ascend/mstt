@@ -278,6 +278,13 @@ class TrainerMon:
         self._register_param_name(model)
 
         self.micro_batch_number = grad_acc_steps
+
+        targets = self.config['targets']
+        module_in_all_stage = [key for key in targets.keys() if Const.VPP_SEP not in key]
+        for key in module_in_all_stage:
+            struct = targets.pop(key)
+            targets.update({f'{vpp_stage}{Const.VPP_SEP}{key}':struct for vpp_stage in range(len(model))})
+
         hooked_count = 0
         for vpp_stage, model_chunk in enumerate(model):
             vpp_stage = f'{vpp_stage}{Const.VPP_SEP}'
@@ -593,14 +600,10 @@ class TrainerMon:
         else:
             for pattern in [
                 vpp_stage + squash_param_name(module_name),
-                module_name,
                 vpp_stage + module_name,
             ]:
                 if pattern in targets:
                     name = pattern
-                    if Const.VPP_SEP not in name:
-                        name = vpp_stage + name
-                        self.config['targets'][name] = self.config['targets'].get(module_name, {})
                     break
         return name
 
