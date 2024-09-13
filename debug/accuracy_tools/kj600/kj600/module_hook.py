@@ -594,18 +594,15 @@ class TrainerMon:
         self.param_registered = True
 
     def _is_target_module(self, module_name, targets, vpp_stage):
-        name = None
         if self.all_xy or self.print_struct:
-            name = vpp_stage + squash_param_name(module_name)
-        else:
-            for pattern in [
-                vpp_stage + squash_param_name(module_name),
-                vpp_stage + module_name,
-            ]:
-                if pattern in targets:
-                    name = pattern
-                    break
-        return name
+            return vpp_stage + squash_param_name(module_name)
+        for pattern in [
+            vpp_stage + squash_param_name(module_name),
+            vpp_stage + module_name,
+        ]:
+            if pattern in targets:
+                return pattern
+        return None
 
 
     def _hook_module(self, target_names, module: torch.nn.Module, vpp_stage=''):
