@@ -697,7 +697,7 @@ class TrainerMon:
         hooked_count = 0 
         if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
-                name = self.is_target_name(module_name, targets)
+                name = self._is_target_module(module_name, targets)
                 if name:
                     if not self.backward_only:
                         handle = submodule.register_forward_hook(fwd_hook_fun)
