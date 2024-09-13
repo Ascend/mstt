@@ -278,11 +278,13 @@ class TrainerMon:
         self._register_param_name(model)
 
         self.micro_batch_number = grad_acc_steps
+        hooked_count = 0
         for vpp_stage, model_chunk in enumerate(model):
             vpp_stage = f'{vpp_stage}{Const.VPP_SEP}'
             targets = [x for x, _ in model_chunk.named_modules()] if self.print_struct else self.config['targets'].keys()
-            hooked_count = self._hook_module(targets, model_chunk, vpp_stage)
-            print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
+            hooked_count += self._hook_module(targets, model_chunk, vpp_stage)
+        
+        print_rank_0(f"> {hooked_count} out of {len(self.config['targets'])} are monitored.")
 
         def clone_if_tensor(args):
                 if isinstance(args, tuple):
