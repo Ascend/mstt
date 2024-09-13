@@ -584,7 +584,8 @@ class TrainerMon:
                 
         self.param_registered = True
 
-    def _is_target_module(self, module_name, targets):
+    def _is_target_module(self, module_name, targets, vpp_stage):
+        name = None
         if self.all_xy or self.print_struct:
             name = vpp_stage + squash_param_name(module_name)
         else:
@@ -593,11 +594,11 @@ class TrainerMon:
                 module_name,
                 vpp_stage + module_name,
             ]:
-                if pattern in target_names:
+                if pattern in targets:
                     name = pattern
                     if Const.VPP_SEP not in name:
                         name = vpp_stage + name
-                        self.config['target'][name] = self.config['target'].get(module_name, {})
+                        self.config['targets'][name] = self.config['targets'].get(module_name, {})
                     break
         return name
 
@@ -697,7 +698,7 @@ class TrainerMon:
         hooked_count = 0 
         if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
-                name = self._is_target_module(module_name, targets)
+                name = self._is_target_module(module_name, target_names, vpp_stage)
                 if name:
                     if not self.backward_only:
                         handle = submodule.register_forward_hook(fwd_hook_fun)
