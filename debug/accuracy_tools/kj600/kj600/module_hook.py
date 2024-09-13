@@ -701,17 +701,18 @@ class TrainerMon:
         if self.xy_distribution or self.print_struct:
             for module_name, submodule in module.named_modules():
                 name = self._is_target_module(module_name, target_names, vpp_stage)
-                if name:
-                    if not self.backward_only:
-                        handle = submodule.register_forward_hook(fwd_hook_fun)
-                        self.handles['xy'].append(handle)
-                        self.module_fwd_hook_context_by_module[submodule] = ModuleHookContext(name)
-                    if not self.forward_only:
-                        handle = submodule.register_full_backward_hook(bwd_hook_fun)
-                        self.handles['xy'].append(handle)
-                        self.module_bwd_hook_context_by_module[submodule] = ModuleHookContext(name)
-                    print_rank_0(f"> {name} is monitored successfully")
-                    hooked_count += 1
+                if not name:
+                    continue
+                if not self.backward_only:
+                    handle = submodule.register_forward_hook(fwd_hook_fun)
+                    self.handles['xy'].append(handle)
+                    self.module_fwd_hook_context_by_module[submodule] = ModuleHookContext(name)
+                if not self.forward_only:
+                    handle = submodule.register_full_backward_hook(bwd_hook_fun)
+                    self.handles['xy'].append(handle)
+                    self.module_bwd_hook_context_by_module[submodule] = ModuleHookContext(name)
+                print_rank_0(f"> {name} is monitored successfully")
+                hooked_count += 1
         return hooked_count
 
     def _hook_weights(self):
