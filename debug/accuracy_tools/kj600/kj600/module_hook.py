@@ -602,7 +602,7 @@ class TrainerMon:
         ]:
             if pattern in targets:
                 return pattern
-        return None
+        return ""
 
 
     def _hook_module(self, target_names, module: torch.nn.Module, vpp_stage=''):
