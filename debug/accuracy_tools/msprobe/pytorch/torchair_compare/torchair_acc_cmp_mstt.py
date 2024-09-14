@@ -68,7 +68,7 @@ def gather_data_with_token_id(data_path, fx=False):
     else:
         token_dirs = []
         for cur_path, dirs, _ in sorted(os.walk(data_path), key=lambda x: x[0]):
-            if not dir:
+            if not dirs:
                 token_dirs.append(cur_path)
 
     if len(token_dirs) == 0:

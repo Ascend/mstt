@@ -54,7 +54,8 @@ setup(
         "twisted",
         "matplotlib",
         "protobuf <= 3.20.1",
-        "service_identity"
+        "service_identity",
+        "onnx"
     ],
     include_package_data=True,
     ext_modules=[],
