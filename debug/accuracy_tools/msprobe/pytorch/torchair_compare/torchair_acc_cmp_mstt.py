@@ -13,7 +13,8 @@ def save_compare_reault_to_csv(gathered_row_data, output_path=".", columns=CSV_G
     if not os.path.exists(output_path):
         os.makedirs(output_path)
 
-    cur_time = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
+    local_timezone = datetime.datetime.now().astimezone().tzinfo
+    cur_time = datetime.datetime.now().astimezone(local_timezone).strftime('%Y%m%d%H%M%S')
     csv_save_path = os.path.join(output_path, f"mstt_cmp_report_{cur_time}.csv")
 
     # 过滤不宜展示的数据，int8建议只与int8比较
@@ -36,7 +37,7 @@ def get_torchair_ge_graph_path(my_path):
     ge_graph_files = []
     my_path_depth = len(my_path.split(os.sep))
     timestamp_pattern = re.compile(r'(\d+)')
-    for cur_path, dirs, file_names in os.walk(my_path):
+    for cur_path, _, file_names in os.walk(my_path):
         for file_name in file_names:
             if file_name.startswith(GE_GRAPH_FILE_PREFIX) and file_name.endswith(".txt"):
                 match = timestamp_pattern.search(file_name)
@@ -52,14 +53,15 @@ def get_torchair_ge_graph_path(my_path):
     if ge_graph_files:
         sorted_ge_graph_files = [file for file, timestamp in sorted(ge_graph_files, key=lambda x: x[1])]
         return sorted_ge_graph_files
-    return None     # 明确返回 None 如果没有找到文件
+    else:
+        return None     # 返回 None 如果没有找到文件
 
 
 def gather_data_with_token_id(data_path, fx=False):
     token_dirs, cur_token_id = [], 0
     # Detect the deepest dir level where sub dirs are all digits, and regard as tokens level.
     if fx:
-        for cur_path, dirs, file_names in os.walk(data_path):
+        for cur_path, dirs, _ in os.walk(data_path):
             if len(dirs) == 0:
                 continue
             if all([len(ii) < MAX_TOKEN_LEN and str.isdigit(ii) for ii in dirs]):
@@ -79,12 +81,12 @@ def gather_data_with_token_id(data_path, fx=False):
         gathered_files = {}
         cur_basename = os.path.basename(token_dir)
         cur_token_id = int(cur_basename) if str.isdigit(cur_basename) else 0
-        for cur_path, dirs, file_names in os.walk(token_dir):
+        for cur_path, _, file_names in os.walk(token_dir):
             if gathered_files:
                 gathered_files = {}
             file_names = [os.path.join(cur_path, file_name) for file_name in file_names]
             gathered_files.setdefault(cur_token_id, []).extend(file_names)
-            if gathered_files[cur_token_id]:
+            if gathered_files.get(cur_token_id, None):
                 gathered_files_list.append(gathered_files)
     return gathered_files_list
 
@@ -170,7 +172,8 @@ def acc_compare(golden_path, my_path, output_path=".", ge_graph_path=None):
     logger.info(f"All token ids in my_dump_data: {my_dump_data_list[0].keys()}")
     logger.info(f"All token ids in golden_dump_data: {my_dump_data_list[0].keys()}")
 
-    for i in range(len(graph_map_list)):
+    graph_map_list_len = len(graph_map_list)
+    for i in range(graph_map_list_len):
         graph_map = graph_map_list[i]
         my_dump_data = my_dump_data_list[i]
         golden_dump_data = golden_dump_data_list[i]
