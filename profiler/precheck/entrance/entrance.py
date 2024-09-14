@@ -24,6 +24,8 @@ from analyze.analyze import Analysis
 from common.config import Config
 from manager.group_manager import GroupManager
 from test_op.test_op import Statistics
+import logging
+logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
 
 class Entrance:
     statistics_list = []
@@ -35,6 +37,7 @@ class Entrance:
     
     @staticmethod
     def gather_rank_data(tensor, local_rank) -> list:
+        logging.info(f"gather rank data, {local_rank}")
         dist.barrier()
         gather_list = []
         rank_size = GroupManager().get_rank_size()
@@ -57,10 +60,14 @@ class Entrance:
         rank = GroupManager().get_rank()
         local_rank = GroupManager().get_local_rank()
         statistics_list = ['']* len(Config.CHECK_LIST)
+        logging.info(f"start run, rank is {rank}, local_rank is {local_rank}")
         if Config.CHECK_LIST is None:
+            logging.warning("CHECK_LIST is None")
             return
         for op_name, op_func in Config.CHECK_LIST.items():
             statistics_list[op_name.op_func] = op_func(rank=local_rank).run()
+            if local_rank == 0:
+                logging.info(str(op_name).split('.')[-1] + "finished")
         tensor = self.generate_tensor(statistics_list, local_rank)
         gather_list = self.gather_rank_data(tensor, local_rank)
         if Analysis().analyze(rank=rank, gather_list=gather_list):

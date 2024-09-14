@@ -18,6 +18,9 @@ from common.config import OpLevel,DataLevel,Config
 from common.utils import get_current_time_str,create_csv_writer
 from manager.group_manager import GroupManager
 from prettytable import PrettyTable
+import logging
+logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
+
 class Analysis:
     
     @staticmethod
@@ -49,6 +52,7 @@ class Analysis:
         创建csv文件
         '''
         if not complete_data:
+            logging.warning("No data to write")
             return
         headers = list(complete_data[0].keys()) if rank == 0 else []
         list_data = [list(data.values()) for data in complete_data]
@@ -87,4 +91,5 @@ class Analysis:
                 complete_data = self._add_data(tensor_data)
                 self._print_result(complete_data)
                 self._write_csv(csv_path, node * GroupManager().get_rank_size() + rank_id, complete_data)
+            logging.info(f'For further evaluation, please open csv file on {csv_path}')
         return True
