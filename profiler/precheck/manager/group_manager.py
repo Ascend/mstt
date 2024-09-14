@@ -26,23 +26,15 @@ setup_logging()
 class GroupManager:
     _initialized = False
     INVAILD_VALUE = -1
-    
-    def check_env_var(self, var_name, min_val):
-        value = os.environ[var_name]
-        if value is not None and value.isdigit() and int(value) > min_val:
-            return int(value)
-        else:
-            logging.warning("%s is not set or invalid", var_name)
-            sys.exit(INVALID_VALUE)
-            
-    def __init__(self: any) -> None:
+
+    def __init__(self:any)->None:
         if not self._initialized:
             self._initialized = True
-            self._rank = self.check_env_var('RANK', -1)
-            self._local_rank = self.check_env_var('LOCAL_RANK', -1)
-            self._world_size = self.check_env_var('WORLD_SIZE', 0)
-            self._group_rank = self.check_env_var('GROUP_RANK', 0)
-            self._rank_size = self.check_env_var('LOCAL_WORLD_SIZE', 0)
+            self._rank = int(os.environ['RANK'])
+            self._local_rank = int(os.environ['LOCAL_RANK'])
+            self._world_size = int(os.environ['WORLD_SIZE'])
+            self._group_rank = int(os.environ['GROUP_RANK'])
+            self._rank_size = int(os.environ['LOCAL_WORLD_SIZE'])
             self._local_group = None
             self._gather_group = None
     

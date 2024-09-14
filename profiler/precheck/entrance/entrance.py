@@ -76,7 +76,8 @@ class Entrance:
         gather_list = self.gather_rank_data(tensor, local_rank)
         if Analysis().analyze(rank=rank, gather_list=gather_list):
             return 0
-            
+        return 0
+
     def main(self: any) -> None:
         torch.npu.set_device(int(os.environ['LOCAL_RANK']))
         dist.init_process_group(backend='hccl', rank=int(os.environ['RANK']), world_size=int(os.environ['WORLD_SIZE']), timeout=datetime.timedelta(seconds=1800))
