@@ -25,12 +25,13 @@ from analyze.analyze import Analysis
 from common.config import Config
 from manager.group_manager import GroupManager
 from test_op.test_op import Statistics
+from common.utils import setup_logging
 
-logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
+setup_logging()
 
 class Entrance:
     statistics_list = []
-    
+    INVAILD_VALUE = -1
     @staticmethod
     def generate_tensor(statistics_list: List[Statistics], local_rank) -> any:
         return torch.Tensor([[s.rank_id, s.e2e_time, s.total_time, s.free_time, s.max_time, s.min_time,
@@ -67,7 +68,7 @@ class Entrance:
         logging.info("start run, rank is %s, local_rank is %s", rank, local_rank)
         if Config.CHECK_LIST is None:
             logging.warning("CHECK_LIST is None")
-            return
+            return INVAILD_VALUE
         for op_name, op_func in Config.CHECK_LIST.items():
             statistics_list[op_name.op_func] = op_func(rank=local_rank).run()
             if local_rank == 0:

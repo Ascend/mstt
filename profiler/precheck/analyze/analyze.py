@@ -19,12 +19,10 @@ from prettytable import PrettyTable
 
 from common.constant import Constant
 from common.config import OpLevel,DataLevel,Config
-from common.utils import get_current_time_str,create_csv_writer
+from common.utils import get_current_time_str,create_csv_writer,setup_logging
 from manager.group_manager import GroupManager
 
-
-logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
-
+setup_logging()
 class Analysis:
     
     @staticmethod
@@ -34,7 +32,7 @@ class Analysis:
         '''
         keys=[
             Constant.RANK_ID, Constant.E2E_TIME, Constant.TOTAL_TIME, Constant.FREE_TIME,
-            Constant.MAX_TIME, Constant. MIN_TIME, Constant. SIZE, Constant. BANDWIDTH, Constant.COUNT
+            Constant.MAX_TIME, Constant.MIN_TIME, Constant.SIZE, Constant.BANDWIDTH, Constant.COUNT
             ]
         result=[]
         for op_index, tensor in enumerate(tensor_data):

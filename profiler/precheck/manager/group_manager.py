@@ -19,19 +19,26 @@ import logging
 import torch
 import torch.distributed as dist
 from common.singleton import singleton
+from common.utils import setup_logging
 
-logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
+setup_logging()
 @singleton
 class GroupManager:
     _initialized = False
+    INVAILD_VALUE = -1
     def __init__(self:any)->None:
         if not self._initialized:
             self._initialized = True
-            self._rank = int(os.environ['RANK']) if str(os.environ['RANK']).isdigit() and 0 <os.environ['RANK'] < 2048 else logging.warning("RANK is not set or invalid")
-            self._local_rank = int(os.environ['LOCAL_RANK']) if str(os.environ['LOCAL_RANK']).isdigit() and 0 <os.environ['LOCAL_RANK'] < 9 else logging.warning("LOCAL_RANK is not set or invalid")
-            self._world_size = int(os.environ['WORLD_SIZE']) if str(os.environ['WORLD_SIZE']).isdigit() and 0 <os.environ['WORLD_SIZE'] < 2048 else logging.warning("WORLD_SIZE is not set or invalid")
-            self._group_rank = int(os.environ['GROUP_RANK']) if str(os.environ['GROUP_RANK']).isdigit() and 0 <os.environ['GROUP_RANK'] < 2048 else logging.warning("GROUP_RANK is not set or invalid")
-            self._rank_size = int(os.environ['LOCAL_WORLD_SIZE']) if str(os.environ['LOCAL_WORLD_SIZE']).isdigit() and 0 <os.environ['LOCAL_WORLD_SIZE'] < 2048 else logging.warning("LOCAL_WORLD_SIZE is not set or invalid")
+            self._rank = -1
+            self._local_rank = -1
+            self._world_size = 0
+            self._group_rank = 0
+            self._rank_size = 0
+            self._rank = int(os.environ['RANK']) if str(os.environ['RANK']).isdigit() and -1 < int(os.environ['RANK']) < 65536 else logging.warning("RANK is not set or invalid")
+            self._local_rank = int(os.environ['LOCAL_RANK']) if str(os.environ['LOCAL_RANK']).isdigit() and -1 < int(os.environ['LOCAL_RANK']) < 65536 else logging.warning("LOCAL_RANK is not set or invalid")
+            self._world_size = int(os.environ['WORLD_SIZE']) if str(os.environ['WORLD_SIZE']).isdigit() and 0 < int(os.environ['WORLD_SIZE']) < 65536 else logging.warning("WORLD_SIZE is not set or invalid")
+            self._group_rank = int(os.environ['GROUP_RANK']) if str(os.environ['GROUP_RANK']).isdigit() and 0 < int(os.environ['GROUP_RANK']) < 65536 else logging.warning("GROUP_RANK is not set or invalid")
+            self._rank_size = int(os.environ['LOCAL_WORLD_SIZE']) if str(os.environ['LOCAL_WORLD_SIZE']).isdigit() and 0 < int(os.environ['LOCAL_WORLD_SIZE']) < 65536 else logging.warning("LOCAL_WORLD_SIZE is not set or invalid")
             self._local_group = None
             self._gather_group = None
             
@@ -59,7 +66,7 @@ class GroupManager:
         if self._gather_group is None:
             if self._rank_size == 0:
                 logging.warning("rank size is 0")
-                return
+                return INVAILD_VALUE
             groups = [x for x in range(self._world_size) if x % self._rank_size == 0]
             if self._local_rank == 0:
                 logging.info("gather groups are : %s", groups)

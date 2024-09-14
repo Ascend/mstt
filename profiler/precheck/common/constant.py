@@ -29,7 +29,7 @@ class Constant:
     COUNT = "COUNT"
     BYTE_SIZE = 1024
     MILLI_SECOND = 1000
-    DATA_LEN = 8192 
+    CHUNK_SIZE = 8192 
     NA = "N/A"
     BANDWIDTH_RATIO = 0.9
     WRITE_MODES = stat.S_IWUSR | stat.S_IRUSR | stat.S_IRGRP
