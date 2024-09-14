@@ -56,18 +56,15 @@ class Entrance:
         GroupManager()
         rank = GroupManager().get_rank()
         local_rank = GroupManager().get_local_rank()
-        index=1
-        while True:
-            statistics_list = ['']* len(Config.CHECK_LIST)
-            if Config.CHECK_LIST is None:
-                break
-            for op_name, op_func in Config.CHECK_LIST.items():
-                statistics_list[op_name.op_func] = op_func(rank=local_rank).run()
-            tensor = self.generate_tensor(statistics_list, local_rank)
-            gather_list = self.gather_rank_data(tensor, local_rank)
-            if Analysis().analyze(rank=rank, gather_list=gather_list):
-                break
-            index += 1
+        statistics_list = ['']* len(Config.CHECK_LIST)
+        if Config.CHECK_LIST is None:
+            return
+        for op_name, op_func in Config.CHECK_LIST.items():
+            statistics_list[op_name.op_func] = op_func(rank=local_rank).run()
+        tensor = self.generate_tensor(statistics_list, local_rank)
+        gather_list = self.gather_rank_data(tensor, local_rank)
+        if Analysis().analyze(rank=rank, gather_list=gather_list):
+            return
             
     def main(self: any) -> None:
         torch.npu.set_device(int(os.environ['LOCAL_RANK']))
