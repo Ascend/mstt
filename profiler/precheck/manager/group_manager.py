@@ -26,22 +26,26 @@ setup_logging()
 class GroupManager:
     _initialized = False
     INVAILD_VALUE = -1
-    def __init__(self:any)->None:
+    
+    def check_env_var(self, var_name, min_val):
+        value = os.environ[var_name]
+        if value is not None and value.isdigit() and int(value) > min_val:
+            return int(value)
+        else:
+            logging.warning("%s is not set or invalid", var_name)
+            sys.exit(INVALID_VALUE)
+            
+    def __init__(self: any) -> None:
         if not self._initialized:
             self._initialized = True
-            self._rank = -1
-            self._local_rank = -1
-            self._world_size = 0
-            self._group_rank = 0
-            self._rank_size = 0
-            self._rank = int(os.environ['RANK']) if str(os.environ['RANK']).isdigit() and -1 < int(os.environ['RANK']) < 65536 else logging.warning("RANK is not set or invalid")
-            self._local_rank = int(os.environ['LOCAL_RANK']) if str(os.environ['LOCAL_RANK']).isdigit() and -1 < int(os.environ['LOCAL_RANK']) < 65536 else logging.warning("LOCAL_RANK is not set or invalid")
-            self._world_size = int(os.environ['WORLD_SIZE']) if str(os.environ['WORLD_SIZE']).isdigit() and 0 < int(os.environ['WORLD_SIZE']) < 65536 else logging.warning("WORLD_SIZE is not set or invalid")
-            self._group_rank = int(os.environ['GROUP_RANK']) if str(os.environ['GROUP_RANK']).isdigit() and 0 < int(os.environ['GROUP_RANK']) < 65536 else logging.warning("GROUP_RANK is not set or invalid")
-            self._rank_size = int(os.environ['LOCAL_WORLD_SIZE']) if str(os.environ['LOCAL_WORLD_SIZE']).isdigit() and 0 < int(os.environ['LOCAL_WORLD_SIZE']) < 65536 else logging.warning("LOCAL_WORLD_SIZE is not set or invalid")
+            self._rank = self.check_env_var('RANK', -1)
+            self._local_rank = self.check_env_var('LOCAL_RANK', -1)
+            self._world_size = self.check_env_var('WORLD_SIZE', 0)
+            self._group_rank = self.check_env_var('GROUP_RANK', 0)
+            self._rank_size = self.check_env_var('LOCAL_WORLD_SIZE', 0)
             self._local_group = None
             self._gather_group = None
-            
+    
     def get_rank(self):
         return self._rank
     

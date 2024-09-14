@@ -60,8 +60,7 @@ class Entrance:
             dist.gather(rank_tensor, gather_list = gather_list, dst= 0, group=GroupManager().get_gather_group())
         return gather_list
     
-    def run(self):
-        GroupManager()
+    def run(self) -> int:
         rank = GroupManager().get_rank()
         local_rank = GroupManager().get_local_rank()
         statistics_list = ['']* len(Config.CHECK_LIST)

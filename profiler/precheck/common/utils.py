@@ -17,7 +17,9 @@ import os
 from datetime import datetime
 from datetime import timezone
 from common.constant import Constant
-from ..prof_common.path_manager import PathManager
+current_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.append(os.path.join(current_path, '..' ))
+from prof_common.path_manager import PathManager
 
 def setup_logging():
     logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
