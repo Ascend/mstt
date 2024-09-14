@@ -50,7 +50,7 @@ class Entrance:
         dist.gather(tensor, gather_list = gather_list, dst= rank // rank_size * rank_size, group = GroupManager().get_local_group())
         if rank_size == 0:
             logging.info("rank_size is 0")
-            return
+            return gather_list
         if rank % rank_size == 0:
             rank_tensor = torch.stack(gather_list)
             gather_list = []
@@ -76,7 +76,7 @@ class Entrance:
         tensor = self.generate_tensor(statistics_list, local_rank)
         gather_list = self.gather_rank_data(tensor, local_rank)
         if Analysis().analyze(rank=rank, gather_list=gather_list):
-            return
+            return 0
             
     def main(self: any) -> None:
         torch.npu.set_device(int(os.environ['LOCAL_RANK']))
