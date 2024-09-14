@@ -32,7 +32,7 @@ def save_compare_reault_to_csv(gathered_row_data, output_path=".", columns=CSV_G
 
 def get_torchair_ge_graph_path(my_path):
     if not os.path.isdir(my_path):
-        return None
+        return []
 
     ge_graph_files = []
     my_path_depth = len(my_path.split(os.sep))
@@ -54,7 +54,7 @@ def get_torchair_ge_graph_path(my_path):
         sorted_ge_graph_files = [file for file, timestamp in sorted(ge_graph_files, key=lambda x: x[1])]
         return sorted_ge_graph_files
     else:
-        return None     # 返回 None 如果没有找到文件
+        return []
 
 
 def gather_data_with_token_id(data_path, fx=False):
