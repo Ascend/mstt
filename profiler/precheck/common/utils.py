@@ -17,7 +17,7 @@ import os
 from datetime import datetime
 from datetime import timezone
 from common.constant import Constant
-from path_manager import PathManager
+from ..prof_common.path_manager import PathManager
 
 def create_csv_writer(csv_file_path: str, headers: list,data: list):
     PathManager.check_path_writeable(csv_file_path)

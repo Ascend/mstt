@@ -16,10 +16,10 @@ import importlib
 import os
 import sys
 if __name__ == '__main__':
-    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),'..')))
+    sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
     MODEL_PATH = "entrance.entrance"
     ENTRANCE_CLASS = "Entrance"
     os.umask(0o027)
     entrance_module = importlib.import_module(MODEL_PATH)
-    if hasattr(entrance_module,ENTRANCE_CLASS):
-        getattr(entrance_module,ENTRANCE_CLASS)().main()
+    if hasattr(entrance_module, ENTRANCE_CLASS):
+        getattr(entrance_module, ENTRANCE_CLASS)().main()

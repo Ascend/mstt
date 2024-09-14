@@ -31,7 +31,7 @@ class Entrance:
     @staticmethod
     def generate_tensor(statistics_list: List[Statistics], local_rank) -> any:
         return torch.Tensor([[s.rank_id, s.e2e_time, s.total_time, s.free_time, s.max_time, s.min_time,
-                              s.size, s.bandwidth,s.count ] for s in statistics_list]).npu(local_rank)
+                              s.size, s.bandwidth, s.count] for s in statistics_list]).npu(local_rank)
     
     @staticmethod
     def gather_rank_data(tensor, local_rank) -> list:
@@ -41,14 +41,14 @@ class Entrance:
         rank = GroupManager().get_rank()
         if local_rank == 0:
             for _ in range(rank_size):
-                gather_list.append((torch.zeros(len(Config.CHECK_LIST),9)).npu(local_rank))
-        dist.gather(tensor, gather_list = gather_list, dst= rank // rank_size * rank_size,group = GroupManager().get_local_group())
+                gather_list.append((torch.zeros(len(Config.CHECK_LIST), 9)).npu(local_rank))
+        dist.gather(tensor, gather_list = gather_list, dst= rank // rank_size * rank_size, group = GroupManager().get_local_group())
         if rank % rank_size == 0:
             rank_tensor = torch.stack(gather_list)
             gather_list = []
             if rank == 0:
                 for _ in range(GroupManager().get_world_size() // rank_size):
-                    gather_list.append((torch.zeros(rank_size, len(Config.CHECK_LIST),9)).npu(local_rank))
+                    gather_list.append((torch.zeros(rank_size, len(Config.CHECK_LIST), 9)).npu(local_rank))
             dist.gather(rank_tensor, gather_list = gather_list, dst= 0, group=GroupManager().get_gather_group())
         return gather_list
     

@@ -27,7 +27,7 @@ class Analysis:
         '''
         keys=[
             Constant.RANK_ID, Constant.E2E_TIME, Constant.TOTAL_TIME, Constant.FREE_TIME,
-            Constant.MAX_TIME, Constant. MIN_TIME,Constant. SIZE,Constant. BANDWIDTH, Constant.COUNT
+            Constant.MAX_TIME, Constant. MIN_TIME, Constant. SIZE, Constant. BANDWIDTH, Constant.COUNT
             ]
         result=[]
         for op_index, tensor in enumerate(tensor_data):
@@ -81,10 +81,10 @@ class Analysis:
         if rank != 0:
             return True
         csv_path=os.path.abspath(f"./analyze_{get_current_time_str()}.csv")
-        for node,node_tensor in enumerate(gather_list):
+        for node, node_tensor in enumerate(gather_list):
             node_tensor_list = node_tensor.tolist()
-            for rank_id,tensor_data in enumerate(node_tensor_list):
+            for rank_id, tensor_data in enumerate(node_tensor_list):
                 complete_data = self._add_data(tensor_data)
                 self._print_result(complete_data)
-                self._write_csv(csv_path,node * GroupManager().get_rank_size() + rank_id, complete_data)
+                self._write_csv(csv_path, node * GroupManager().get_rank_size() + rank_id, complete_data)
         return True
