@@ -22,17 +22,18 @@ import torch.distributed as dist
 from torch.distributed.distributed_c10d import _world
 
 class TestMul(TestOp):
-    def __init__(self : any, pre_train: int=10, train: int=100, rank: int = 0) -> None:
+    def __init__(self: any, pre_train: int=10, train: int=100, rank: int = 0) -> None:
         super().__init__(pre_train, train, rank)
+        
     def run(self: any) -> Statistics:
         stream = torch_npu.npu.current_stream()
         t1 = torch.rand((128, 128, 512, 128), requires_grad=True).npu(self.rank)
         t2 = torch.rand((128, 128, 512, 128), requires_grad=True).npu(self.rank)
-        out = torch.mul(t1, t2)
+        output_tensor = torch.mul(t1, t2)
         stream.synchronize()
         s = Statistics()
         s.rank_id = GroupManager().get_rank()
-        s.size = self.calculate_tensor_size_g(out)
+        s.size = self.calculate_tensor_size_g(output_tensor)
         for i in range(self.pre_train + self.train):
             if i < self.pre_train:
                 torch.mul(t1, t2)
@@ -55,6 +56,6 @@ class TestMul(TestOp):
         stream.record_event(e_end)
         s.e2e_time = e_start.elapsed_time(e_end)
         s.free_time = s.e2e_time - s.total_time
-        del out
+        del output_tensor
         torch_npu.npu.empty_cache()
         return s

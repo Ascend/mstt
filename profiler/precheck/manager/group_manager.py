@@ -14,10 +14,12 @@
 # limitations under the License.
 import datetime
 import os
+import logging
+
 import torch
 import torch.distributed as dist
 from common.singleton import singleton
-import logging
+
 logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
 @singleton
 class GroupManager:
@@ -49,15 +51,18 @@ class GroupManager:
         if self._local_group is None:
             groups=[x for x in range(self._group_rank * self._rank_size , (self._group_rank+1) * self._rank_size )]
             if self._local_rank == 0:
-                logging.info(f"local groups are : {groups}")
+                logging.info("local groups are : %s", groups)
             self._local_group = dist.new_group(ranks = groups, timeout = datetime.timedelta(seconds=1800))
         return self._local_group
     
     def get_gather_group(self):
         if self._gather_group is None:
+            if self._rank_size == 0:
+                logging.warning("rank size is 0")
+                return None
             groups = [x for x in range(self._world_size) if x % self._rank_size == 0]
             if self._local_rank == 0:
-                logging.info(f"gather groups are : {groups}")
+                logging.info("gather groups are : %s", groups)
             self._gather_group = dist.new_group(ranks = groups, timeout = datetime.timedelta(seconds=1800))
         return self._gather_group
         

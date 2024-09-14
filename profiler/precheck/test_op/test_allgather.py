@@ -24,6 +24,7 @@ from torch.distributed.distributed_c10d import _world
 class TestAllGather(TestOp):
     def __init__(self : any, pre_train: int=10, train: int=100, rank: int = 0) -> None:
         super().__init__(pre_train, train, rank)
+        
     def run(self) -> Statistics:
         rank_size = GroupManager().get_rank_size()
         group = GroupManager().get_local_group()

@@ -22,6 +22,7 @@ import torch.distributed as dist
 class TestMatMul(TestOp):
     def __init__(self : any, pre_train: int=10, train: int=100, rank: int = 0) -> None:
         super().__init__(pre_train, train, rank)
+        
     def run(self: any) -> Statistics:
         stream = torch_npu.npu.current_stream()
         t1 = torch.rand((65536,16384), requires_grad=True).npu(self.rank)

@@ -24,18 +24,19 @@ from torch.distributed.distributed_c10d import _world
 class TestAllReduce(TestOp):
     def __init__(self : any, pre_train: int=10, train: int=100, rank: int = 0) -> None:
         super().__init__(pre_train, train, rank)
+        
     def run(self) -> Statistics:
         group = GroupManager().get_local_group()
         stream = torch_npu.npu.current_stream()
         t1 = torch.rand((8192,16384), requires_grad=True).npu(self.rank)
         t2 = torch.rand((16384,32768), requires_grad=True).npu(self.rank)
-        out = torch.matmul(t1, t2)
+        output_tensor = torch.matmul(t1, t2)
         s = Statistics()
         s.rank_id = GroupManager().get_rank()
-        s.size = self.calculate_tensor_size_g(out)
+        s.size = self.calculate_tensor_size_g(output_tensor)
         for i in range(self.pre_train + self.train):
             if i < self.pre_train:
-                dist.all_reduce(out, group=group)
+                dist.all_reduce(output_tensor, group=group)
                 stream.synchronize()
                 continue
             elif i == self.pre_train:
@@ -44,7 +45,7 @@ class TestAllReduce(TestOp):
                 stream.record_event(e_start)
             start_event = torch_npu.npu.Event(enable_timing=True)
             stream.record_event(start_event)
-            dist.all_reduce(out, group=group)
+            dist.all_reduce(output_tensor, group=group)
             stream.synchronize()
             end_event = torch_npu.npu.Event(enable_timing=True)
             stream.record_event(end_event)
@@ -60,6 +61,6 @@ class TestAllReduce(TestOp):
         s.free_time = s.e2e_time - s.total_time
         s.bandwidth = s.size * s.count / s.total_time * Constant.MILLI_SECOND
         dist.barrier(group=group)
-        del out
+        del output_tensor
         torch_npu.npu.empty_cache()
         return s

@@ -13,12 +13,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import os
+import logging
+
+from prettytable import PrettyTable
+
 from common.constant import Constant
 from common.config import OpLevel,DataLevel,Config
 from common.utils import get_current_time_str,create_csv_writer
 from manager.group_manager import GroupManager
-from prettytable import PrettyTable
-import logging
+
+
 logging.basicConfig(level=logging.INFO,format='%(asctime)s-[%(levelname)s]-%(message)s')
 
 class Analysis:
@@ -84,12 +88,12 @@ class Analysis:
         '''
         if rank != 0:
             return True
-        csv_path=os.path.abspath(f"./analyze_{get_current_time_str()}.csv")
+        csv_path=os.path.abspath(f"./ouput/analyze_{get_current_time_str()}.csv")
         for node, node_tensor in enumerate(gather_list):
             node_tensor_list = node_tensor.tolist()
             for rank_id, tensor_data in enumerate(node_tensor_list):
                 complete_data = self._add_data(tensor_data)
                 self._print_result(complete_data)
                 self._write_csv(csv_path, node * GroupManager().get_rank_size() + rank_id, complete_data)
-            logging.info(f'For further evaluation, please open csv file on {csv_path}')
+            logging.info('For further evaluation, please open csv file on %s', csv_path)
         return True
