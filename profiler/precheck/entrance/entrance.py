@@ -49,7 +49,7 @@ class Entrance:
         dist.gather(tensor, gather_list = gather_list, dst= rank // rank_size * rank_size, group = GroupManager().get_local_group())
         if rank_size == 0:
             logging.info("rank_size is 0")
-            return None
+            return
         if rank % rank_size == 0:
             rank_tensor = torch.stack(gather_list)
             gather_list = []
