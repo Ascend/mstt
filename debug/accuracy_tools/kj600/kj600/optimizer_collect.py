@@ -87,12 +87,13 @@ class OptimizerMon(ABC):
             fp32_param.grad = fp32_partitioned_groups_flat.grad[start_idx: end_idx]
             param2name[fp32_param] = name
             state_param = list(mix_prec_opt.state.values())[0]
-            exp_avg = state_param.get("exp_avg", None)[start_idx: end_idx]
-            exp_avg_sq = state_param.get("exp_avg_sq", None)[start_idx: end_idx]
-
+            exp_avg = state_param.get("exp_avg", None)
+            exp_avg_sq = state_param.get("exp_avg_sq", None)
             if exp_avg is None or exp_avg_sq is None:
                 print_warn_log(f"exp_avg or exp_avg_sq of {name} is None, maybe something wrong happened.")
                 continue
+            exp_avg = exp_avg[start_idx: end_idx]
+            exp_avg_sq = exp_avg_sq[start_idx: end_idx]
             if monitor.mv_distribution:
                 exp_avg_dict[name] = exp_avg
                 exp_avg_sq_dict[name] = exp_avg_sq
@@ -186,11 +187,8 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
                 start_index = group_idx * group_size + 1
                 if data[start_index]:
                     return group_idx
-            return None
-        try:
-            group_index = identify_group(is_param_in_current_partition, len(flatten_partitioned_bf16_groups)) * len(flatten_partitioned_fp32_groups)
-        except TypeError:
-            print_error_log("identify_group should return an integer, not None")
+            raise TypeError("identify_group should return an integer, not None")
+        group_index = identify_group(is_param_in_current_partition, len(flatten_partitioned_bf16_groups)) * len(flatten_partitioned_fp32_groups)
         def get_new_index(group_index, start_idx, end_idx, length):
             new_start_idx = start_idx - group_index
             new_end_idx = end_idx - group_index
@@ -229,6 +227,8 @@ class OptimizerMonFactory:
 
     @staticmethod
     def create_optimizer_mon(opt_ty: str):
+        if not opt_ty:
+            return DummyOptimizerMon()
         optimizer_mon_class = OptimizerMonFactory._optimizer_mon_map.get(opt_ty)
         if not optimizer_mon_class:
             raise Exception("opt_ty should be one of: " + ", ".join(OptimizerMonFactory._optimizer_mon_map.keys()))

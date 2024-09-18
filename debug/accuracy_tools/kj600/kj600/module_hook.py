@@ -223,7 +223,6 @@ class TrainerMon:
         self.tp_group = None
 
         self.param2name = defaultdict(str)
-        self.params2name = defaultdict(str)
         self.name2index = defaultdict()
         self.name2indices = defaultdict()
         self.name2param = {}
@@ -333,7 +332,7 @@ class TrainerMon:
         unreduced = reorder_metric(unreduced)
 
         grad_dict = {}
-        for param, name in self.params2name.items():
+        for param, name in self.param2name.items():
             if self.tp_group and not param_is_not_tensor_parallel_duplicate(param, self.tp_group):
                 continue
             if self.dp_group and param_is_data_parallel_duplicate(self.dp_group):
@@ -375,7 +374,7 @@ class TrainerMon:
     def generate_param_metrics(self, tag, param_tensor):
         metrics = {}
         rank = dist.get_rank() if dist.is_initialized() else None
-        for _, name in self.params2name.items():
+        for _, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, tag, rank)
             if name not in param_tensor or param_tensor[name] is None:
                 continue
@@ -449,10 +448,9 @@ class TrainerMon:
                 elif context.step == 1:
                     self.name2indices = self.mix_precision_optimizer_mon.get_param_index(self.param2name, self.name2index)
                 mv_result = self.mix_precision_optimizer_mon.fetch_mv(self, optimizer, self.param2name, self.name2indices)
-                self.params2name = mv_result.grad
+                self.param2name = mv_result.grad
             else:
                 mv_result = self.mix_precision_optimizer_mon.fetch_mv(self, optimizer, self.param2name)
-                self.params2name = self.param2name
             context.param_exp_avg = mv_result.exp_avg
             context.param_exp_avg_sq = mv_result.exp_avg_sq
             context.param_adam_update = mv_result.update
@@ -476,7 +474,7 @@ class TrainerMon:
                 tbtag_tensor_map.update(self.generate_param_metrics('exp_avg_sq', context.param_exp_avg_sq))
 
             if self.mg_direction:
-                for param, name in self.params2name.items():
+                for param, name in self.param2name.items():
                     grad = param.main_grad if self.params_have_main_grad else param.grad
                     if grad is None:
                         print_warn_log(f"grad is None: {name}, maybe something wrong happened.")
@@ -746,7 +744,7 @@ class TrainerMon:
                 else:
                     context_dict[key] = param.grad.clone()
         
-        for param, name in self.params2name.items():
+        for param, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, 'acc_grad', self.rank)
             setattr(param, 'micro_step', 0)
             param_tmp = param.expand_as(param)
