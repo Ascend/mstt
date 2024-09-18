@@ -3,7 +3,7 @@ from collections import defaultdict, namedtuple
 import torch
 import torch.distributed as dist
 
-from kj600.utils import print_warn_log
+from kj600.utils import print_warn_log, print_error_log
 
 
 def print_rank_0(message):
@@ -158,7 +158,7 @@ class DeepSpeedZeroOptimizerStage3Mon(OptimizerMon):
         for idx, param in enumerate(fp16_groups):
             index_length[idx] = (index, index + len(param))
             index += len(param)
-        for param, name in params2name.items():
+        for _, name in params2name.items():
             idx = name2index[name]
             start_idx, end_idx = index_length[idx]
             name2indices[name] = (start_idx, end_idx)
@@ -186,7 +186,11 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
                 start_index = group_idx * group_size + 1
                 if data[start_index]:
                     return group_idx
-        group_index = identify_group(is_param_in_current_partition, len(flatten_partitioned_bf16_groups)) * len(flatten_partitioned_fp32_groups)
+                return None
+        try:
+            group_index = identify_group(is_param_in_current_partition, len(flatten_partitioned_bf16_groups)) * len(flatten_partitioned_fp32_groups)
+        except TypeError:
+            print_error_log("identify_group should return an integer, not None")
         def get_new_index(group_index, start_idx, end_idx, length):
             new_start_idx = start_idx - group_index
             new_end_idx = end_idx - group_index
@@ -195,7 +199,7 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
             index_length[idx] = (index, index + len(param.flatten()))
             index += len(param.flatten())
 
-        for param, name in params2name.items():
+        for _, name in params2name.items():
             idx = name2index[name]
             start_idx, end_idx = index_length[idx]
             new_start_idx, new_end_idx = get_new_index(group_index, start_idx, end_idx, len(flatten_partitioned_fp32_groups))

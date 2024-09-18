@@ -375,7 +375,7 @@ class TrainerMon:
     def generate_param_metrics(self, tag, param_tensor):
         metrics = {}
         rank = dist.get_rank() if dist.is_initialized() else None
-        for param, name in self.params2name.items():
+        for _, name in self.params2name.items():
             key = get_summary_writer_tag_name(name, tag, rank)
             if name not in param_tensor or param_tensor[name] is None:
                 continue
