@@ -185,20 +185,20 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
             for group_idx in range(n):
                 start_index = group_idx * group_size + 1
                 if data[start_index]:
-                    return group_size
+                    return group_idx
         group_index = identify_group(is_param_in_current_partition, len(flatten_partitioned_bf16_groups)) * len(flatten_partitioned_fp32_groups)
         def get_new_index(group_index, start_idx, end_idx, length):
             new_start_idx = start_idx - group_index
             new_end_idx = end_idx - group_index
             return max(new_start_idx, 0), min(new_end_idx, length)
         for idx, param in enumerate(fp16_groups):
-            index_length[idx] = (index, index + len(param))
-            index += len(param)
+            index_length[idx] = (index, index + len(param.flatten()))
+            index += len(param.flatten())
 
         for param, name in params2name.items():
             idx = name2index[name]
             start_idx, end_idx = index_length[idx]
-            new_start_idx, new_end_idx = get_new_index(group_index, start_idx, end_idx, len(flatten_partitioned_bf16_groups))
+            new_start_idx, new_end_idx = get_new_index(group_index, start_idx, end_idx, len(flatten_partitioned_fp32_groups))
             name2indices[name] = (new_start_idx, new_end_idx)
         return name2indices
 
@@ -215,16 +215,17 @@ class DummyOptimizerMon(OptimizerMon):
 
 class OptimizerMonFactory:
     _optimizer_mon_map = {
-        "Megatron_Float16OptimizerWithFloat16Params": MixPrecisionOptimizerMon(),
-        "Megatron_DistributedOptimizer": MegatronDistributedOptimizerMon(),
-        "Megatron_FP32Optimizer": MegatronFP32OptimizerMon(),
-        "DeepSpeedZeroOptimizer_Stage1_or_2": DeepSpeedZeroOptimizerStage1or2Mon(),
-        "DeepSpeedZeroOptimizer_Stage3": DeepSpeedZeroOptimizerStage3Mon(),
-        "unknown": DummyOptimizerMon()
+        "Megatron_Float16OptimizerWithFloat16Params": MixPrecisionOptimizerMon,
+        "Megatron_DistributedOptimizer": MegatronDistributedOptimizerMon,
+        "Megatron_FP32Optimizer": MegatronFP32OptimizerMon,
+        "DeepSpeedZeroOptimizer_Stage1_or_2": DeepSpeedZeroOptimizerStage1or2Mon,
+        "DeepSpeedZeroOptimizer_Stage3": DeepSpeedZeroOptimizerStage3Mon,
+        "unknown": DummyOptimizerMon
     }
+
     @staticmethod
     def create_optimizer_mon(opt_ty: str):
         optimizer_mon_class = OptimizerMonFactory._optimizer_mon_map.get(opt_ty)
         if not optimizer_mon_class:
             raise Exception("opt_ty should be one of: " + ", ".join(OptimizerMonFactory._optimizer_mon_map.keys()))
-        return optimizer_mon_class
+        return optimizer_mon_class()
