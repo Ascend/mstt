@@ -186,7 +186,7 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
                 start_index = group_idx * group_size + 1
                 if data[start_index]:
                     return group_idx
-                return None
+            return None
         try:
             group_index = identify_group(is_param_in_current_partition, len(flatten_partitioned_bf16_groups)) * len(flatten_partitioned_fp32_groups)
         except TypeError:
