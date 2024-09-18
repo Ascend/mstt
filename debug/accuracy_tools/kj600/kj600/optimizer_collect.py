@@ -79,7 +79,7 @@ class OptimizerMon(ABC):
         param2name = defaultdict()
         mix_prec_opt = OptimizerMon.wrapped_optimizer
 
-        for param, name in params2name.items():
+        for _, name in params2name.items():
             start_idx, end_idx = name2indices[name]
             if start_idx > end_idx:
                 continue
@@ -214,14 +214,17 @@ class DummyOptimizerMon(OptimizerMon):
 
 
 class OptimizerMonFactory:
+    _optimizer_mon_map = {
+        "Megatron_Float16OptimizerWithFloat16Params": MixPrecisionOptimizerMon(),
+        "Megatron_DistributedOptimizer": MegatronDistributedOptimizerMon(),
+        "Megatron_FP32Optimizer": MegatronFP32OptimizerMon(),
+        "DeepSpeedZeroOptimizer_Stage1_or_2": DeepSpeedZeroOptimizerStage1or2Mon(),
+        "DeepSpeedZeroOptimizer_Stage3": DeepSpeedZeroOptimizerStage3Mon(),
+        "unknown": DummyOptimizerMon()
+    }
     @staticmethod
     def create_optimizer_mon(opt_ty: str):
-        if opt_ty == "Megatron_Float16OptimizerWithFloat16Params":
-            return MixPrecisionOptimizerMon()
-        if opt_ty == "Megatron_DistributedOptimizer":
-            return MegatronDistributedOptimizerMon()
-        if opt_ty == "Megatron_FP32Optimizer":
-            return MegatronFP32OptimizerMon()
-        if opt_ty is None or opt_ty == "unknown":
-            return DummyOptimizerMon()
-        raise Exception("opt_ty should be Megatron_Float16OptimizerWithFloat16Params or Megatron_DistributedOptimizer or None or unknown")
+        optimizer_mon_class = OptimizerMonFactory._optimizer_mon_map.get(opt_ty)
+        if not optimizer_mon_class:
+            raise Exception("opt_ty should be one of: " + ", ".join(OptimizerMonFactory._optimizer_mon_map.keys()))
+        return optimizer_mon_class
