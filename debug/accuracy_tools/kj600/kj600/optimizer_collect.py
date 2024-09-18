@@ -15,6 +15,8 @@ def print_rank_0(message):
 
 
 MVResult = namedtuple('MVResult', ("exp_avg", "exp_avg_sq", "update", "ratio"))
+MV_Grad_Result = namedtuple('MV_Grad_Result', ("exp_avg", "exp_avg_sq", "update", "ratio", "grad"))
+
 
 
 class OptimizerMon(ABC):
@@ -69,6 +71,50 @@ class OptimizerMon(ABC):
                     monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
 
+    def _fetch_mv_grad_in_adam(self, monitor, torch_opt, params2name, name2indices, fp32_partitioned_groups_flat):
+        exp_avg_dict = defaultdict(float)
+        exp_avg_sq_dict = defaultdict(float)
+        update_dict = defaultdict()
+        ratio_dict = defaultdict()
+        param2name = defaultdict()
+        mix_prec_opt = OptimizerMon.wrapped_optimizer
+
+        for param, name in params2name.items():
+            start_idx, end_idx = name2indices[name]
+            if start_idx > end_idx:
+                continue
+            fp32_param = fp32_partitioned_groups_flat[start_idx: end_idx]
+            fp32_param.grad = fp32_partitioned_groups_flat.grad[start_idx: end_idx]
+            param2name[fp32_param] = name
+            state_param = list(mix_prec_opt.state.values())[0]
+            exp_avg = state_param.get("exp_avg", None)[start_idx: end_idx]
+            exp_avg_sq = state_param.get("exp_avg_sq", None)[start_idx: end_idx]
+
+            if exp_avg is None or exp_avg_sq is None:
+                print_warn_log(f"exp_avg or exp_avg_sq of {name} is None, maybe something wrong happened.")
+                continue
+            if monitor.mv_distribution:
+                exp_avg_dict[name] = exp_avg
+                exp_avg_sq_dict[name] = exp_avg_sq
+            if monitor.mg_direction:
+                exp_avg_dict[name] = exp_avg
+            if monitor.ur_distribution:
+                if 'step' in state_param:
+                    step = state_param['step']  # Optimizer from pytorch or FusedAdam from apex(used by megatron)
+                elif 'step' in torch_opt.param_groups[0]:
+                    step = torch_opt.param_groups[0]['step']  # AdamW from mindspeed
+                else:
+                    print_warn_log(f"step of {name} is None, maybe something wrong happened.")
+                    continue
+                exp_avg_hat = exp_avg / (1 - torch_opt.defaults['betas'][0] ** step)
+                exp_avg_sq_hat = exp_avg_sq / (1 - torch_opt.defaults['betas'][1] ** step)
+                update_dict[name] = exp_avg_hat / (torch.sqrt(exp_avg_sq_hat) + torch_opt.defaults['eps'])
+                ratio_dict[name] = exp_avg_hat / torch.sqrt(exp_avg_sq_hat)
+                monitor.update_heatmap_visualizer[name].pre_cal(update_dict[name])
+                monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
+        return MV_Grad_Result(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict, grad=param2name)
+
+
 
 class MixPrecisionOptimizerMon(OptimizerMon):
     # parameter tensors we want to monitor and their names are in params2name_dict
@@ -100,6 +146,66 @@ class MegatronDistributedOptimizerMon(OptimizerMon):
 class MegatronFP32OptimizerMon(OptimizerMon):
     def fetch_mv(self, monitor, torch_opt, params2name):
         return self._fetch_mv_in_adam(monitor, torch_opt, params2name)
+
+
+class DeepSpeedZeroOptimizerStage3Mon(OptimizerMon):
+    def get_param_index(self, params2name, name2index):
+        mix_prec_opt = OptimizerMon.wrapped_optimizer
+        fp16_groups = mix_prec_opt.fp16_partitioned_groups[0]
+        name2indices = defaultdict()
+        index_length = defaultdict()
+        index = 0
+        for idx, param in enumerate(fp16_groups):
+            index_length[idx] = (index, index + len(param))
+            index += len(param)
+        for param, name in params2name.items():
+            idx = name2index[name]
+            start_idx, end_idx = index_length[idx]
+            name2indices[name] = (start_idx, end_idx)
+        return name2indices
+
+    def fetch_mv(self, monitor, torch_opt, params2name, name2indices):
+        mix_prec_opt = OptimizerMon.wrapped_optimizer
+        fp32_partitioned_groups_flat = mix_prec_opt.fp32_partitioned_groups_flat[0]
+        return self._fetch_mv_grad_in_adam(monitor, torch_opt, params2name, name2indices, fp32_partitioned_groups_flat)
+
+
+class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
+    def get_param_index(self, params2name, name2index):
+        mix_prec_opt = OptimizerMon.wrapped_optimizer
+        fp16_groups = mix_prec_opt.bit16_groups[0]
+        flatten_partitioned_bf16_groups = mix_prec_opt.parallel_partitioned_bit16_groups[0]
+        flatten_partitioned_fp32_groups = mix_prec_opt.single_partition_of_fp32_groups[0]
+        is_param_in_current_partition = mix_prec_opt.is_param_in_current_partition
+        name2indices = defaultdict()
+        index_length = defaultdict()
+        index = 0
+        def identify_group(data, n):
+            group_size = len(data) // n
+            for group_idx in range(n):
+                start_index = group_idx * group_size + 1
+                if data[start_index]:
+                    return group_size
+        group_index = identify_group(is_param_in_current_partition, len(flatten_partitioned_bf16_groups)) * len(flatten_partitioned_fp32_groups)
+        def get_new_index(group_index, start_idx, end_idx, length):
+            new_start_idx = start_idx - group_index
+            new_end_idx = end_idx - group_index
+            return max(new_start_idx, 0), min(new_end_idx, length)
+        for idx, param in enumerate(fp16_groups):
+            index_length[idx] = (index, index + len(param))
+            index += len(param)
+
+        for param, name in params2name.items():
+            idx = name2index[name]
+            start_idx, end_idx = index_length[idx]
+            new_start_idx, new_end_idx = get_new_index(group_index, start_idx, end_idx, len(flatten_partitioned_bf16_groups))
+            name2indices[name] = (new_start_idx, new_end_idx)
+        return name2indices
+
+    def fetch_mv(self, monitor, torch_opt, params2name, name2indices):
+        mix_prec_opt = OptimizerMon.wrapped_optimizer
+        fp32_partitioned_groups_flat = mix_prec_opt.single_partition_of_fp32_groups[0]
+        return self._fetch_mv_grad_in_adam(monitor, torch_opt, params2name, name2indices, fp32_partitioned_groups_flat)
 
 
 class DummyOptimizerMon(OptimizerMon):

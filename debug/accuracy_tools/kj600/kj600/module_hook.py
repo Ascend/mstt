@@ -117,6 +117,7 @@ class TrainerMon:
         self.grad_context = GradContext()
         self.process_group = get_process_group(process_group)
         self.params_have_main_grad = params_have_main_grad
+        self.opt_ty = opt_ty
         with FileOpen(config_file_path, 'r') as f:
             self.config = json.load(f)
         validate_config(self.config)
@@ -222,6 +223,9 @@ class TrainerMon:
         self.tp_group = None
 
         self.param2name = defaultdict(str)
+        self.params2name = defaultdict(str)
+        self.name2index = defaultdict()
+        self.name2indices = defaultdict()
         self.name2param = {}
         self.param_name_call_id = {}
         self.call_id = 0
@@ -439,6 +443,21 @@ class TrainerMon:
         # in DDP by default use params_have_main_grad
         def optimizer_pre_step_hook(optimizer, args, kwargs):
             context = self.optimizer_context[optimizer]
+            if self.opt_ty in ("DeepSpeedZeroOptimizer_Stage1_or_2", "DeepSpeedZeroOptimizer_Stage3"):
+                if context.step == 0:
+                    return
+                elif context.step == 1:
+                    self.name2indices = self.mix_precision_optimizer_mon.get_param_index(self.param2name, self.name2index)
+                mv_result = self.mix_precision_optimizer_mon.fetch_mv(self, optimizer, self.param2name, self.name2indices)
+                self.params2name = mv_result.grad
+            else:
+                mv_result = self.mix_precision_optimizer_mon.fetch_mv(self, optimizer, self.param2name)
+                self.params2name = self.param2name
+            context.param_exp_avg = mv_result.exp_avg
+            context.param_exp_avg_sq = mv_result.exp_avg_sq
+            context.param_adam_update = mv_result.update
+            context.param_adam_ratio = mv_result.ratio
+
             if self.print_struct and not all(value == {} for value in self.module_struct.values()) and not self.struct_printed:
                 self._smallest_rank_print("> module struct:")
                 self._smallest_rank_print(json.dumps(self.module_struct, indent=4))
@@ -492,6 +511,9 @@ class TrainerMon:
 
         def optimizer_post_step_hook(optimizer, args, kwargs):
             context = self.optimizer_context[optimizer]
+            if (self.opt_ty in ("DeepSpeedZeroOptimizer_Stage1_or_2", "DeepSpeedZeroOptimizer_Stage3") and context.step == 0):
+                context.step += 1
+                return
             rank = dist.get_rank() if dist.is_initialized() else None
 
             if self.anomaly_data_factory:
@@ -586,7 +608,12 @@ class TrainerMon:
         if len(model) > 1:
             self.vpp = True
             self._smallest_rank_print('vpp enabled')
-        
+
+        for index, (name, param) in enumerate(model[0].named_parameters()):
+            for target in self.config['targets'].keys():
+                if name.startswith(target) and param.requires_grad:
+                    self.name2index[name] = index
+
         for vpp_stage, model_chunk in enumerate(model):
             prefix = f'{vpp_stage}{Const.VPP_SEP}'
             self._register_chunk(model_chunk, prefix)
