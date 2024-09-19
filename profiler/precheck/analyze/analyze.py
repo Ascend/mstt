@@ -21,6 +21,7 @@ from common.constant import Constant
 from common.config import OpLevel,DataLevel,Config
 from common.utils import get_current_time_str,create_csv_writer,setup_logging
 from manager.group_manager import GroupManager
+from prof_common.path_manager import PathManager
 
 setup_logging()
 class Analysis:
@@ -88,9 +89,13 @@ class Analysis:
             return True
         
         output_dir = './output'
-        if not os.path.exists(output_dir):
+        if PathManager.check_path_writeable('./') and not os.path.exists(output_dir):
             os.mkdir(output_dir)
-        csv_path=os.path.abspath(f"{output_dir}/analyze_{get_current_time_str()}.csv")
+        else:
+            logging.error('The current path is not writable. Please ensure the write permission to write the result file.')
+            return False
+        csv_path=os.path.abspath("%s/analyze_{%s}.csv" % (output_dir, get_current_time_str()))
+
         for node, node_tensor in enumerate(gather_list):
             node_tensor_list = node_tensor.tolist()
             for rank_id, tensor_data in enumerate(node_tensor_list):

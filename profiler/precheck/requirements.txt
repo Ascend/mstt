@@ -17,7 +17,6 @@ scipy==1.10.1
 sympy==1.13.2
 te
 torch==2.2.0
-# torch-npu==2.2.0
 tornado==6.4.1
 typing_extensions==4.12.2
 prettytable
