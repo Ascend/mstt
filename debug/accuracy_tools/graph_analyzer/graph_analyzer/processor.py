@@ -1,4 +1,5 @@
 import os
+import stat
 import json
 from graph_analyzer.graph import Graph, find_boundary_nodes
 from graph_analyzer.graph_parser import Parser
@@ -35,5 +36,9 @@ def process(args):
 
     domain_structure = find_boundary_nodes(nodes.values(), 1)
     output_structure = serialize_domain_structure(domain_structure)
-    with open(os.path.join(args.output, "struct.json"), "w") as f:
+    output_file = os.path.join(args.output, "struct.json")
+
+    # 使用 os.open() 指定文件权限
+    fd = os.open(output_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # 0o600 表示读写
+    with open(fd, "w") as f:
         json.dump(output_structure, f, ensure_ascii=False, indent=4)
