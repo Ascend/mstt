@@ -61,7 +61,7 @@ class Analysis:
         create_csv_writer(csv_path, headers, list_data)
         
     @staticmethod
-    def _print_result(self, complete_data: list):
+    def _print_result(complete_data: list):
         table_data={}
         for card_data in complete_data:
             rank_id = card_data['RANK_ID']
@@ -86,7 +86,11 @@ class Analysis:
         '''
         if rank != 0:
             return True
-        csv_path=os.path.abspath(f"./ouput/analyze_{get_current_time_str()}.csv")
+        
+        output_dir = './output'
+        if not os.path.exists(output_dir):
+            os.mkdir(output_dir)
+        csv_path=os.path.abspath(f"{output_dir}/analyze_{get_current_time_str()}.csv")
         for node, node_tensor in enumerate(gather_list):
             node_tensor_list = node_tensor.tolist()
             for rank_id, tensor_data in enumerate(node_tensor_list):
