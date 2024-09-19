@@ -88,10 +88,11 @@ class Analysis:
         if rank != 0:
             return True
         
-        if not PathManager.check_path_writeable('./'):
+        cur_dir = os.getcwd()
+        if not PathManager.check_path_writeable(cur_dir):
             logging.error('The current path is not writable. Please ensure the write permission to write the result file.')
             return False
-        output_dir = './output'
+        output_dir = '%s/output' % cur_dir
         if  not os.path.exists(output_dir):
             os.mkdir(output_dir)
 
