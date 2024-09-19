@@ -55,7 +55,8 @@ class Parser:
 
             constants = self.extract_constants(args_str)
 
-            scope_pattern = re.compile(r'# .*scope.*:\s*\((.*?)\)', re.IGNORECASE | re.MULTILINE)
+            scope_pattern = re.compile(r'# [^:]scope[^:]:\s*\((.*?)\)', re.IGNORECASE | re.MULTILINE)
+            # [^:]scope[^:]:\s*\((.*?)\)
             scope_match = scope_pattern.search(text, end_pos)
             scope = scope_match.group(1) if scope_match else ""
 
@@ -77,7 +78,6 @@ class Parser:
             if subgraph_info:
                 subgraph_info.nodes[variable_name] = node_info # 这里不用unique_name会有事吗
 
-            # 这里写的有点问题
             if not self.nodes.get(unique_name, None):
                 self.nodes[unique_name] = node_info
             else:
@@ -155,7 +155,7 @@ class Parser:
 
     # check ok
     def parse_subgraphs(self, text: str) -> None:
-        subgraph_pattern = re.compile(r'subgraph\s+@(\S+)(\([^\)]*\))?\s+.*\{')
+        subgraph_pattern = re.compile(r'subgraph\s+@(\S+)(\([^\)]*\))?\s+[^\{]*\{')
         matches = list(subgraph_pattern.finditer(text))
         end_pos = 0
         for match in matches:

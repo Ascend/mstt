@@ -2,7 +2,6 @@ import os
 import logging
 import pandas as pd
 from typing import Dict, List
-from pathlib import Path
 from graph_analyzer.graph import GraphNode
 
 
@@ -25,6 +24,7 @@ class Trie:
             if char not in node.children:
                 node.children[char] = TrieNode()
             node = node.children[char]
+        # 标记结束位置
         node.is_end_of_key = True
         node.value = value
 
@@ -42,7 +42,7 @@ class Trie:
                 j += 1
         return matched_values
 
-# # 定义匹配函数
+# 定义匹配函数
 def match_codes(trie, name):
     matched_nodes = trie.search_in_string(name)
     matched_codes = ['\n'.join(ii.code_info) for ii in matched_nodes]
@@ -67,7 +67,8 @@ def complex_map(df, match_dict):
 
 
 def find_npy_files(directory):
-    npy_files = list(Path(directory).rglob('*.npy'))
+    pattern = os.path.join(directory, "*.npy")
+    npy_files = list(glob.glob(pattern))
     return npy_files
 
 
@@ -81,7 +82,8 @@ def write_to_csv(param: Dict, output_dir: str):
 
 
 def find_statistic_files(directory):
-    statistic_files = list(Path(directory).rglob('statistic.csv'))
+    pattern = os.path.join(directory, '**', "statistic.csv")
+    statistic_files = list(glob.glob(pattern))
     return statistic_files
 
 
@@ -117,7 +119,7 @@ def bind_code_info_for_data(input_dir: str, nodes: Dict[str, GraphNode]) -> Dict
         if name_without_ext.isdigit():
             # 3. 读取find.csv文件
             csv_file_path = os.path.join(directory, 'mapping.csv')
-            df = pd.read_csv(csv_file_path)
+            df = pd.read_csv(csv_file_path, header=None)
     
             # 4. 查找是否有与xxx.npy匹配的条目
             matching_row = df[df[0] == file_name]  # 假设A列存储文件名
