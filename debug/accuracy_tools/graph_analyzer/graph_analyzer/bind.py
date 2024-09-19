@@ -1,7 +1,7 @@
 import os
 import logging
-import pandas as pd
 from typing import Dict, List
+import pandas as pd
 from graph_analyzer.graph import GraphNode
 
 
