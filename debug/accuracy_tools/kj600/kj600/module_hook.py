@@ -442,7 +442,7 @@ class TrainerMon:
         # in DDP by default use params_have_main_grad
         def optimizer_pre_step_hook(optimizer, args, kwargs):
             context = self.optimizer_context[optimizer]
-            if self.opt_ty in ("DeepSpeedZeroOptimizer_Stage1_or_2", "DeepSpeedZeroOptimizer_Stage3"):
+            if self.opt_ty in Const.DEEPSPEED_OPT_TY:
                 if context.step == 0:
                     return
                 elif context.step == 1:
@@ -502,7 +502,7 @@ class TrainerMon:
 
         def optimizer_post_step_hook(optimizer, args, kwargs):
             context = self.optimizer_context[optimizer]
-            if (self.opt_ty in ("DeepSpeedZeroOptimizer_Stage1_or_2", "DeepSpeedZeroOptimizer_Stage3") and context.step == 0):
+            if (self.opt_ty in Const.DEEPSPEED_OPT_TY and context.step == 0):
                 context.step += 1
                 return
             rank = dist.get_rank() if dist.is_initialized() else None
