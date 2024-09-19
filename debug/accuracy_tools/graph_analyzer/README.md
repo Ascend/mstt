@@ -29,7 +29,7 @@ pip install .
 使用方式：
 
 ```
-graph_analyzer --ir </path/to/ir/file> --output [/path/to/output/directory]
+graph_analyzer --ir </path/to/ir/file> [--output </path/to/output/directory>]
 ```
 执行后，会自动分析ir文件，将ir文件分析后的结果输出到指定output目录下的struct.json，如果未指定output则默认为当前目录
 
@@ -46,7 +46,7 @@ graph_analyzer --ir </path/to/ir/file> --output [/path/to/output/directory]
 使用方式:
 
 ```
-graph_analyzer --ir <path/to/ir/file> --data </path/to/dump/data/dir> --output [/path/to/output/directory]
+graph_analyzer --ir <path/to/ir/file> --data </path/to/dump/data/dir> [--output </path/to/output/directory>]
 ```
 
 - 如果是全量模式，则会把数据文件路径和代码调用栈的关联关系存到output路径下的mapping.csv中
