@@ -179,8 +179,7 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
         name2indices = defaultdict()
         index_length = defaultdict()
         index = 0
-        for i in range(len(mix_prec_opt.bit16_groups)):
-            group_index = dist.get_rank(group=mix_prec_opt.real_dp_process_group[i])
+        group_index = dist.get_rank(group=mix_prec_opt.real_dp_process_group[0])
         def get_new_index(group_index, start_idx, end_idx, length):
             new_start_idx = start_idx - group_index
             new_end_idx = end_idx - group_index
