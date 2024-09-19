@@ -94,7 +94,7 @@ class Analysis:
         else:
             logging.error('The current path is not writable. Please ensure the write permission to write the result file.')
             return False
-        csv_path=os.path.abspath("%s/analyze_{%s}.csv" % (output_dir, get_current_time_str()))
+        csv_path=os.path.abspath("%s/analyze_%s.csv" % (output_dir, get_current_time_str()))
 
         for node, node_tensor in enumerate(gather_list):
             node_tensor_list = node_tensor.tolist()
