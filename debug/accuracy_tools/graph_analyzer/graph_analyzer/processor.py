@@ -18,7 +18,7 @@ def serialize_domain_structure(domain_structure):
                 serialized_structure[domain][key] = serialize_domain_structure({key: data[key]})
     return serialized_structure
 
-def process(args):    
+def process(args):
     ir_file_path = args.ir
     with open(ir_file_path, 'r') as f:
         input_text = f.read()

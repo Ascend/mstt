@@ -187,7 +187,7 @@ class Parser:
             self.__class__.parse_subgraph_attributes(text, subgraph_info, last_pos, start_pos)
             self.parse_nodes(subgraph_text, subgraph_info)
             subgraph_info.end = end_pos
-            logging.info(f'Parsed subgraph: {subgraph_name}')
+            logging.info('Parsed subgraph: %s', subgraph_name)
 
     # check ok
     def count_nodes(self) -> Tuple[int, int]:

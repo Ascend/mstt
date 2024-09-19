@@ -91,7 +91,7 @@ def bind_for_statistic(statistic_files: List[str], match_dict: Dict):
     for statistic_file in statistic_files:
         df = pd.read_csv(statistic_file)
         df = complex_map(df, match_dict)
-        logging.info(f"Processing {statistic_file} completed, code stack saved in {statistic_file}")
+        logging.info("Processing %s completed, code stack saved in %s", statistic_file, statistic_file)
         df.to_csv(statistic_file, index=False)
 
 
@@ -125,10 +125,10 @@ def bind_code_info_for_data(input_dir: str, nodes: Dict[str, GraphNode]) -> Dict
             matching_row = df[df[0] == file_name]  # 假设A列存储文件名
             if not matching_row.empty:
                 corresponding_name = matching_row[1].values[0]
-                print(f"The corresponding name in column B is: {corresponding_name}")
+                logging.info("The corresponding name in column B is: %s", corresponding_name)
             else:
                 corresponding_name = None
-                print(f"No entry found for {file_name} in find.csv.")
+                logging.info("No entry found for %s in find.csv.", file_name)
             name_without_ext = os.path.splitext(corresponding_name)[0]
         npy_path = os.path.realpath(npy_file)
         node_scope = name_without_ext.split(".")[1]
