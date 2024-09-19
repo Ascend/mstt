@@ -194,8 +194,9 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
             new_end_idx = end_idx - group_index
             return max(new_start_idx, 0), min(new_end_idx, length)
         for idx, param in enumerate(fp16_groups):
-            index_length[idx] = (index, index + len(param.flatten()))
-            index += len(param.flatten())
+            param_length = len(param.flatten())
+            index_length[idx] = (index, index + param_length)
+            index += param_length
 
         for _, name in params2name.items():
             idx = name2index[name]
