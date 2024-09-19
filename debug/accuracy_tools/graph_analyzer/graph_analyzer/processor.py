@@ -41,4 +41,4 @@ def process(args):
     # 使用 os.open() 指定文件权限
     fd = os.open(output_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)  # 0o600 表示读写
     with open(fd, "w") as f:
-        json.dump(output_structure, f, ensure_ascii=False, indent=4)
+        json.dump(output_structure, f, indent=4)
