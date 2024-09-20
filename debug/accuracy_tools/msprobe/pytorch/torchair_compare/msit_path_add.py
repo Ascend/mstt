@@ -16,9 +16,9 @@ def create_single_symlink(link_rel_path, source_rel_path):
     site_package_dir = site.getsitepackages()[0]
     link_path = os.path.join(site_package_dir, link_rel_path)
     if os.path.exists(link_path) or os.path.islink(link_path):
-        logger.info("The msit and msit_llm packages are already installed. If you need accuracy comparison "
-                    "capabilities in the torchair training scenario, please ensure that versions of the packages "
-                    "support this feature or update to the latest version.")
+        logger.warning("The msit and msit_llm packages are already installed. If you need accuracy comparison "
+                       "capabilities in the torchair training scenario, please ensure that versions of the packages "
+                       "support this feature or update to the latest version.")
         raise PathAddException(PathAddException.PACKAGE_VERSION_CHECK)
     try:
         source_path = os.path.join(site_package_dir, source_rel_path)
