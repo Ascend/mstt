@@ -182,7 +182,7 @@ class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
         index = 0
         group_idx = dist.get_rank(group=mix_prec_opt.real_dp_process_group[0])
         group_index = group_idx * len(flatten_partitioned_fp32_groups)
-        need_padding = True if group_idx == dist.get_world_size(group=mix_prec_opt.real_dp_process_group[0]) else False
+        need_padding = True if group_idx == dist.get_world_size(group=mix_prec_opt.real_dp_process_group[0]) - 1 else False
         def get_new_index(group_index, start_idx, end_idx, length):
             new_start_idx = start_idx - group_index
             new_end_idx = end_idx - group_index
