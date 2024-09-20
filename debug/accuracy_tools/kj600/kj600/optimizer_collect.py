@@ -174,25 +174,29 @@ class DeepSpeedZeroOptimizerStage3Mon(OptimizerMon):
 class DeepSpeedZeroOptimizerStage1or2Mon(OptimizerMon):
     def get_param_index(self, params2name, name2index):
         mix_prec_opt = OptimizerMon.wrapped_optimizer
-        fp16_groups = mix_prec_opt.bit16_groups[0]
+        bf16_groups = mix_prec_opt.bit16_groups[0]
         flatten_partitioned_fp32_groups = mix_prec_opt.single_partition_of_fp32_groups[0]
+        padding = mix_prec_opt.groups_padding[0]
         name2indices = defaultdict()
         index_length = defaultdict()
         index = 0
-        group_index = dist.get_rank(group=mix_prec_opt.real_dp_process_group[0])
+        group_idx = dist.get_rank(group=mix_prec_opt.real_dp_process_group[0])
+        group_index = group_idx * len(flatten_partitioned_fp32_groups)
+        need_padding = True if group_idx == dist.get_world_size(group=mix_prec_opt.real_dp_process_group[0]) else False
         def get_new_index(group_index, start_idx, end_idx, length):
             new_start_idx = start_idx - group_index
             new_end_idx = end_idx - group_index
             return max(new_start_idx, 0), min(new_end_idx, length)
-        for idx, param in enumerate(fp16_groups):
+        for idx, param in enumerate(bf16_groups):
             param_length = len(param.flatten())
             index_length[idx] = (index, index + param_length)
             index += param_length
-
         for _, name in params2name.items():
             idx = name2index[name]
             start_idx, end_idx = index_length[idx]
             new_start_idx, new_end_idx = get_new_index(group_index, start_idx, end_idx, len(flatten_partitioned_fp32_groups))
+            if need_padding and idx == len(bf16_groups) - 1:
+                new_end_idx -= padding
             name2indices[name] = (new_start_idx, new_end_idx)
         return name2indices
 
