@@ -123,20 +123,20 @@ class Graph:
         batches_n = Graph.split_nodes_by_micro_step(self.root.subnodes)
         for batch_number, nodes in batches_n.items():
             for node in nodes:
-                node.batch_id = batch_number
-                # 在graph_other中更新已匹配节点的batch_id
+                node.micro_step_id = batch_number
+                # 在graph_other中更新已匹配节点的micro_step_id
                 if graph_other and node.matched_node_link:
                     node_other = graph_other.get_node(node.matched_node_link[-1])
                     if node_other:
-                        node_other.batch_id = batch_number
-        # 遍历graph_other根节点下的所有子节点，确保未匹配节点也有batch_id
+                        node_other.micro_step_id = batch_number
+        # 遍历graph_other根节点下的所有子节点，确保未匹配节点也有micro_step_id
         if graph_other:
             batch = 0
             for node in graph_other.root.subnodes:
-                if node.batch_id is None:
-                    node.batch_id = batch
-                elif node.batch_id != batch:
-                    batch = node.batch_id
+                if node.micro_step_id is None:
+                    node.micro_step_id = batch
+                elif node.micro_step_id != batch:
+                    batch = node.micro_step_id
         return len(batches_n)
 
     @staticmethod
