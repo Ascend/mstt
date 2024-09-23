@@ -3,7 +3,7 @@ import logging
 from typing import Dict, List
 import pandas as pd
 from graph_analyzer.graph import GraphNode
-
+from pathlib import Path
 
 # 定义Trie节点
 class TrieNode:
@@ -67,18 +67,30 @@ def complex_map(df, match_dict):
 
 
 def find_npy_files(directory):
-    pattern = os.path.join(directory, "*.npy")
-    npy_files = list(glob.glob(pattern))
+    npy_files = []
+    # 检查当前路径是否是一个以 .npy 结尾的文件
+    if directory.endswith('.npy') and os.path.isfile(directory):
+        npy_files.append(Path(directory).resolve())
+        return npy_files
+
+    npy_files = list(Path(directory).rglob('*.npy'))
     return npy_files
 
 
-def write_to_csv(param: Dict, output_dir: str):
+def write_to_csv(param: Dict, output_dir: str, append: bool):
     # 打开CSV文件以写入模式
     os.makedirs(output_dir, exist_ok=True)
     file_name = os.path.join(output_dir, "mapping.csv")
     data = [(name, res1, res2) for name, (res1, res2) in param.items()]
     df = pd.DataFrame(data, columns=['File Path', 'Code Stacks', 'Scope Name'])
-    df.to_csv(file_name, index=False)
+    # 如果 append 为 True 并且文件已经存在，追加写入
+    if append and os.path.exists(file_name):
+        # 清洗数据，筛选掉空字符串
+        df = df[(df['Code Stacks'] != '') | (df['Scope Name'] != '')]
+        df.to_csv(file_name, mode='a', header=False, index=False)
+    # 否则，覆盖写入或者文件不存在时正常写入
+    else:
+        df.to_csv(file_name, mode='w', header=True, index=False)
 
 
 def find_statistic_files(directory):
