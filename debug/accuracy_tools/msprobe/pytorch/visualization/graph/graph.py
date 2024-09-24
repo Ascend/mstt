@@ -69,6 +69,32 @@ class Graph:
         for subnode in node.subnodes:
             Graph.dfs(subnode, result)
 
+    @staticmethod
+    def split_nodes_by_micro_step(nodes):
+        """
+        根据Module名称后缀数字, 区分一个step中的多个micro steps, 后缀数字相同代表节点属于同一个micro step.
+        如果是非Module节点，分类到前一个Module节点所在的micro step.
+        """
+        result = {}
+        default_id = 0
+        result[default_id] = []
+
+        for node in nodes:
+            if node.op == NodeOp.module:
+                micro_step_id = node.id.split(Const.SEP)[-1]
+                try:
+                    micro_step_id = int(micro_step_id)
+                except ValueError:
+                    logger.warning(f'The node id suffix {micro_step_id} is not a number, micro steps cannot be split.')
+                    micro_step_id = 0
+                if micro_step_id not in result:
+                    default_id = micro_step_id
+                    result[micro_step_id] = []
+                result[micro_step_id].append(node)
+            else:
+                result[default_id].append(node)
+        return result
+
     def add_node(self, node_op, node_id, up_node=None, id_accumulation=False):
         """
         在graph中进行节点的添加
@@ -131,36 +157,11 @@ class Graph:
                         node_other.micro_step_id = batch_number
         # 遍历graph_other根节点下的所有子节点，确保未匹配节点也有micro_step_id
         if graph_other:
-            batch = 0
             for node in graph_other.root.subnodes:
                 if node.micro_step_id is None:
-                    node.micro_step_id = batch
-                elif node.micro_step_id != batch:
-                    batch = node.micro_step_id
+                    try:
+                        micro_step_id = int(node.id.split(Const.SEP)[-1])
+                    except ValueError:
+                        micro_step_id = 0
+                    node.micro_step_id = micro_step_id
         return len(batches_n)
-
-    @staticmethod
-    def split_nodes_by_micro_step(nodes):
-        """
-        根据Module名称后缀数字, 区分一个step中的多个micro steps, 后缀数字相同代表节点属于同一个micro step.
-        如果是非Module节点，分类到前一个Module节点所在的micro step.
-        """
-        result = {}
-        default_id = 0
-        result[default_id] = []
-
-        for node in nodes:
-            if node.op == NodeOp.module:
-                micro_step_id = node.id.split(Const.SEP)[-1]
-                try:
-                    micro_step_id = int(micro_step_id)
-                except ValueError:
-                    logger.warning(f'The node id suffix {micro_step_id} is not a number, micro steps cannot be split.')
-                    micro_step_id = 0
-                if micro_step_id not in result:
-                    default_id = micro_step_id
-                    result[micro_step_id] = []
-                result[micro_step_id].append(node)
-            else:
-                result[default_id].append(node)
-        return result
