@@ -1,5 +1,7 @@
 #include <cstring>
 #include <thread>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "include/Macro.hpp"
 #include "utils/FileUtils.hpp"
@@ -35,6 +37,8 @@ constexpr const char* kStatsHeaderMD5 = "MD5 Value";
 constexpr const char* kStatsHeaderNan = "Nan Count";
 constexpr const char* kStatsHeaderNegInf = "Negative Inf Count";
 constexpr const char* kStatsHeaderPosInf = "Postive Inf Count";
+constexpr const char* kRankId = "RANK_ID";
+constexpr const char* kDigitalNumbers = "0123456789";
 
 static const std::map<DebuggerSummaryOption, std::string> summaryOptionHeaderStrMap = {
     {DebuggerSummaryOption::MAX, kStatsHeaderMax},
@@ -390,6 +394,112 @@ static DebuggerErrno DumpOneAclTensorFmtBin(AclTensorInfo& tensor)
     ofs.close();
     return ret;
 }
+// 声明新的函数
+void ExecuteGraphAnalyzerCommand(const std::string& ir_file, const std::string& dumpPathSlot, const std::string& directory_path) {
+    // 使用fork和exec替代system
+    pid_t pid = fork();
+    if (pid == 0) { // 子进程
+        std::vector<char*> args;
+        std::string command = "graph_analyzer";
+        args.push_back(const_cast<char*>(command.c_str()));
+        args.push_back(const_cast<char*>("--ir"));
+        args.push_back(const_cast<char*>(ir_file.c_str()));
+        args.push_back(const_cast<char*>("--data"));
+        args.push_back(const_cast<char*>(dumpPathSlot.c_str()));
+        args.push_back(const_cast<char*>("--output"));
+        args.push_back(const_cast<char*>(directory_path.c_str()));
+        args.push_back(const_cast<char*>("--append"));
+        args.push_back(nullptr); // 结束参数列表
+        // 打印执行的命令
+        std::cout << "Executing command: " << command;
+        for (size_t i = 1; i < args.size() - 1; ++i) {
+            std::cout << " " << args[i];
+        }
+        std::cout << std::endl;
+        execvp(command.c_str(), args.data());
+        // 如果execvp返回，说明出错
+        perror("exec failed");
+        exit(EXIT_FAILURE);
+    } else if (pid < 0) {
+        LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Failed to fork process for " + ir_file);
+    } else {
+        // 父进程，等待子进程结束
+        int status;
+        waitpid(pid, &status, 0);
+        if (WIFEXITED(status) && WEXITSTATUS(status) != 0) {
+            LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Failed to execute graph_analyzer command for " + ir_file);
+        }
+    }
+}
+
+// 声明新的函数
+void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& tensorDumpPath) {
+    std::string rankId;  // 声明 rankId 变量
+
+    LOG_DEBUG("fanbianzhao" + dumpPathSlot);
+
+    // 获取 outputPath
+    const std::string& outputPath = DebuggerConfig::GetInstance().GetOutputPath();
+    LOG_DEBUG("fanbianzhao3" + outputPath);
+
+    // 找到最后一个斜杠的位置
+    size_t last_slash_pos = dumpPathSlot.find_last_of('/');
+
+    // 提取前面的路径部分，不包括最后的文件名
+    std::string directory_path = dumpPathSlot.substr(0, last_slash_pos + 1);
+
+    // 打印提取的路径，或保存为变量以便后续使用
+    LOG_DEBUG("Extracted path: " + directory_path);
+
+    if (getenv(kRankId) != nullptr) {
+        rankId = getenv(kRankId);
+        if (rankId.find_first_not_of(kDigitalNumbers) != std::string::npos) {
+            rankId = "0";
+        }
+    }
+    // 打印提取的 rank_id
+    LOG_DEBUG("Extracted rank_id: " + rankId);
+
+
+    // 判断是单卡还是多卡模型
+    if (rankId.empty()) {
+        // 单卡模型，查找一级目录ms_ir下以anf_graph_after开头的ir文件
+        std::string ms_ir_path = outputPath + "/ms_ir/";
+        std::vector<std::string> ir_files;
+
+        for (const auto& entry : std::filesystem::directory_iterator(ms_ir_path)) {
+            if (entry.is_regular_file() && entry.path().filename().string().find("anf_graph_after") == 0) {
+                ir_files.push_back(entry.path().string());
+            }
+        }
+
+        // 遍历这些ir图并执行命令
+        for (const auto& ir_file : ir_files) {
+            ExecuteGraphAnalyzerCommand(ir_file, dumpPathSlot, directory_path);
+        }
+    } else {
+        // 多卡模型，查找以rank_开头的文件夹
+        std::string rank_folder = outputPath + "/ms_ir/rank_" + rankId + "/";
+        std::vector<std::string> ir_files;
+
+        // 检查是否存在以rank_开头的文件夹
+        if (std::filesystem::exists(rank_folder)) {
+            for (const auto& entry : std::filesystem::directory_iterator(rank_folder)) {
+                if (entry.is_regular_file() && entry.path().filename().string().find("anf_graph_after") == 0) {
+                    ir_files.push_back(entry.path().string());
+                }
+            }
+
+            // 遍历这些ir图并执行命令
+            for (const auto& ir_file : ir_files) {
+                ExecuteGraphAnalyzerCommand(ir_file, dumpPathSlot, directory_path);
+            }
+        } else {
+            LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Rank folder does not exist: " + rank_folder);
+        }
+    }
+
+}
 
 static DebuggerErrno DumpOneAclTensorFmtNpy(AclTensorInfo& tensor)
 {
@@ -435,6 +545,10 @@ static DebuggerErrno DumpOneAclTensorFmtNpy(AclTensorInfo& tensor)
     }
 
     LOG_DEBUG(tensor + ": dump successfully.");
+    ProcessGraphAnalyzer(dumpPathSlot, tensor.dumpPath);
+    if (DebuggerConfig::GetInstance().GetOverflowCheckCfg() != nullptr) {
+        ProcessGraphAnalyzer(dumpPathSlot, tensor.dumpPath);
+    }
     return ret;
 }
 
