@@ -1,10 +1,12 @@
 import os
 import logging
+import glob
 from typing import Dict, List
+from pathlib import Path
 import pandas as pd
 from graph_analyzer.graph import GraphNode
-from pathlib import Path
-import glob
+
+
 
 # 定义Trie节点
 class TrieNode:
@@ -99,6 +101,7 @@ def find_statistic_files(directory):
         pattern = os.path.join(directory, '**', "statistic.csv")
         statistic_files = list(glob.glob(pattern))
         return statistic_files
+    return []
 
 
 def bind_for_statistic(statistic_files: List[str], match_dict: Dict):
