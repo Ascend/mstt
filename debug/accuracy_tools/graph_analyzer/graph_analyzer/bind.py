@@ -7,7 +7,6 @@ import pandas as pd
 from graph_analyzer.graph import GraphNode
 
 
-
 # 定义Trie节点
 class TrieNode:
     def __init__(self):
@@ -69,14 +68,14 @@ def complex_map(df, match_dict):
     return df
 
 
-def find_npy_files(directory):
+def find_npy_files(npy_path):
     npy_files = []
     # 检查当前路径是否是一个以 .npy 结尾的文件
-    if directory.endswith('npy') and os.path.isfile(directory):
-        npy_files.append(Path(directory).resolve())
+    if npy_path.endswith('npy') and os.path.isfile(npy_path):
+        npy_files.append(Path(npy_path).resolve())
         return npy_files
 
-    npy_files = list(Path(directory).rglob('*.npy'))
+    npy_files = list(Path(npy_path).rglob('*.npy'))
     return npy_files
 
 
@@ -97,11 +96,12 @@ def write_to_csv(param: Dict, output_dir: str, append: bool):
 
 
 def find_statistic_files(directory):
-    if os.path.isdir(directory):
-        pattern = os.path.join(directory, '**', "statistic.csv")
-        statistic_files = list(glob.glob(pattern))
-        return statistic_files
-    return []
+    if not os.path.isdir(directory):
+        return []
+    pattern = os.path.join(directory, '**', "statistic.csv")
+    statistic_files = list(glob.glob(pattern))
+    return statistic_files
+
 
 
 def bind_for_statistic(statistic_files: List[str], match_dict: Dict):
