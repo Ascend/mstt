@@ -506,12 +506,12 @@ void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& te
         std::vector<std::string> ir_files;
 
         // 检查是否存在以rank_开头的文件夹
-        if (std::filesystem::exists(rank_folder)) {
+        if (FileUtils::IsPathExist(rank_folder)) {
             // 打开目录
-            DIR* dir = opendir(ms_ir_path.c_str());
+            DIR* dir = opendir(rank_folder.c_str());
             if (dir == nullptr) {
                 // 如果目录打不开，记录警告日志
-                LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Unable to open directory: " + ms_ir_path);
+                LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Unable to open directory: " + rank_folder);
             } else {
                 struct dirent* entry;
                 // 遍历目录中的所有文件
@@ -521,7 +521,7 @@ void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& te
                         std::string filename = entry->d_name;
                         // 查找以 "anf_graph_after" 开头的文件
                         if (filename.find("anf_graph_after") == 0) {
-                            ir_files.push_back(ms_ir_path + filename);
+                            ir_files.push_back(rank_folder + filename);
                         }
                     }
                 }
