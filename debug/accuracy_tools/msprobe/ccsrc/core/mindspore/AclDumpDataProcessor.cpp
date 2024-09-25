@@ -410,12 +410,7 @@ void ExecuteGraphAnalyzerCommand(const std::string& ir_file, const std::string& 
         args.push_back(const_cast<char*>(directory_path.c_str()));
         args.push_back(const_cast<char*>("--append"));
         args.push_back(nullptr); // 结束参数列表
-        // 打印执行的命令
-        std::cout << "Executing command: " << command;
-        for (size_t i = 1; i < args.size() - 1; ++i) {
-            std::cout << " " << args[i];
-        }
-        std::cout << std::endl;
+
         execvp(command.c_str(), args.data());
         // 如果execvp返回，说明出错
         perror("exec failed");
@@ -436,29 +431,27 @@ void ExecuteGraphAnalyzerCommand(const std::string& ir_file, const std::string& 
 void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& tensorDumpPath) {
     std::string rankId;  // 声明 rankId 变量
 
-    LOG_DEBUG("fanbianzhao" + dumpPathSlot);
-
     // 获取 outputPath
     const std::string& outputPath = DebuggerConfig::GetInstance().GetOutputPath();
-    LOG_DEBUG("fanbianzhao3" + outputPath);
 
     // 找到最后一个斜杠的位置
     size_t last_slash_pos = dumpPathSlot.find_last_of('/');
 
-    // 提取前面的路径部分，不包括最后的文件名
-    std::string directory_path = dumpPathSlot.substr(0, last_slash_pos + 1);
-
-    // 打印提取的路径，或保存为变量以便后续使用
-    LOG_DEBUG("Extracted path: " + directory_path);
+    // 检查是否找到了斜杠
+    if (last_slash_pos != std::string::npos) {
+        // 提取前面的路径部分，不包括最后的文件名
+        std::string directory_path = dumpPathSlot.substr(0, last_slash_pos + 1);
+    } else {
+        LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, " dumpPath does not contain any slashes.");
+        return;
+    }
 
     if (getenv(kRankId) != nullptr) {
-        rankId = getenv(kRankId);
+        rankId = std::string(std::getenv(kRankId));
         if (rankId.find_first_not_of(kDigitalNumbers) != std::string::npos) {
             rankId = "0";
         }
     }
-    // 打印提取的 rank_id
-    LOG_DEBUG("Extracted rank_id: " + rankId);
 
 
     // 判断是单卡还是多卡模型
@@ -467,16 +460,46 @@ void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& te
         std::string ms_ir_path = outputPath + "/ms_ir/";
         std::vector<std::string> ir_files;
 
-        for (const auto& entry : std::filesystem::directory_iterator(ms_ir_path)) {
-            if (entry.is_regular_file() && entry.path().filename().string().find("anf_graph_after") == 0) {
-                ir_files.push_back(entry.path().string());
+        // 打开目录
+        DIR* dir = opendir(ms_ir_path.c_str());
+        if (dir == nullptr) {
+            // 如果目录打不开，记录警告日志
+            LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Unable to open directory: " + ms_ir_path);
+        } else {
+            struct dirent* entry;
+            // 遍历目录中的所有文件
+            while ((entry = readdir(dir)) != nullptr) {
+                // 检查是否为常规文件
+                if (entry->d_type == DT_REG) {
+                    std::string filename = entry->d_name;
+                    // 查找以 "anf_graph_after" 开头的文件
+                    if (filename.find("anf_graph_after") == 0) {
+                        ir_files.push_back(ms_ir_path + filename);
+                    }
+                }
             }
+            closedir(dir); // 关闭目录
         }
+
 
         // 遍历这些ir图并执行命令
         for (const auto& ir_file : ir_files) {
-            ExecuteGraphAnalyzerCommand(ir_file, dumpPathSlot, directory_path);
+            try {
+                // 执行命令
+                ExecuteGraphAnalyzerCommand(ir_file, dumpPathSlot, directory_path);
+            } catch (const std::exception& e) {
+                // 捕获异常并记录错误信息
+                LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED,
+                          "Failed to execute graph analyzer command on file: " + ir_file +
+                          ". Error: " + e.what());
+            } catch (...) {
+                // 捕获所有其他未知类型的异常
+                LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED,
+                          "Unknown error occurred while processing file: " + ir_file);
+            }
         }
+
+
     } else {
         // 多卡模型，查找以rank_开头的文件夹
         std::string rank_folder = outputPath + "/ms_ir/rank_" + rankId + "/";
@@ -484,16 +507,45 @@ void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& te
 
         // 检查是否存在以rank_开头的文件夹
         if (std::filesystem::exists(rank_folder)) {
-            for (const auto& entry : std::filesystem::directory_iterator(rank_folder)) {
-                if (entry.is_regular_file() && entry.path().filename().string().find("anf_graph_after") == 0) {
-                    ir_files.push_back(entry.path().string());
+            // 打开目录
+            DIR* dir = opendir(ms_ir_path.c_str());
+            if (dir == nullptr) {
+                // 如果目录打不开，记录警告日志
+                LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Unable to open directory: " + ms_ir_path);
+            } else {
+                struct dirent* entry;
+                // 遍历目录中的所有文件
+                while ((entry = readdir(dir)) != nullptr) {
+                    // 检查是否为常规文件
+                    if (entry->d_type == DT_REG) {
+                        std::string filename = entry->d_name;
+                        // 查找以 "anf_graph_after" 开头的文件
+                        if (filename.find("anf_graph_after") == 0) {
+                            ir_files.push_back(ms_ir_path + filename);
+                        }
+                    }
                 }
+                closedir(dir); // 关闭目录
             }
 
             // 遍历这些ir图并执行命令
             for (const auto& ir_file : ir_files) {
-                ExecuteGraphAnalyzerCommand(ir_file, dumpPathSlot, directory_path);
+                try {
+                    // 执行命令
+                    ExecuteGraphAnalyzerCommand(ir_file, dumpPathSlot, directory_path);
+                } catch (const std::exception& e) {
+                    // 捕获异常并记录错误信息
+                    LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED,
+                              "Failed to execute graph analyzer command on file: " + ir_file +
+                              ". Error: " + e.what());
+                } catch (...) {
+                    // 捕获所有其他未知类型的异常
+                    LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED,
+                              "Unknown error occurred while processing file: " + ir_file);
+                }
             }
+
+
         } else {
             LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, "Rank folder does not exist: " + rank_folder);
         }
@@ -544,10 +596,19 @@ static DebuggerErrno DumpOneAclTensorFmtNpy(AclTensorInfo& tensor)
         LOG_ERROR(ret, tensor + ": Failed to dump as npy.");
     }
 
-    LOG_DEBUG(tensor + ": dump successfully.");
-    ProcessGraphAnalyzer(dumpPathSlot, tensor.dumpPath);
-    if (DebuggerConfig::GetInstance().GetOverflowCheckCfg() != nullptr) {
-        ProcessGraphAnalyzer(dumpPathSlot, tensor.dumpPath);
+
+    try {
+        if (DebuggerConfig::GetInstance().GetOverflowCheckCfg() != nullptr) {
+            ProcessGraphAnalyzer(dumpPathSlot, tensor.dumpPath);
+        }
+    } catch (const std::exception& e) {
+        // 捕获异常并记录警告信息
+        LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED,
+                    "Exception occurred in ProcessGraphAnalyzer: " + std::string(e.what()));
+    } catch (...) {
+        // 捕获所有其他未知类型的异常
+        LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED,
+                    "Unknown error occurred in ProcessGraphAnalyzer.");
     }
     return ret;
 }
