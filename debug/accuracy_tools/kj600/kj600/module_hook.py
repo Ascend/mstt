@@ -1,3 +1,4 @@
+import inspect
 import os
 import uuid
 import json
@@ -611,6 +612,10 @@ class TrainerMon:
             return 0
 
         def fwd_hook_fun(module, module_input, module_output):
+            # skip duplicate forward when recomputation is activated
+            for frame_info in inspect.stack():
+                if os.path.split(frame_info.filename)[1] == 'random.py' and frame_info.function == 'backward':
+                    return
             context: ModuleHookContext = self.module_fwd_hook_context_by_module[module]
             if not context.struct:
                 context.struct = {Const.ACTV_IN: f"{get_param_struct(module_input)}", Const.ACTV_OUT: f"{get_param_struct(module_output)}"}
