@@ -476,7 +476,7 @@ void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& te
                 if (entry->d_type == DT_REG) {
                     std::string filename = entry->d_name;
                     // 查找以 "anf_graph_after" 开头的文件
-                    if (filename.find("anf_graph_after") == 0) {
+                    if (filename.compare(0, 15, "anf_graph_after") == 0) {
                         ir_files.push_back(ms_ir_path + filename);
                     }
                 }
@@ -523,7 +523,7 @@ void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& te
                     if (entry->d_type == DT_REG) {
                         std::string filename = entry->d_name;
                         // 查找以 "anf_graph_after" 开头的文件
-                        if (filename.find("anf_graph_after") == 0) {
+                        if (filename.compare(0, 15, "anf_graph_after") == 0) {
                             ir_files.push_back(rank_folder + filename);
                         }
                     }
