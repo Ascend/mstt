@@ -323,7 +323,7 @@ class TrainerMon:
 
     def generate_mv_metrics(self, opt_context):
         if not self.mv_distribution:
-            return {}, {}
+            return
         opt_context.exp_avg_metric = {}
         opt_context.exp_avg_sq_metric = {}
         m_tag_tensor_map = self.generate_param_metrics('exp_avg', opt_context.param_exp_avg)
@@ -358,7 +358,6 @@ class TrainerMon:
             grad_dict[key] = grad
 
         reduced = {op: get_metrics(op, grad_dict, self.eps) for op in self.ops}
-        print(reduced)
         self.grad_context.post = [reduced.copy()]
         sqrt_norm_metric(reduced)
         reduced = reorder_metric(reduced)
