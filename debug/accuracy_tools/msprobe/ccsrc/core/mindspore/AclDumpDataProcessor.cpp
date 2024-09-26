@@ -396,7 +396,7 @@ static DebuggerErrno DumpOneAclTensorFmtBin(AclTensorInfo& tensor)
     ofs.close();
     return ret;
 }
-// 声明新的函数
+
 void ExecuteGraphAnalyzerCommand(const std::string& ir_file, const std::string& dumpPathSlot, const std::string& directory_path) {
     // 使用fork和exec替代system
     pid_t pid = fork();
@@ -429,7 +429,7 @@ void ExecuteGraphAnalyzerCommand(const std::string& ir_file, const std::string& 
     }
 }
 
-// 声明新的函数
+
 void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& tensorDumpPath) {
     std::string rankId;  // 声明 rankId 变量
 
