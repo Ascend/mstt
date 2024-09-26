@@ -79,7 +79,7 @@ class OptimizerMon(ABC):
         param2name = defaultdict()
         mix_prec_opt = OptimizerMon.wrapped_optimizer
 
-        for _, name in params2name.items():
+        for name in params2name.values():
             start_idx, end_idx = name2indices[name]
             if start_idx > end_idx:
                 continue
@@ -229,3 +229,4 @@ class OptimizerMonFactory:
         if not optimizer_mon_class:
             raise Exception("opt_ty should be one of: " + ", ".join(OptimizerMonFactory._optimizer_mon_map.keys()))
         return optimizer_mon_class()
+    
