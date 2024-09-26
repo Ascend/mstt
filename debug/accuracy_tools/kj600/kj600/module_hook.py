@@ -66,7 +66,9 @@ class OptimizerContext:
         self.param_adam_ratio = defaultdict()
         self.param_weight_grad = defaultdict()
         self.param_exp_avg = defaultdict()
+        self.exp_avg_metric = []
         self.param_exp_avg_sq = defaultdict()
+        self.exp_avg_sq_metric = []
         self.metric_list = []
 
 
@@ -319,6 +321,17 @@ class TrainerMon:
             self.hook_optimizer()
         return
 
+    def generate_mv_metrics(self, opt_context):
+        if not self.mv_distribution:
+            return {}, {}
+        opt_context.exp_avg_metric = {}
+        opt_context.exp_avg_sq_metric = {}
+        m_tag_tensor_map = self.generate_param_metrics('exp_avg', opt_context.param_exp_avg)
+        v_tag_tensor_map = self.generate_param_metrics('exp_avg_sq', opt_context.param_exp_avg_sq)
+        for metric_name in self.ops:
+            opt_context.exp_avg_metric[metric_name] = get_metrics(metric_name, m_tag_tensor_map, self.eps)
+            opt_context.exp_avg_sq_metric[metric_name] = get_metrics(metric_name, v_tag_tensor_map, self.eps)
+
     def generate_wgrad_metrics(self):
         if not self.wg_distribution:
             return {}, {}
@@ -345,6 +358,7 @@ class TrainerMon:
             grad_dict[key] = grad
 
         reduced = {op: get_metrics(op, grad_dict, self.eps) for op in self.ops}
+        print(reduced)
         self.grad_context.post = [reduced.copy()]
         sqrt_norm_metric(reduced)
         reduced = reorder_metric(reduced)
@@ -431,6 +445,12 @@ class TrainerMon:
         if self.grad_context.actv:
             self.write_metrics(self.ops, self.summary_writer, [self.grad_context.actv], step, 'actv_grad')
 
+    def write_mv_tb(self, opt_context):
+        if not self.mv_distribution:
+            return
+        self.write_metrics(self.ops, self.summary_writer, [opt_context.exp_avg_metric], opt_context.step, 'exp_avg')
+        self.write_metrics(self.ops, self.summary_writer, [opt_context.exp_avg_sq_metric], opt_context.step, 'exp_avg_sq')
+
     def write_grad_tb(self, step):
         if not self.wg_distribution:
             return
@@ -467,12 +487,9 @@ class TrainerMon:
                 raise Exception("exit after first step when print cc stack")
 
             self.generate_wgrad_metrics()
+            self.generate_mv_metrics(context)
 
             tbtag_tensor_map = {}
-            if self.mv_distribution:
-                tbtag_tensor_map.update(self.generate_param_metrics('exp_avg', context.param_exp_avg))
-                tbtag_tensor_map.update(self.generate_param_metrics('exp_avg_sq', context.param_exp_avg_sq))
-
             if self.mg_direction:
                 for param, name in self.param2name.items():
                     grad = param.main_grad if self.params_have_main_grad else param.grad
@@ -511,6 +528,7 @@ class TrainerMon:
                 self.anomaly_data_factory.set_call_id(self.param_name_call_id)
             self.write_xy_tb(context.step)
             self.write_grad_tb(context.step)
+            self.write_mv_tb(context)
             self.write_adhoc_check(context.step)
 
             if self.ur_distribution:
