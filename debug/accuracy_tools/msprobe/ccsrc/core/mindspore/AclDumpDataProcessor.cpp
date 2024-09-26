@@ -598,6 +598,7 @@ static DebuggerErrno DumpOneAclTensorFmtNpy(AclTensorInfo& tensor)
         LOG_ERROR(ret, tensor + ": Failed to dump as npy.");
     }
 
+    LOG_DEBUG(tensor + ": dump successfully.");
 
     try {
         if (DebuggerConfig::GetInstance().GetOverflowCheckCfg() != nullptr) {
