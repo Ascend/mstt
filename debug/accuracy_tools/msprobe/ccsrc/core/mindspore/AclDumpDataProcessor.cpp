@@ -439,10 +439,11 @@ void ProcessGraphAnalyzer(const std::string& dumpPathSlot, const std::string& te
     // 找到最后一个斜杠的位置
     size_t last_slash_pos = dumpPathSlot.find_last_of('/');
 
+    std::string directory_path;
     // 检查是否找到了斜杠
     if (last_slash_pos != std::string::npos) {
         // 提取前面的路径部分，不包括最后的文件名
-        std::string directory_path = dumpPathSlot.substr(0, last_slash_pos + 1);
+        directory_path = dumpPathSlot.substr(0, last_slash_pos + 1);
     } else {
         LOG_WARNING(DebuggerErrno::ERROR_OPERATION_FAILED, " dumpPath does not contain any slashes.");
         return;
