@@ -612,7 +612,7 @@ class TrainerMon:
             return 0
 
         def fwd_hook_fun(module, module_input, module_output):
-            # skip duplicate forward when recomputation is activated
+            # TODO: skip duplicate forward when recomputation is activated
             for frame_info in inspect.stack():
                 if frame_info.function == 'backward':
                     return
