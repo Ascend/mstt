@@ -22,7 +22,6 @@ from msprobe.pytorch.monitor.utils import print_warn_log, print_info_log, print_
 from msprobe.pytorch.monitor.file_check import FileOpen
 
 
-
 class ModuleHookContext:
     def __init__(self, module_name) -> None:
         self.step = 0
