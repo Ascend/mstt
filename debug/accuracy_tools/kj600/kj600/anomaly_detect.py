@@ -190,7 +190,7 @@ class BaseWriterWithAD:
         if tag not in self.tag2scalars:
             self.tag2scalars[tag] = {'avg': scalar_value, 'count': 0}
         avg = self.tag2scalars[tag]['avg']
-        new_avg = (avg*self.tag2scalars[tag]['count'] + scalar_value) / (self.tag2scalars[tag]['count'] + 1)
+        new_avg = (avg * self.tag2scalars[tag]['count'] + scalar_value) / (self.tag2scalars[tag]['count'] + 1)
         self.tag2scalars[tag]['avg'] = new_avg
         self.tag2scalars[tag]['count'] += 1
         return avg
