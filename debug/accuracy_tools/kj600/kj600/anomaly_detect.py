@@ -160,8 +160,8 @@ class BaseWriterWithAD:
         self.anomalies.clear()
 
     def add_scalar(self, tag, scalar_value, global_step=None):
-        detected, rule_name = self._ad(scalar_value, history=self.tag2scalars[tag].get('avg', 0))
-        self._update_tag2scalars(tag, scalar_value)
+        avg = self._update_tag2scalars(tag, scalar_value)
+        detected, rule_name = self._ad(scalar_value, history=avg)
         if detected:
             exception_message = f"Rule {rule_name} reports anomaly signal in {tag} at step {global_step}."
             print_info_log(f"{bcolors.WARNING}> {exception_message}{bcolors.ENDC}")
@@ -184,6 +184,8 @@ class BaseWriterWithAD:
             tag (str): The tag identifier.
             scalar_value (float): The scalar value to be added.
 
+        Returns:
+            float: The average value before update.
         """
         if tag not in self.tag2scalars:
             self.tag2scalars[tag] = {'avg': scalar_value, 'count': 0}
@@ -191,6 +193,7 @@ class BaseWriterWithAD:
         new_avg = (avg*self.tag2scalars[tag]['count'] + scalar_value) / (self.tag2scalars[tag]['count'] + 1)
         self.tag2scalars[tag]['avg'] = new_avg
         self.tag2scalars[tag]['count'] += 1
+        return avg
 
 
 class CSVWriterWithAD(BaseWriterWithAD):
