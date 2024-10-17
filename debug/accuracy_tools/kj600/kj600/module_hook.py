@@ -613,9 +613,15 @@ class TrainerMon:
 
         def fwd_hook_fun(module, module_input, module_output):
             # TODO: skip duplicate forward when recomputation is activated
+            exist_backward_function = False
+            exist_function_pyfile = False
             for frame_info in inspect.stack():
                 if frame_info.function == 'backward':
-                    return
+                    exist_backward_function = True
+                if frame_info.filename.endswith('torch/autograd/function.py'):
+                    exist_function_pyfile = True
+            if exist_backward_function and exist_function_pyfile:
+                return
             context: ModuleHookContext = self.module_fwd_hook_context_by_module[module]
             if not context.struct:
                 context.struct = {Const.ACTV_IN: f"{get_param_struct(module_input)}", Const.ACTV_OUT: f"{get_param_struct(module_output)}"}
