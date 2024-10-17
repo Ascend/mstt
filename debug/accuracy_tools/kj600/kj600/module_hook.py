@@ -611,8 +611,17 @@ class TrainerMon:
             # nothing to hook
             return 0
 
-        def fwd_hook_fun(module, module_input, module_output):
-            # TODO: skip duplicate forward when recomputation is activated
+        def _is_recomputation():
+            """Check if the current operation is in the recomputation phase.
+
+                Returns:
+                    bool: True if in the recomputation phase, False otherwise.
+
+                Note:
+                    This function inspects the current call stack to determine if the 'backward' function is being
+                    executed and if the execution is taking place within the 'torch/autograd/function.py' file.
+                    If both conditions are met, it indicates that the current operation is in the recomputation phase.
+            """
             exist_backward_function = False
             exist_function_pyfile = False
             for frame_info in inspect.stack():
@@ -620,7 +629,12 @@ class TrainerMon:
                     exist_backward_function = True
                 if frame_info.filename.endswith('torch/autograd/function.py'):
                     exist_function_pyfile = True
-            if exist_backward_function and exist_function_pyfile:
+                if exist_backward_function and exist_function_pyfile:
+                    return True
+            return False
+
+        def fwd_hook_fun(module, module_input, module_output):
+            if _is_recomputation():
                 return
             context: ModuleHookContext = self.module_fwd_hook_context_by_module[module]
             if not context.struct:
