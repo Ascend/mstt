@@ -94,7 +94,7 @@ def generate_data_name(data_path):
     mapping_dict = {}
     if mapping_exist:
         for mapping_file in mapping_file_list:
-            csv_reader = read_csv(mapping_file)
+            csv_reader = read_csv(mapping_file, False)
             for row in csv_reader[1:]:
                 mapping_dict[row[0]] = row[1]
 
