@@ -614,23 +614,26 @@ class TrainerMon:
         def _is_recomputation():
             """Check if the current operation is in the recomputation phase.
 
-                Returns:
-                    bool: True if in the recomputation phase, False otherwise.
+            This function inspects the current call stack to determine if the 'backward' function is being
+            executed and if the execution is taking place within the 'torch/autograd/function.py' file.
+            If both conditions are met, it indicates that the current operation is in the recomputation phase.
 
-                Note:
-                    This function inspects the current call stack to determine if the 'backward' function is being
-                    executed and if the execution is taking place within the 'torch/autograd/function.py' file.
-                    If both conditions are met, it indicates that the current operation is in the recomputation phase.
+            Returns:
+                bool: True if in the recomputation phase, False otherwise.
             """
-            exist_backward_function = False
-            exist_function_pyfile = False
-            for frame_info in inspect.stack():
+            backward_function_indices = []
+            call_stack = inspect.stack()
+
+            # Identify indices in the call stack where the 'backward' function is being executed
+            for idx, frame_info in enumerate(call_stack):
                 if frame_info.function == 'backward':
-                    exist_backward_function = True
-                if frame_info.filename.endswith('torch/autograd/function.py'):
-                    exist_function_pyfile = True
-                if exist_backward_function and exist_function_pyfile:
+                    backward_function_indices.append(idx)
+
+            # Check if the execution is within 'torch/autograd/function.py' file
+            for idx in backward_function_indices:
+                if idx + 1 < len(call_stack) and call_stack[idx + 1].filename.endswith('torch/autograd/function.py'):
                     return True
+
             return False
 
         def fwd_hook_fun(module, module_input, module_output):
