@@ -236,7 +236,7 @@ class GraphMSComparator:
             compare_result_df = self._do_multi_process(compare_result_df, mode)
             compare_result_name = add_time_with_xlsx(f"compare_result_{str(rank_id)}_{str(step_id)}")
             compare_result_path = os.path.join(os.path.realpath(self.output_path), f"{compare_result_name}")
-            save_data_frame_as_excel(compare_result_df)
+            save_data_frame_as_excel(compare_result_path, compare_result_df)
             logger.info(f"Compare rank: {rank_id} step: {step_id} finish. Compare result: {compare_result_path}.")
 
     def compare_process(self, rank_id, step_id):
