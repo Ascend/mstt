@@ -100,7 +100,10 @@ class GradSaver:
             )
 
     def check_grad_input(self, origin_grad, new_grad_index):
-        if self.perturbed_grad_input is None:
+        if (
+            self.perturbed_grad_input is None
+            or len(self.perturbed_grad_input) <= new_grad_index
+        ):
             raise FreeBenchmarkException(
                 FreeBenchmarkException.InvalidGrad,
                 f"grad not exists : {self.api_name}.",
@@ -164,7 +167,20 @@ class GradSaver:
             index_ = 0
             for object_ in inner_args:
                 if object_ is CommonField.HOLD_PLACE:
-                    _real_input.append(inputs[index_])
+                    try:
+                        _real_input.append(inputs[index_])
+                    except (TypeError, IndexError) as e:
+                        err_msg = (
+                            f"[msprobe] Free benchmark: When getting input from vjp "
+                            f" the indexing of inputs failed because of error: {e}"
+                        )
+                        logger.error_log_with_exp(
+                            err_msg,
+                            FreeBenchmarkException(
+                                FreeBenchmarkException.InvalidGrad,
+                                error_info=err_msg,
+                            ),
+                        )
                     index_ += 1
                 else:
                     _real_input.append(object_)
