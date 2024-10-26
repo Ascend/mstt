@@ -32,24 +32,9 @@ class FixHandler(FuzzHandler):
             return Tools.convert_fuzz_output_to_origin(
                 data_params.original_result, data_params.perturbed_result
             )
-        except KeyError as e:
-            logger.warning(
-                f"[msprobe] Free Benchmark: For {self.params.api_name} "
-                f"Fix output failed because of KeyError: {e}"
-            )
-        except IndexError as e:
-            logger.warning(
-                f"[msprobe] Free Benchmark: For {self.params.api_name} "
-                f"Fix output failed because of IndexError: {e}"
-            )
         except FreeBenchmarkException as e:
             logger.warning(
                 f"[msprobe] Free Benchmark: For {self.params.api_name} "
-                f"Fix output failed because of unsupported type: \n{e}"
+                f"Fix output failed because of: \n{e}"
             )
-        except Exception as e:
-            logger.warning(
-                f"[msprobe] Free Benchmark: For {self.params.api_name} "
-                f"Fix output failed because of unexcepted: {e}"
-            )
-        return data_params.original_result
+            return data_params.original_result
