@@ -36,6 +36,7 @@ from msprobe.core.common.file_utils import FileChecker, check_file_suffix, check
     create_directory, load_json, save_json
 from msprobe.core.common.file_utils import remove_path
 from msprobe.core.common.const import FileCheckConst
+from msprobe.core.common.utils import CompareException
 
 
 def split_json_file(input_file, num_splits, filter_api):
@@ -48,7 +49,11 @@ def split_json_file(input_file, num_splits, filter_api):
         backward_data[f"{data_name}.backward"] = backward_data.pop(data_name)
 
     input_data = load_json(input_file)
-    input_data.pop("data")
+    if input_data.get("data"):
+        input_data.pop("data")
+    else:
+        logger.error(f"The input file {input_file} does not contain 'data' field.")
+        raise CompareException(CompareException.INVALID_PARAM_ERROR)
 
     items = list(forward_data.items())
     total_items = len(items)
