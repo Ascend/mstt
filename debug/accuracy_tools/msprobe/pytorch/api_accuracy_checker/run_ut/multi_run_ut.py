@@ -47,9 +47,8 @@ def split_json_file(input_file, num_splits, filter_api):
     for data_name in list(backward_data.keys()):
         backward_data[f"{data_name}.backward"] = backward_data.pop(data_name)
 
-    with FileOpen(input_file, 'r') as file:
-        input_data = load_json(file)
-        input_data.pop("data")
+    input_data = load_json(input_file)
+    input_data.pop("data")
 
     items = list(forward_data.items())
     total_items = len(items)
