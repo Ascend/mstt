@@ -11,6 +11,7 @@ else:
     pta_cpu_device = torch.device("cpu")
 
 from msprobe.core.common.const import CompareConst
+from msprobe.pytorch.common.log import logger
 
 cpu_device = torch._C.device("cpu")
 COLOR_RED = '\033[31m'
@@ -58,7 +59,10 @@ INT_TYPE = [np.int32, np.int64]
 def get_callstack():
     callstack = []
     for (_, path, line, func, code, _) in inspect.stack()[2:]:
-        stack_line = [path, str(line), func, code[0].strip() if code else code]
+        try:
+            stack_line = [path, str(line), func, code[0].strip() if code else code]
+        except IndexError:
+            logger.error("Failed to get callstack")
         callstack.append(stack_line)
     return callstack
 

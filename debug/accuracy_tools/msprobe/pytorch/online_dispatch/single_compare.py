@@ -200,12 +200,13 @@ class SingleBenchmarkAccuracyCompare:
             err_for_max = torch.where(abs_err_idx == 1, diff_abs, zeros)
             logging.debug("err_for_max for abs %s", err_for_max)
             max_abs_idx = torch.argmax(err_for_max)
-            max_abs_diff = diff_abs[max_abs_idx]
+            if max_abs_idx is not None and  0 <= max_abs_idx < diff_abs.numel():
+                max_abs_diff = diff_abs[max_abs_idx]
         elif torch.sum(abs_mask_idx) > 0:
             err_for_max = torch.where(abs_mask_idx == 1, diff_abs, zeros)
             logging.debug("error_for_max for abs %s", err_for_max)
             max_abs_idx = torch.argmax(err_for_max)
-            if err_for_max.max() != 0:
+            if err_for_max.max() != 0 and max_abs_idx is not None and 0 <= max_abs_idx < diff_abs.numel():
                 max_abs_diff = diff_abs[max_abs_idx]
         return (float(max_abs_diff), int(max_abs_idx) if torch.is_tensor(max_abs_idx) else max_abs_idx)
     
@@ -230,12 +231,13 @@ class SingleBenchmarkAccuracyCompare:
             err_for_max = torch.where(rel_err_idx == 1, diff_rel, zeros)
             logging.debug("error_for_max for rel %s", err_for_max)
             max_rel_idx = torch.argmax(err_for_max)
-            max_rel_diff = diff_rel[max_rel_idx]
+            if max_rel_idx is not None and  0 <= max_rel_idx < diff_rel.numel():
+                max_rel_diff = diff_rel[max_rel_idx]
         elif torch.sum(rel_mask_idx > 0):
             err_for_max = torch.where(rel_mask_idx == 1, diff_rel, zeros)
             logging.debug("err_for_max for rel %s", err_for_max)
             max_rel_idx = torch.argmax(err_for_max)
-            if torch.sum(err_for_max) != 0:
+            if torch.sum(err_for_max) != 0 and max_rel_idx is not None and 0 <= max_rel_idx < diff_abs.numel():
                 max_rel_diff = diff_rel[max_rel_idx]
         return (float(max_rel_diff), int(max_rel_idx) if torch.is_tensor(max_rel_idx) else max_rel_idx)
 
