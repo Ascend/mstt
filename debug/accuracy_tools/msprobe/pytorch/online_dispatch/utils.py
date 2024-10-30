@@ -129,3 +129,9 @@ class DispatchException(Exception):
 
     def __str__(self):
         return self.err_msg
+
+
+def check_idx_valid(data, idx):
+    if data.numel() > 0 and 0 <= idx < data.numel():
+        return True
+    return False
