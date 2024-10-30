@@ -239,8 +239,8 @@ def check_path_type(file_path, file_type):
 
 
 def make_dir(dir_path):
-    dir_path = os.path.realpath(dir_path)
     check_path_before_create(dir_path)
+    dir_path = os.path.realpath(dir_path)
     if os.path.isdir(dir_path):
         return
     try:
@@ -262,9 +262,8 @@ def create_directory(dir_path):
     Exception Description:
         when invalid data throw exception
     """
-    check_link(dir_path)
-    dir_path = os.path.realpath(dir_path)
     check_path_before_create(dir_path)
+    dir_path = os.path.realpath(dir_path)
     parent_dir = os.path.dirname(dir_path)
     if not os.path.isdir(parent_dir):
         create_directory(parent_dir)
@@ -346,7 +345,7 @@ def load_yaml(yaml_path):
 def load_npy(filepath):
     check_file_or_directory_path(filepath)
     try:
-        npy = np.load(filepath)
+        npy = np.load(filepath, allow_pickle=False)
     except Exception as e:
         logger.error(f"The numpy file failed to load. Please check the path: {filepath}.")
         raise RuntimeError(f"Load numpy file {filepath} failed.") from e
@@ -365,11 +364,11 @@ def load_json(json_path):
     return data
 
 
-def save_json(json_path, data, indent=None):
-    json_path = os.path.realpath(json_path)
+def save_json(json_path, data, indent=None, mode="w"):
     check_path_before_create(json_path)
+    json_path = os.path.realpath(json_path)
     try:
-        with FileOpen(json_path, 'w') as f:
+        with FileOpen(json_path, mode) as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             json.dump(data, f, indent=indent)
             fcntl.flock(f, fcntl.LOCK_UN)
@@ -380,8 +379,8 @@ def save_json(json_path, data, indent=None):
 
 
 def save_yaml(yaml_path, data):
-    yaml_path = os.path.realpath(yaml_path)
     check_path_before_create(yaml_path)
+    yaml_path = os.path.realpath(yaml_path)
     try:
         with FileOpen(yaml_path, 'w') as f:
             fcntl.flock(f, fcntl.LOCK_EX)
@@ -405,8 +404,8 @@ def move_file(src_path, dst_path):
 
 
 def save_npy(data, filepath):
-    filepath = os.path.realpath(filepath)
     check_path_before_create(filepath)
+    filepath = os.path.realpath(filepath)
     try:
         np.save(filepath, data)
     except Exception as e:
@@ -427,6 +426,7 @@ def save_npy_to_txt(data, dst_file='', align=0):
         pad_array = np.zeros((align - data.size % align,))
         data = np.append(data, pad_array)
     check_path_before_create(dst_file)
+    dst_file = os.path.realpath(dst_file)
     try:
         np.savetxt(dst_file, data.reshape((-1, align)), delimiter=' ', fmt='%g')
     except Exception as e:
@@ -440,8 +440,8 @@ def save_workbook(workbook, file_path):
     workbook: 要保存的工作簿对象
     file_path: 文件保存路径
     """
-    file_path = os.path.realpath(file_path)
     check_path_before_create(file_path)
+    file_path = os.path.realpath(file_path)
     try:
         workbook.save(file_path)
     except Exception as e:
@@ -475,8 +475,8 @@ def write_csv(data, filepath, mode="a+", malicious_check=False):
                     raise RuntimeError(f"Malicious value [{cell}] is not allowed " \
                                        f"to be written into the csv: {filepath}.")
 
-    file_path = os.path.realpath(filepath)
     check_path_before_create(filepath)
+    file_path = os.path.realpath(filepath)
     try:
         with FileOpen(filepath, mode, encoding='utf-8-sig') as f:
             writer = csv.writer(f)
@@ -534,3 +534,16 @@ def get_json_contents(file_path):
 def get_file_content_bytes(file):
     with FileOpen(file, 'rb') as file_handle:
         return file_handle.read()
+
+
+# 为os.walk设置遍历深度
+def os_walk_for_files(path, depth):
+    res = []
+    for root, dirs, files in os.walk(path, topdown=True):
+        check_file_or_directory_path(root, isdir=True)
+        if root.count(os.sep) - path.count(os.sep) >= depth:
+            dirs[:] = []
+        else:
+            for file in files:
+                res.append({'file': file, 'root': root})
+    return res
