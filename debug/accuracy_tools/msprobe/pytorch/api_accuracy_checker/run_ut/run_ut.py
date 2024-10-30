@@ -101,7 +101,7 @@ def run_ut(config):
         csv_df = read_csv(config.result_csv_path)
         try:
             api_name_set = {row[0] for row in csv_df.itertuples(index=False, name=None)}
-        except Exception:
+        except IndexError:
             logger.error(f"Read {config.result_csv_path} error")
         run_api_offline(config, compare, api_name_set)
     for result_csv_path, details_csv_path in zip(compare.save_path_list, compare.detail_save_path_list):
@@ -283,7 +283,7 @@ def run_torch_api(api_full_name, real_data_path, backward_content, api_info_dict
             }
             try:
                 grad = gen_args(backward_args, api_name, func_options)[0]
-            except Exception:
+            except IndexError:
                 logger.error(f"Generate grad input for {api_full_name} error")
             bench_grad, _ = generate_cpu_params(grad, {}, False, api_name)
             bench_grad_out = run_backward(cpu_args, bench_grad, grad_index, out)
@@ -337,7 +337,7 @@ def run_backward(args, grad, grad_index, out):
     if grad_index is not None:
         try:
             out[grad_index].backward(grad)
-        except Exception:
+        except IndexError:
             logger.error(f"Run backward error when grad_index is {grad_index}")
     else:
         out.backward(grad)
