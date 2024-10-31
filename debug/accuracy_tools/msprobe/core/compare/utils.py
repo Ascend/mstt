@@ -232,7 +232,7 @@ def stack_column_process(result_item, has_stack, index, key, npu_stack_info):
 def result_item_init(n_info, b_info, summary_compare, md5_compare):
     n_len = len(n_info.struct)
     b_len = len(b_info.struct)
-    struct_long_enough = (n_len > 2 and b_len > 2) if summary_compare else (n_len > 1 and b_len > 1)
+    struct_long_enough = (n_len > 2 and b_len > 2) if md5_compare else (n_len > 1 and b_len > 1)
     if struct_long_enough:
         result_item = [
             n_info.name, b_info.name, n_info.struct[0], b_info.struct[0], n_info.struct[1], b_info.struct[1]
@@ -264,16 +264,21 @@ def add_data_name(result_item, npu_data_name, n_start, index):
     return result_item
 
 
-def get_list_value_from_dict(dict, key, start_index, offset, dict_name="dictionary"):
+def get_list_value_from_dict(dict, key, index, dict_name):
     """Fetches a value from a dictionary by key and index, handling IndexError."""
     try:
-        return dict[key][start_index + offset]
+        return dict.get(key)[index]
     except IndexError as e:
         err_msg = "index out of bounds error occurs, please check!\n" \
-                  f"when accessing '{dict_name}' with key '{key}' at index {start_index + offset}.\n" \
+                  f"when accessing '{dict_name}' with key '{key}' at index {index}.\n" \
                   f"{dict_name} is {dict}"
         logger.error(err_msg)
         raise CompareException(CompareException.INDEX_OUT_OF_BOUNDS_ERROR) from e
+    except KeyError as e:
+        err_msg = f"Key '{key}' not found in '{dict_name}'.\n" \
+                  f"{dict_name} is {dict}"
+        logger.error(err_msg)
+        raise CompareException(CompareException.INVALID_KEY_ERROR) from e
 
 
 def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=False):
@@ -289,10 +294,10 @@ def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=Fals
             bench_data_name = b_dict.get("data_name", None)
 
         for index in range(min_len):
-            n_name = get_list_value_from_dict(n_dict, "op_name", n_start, index, "n_dict")
-            b_name = get_list_value_from_dict(b_dict, "op_name", b_start, index, "b_dict")
-            n_struct = get_list_value_from_dict(n_dict, key, 0, index, "n_dict")
-            b_struct = get_list_value_from_dict(b_dict, key, 0, index, "b_dict")
+            n_name = get_list_value_from_dict(n_dict, "op_name", n_start+index, "n_dict")
+            b_name = get_list_value_from_dict(b_dict, "op_name", b_start+index, "b_dict")
+            n_struct = get_list_value_from_dict(n_dict, key, index, "n_dict")
+            b_struct = get_list_value_from_dict(b_dict, key, index, "b_dict")
             err_msg = ""
 
             npu_info = ApiItemInfo(n_name, n_struct, npu_stack_info)
@@ -304,8 +309,8 @@ def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=Fals
                 result.append(result_item)
                 continue
 
-            npu_summary_data = get_list_value_from_dict(n_dict, CompareConst.SUMMARY, n_start, index, "n_dict")
-            bench_summary_data = get_list_value_from_dict(b_dict, CompareConst.SUMMARY, b_start, index, "b_dict")
+            npu_summary_data = get_list_value_from_dict(n_dict, CompareConst.SUMMARY, n_start+index, "n_dict")
+            bench_summary_data = get_list_value_from_dict(b_dict, CompareConst.SUMMARY, b_start+index, "b_dict")
             result_item.extend(npu_summary_data)
             result_item.extend(bench_summary_data)
 
@@ -390,9 +395,9 @@ def get_un_match_accuracy(result, n_dict, md5_compare, summary_compare):
     for index, n_name in enumerate(n_dict["op_name"]):
         name_ele_list = n_name.split(Const.SEP)
         if Const.INPUT in name_ele_list or Const.KWARGS in name_ele_list:
-            n_struct = get_list_value_from_dict(n_dict, CompareConst.INPUT_STRUCT, 0, index, "n_dict")
+            n_struct = get_list_value_from_dict(n_dict, CompareConst.INPUT_STRUCT, index, "n_dict")
         if Const.OUTPUT in name_ele_list:
-            n_struct = get_list_value_from_dict(n_dict, CompareConst.OUTPUT_STRUCT, 0, index_out, "n_dict")
+            n_struct = get_list_value_from_dict(n_dict, CompareConst.OUTPUT_STRUCT, index_out, "n_dict")
             index_out += 1
 
         try:
@@ -416,7 +421,7 @@ def get_un_match_accuracy(result, n_dict, md5_compare, summary_compare):
             result_item.extend([CompareConst.N_A] * 8)
         else:
             result_item.extend([CompareConst.N_A] * 5)
-        npu_summary_data = get_list_value_from_dict(n_dict, CompareConst.SUMMARY, 0, index, "n_dict")
+        npu_summary_data = get_list_value_from_dict(n_dict, CompareConst.SUMMARY, index, "n_dict")
         result_item.extend(npu_summary_data)
         bench_summary_data = [CompareConst.N_A] * 4
         result_item.extend(bench_summary_data)
