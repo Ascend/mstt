@@ -148,7 +148,7 @@ class PtdbgDispatch(TorchDispatchMode):
             cpu_out = cpu_out.float()
 
         self.all_summary.append([])
-        data_info = DisPatchDataInfo(cpu_args, cpu_kwargs, self.all_summary, func, npu_out_cpu, cpu_out, self.lock)
+        data_info = DisPatchDataInfo(cpu_args, cpu_kwargs, self.all_summary, func, npu_out_cpu, cpu_out)
         dispatch_workflow(run_param, data_info)
         return npu_out
 
