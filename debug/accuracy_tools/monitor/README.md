@@ -1,4 +1,4 @@
-# TensorProbe (codename:kj600) 模型训练状态监控工具
+# Monitor 模型训练状态监控工具
 
 ## 简介
 
@@ -16,13 +16,13 @@
 | tensorboard |
 | matplotlib  |
 
-###  2. 安装 kj600
+###  2. 安装 monitor
 
 方式一：下载源码安装
 
 ```bash
 git clone -b pre-research https://gitee.com/ascend/mstt.git
-cd mstt/debug/accuracy_tools/kj600
+cd mstt/debug/accuracy_tools/monitor
 pip install .
 ```
 
@@ -33,7 +33,7 @@ pip install .
 ### 工具使能
 在训练脚本中使能工具（Megatron-LM），在配置文件（json）中控制工具行为。
 ```python
-from kj600.module_hook import TrainerMon
+from monitor.module_hook import TrainerMon
 hooker = TrainerMon("./monitor_config.json", process_group=None, params_have_main_grad=True) # 在配置文件控制工具行为
 
 model, optimizer, opt_param_scheduler = setup_model_and_optimizer(
@@ -73,7 +73,7 @@ reduced, unreduced = hooker.generate_wgrad_metrics()
 - 结果验证
 训练日志中通常会打屏一个训练步的grad norm。提供了脚本校验落盘csv数据和打屏信息的一致性。
 ```bash
-python kj600/unittest/test_monitor.py -m kj600_output/Aug13_02-27-5 -l logs/train_gpt3_TP2_PP1_CP1_monitor.log -d 2 -t 2
+python monitor/unittest/test_monitor.py -m monitor_output/Aug13_02-27-5 -l logs/train_gpt3_TP2_PP1_CP1_monitor.log -d 2 -t 2
 ```
 `-m`指定落盘csv的路径前缀。`-l`指定训练日志。脚本通过关键词`grad norm: `匹配训练日志中的grad norm，根据实际情况修改。从落盘数据计算的grad norm和日志中的grad norm相对偏差超过1%，会有警告。`-d`、`--dp_size`声明data parallel size，`-t`、`--tp_size`声明tensor paralllel size。
 示例输出：
@@ -85,7 +85,7 @@ grad mean is in consisten between unreduced grad and reduced grad monitord.
 ```
 需要提供并行相关参数，具体参见:
 ```bash
-python kj600/unittest/test_monitor.py -h
+python monitor/unittest/test_monitor.py -h
 ```
 
 ### 激活值监控
@@ -128,12 +128,12 @@ if {some condition}:
 ```
 
 ### 落盘路径
-通过json文件中的`format`字段控制格式，通过环境变量`KJ600_OUTPUT_DIR`指定路径。
+通过json文件中的`format`字段控制格式，通过环境变量`MONITOR_OUTPUT_DIR`指定路径。
 ```bash
-export KJ600_OUTPUT_DIR=/xxx/output_dir
+export MONITOR_OUTPUT_DIR=/xxx/output_dir
 ```
 - format: tensorboard(default) / csv
-监控结果写入tensorboard的event文件/csv中，设置输出路径（默认为`kj600_output`，通过环境变量配置）
+监控结果写入tensorboard的event文件/csv中，设置输出路径（默认为`monitor_output`，通过环境变量配置）
 
 - format: api
 监控结果不落盘，在训练过程中可以通过`generate_wgrad_metrics`和`generate_xy_metrics`接口获取。
@@ -156,13 +156,13 @@ hooker = TrainerMon("./monitor_config.json", process_group=mpu.get_pipeline_mode
 
 2. 进入工具路径启动异常分析脚本：
 ```shell
-cd  kj600/
-python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
+cd  monitor/
+python3 anomaly_analyse.py -d $MONITOR_OUTPUT_DIR/anomaly_detected
 ```
 支持以下参数配置
 | 字段名                                                       | 解释    | 是否必选释   | 
 | ------ | -------- | -------- | 
-|-d 或 --data_path| 指定梯度异常落盘文件夹，梯度监控功能输出，一般为$KJ600_OUTPUT_DIR/anomaly_detected。|是 |
+|-d 或 --data_path| 指定梯度异常落盘文件夹，梯度监控功能输出，一般为$MONITOR_OUTPUT_DIR/anomaly_detected。|是 |
 |-o 或 --out_path| 排序后的异常落盘文件地址，默认在--data_path路径下落盘一个anomaly_analyse.json文件| 否 |
 |-k 或 --topk| 指定保留前topk个异常，默认为8| 否 |
 |-s 或 --step_list| 指定分析的step范围，默认为[]| 否 |
@@ -172,7 +172,7 @@ python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 
 ##  详细配置
 
-   下面以Ascend/ModelLink训练框架为例，给出kj600工具的使用方法。
+   下面以Ascend/ModelLink训练框架为例，给出monitor工具的使用方法。
 
 1. 在ModelLink的根目录，创建json配置文件，如llama2_config.json，内容如下：
 
@@ -247,12 +247,12 @@ python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 }  
 ```
 
-2. 在训练器中加入代码，开启kj600训练监控。
+2. 在训练器中加入代码，开启monitor训练监控。
 
    例如在ModelLink/pretrain_gpt.py的model_provider GPTModel构造后加入以下代码,  **注意优化器类型opt_ty** ：
 
    ```python
-       from kj600.module_hook import TrainerMon
+       from monitor.module_hook import TrainerMon
        hooker = TrainerMon("./llama2_config.json", process_group=None, params_have_main_grad=True, opt_ty="Megatron_DistributedOptimizer") # or opt_ty=Megatron_Float16OptimizerWithFloat16Params
        hooker.hook_modules(model=model, grad_acc_steps=args.global_batch_size//args.data_parallel_size//args.micro_batch_size) 
    ```
@@ -269,14 +269,14 @@ python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
    model, optimizer, opt_param_scheduler = setup_model_and_optimizer(
            model_provider, model_type) 
    # 插入位置
-   from kj600.module_hook import TrainerMon
+   from monitor.module_hook import TrainerMon
    TrainerMon.set_wrapped_optimizer(optimizer)
    ```
 
 3. 配置tensorboard写入的目录
 
    ```shell
-   export KJ600_OUTPUT_DIR=/xxx/output_dir
+   export MONITOR_OUTPUT_DIR=/xxx/output_dir
    ```
 
 4. 开始预训练，在日志中如果发现以下内容， 则说明指定的模块被成功监视。
@@ -289,7 +289,7 @@ python3 anomaly_analyse.py -d $KJ600_OUTPUT_DIR/anomaly_detected
 5. 训练过程中，打开tensorboard，可以查看训练的中间状态：
 
 ```shell
-tensorboard --logdir=$KJ600_OUTPUT_DIR
+tensorboard --logdir=$MONITOR_OUTPUT_DIR
 ```
 
 之后，运行以下SSH命令来建立端口转发，可以在本地通过http://localhost:6006访问tensorboard：

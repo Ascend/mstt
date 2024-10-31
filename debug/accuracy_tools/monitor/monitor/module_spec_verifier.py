@@ -3,7 +3,7 @@ import re
 import abc
 import torch
 
-from kj600.utils import print_warn_log
+from monitor.utils import print_warn_log
 
 # 用于存储所有validator实现类的注册表
 config_validator_registry = {}

@@ -4,9 +4,9 @@ import statistics
 import itertools
 import torch
 
-from kj600.const import Const
-from kj600.features import square_sum, get_max, get_min, get_zeros, get_nans, get_norm, get_mean
-from kj600.utils import print_warn_log
+from monitor.const import Const
+from monitor.features import square_sum, get_max, get_min, get_zeros, get_nans, get_norm, get_mean
+from monitor.utils import print_warn_log
 
 
 def get_summary_writer_tag_name(module_or_param_name:str, tag:str, rank):

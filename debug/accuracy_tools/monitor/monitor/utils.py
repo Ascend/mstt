@@ -5,7 +5,7 @@ import re
 import warnings
 import torch
 
-from kj600.const import Const
+from monitor.const import Const
 
 warnings.filterwarnings("ignore", category=UserWarning, message="torch.distributed")
 

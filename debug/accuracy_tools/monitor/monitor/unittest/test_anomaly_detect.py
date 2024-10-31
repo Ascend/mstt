@@ -1,7 +1,7 @@
 import unittest
 from unittest import TestCase
 
-from kj600.anomaly_detect import BaseWriterWithAD
+from monitor.anomaly_detect import BaseWriterWithAD
 
 
 class TestBaseWriterWithAD(TestCase):
