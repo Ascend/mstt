@@ -2,7 +2,7 @@ import math
 import re
 import statistics
 
-from kj600.features import square_sum, get_max, get_min, get_zeros, get_nans, get_norm, get_mean
+from monitor.features import square_sum, get_max, get_min, get_zeros, get_nans, get_norm, get_mean
 
 
 def get_summary_writer_tag_name(module_or_param_name:str, tag:str, rank):

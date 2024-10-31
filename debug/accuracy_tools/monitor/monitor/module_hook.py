@@ -12,18 +12,18 @@ if not torch_version_above_or_equal_2:
 import torch.distributed as dist
 from torch import Stream
 from torch.optim.optimizer import register_optimizer_step_pre_hook, register_optimizer_step_post_hook
-from kj600.module_spec_verifier import validate_config_spec
-from kj600.optimizer_collect import OptimizerMon, print_rank_0, OptimizerMonFactory
-from kj600.features import eff_rank, get_sign_matches
-from kj600.visualizer import HeatmapVisualizer
-from kj600.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD, CSVWriterWithAD, BaseWriterWithAD
-from kj600.anomaly_inform import AnomalyInformFactory
-from kj600.anomaly_analyse import AnomalyDataWriter
-from kj600.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
-from kj600.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
-from kj600.utils import print_warn_log, print_info_log, print_error_log, get_param_struct
-from kj600.const import Const
-from kj600.file_check import FileOpen
+from monitor.module_spec_verifier import validate_config_spec
+from monitor.optimizer_collect import OptimizerMon, print_rank_0, OptimizerMonFactory
+from monitor.features import eff_rank, get_sign_matches
+from monitor.visualizer import HeatmapVisualizer
+from monitor.anomaly_detect import AnomalyScanner, AnomalyDataFactory, SummaryWriterWithAD, CSVWriterWithAD, BaseWriterWithAD
+from monitor.anomaly_inform import AnomalyInformFactory
+from monitor.anomaly_analyse import AnomalyDataWriter
+from monitor.module_metric import get_metrics, write_metrics_tensorboard, write_metrics_csv, get_summary_writer_tag_name, TensorMetrics, squash_param_name
+from monitor.distributed.wrap_distributed import api_register, create_hooks, op_aggregate, get_process_group
+from monitor.utils import print_warn_log, print_info_log, print_error_log, get_param_struct
+from monitor.const import Const
+from monitor.file_check import FileOpen
 
 
 try:
@@ -164,7 +164,7 @@ class TrainerMon:
         self.alert_rules = AnomalyScanner.load_rules(alert_setting["rules"])        
         anomaly_inform = AnomalyInformFactory.create_informer(**alert_setting["inform"]) if "inform" in alert_setting else None
         
-        output_base_dir = os.getenv('KJ600_OUTPUT_DIR', './kj600_output')
+        output_base_dir = os.getenv('MONITOR_OUTPUT_DIR', './monitor_output')
         cur_time = datetime.now().strftime('%b%d_%H-%M-%S')
         unique_id = str(uuid.uuid4())[:8]
         
