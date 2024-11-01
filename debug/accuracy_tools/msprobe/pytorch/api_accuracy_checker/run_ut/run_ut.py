@@ -282,6 +282,7 @@ def run_torch_api(api_full_name, real_data_path, backward_content, api_info_dict
             func_options = {
                 'real_data_path': real_data_path
             }
+            grad = gen_args(backward_args, api_name, func_options)
             if grad:
                 grad = grad[0]
             else:
