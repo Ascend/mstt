@@ -9,9 +9,9 @@ from monitor.database import Database, ExceptionMessage
 class AnomalyInformFactory:
     @staticmethod
     def create_informer(**kwargs):
-        if kwargs['recipient'] == "database":
+        if kwargs.get('recipient') == "database":
             return DatabaseInform(**kwargs)
-        elif kwargs['recipient'] == "email":
+        elif kwargs.get('recipient') == "email":
             return EmailInform(**kwargs)
         else:
             raise ValueError("Invaild recipient specified")

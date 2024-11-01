@@ -1,4 +1,4 @@
-# TensorProbe (codename:monitor) 模型训练状态监控工具
+# Monitor 模型训练状态监控工具
 
 ## 简介
 

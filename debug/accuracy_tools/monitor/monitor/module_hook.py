@@ -110,7 +110,6 @@ class TrainerMon:
 
     tensor_metrics = TensorMetrics()
 
-    # opt_ty: "Megatron_Float16OptimizerWithFloat16Params" or "Megatron_DistributedOptimizer"
     def __init__(self, config_file_path, process_group=None, params_have_main_grad=True, opt_ty=None) -> None:
         self.module_fwd_hook_context_by_module = defaultdict(ModuleHookContext)
         self.module_bwd_hook_context_by_module = defaultdict(ModuleHookContext)
@@ -236,7 +235,7 @@ class TrainerMon:
         if self.print_struct:
             self.verbose = True
         self.struct_printed = False
-        self.module_struct = {}
+        self.module_struct = defaultdict(dict)
         
         return
 
@@ -256,6 +255,26 @@ class TrainerMon:
             if (rank not in rank_list) and len(rank_list) != 0:
                 return
         TrainerMon.tensor_metrics.stat_insert(target_tensor, ops_list, module_name, tensor_name, rank)
+
+    @staticmethod
+    def build_tbtag_tensor_map(module_name, tag, tensor):
+        metrics = {}
+        rank = dist.get_rank() if dist.is_initialized() else None
+        key = get_summary_writer_tag_name(module_name, tag, rank)
+        if tensor is not None:
+            metrics[key] = tensor
+        return metrics
+
+    @staticmethod
+    def generate_cc_metrics(cc_name, cc_tensor):
+        metrics = defaultdict(dict)
+        rank = dist.get_rank() if dist.is_initialized() else None
+        for op, tag2tensor in cc_tensor.data.items():
+            for tag, tensor in tag2tensor.items():
+                key = get_summary_writer_tag_name(cc_name, tag, rank)
+                metrics[op].update({key: tensor})
+        cc_tensor.reset()
+        return metrics
 
     def hook_modules(self, model:torch.nn.Module, grad_acc_steps):
         if self.module_rank_list and (self.rank not in self.module_rank_list):
@@ -319,32 +338,14 @@ class TrainerMon:
         self._hook_weights()
         self.hook_modules(model, grad_acc_steps)
 
-    def build_tbtag_tensor_map(self, module_name, tag, tensor):
-        metrics = {}
-        rank = dist.get_rank() if dist.is_initialized() else None
-        key = get_summary_writer_tag_name(module_name, tag, rank)
-        if tensor is not None:
-            metrics[key] = tensor
-        return metrics
-
     def generate_param_metrics(self, tag, param_tensor):
         metrics = {}
         rank = dist.get_rank() if dist.is_initialized() else None
-        for param, name in self.param2name.items():
+        for _, name in self.param2name.items():
             key = get_summary_writer_tag_name(name, tag, rank)
             if name not in param_tensor or param_tensor[name] is None:
                 continue
             metrics[key] = param_tensor[name]
-        return metrics
-    
-    def generate_cc_metrics(self, cc_name, cc_tensor):
-        metrics = defaultdict(dict)
-        rank = dist.get_rank() if dist.is_initialized() else None
-        for op, tag2tensor in cc_tensor.data.items():
-            for tag, tensor in tag2tensor.items():
-                key = get_summary_writer_tag_name(cc_name, tag, rank)
-                metrics[op].update({key: tensor})
-        cc_tensor.reset()
         return metrics
 
     def write_adhoc_check(self, step):
