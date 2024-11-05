@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass
 import numpy as np
 from msprobe.core.common.const import Const, CompareConst
-from msprobe.core.common.utils import CompareException, check_regex_prefix_format_valid, logger
+from msprobe.core.common.utils import CompareException, check_regex_prefix_format_valid, logger, safe_get_value
 from msprobe.core.common.file_utils import check_file_or_directory_path
 
 
@@ -294,10 +294,10 @@ def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=Fals
             bench_data_name = b_dict.get("data_name", None)
 
         for index in range(min_len):
-            n_name = get_list_value_from_dict(n_dict, "op_name", n_start+index, "n_dict")
-            b_name = get_list_value_from_dict(b_dict, "op_name", b_start+index, "b_dict")
-            n_struct = get_list_value_from_dict(n_dict, key, index, "n_dict")
-            b_struct = get_list_value_from_dict(b_dict, key, index, "b_dict")
+            n_name = safe_get_value(n_dict, n_start+index, "n_dict", key="op_name")
+            b_name = safe_get_value(b_dict, b_start+index, "b_dict", key="op_name")
+            n_struct = safe_get_value(n_dict, index, "n_dict", key=key)
+            b_struct = safe_get_value(b_dict, index, "b_dict", key=key)
             err_msg = ""
 
             npu_info = ApiItemInfo(n_name, n_struct, npu_stack_info)
@@ -309,8 +309,8 @@ def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=Fals
                 result.append(result_item)
                 continue
 
-            npu_summary_data = get_list_value_from_dict(n_dict, CompareConst.SUMMARY, n_start+index, "n_dict")
-            bench_summary_data = get_list_value_from_dict(b_dict, CompareConst.SUMMARY, b_start+index, "b_dict")
+            npu_summary_data = safe_get_value(n_dict, n_start+index, "n_dict", key=CompareConst.SUMMARY)
+            bench_summary_data = safe_get_value(b_dict, b_start+index, "b_dict", key=CompareConst.SUMMARY)
             result_item.extend(npu_summary_data)
             result_item.extend(bench_summary_data)
 
@@ -395,9 +395,9 @@ def get_un_match_accuracy(result, n_dict, md5_compare, summary_compare):
     for index, n_name in enumerate(n_dict["op_name"]):
         name_ele_list = n_name.split(Const.SEP)
         if Const.INPUT in name_ele_list or Const.KWARGS in name_ele_list:
-            n_struct = get_list_value_from_dict(n_dict, CompareConst.INPUT_STRUCT, index, "n_dict")
+            n_struct = safe_get_value(n_dict, index, "n_dict", key=CompareConst.INPUT_STRUCT)
         if Const.OUTPUT in name_ele_list:
-            n_struct = get_list_value_from_dict(n_dict, CompareConst.OUTPUT_STRUCT, index_out, "n_dict")
+            n_struct = safe_get_value(n_dict, index_out, "n_dict", key=CompareConst.OUTPUT_STRUCT)
             index_out += 1
 
         try:
@@ -421,7 +421,7 @@ def get_un_match_accuracy(result, n_dict, md5_compare, summary_compare):
             result_item.extend([CompareConst.N_A] * 8)
         else:
             result_item.extend([CompareConst.N_A] * 5)
-        npu_summary_data = get_list_value_from_dict(n_dict, CompareConst.SUMMARY, index, "n_dict")
+        npu_summary_data = safe_get_value(n_dict, index, "n_dict", key=CompareConst.SUMMARY)
         result_item.extend(npu_summary_data)
         bench_summary_data = [CompareConst.N_A] * 4
         result_item.extend(bench_summary_data)
@@ -471,13 +471,7 @@ def merge_tensor(tensor_list, summary_compare, md5_compare):
 
         if all_mode_bool:
             op_dict["data_name"].append(tensor['data_name'])
-            try:
-                data_name = op_dict["data_name"][-1].rsplit(Const.SEP, 1)[0]
-            except IndexError as e:
-                err_msg = "index out of bounds error occurs, please check!\n" \
-                          f"data name of op_dict is {op_dict['data_name']}"
-                logger.error(err_msg)
-                raise CompareException(CompareException.INDEX_OUT_OF_BOUNDS_ERROR) from e
+            data_name = safe_get_value(op_dict, -1, "op_dict", key="data_name").rsplit(Const.SEP, 1)[0]
             if data_name != "-1":
                 op_dict["op_name"][-1] = data_name
 
