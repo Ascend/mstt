@@ -330,8 +330,8 @@ def need_to_backward(grad_index, out):
 def run_backward(args, grad, grad_index, out):
     if grad_index is not None:
         if grad_index >= len(out):
-            logger.error(f"Run backward error when grad_index is {grad_index}")
-            raise IndexError(f"Run backward error when grad_index is {grad_index}")
+            logger.error(f"Grad_index {grad_index} exceeds the output length.")
+            raise IndexError(f"Grad_index {grad_index} exceeds the output length.")
         out[grad_index].backward(grad)
     else:
         out.backward(grad)
