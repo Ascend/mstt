@@ -1,9 +1,8 @@
 import multiprocessing
 import os
-import json
 import pandas as pd
 from tqdm import tqdm
-from msprobe.core.common.file_utils import FileOpen, load_json
+from msprobe.core.common.file_utils import load_json
 from msprobe.core.common.const import CompareConst, Const
 from msprobe.core.common.exceptions import FileCheckException
 from msprobe.core.common.log import logger
@@ -47,7 +46,7 @@ class Comparator:
         start_idx = CompareConst.SUMMARY_COMPARE_RESULT_HEADER.index(CompareConst.MAX_DIFF)
         warning_flag = False
         for i, (npu_val, bench_val) in enumerate(zip(npu_summary_data, bench_summary_data)):
-            if isinstance(npu_val, (float, int)) and isinstance(bench_val, (float, int)):
+            if all(isinstance(val, (float, int)) and not isinstance(val, bool) for val in [npu_val, bench_val]):
                 diff = npu_val - bench_val
                 if bench_val != 0:
                     relative = str(abs((diff / bench_val) * 100)) + '%'
