@@ -264,23 +264,6 @@ def add_data_name(result_item, npu_data_name, n_start, index):
     return result_item
 
 
-def get_list_value_from_dict(dict, key, index, dict_name):
-    """Fetches a value from a dictionary by key and index, handling IndexError."""
-    try:
-        return dict.get(key)[index]
-    except IndexError as e:
-        err_msg = "index out of bounds error occurs, please check!\n" \
-                  f"when accessing '{dict_name}' with key '{key}' at index {index}.\n" \
-                  f"{dict_name} is {dict}"
-        logger.error(err_msg)
-        raise CompareException(CompareException.INDEX_OUT_OF_BOUNDS_ERROR) from e
-    except KeyError as e:
-        err_msg = f"Key '{key}' not found in '{dict_name}'.\n" \
-                  f"{dict_name} is {dict}"
-        logger.error(err_msg)
-        raise CompareException(CompareException.INVALID_KEY_ERROR) from e
-
-
 def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=False):
     def get_accuracy_core(n_start, n_len, b_start, b_len, key):
         min_len = min(n_len, b_len)
