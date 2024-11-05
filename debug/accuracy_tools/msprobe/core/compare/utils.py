@@ -253,17 +253,6 @@ def result_item_init(n_info, b_info, summary_compare, md5_compare):
     return result_item
 
 
-def add_data_name(result_item, npu_data_name, n_start, index):
-    try:
-        result_item.append(npu_data_name[n_start + index])
-    except IndexError as e:
-        err_msg = "index out of bounds error occurs, please check!\n" \
-                  f"npu_data_name is {npu_data_name}"
-        logger.error(err_msg)
-        raise CompareException(CompareException.INDEX_OUT_OF_BOUNDS_ERROR) from e
-    return result_item
-
-
 def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=False):
     def get_accuracy_core(n_start, n_len, b_start, b_len, key):
         min_len = min(n_len, b_len)
@@ -324,7 +313,7 @@ def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=Fals
             result_item.append(err_msg)
             result_item = stack_column_process(result_item, has_stack, index, key, npu_stack_info)
             if all_mode_bool:
-                result_item = add_data_name(result_item, npu_data_name, n_start, index)
+                result_item.append(safe_get_value(npu_data_name, n_start + index, "npu_data_name"))
 
             result.append(result_item)
 
@@ -355,7 +344,7 @@ def get_accuracy(result, n_dict, b_dict, summary_compare=False, md5_compare=Fals
                 result_item.append(err_msg)
                 result_item = stack_column_process(result_item, has_stack, index, key, npu_stack_info)
                 if all_mode_bool:
-                    result_item = add_data_name(result_item, npu_data_name, n_start, index)
+                    result_item.append(safe_get_value(npu_data_name, n_start + index, "npu_data_name"))
 
                 result.append(result_item)
 
