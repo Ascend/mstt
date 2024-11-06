@@ -52,7 +52,6 @@ class PtdbgDispatch(TorchDispatchMode):
         self.call_stack_list = []
         self.check_param()
         self.filter_dump_api()
-        self.filter_dump_api()
         dir_name = self.get_dir_name(tag)
         self.root_path = os.path.join(os.path.realpath(dump_path), dir_name)
         self.root_cpu_path = os.path.join(self.root_path, f'cpu')
