@@ -20,6 +20,8 @@ import os
 import json
 import re
 import shutil
+from datetime import datetime, timezone
+
 from dateutil import parser
 import OpenSSL
 import yaml
@@ -565,7 +567,9 @@ def check_crt_valid(pem_path):
     RuntimeError: If the SSL certificate is invalid or expired.
     """
     try:
-        cert = OpenSSL.crypto.load_certificate(OpenSSL.crypto.FILETYPE_PEM, open(pem_path).read())
+        with FileOpen(pem_path, "r") as f:
+            pem_data = f.read()
+        cert = OpenSSL.crypto.load_certificate(OpenSSL.crypto.FILETYPE_PEM, pem_data)
         pem_start = parser.parse(cert.get_notBefore().decode("UTF-8"))
         pem_end = parser.parse(cert.get_notAfter().decode("UTF-8"))
         logger.info(f"The SSL certificate passes the verification and the validity period "
@@ -573,5 +577,7 @@ def check_crt_valid(pem_path):
     except Exception as e:
         logger.error("Failed to parse the SSL certificate. Check the certificate.")
         raise RuntimeError(f"The SSL certificate is invalid, {pem_path}") from e
-    if cert.has_expired():
+
+    now_utc = datetime.now(tz=timezone.utc)
+    if cert.has_expired() or not (pem_start <= now_utc <= pem_end):
         raise RuntimeError(f"The SSL certificate has expired and needs to be replaced, {pem_path}")
