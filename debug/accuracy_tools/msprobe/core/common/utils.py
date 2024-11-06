@@ -23,8 +23,6 @@ import json
 from datetime import datetime, timezone
 import numpy as np
 
-import numpy as np
-
 from msprobe.core.common.file_utils import (FileOpen, check_file_or_directory_path, load_json)
 from msprobe.core.common.const import Const, CompareConst
 from msprobe.core.common.log import logger
