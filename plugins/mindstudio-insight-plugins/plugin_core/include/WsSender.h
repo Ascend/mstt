@@ -1,3 +1,6 @@
+/*
+* Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+ */
 #ifndef MSINSIGHT_WSSENDER_H
 #define MSINSIGHT_WSSENDER_H
 #include "ProtocolUtil.h"

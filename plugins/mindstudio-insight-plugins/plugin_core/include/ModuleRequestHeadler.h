@@ -1,3 +1,6 @@
+/*
+* Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+ */
 #ifndef MSINSIGHT_REQUEST_HEADLER_H
 #define MSINSIGHT_REQUEST_HEADLER_H
 #include "ProtocolUtil.h"
