@@ -14,6 +14,10 @@ logger = logging.getLogger()
 logging.basicConfig(level=logging.INFO)
 
 class advisor_adaptor:
+    def __init__(self):
+         pass
+    
+    @staticmethod
     def _check_profiling_path_valid(self, profiling_path):
 
         PathManager.input_path_common_check(profiling_path)
@@ -22,6 +26,7 @@ class advisor_adaptor:
             return False
         return True
     
+    @staticmethod
     def _check_output_path_valid(self, output_path):
         PathManager.check_input_directory_path(output_path)
         if os.path.exists(output_path):

@@ -6,6 +6,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from analyze.advisor import advisor_adaptor
 from analyze.module1 import module1
 from profiler.prof_common.path_manager import PathManager
+import argparse
 
 logger = logging.getLogger()
 
@@ -20,33 +21,33 @@ class TaskManager:
     all_analyzer = list(supported_analyzer.keys())
 
     @staticmethod
-    def add_analyzer(analyzer, analyzer_class):
+    def add_analyzer(analyzer_name, analyzer_class):
 
         if analyzer not in TaskManager.supported_analyzer:
-            TaskManager.supported_analyzer[analyzer] = analyzer_class
+            TaskManager.supported_analyzer[analyzer_name] = analyzer_class
 
     @staticmethod
-    def get_analyzer(analyzer):
-        return TaskManager.supported_analyzer.get(analyzer)
+    def get_analyzer(analyzer_name):
+        return TaskManager.supported_analyzer.get(analyzer_name)
 
-    def get_result(analyzer, input_profiling_path, output_path):
+    def get_result(analyzer_name, input_profiling_path, output_path):
 
-        if analyzer not in TaskManager.all_analyzer:
-            logger.error("Error analyzer %s, supported analyzer are %s",analyzer ,TaskManager.all_analyzer)
-            raise ValueError("Error analyzer %s, supported analyzer are %s",analyzer ,TaskManager.all_analyzer )
+        if analyzer_name not in TaskManager.all_analyzer:
+            logger.error("Error analyzer %s, supported analyzer are %s",analyzer_name ,TaskManager.all_analyzer)
+            raise ValueError("Error analyzer %s, supported analyzer are %s",analyzer_name ,TaskManager.all_analyzer )
         
         input_profiling_path = PathManager.get_realpath(input_profiling_path)
         output_path = PathManager.get_realpath(output_path)
         try:
-            analyze = TaskManager.get_analyzer(analyzer)
+            analyzer_name = TaskManager.get_analyzer(analyzer)
             analyzer_instance = analyze()
             result = analyzer_instance.analyze(input_profiling_path=input_profiling_path, output_path=output_path)
             
         except Exception as e:
-            logger.error("%s is skipped when an exception is encountered. The exception is as follows: %s", analyzer, e)
+            logger.error("%s is skipped when an exception is encountered. The exception is as follows: %s", analyzer_name, e)
 
 
-import argparse
+
 
 
 def get_args():
@@ -70,13 +71,8 @@ if __name__ == "__main__":
         # Use the command-line arguments or the default values
         input_profiling_path = args.input_profiling_path
         output_path = args.output_path
-
-        print(f"Input Profiling Path: {input_profiling_path}")
-        print(f"Output Path: {output_path}")
-
         # Access all analyzers from the TaskManager
         all_analyzer = TaskManager.all_analyzer
-        print(f"Analyzers: {all_analyzer}")
 
         # Loop through all analyzers and fetch the results
         for analyzer in all_analyzer:
@@ -84,5 +80,5 @@ if __name__ == "__main__":
                                    output_path=output_path)
 
     except RuntimeError as e:
-        print(f"[ERROR] {e}")
+        logger.error(f"[ERROR] {e}")
         
