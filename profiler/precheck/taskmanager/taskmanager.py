@@ -36,15 +36,15 @@ class TaskManager:
             logger.error("Error analyzer %s, supported analyzer are %s",analyzer_name ,TaskManager.all_analyzer)
             raise ValueError("Error analyzer %s, supported analyzer are %s",analyzer_name ,TaskManager.all_analyzer )
         
-        input_profiling_path = PathManager.get_realpath(input_path)
-        output_path = PathManager.get_realpath(output)
+        input_profiling_path_real = PathManager.get_realpath(input_path)
+        output_path_real = PathManager.get_realpath(output)
         try:
             analyze = TaskManager.get_analyzer(analyzer_name)
             analyzer_instance = analyze()
-            result = analyzer_instance.analyze(input_profiling_path=input_profiling_path, output_path=output_path)
+            result = analyzer_instance.analyze(input_profiling_path=input_profiling_path_real, output_path=output_path_real)
             
-        except Exception as error:
-            logger.error("%s is skipped when an exception is encountered. The exception is as follows: %s", analyzer_name, error)
+        except Exception as e:
+            logger.error("%s is skipped when an exception is encountered. The exception is as follows: %s", analyzer_name, e)
 
 
 
