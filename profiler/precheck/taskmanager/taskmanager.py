@@ -1,12 +1,12 @@
 import sys
 import os
 import logging
+import argparse
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from analyze.advisor import advisor_adaptor
 from analyze.module1 import module1
 from profiler.prof_common.path_manager import PathManager
-import argparse
 
 logger = logging.getLogger()
 
@@ -30,21 +30,21 @@ class TaskManager:
     def get_analyzer(analyzer_name):
         return TaskManager.supported_analyzer.get(analyzer_name)
 
-    def get_result(analyzer_name, input_profiling_path, output_path):
+    def get_result(analyzer_name, input_path, output):
 
         if analyzer_name not in TaskManager.all_analyzer:
             logger.error("Error analyzer %s, supported analyzer are %s",analyzer_name ,TaskManager.all_analyzer)
             raise ValueError("Error analyzer %s, supported analyzer are %s",analyzer_name ,TaskManager.all_analyzer )
         
-        input_profiling_path = PathManager.get_realpath(input_profiling_path)
-        output_path = PathManager.get_realpath(output_path)
+        input_profiling_path = PathManager.get_realpath(input_path)
+        output_path = PathManager.get_realpath(output)
         try:
-            analyzer_name = TaskManager.get_analyzer(analyzer)
+            analyze = TaskManager.get_analyzer(analyzer_name)
             analyzer_instance = analyze()
             result = analyzer_instance.analyze(input_profiling_path=input_profiling_path, output_path=output_path)
             
-        except Exception as e:
-            logger.error("%s is skipped when an exception is encountered. The exception is as follows: %s", analyzer_name, e)
+        except Exception as error:
+            logger.error("%s is skipped when an exception is encountered. The exception is as follows: %s", analyzer_name, error)
 
 
 
@@ -79,6 +79,6 @@ if __name__ == "__main__":
             TaskManager.get_result(analyzer=analyzer, input_profiling_path=input_profiling_path,
                                    output_path=output_path)
 
-    except RuntimeError as e:
-        logger.error(f"[ERROR] {e}")
+    except RuntimeError as error:
+        logger.error("[ERROR] {%s}",error)
         
