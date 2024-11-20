@@ -1,7 +1,3 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
- */
-
 // 此脚本为了删除vite打包后对esmodule模式兼容的部分
 import fs from 'fs';
 
