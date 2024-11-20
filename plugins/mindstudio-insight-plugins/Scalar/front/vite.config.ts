@@ -1,9 +1,12 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ */
+
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import legacy from '@vitejs/plugin-legacy';
 import { join } from 'path';
 
-// https://vitejs.dev/config/
 export default defineConfig({
   base: './',
   plugins: [
@@ -20,7 +23,4 @@ export default defineConfig({
   build: {
     manifest: true,
   },
-  // esbuild: {
-  //   drop: ['console', 'debugger']
-  // },
 });
