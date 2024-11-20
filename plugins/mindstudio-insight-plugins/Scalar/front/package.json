@@ -7,7 +7,7 @@
     "dev": "vite --mode development",
     "start": "vite --mode production",
     "buildDev": "tsc -b && vite build --mode development && node updata-index.js",
-    "build": "tsc -b && vite build && node updata-index.ts",
+    "build": "tsc -b && vite build && node updata-index.js",
     "lint": "eslint .",
     "preview": "vite preview"
   },
