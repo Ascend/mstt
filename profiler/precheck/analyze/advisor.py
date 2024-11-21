@@ -21,6 +21,7 @@ class advisor_adaptor:
     def _check_profiling_path_valid(self, profiling_path):
 
         PathManager.input_path_common_check(profiling_path)
+        PathManager.check_path_owner_consistent(profiling_path)
         if not Path(profiling_path).exists():
             logger.error(" Invalid profiling path: %s", profiling_path)
             return False
@@ -53,13 +54,3 @@ class advisor_adaptor:
                     logger.error("Unexpected error during analysis: %s", e)
         else:
             logger.error("Invalid paths provided; analysis aborted.")
-''''
-if __name__ == "__main__":
-    try:
-        input_profiling_path=os.path.abspath("/root/x50044411_test_dir/result/")
-        output_path=os.path.abspath('../result')
-        advisor_instance = advisor_adaptor()
-        advisor_instance.analyze(input_profiling_path=input_profiling_path, output_path=output_path)
-    except RuntimeError as e:
-        print(f"[ERROR] {e}")
-'''
