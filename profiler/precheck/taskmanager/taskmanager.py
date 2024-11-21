@@ -4,7 +4,7 @@ import logging
 import argparse
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from analyze.advisor import advisor_adaptor
+from analyze.advisor_adaptor import advisor_adaptor
 from analyze.module1 import module1
 from profiler.prof_common.path_manager import PathManager
 

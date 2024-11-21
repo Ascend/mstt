@@ -31,11 +31,13 @@ class advisor_adaptor:
     def _check_output_path_valid(self, output_path):
         PathManager.check_input_directory_path(output_path)
         if os.path.exists(output_path):
+            PathManager.input_path_common_check(output_path)
             PathManager.check_path_owner_consistent(output_path)
             return True
-        elif output_path and not os.path.exists(output_path):
-            PathManager.make_dir_safety(output_path)
-            return True 
+        elif output_path:
+            if not os.path.exists(output_path):
+                PathManager.make_dir_safety(output_path)
+                return True
         else:   
             return False
 
