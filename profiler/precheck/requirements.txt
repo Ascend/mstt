@@ -23,7 +23,6 @@ typing_extensions==4.12.2
 ## requirements for mstt advisor
 click
 tabulate
-networkx
 jinja2
 PyYAML
 tqdm
