@@ -38,6 +38,7 @@ class advisor_adaptor:
             if not os.path.exists(output_path):
                 PathManager.make_dir_safety(output_path)
                 return True
+            return False
         else:   
             return False
 
