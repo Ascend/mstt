@@ -55,7 +55,7 @@ def get_args():
 
     # Add command-line arguments
     parser.add_argument('--input_profiling_path', type=str,
-                        default=os.path.abspath("/root/x50044411_test_dir/result/"),
+                        default=os.path.abspath("./result/"),
                         help="Path to the input profiling data")
     parser.add_argument('--output_path', type=str, default=os.path.abspath('../result'),
                         help="Path to store the output results")
