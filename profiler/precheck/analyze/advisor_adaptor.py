@@ -29,19 +29,16 @@ class advisor_adaptor:
     
     @staticmethod
     def _check_output_path_valid(self, output_path):
-        PathManager.check_input_directory_path(output_path)
-        if os.path.exists(output_path):
-            PathManager.input_path_common_check(output_path)
-            PathManager.check_path_owner_consistent(output_path)
-            return True
-        elif output_path:
-            if not os.path.exists(output_path):
-                PathManager.make_dir_safety(output_path)
-                return True
-            return False
-        else:   
+        if not output_path:
             return False
 
+        if not os.path.exists(output_path):
+            return PathManager.make_dir_safety(output_path)
+
+        PathManager.check_input_directory_path(output_path)
+        PathManager.input_path_common_check(output_path)
+        return PathManager.check_path_owner_consistent(output_path)
+        
     def analyze(self, input_profiling_path, output_path):
         if self._check_profiling_path_valid(input_profiling_path) and self._check_output_path_valid(output_path):
             try:
