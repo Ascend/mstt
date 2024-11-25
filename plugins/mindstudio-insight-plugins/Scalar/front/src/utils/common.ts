@@ -21,7 +21,7 @@ export const keepDecimals = (num: number, n = 2): number => {
     return Number(num.toFixed(ratio));
 };
 
-// 下载csv图片
+// 根据入参，将表格数据下载为csv文件
 declare const window: Window & { showSaveFilePicker: any };
 export const downloadCsv = async (header: string[], data: any[], fileName: string = '导出结果.csv'): Promise<void> => {
     if (header.length < 1 || data.length < 1) {
@@ -37,6 +37,7 @@ export const downloadCsv = async (header: string[], data: any[], fileName: strin
         csvContent = `${csvContent}${index < data.length ? dataString.replace(/,$/, '\n') : dataString.replace(/,$/, '')}`;
     });
 
+    // 新api，可以选择文件的下载位置，仅部分浏览器版本支持
     if (typeof window?.showSaveFilePicker !== 'undefined') {
         csvContent = `${header.join(',')}\n${csvContent}`;
         const newHandle = await window.showSaveFilePicker({ suggestedName: fileName });
