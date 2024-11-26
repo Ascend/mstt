@@ -5,7 +5,7 @@
 #include <chrono>
 #include "Logger.h"
 
-namespace Board {
+namespace Insight {
 Logger &Logger::GetLogger()
 {
     std::ios::sync_with_stdio(false); // improve the std::cout performance

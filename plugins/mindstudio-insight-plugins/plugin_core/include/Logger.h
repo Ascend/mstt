@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <iostream>
 
-namespace Board {
+namespace Insight {
 enum class LogRank:int {
     Error= 0,
     Warning,
@@ -38,9 +38,9 @@ private:
     ~Logger() = default;
 };
 
-static inline Logger &LOG(enum Board::LogRank level)
+static inline Logger &LOG(enum Insight::LogRank level)
 {
-    static std::unordered_map<Board::LogRank, std::string_view> levelsMap = {
+    static std::unordered_map<Insight::LogRank, std::string_view> levelsMap = {
         {LogRank::Error, "Error"},
         {LogRank::Info, "Info"},
         {LogRank::Warning, "Warn"},
