@@ -1,7 +1,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 
-from module_visualization.graph.prof_node import ProfNode
+from profiler.module_visualization.graph.prof_node import ProfNode
 from profiler.prof_common.constant import Constant
 from profiler.module_visualization.graph_build.prof_graph_builder import ProfGraphBuilder
 from profiler.prof_common.trace_event_bean import TraceEventBean
