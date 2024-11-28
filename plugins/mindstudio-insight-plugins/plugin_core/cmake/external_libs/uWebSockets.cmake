@@ -8,7 +8,7 @@ else()
     set(VER "20.48.0")
 endif()
 
-mindboard_add_pkg(uWebSockets
+insight_add_pkg(uWebSockets
         VER ${VER}
         HEAD_ONLY src
         URL ${REQ_URL}

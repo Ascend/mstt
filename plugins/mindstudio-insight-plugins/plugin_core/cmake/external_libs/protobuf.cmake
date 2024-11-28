@@ -70,7 +70,7 @@ else()
 endif()
 
 if(MSVC)
-    mindboard_add_pkg(protobuf
+    insight_add_pkg(protobuf
             VER 3.13.0
             LIBS protobuf
             EXE protoc
@@ -80,7 +80,7 @@ if(MSVC)
             CMAKE_OPTION -Dprotobuf_BUILD_TESTS=OFF -Dprotobuf_BUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release
             -Dprotobuf_MSVC_STATIC_RUNTIME=OFF)
 else()
-    mindboard_add_pkg(protobuf
+    insight_add_pkg(protobuf
             VER 3.13.0
             LIBS protobuf
             EXE protoc
@@ -107,7 +107,8 @@ if(ENABLE_NATIVE_PROTOBUF)
     message("protobuf_INC : ${protobuf_INC}")
     set(CMAKE_CXX_FLAGS  ${_ms_tmp_CMAKE_CXX_FLAGS})
 endif()
-function(common_protobuf_generate path c_var h_var)
+add_custom_target(PROTO_GENERATE)
+function(common_protobuf_generate target path c_var h_var)
     if(NOT ARGN)
         message(SEND_ERROR "Error: ms_protobuf_generate() called without any proto files")
         return()
@@ -126,7 +127,8 @@ function(common_protobuf_generate path c_var h_var)
         list(APPEND ${h_var} "${path}/${file_name}.pb.h")
         if(ENABLE_NATIVE_PROTOBUF)
             add_custom_command(
-                    OUTPUT "${path}/${file_name}.pb.cc" "${path}/${file_name}.pb.h"
+                    TARGET ${target}
+                    #OUTPUT "${path}/${file_name}.pb.cc" "${path}/${file_name}.pb.h"
                     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
                     COMMAND ${CMAKE_COMMAND} -E make_directory "${path}"
                     COMMAND ${CMAKE_COMMAND} -E env "LD_LIBRARY_PATH=${protobuf_LIBPATH}" ${PROTOC} -I${file_dir}
@@ -134,13 +136,15 @@ function(common_protobuf_generate path c_var h_var)
                     DEPENDS ${PROTOC} ${abs_file}
                     COMMENT "Running C++ protocol buffer compiler on ${file}" VERBATIM)
         else()
-            add_custom_command(
-                    OUTPUT "${path}/${file_name}.pb.cc" "${path}/${file_name}.pb.h"
-                    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-                    COMMAND ${CMAKE_COMMAND} -E make_directory "${path}"
-                    COMMAND protobuf::protoc -I${file_dir} --cpp_out=${path} ${abs_file}
-                    DEPENDS protobuf::protoc ${abs_file}
-                    COMMENT "Running C++ protocol buffer compiler on ${file}" VERBATIM)
+            get_target_property(PROTOC_EXEC protobuf::protoc IMPORT_LOCATION)
+            execute_process(
+                    RESULT_VARIABLE RETURN_CODE
+                    COMMAND ${PROTOC_EXEC} -I${file_dir} --cpp_out=${path} ${abs_file}
+                    OUTPUT_VARIABLE STDOUT
+                    ERROR_VARIABLE STDERR
+                   COMMAND_ERROR_IS_FATAL ANY
+                   )
+            message(STATUS "Running C++ protocol buffer compiler on ${file}")
         endif()
     endforeach()
 
@@ -149,8 +153,8 @@ function(common_protobuf_generate path c_var h_var)
     set(${h_var} ${${h_var}} PARENT_SCOPE)
 endfunction()
 
-function(ms_protobuf_generate path c_var h_var)
-    common_protobuf_generate(${path} ${c_var} ${h_var} ${ARGN})
+function(ms_protobuf_generate target path c_var h_var)
+    common_protobuf_generate(${target} ${path} ${c_var} ${h_var} ${ARGN})
     set(${c_var} ${${c_var}} PARENT_SCOPE)
     set(${h_var} ${${h_var}} PARENT_SCOPE)
 endfunction()

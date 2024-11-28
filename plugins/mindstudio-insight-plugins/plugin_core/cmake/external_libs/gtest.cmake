@@ -38,7 +38,7 @@ if(BUILD_LITE)
         set(SHA256 "9bf1fe5182a604b4135edc1a425ae356c9ad15e9b23f9f12a02e80184c3a249c")
     endif()
 
-    mindboard_add_pkg(gtest
+    insight_add_pkg(gtest
             VER 1.8.1
             DOWNLOAD_ONLY ON
             URL ${REQ_URL}
@@ -52,7 +52,7 @@ else()
         set(SHA256 "81964fe578e9bd7c94dfdb09c8e4d6e6759e19967e397dbea48d1c10e45d0df2")
     endif()
 
-    mindboard_add_pkg(gtest
+    insight_add_pkg(gtest
             VER 1.12.1
             DOWNLOAD_ONLY ON
             URL ${REQ_URL}

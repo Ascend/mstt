@@ -15,13 +15,13 @@ if(EXISTS ${TOP_DIR}/mindspore/lite/providers/json/native_json.cfg)
 endif()
 if(ENABLE_NATIVE_JSON)
     file(STRINGS ${TOP_DIR}/mindspore/lite/providers/json/native_json.cfg native_json_path)
-    mindboard_add_pkg(rapidjson
+    insight_add_pkg(rapidjson
             GIT_TAG ${TAG}
             HEAD_ONLY ${INCLUDE}
             DIR ${native_json_path})
     add_library(mindspore::json ALIAS rapidjson)
 else()
-    mindboard_add_pkg(rapidjson
+    insight_add_pkg(rapidjson
             GIT_TAG ${TAG}
             HEAD_ONLY ${INCLUDE}
             GIT_REPOSITORY ${GIT_REPOSITORY}

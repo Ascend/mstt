@@ -2,7 +2,7 @@ set(REQ_URL "https://github.com/uNetworking/uSockets/archive/refs/tags/v0.8.6.ta
 set(SHA256 "16eba133dd33eade2f5f8dd87612c04b5dd711066e0471c60d641a2f6a988f16")
 set(VER "0.8.6")
 
-mindboard_add_pkg(uSockets
+insight_add_pkg(uSockets
         VER ${VER}
         HEAD_ONLY src
         URL ${REQ_URL}
