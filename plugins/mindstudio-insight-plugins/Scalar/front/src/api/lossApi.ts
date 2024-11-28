@@ -64,11 +64,16 @@ export interface DataItem {
     step: number;
     value: number;
 };
+
+let controller = new AbortController();
 export const getChartsData = async (params: ChartsDataRequestParams): Promise<ResponseBase<ChartsDataResponseBody>> => {
+    controller.abort();
+    controller = new AbortController();
     return await request({
         data: params,
         url: '/ScalarVisually/GetScalarData',
         method: 'post',
+        signal: controller.signal,
     });
 };
 

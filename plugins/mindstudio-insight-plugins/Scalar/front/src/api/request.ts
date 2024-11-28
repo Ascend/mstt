@@ -48,14 +48,21 @@ interface RequestOpts {
     method: string;
     data?: object;
     params?: object;
+    signal?: AbortSignal;
 };
 
 export const request = async (requestOpts: RequestOpts) => {
     try {
         const res = await requestBase(requestOpts);
         return res.data;
-    } catch {
-        // 请求异常处理
-        return { result: false, msg: `请求失败：${requestOpts.url}` };
+    } catch (err: any) {
+        /*
+            请求异常处理
+            如果是取消请求跳过
+            如果是其它异常，抛出异常的请求
+        */
+        if (err.message !== 'canceled') {
+            return { result: false, msg: `请求失败：${requestOpts.url}` };
+        }
     }
 };

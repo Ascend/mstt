@@ -11,7 +11,7 @@ export class PollRequest {
         this.start(step, request, callback);
     }
 
-    start(step: number, request: (params?: object) => Promise<any>, callback: (data: any) => void): void {
+    async start(step: number, request: (params?: object) => Promise<any>, callback: (data: any) => void): Promise<void> {
         const f = async () => {
             try {
                 const { result, msg, body } = await request();
@@ -25,19 +25,22 @@ export class PollRequest {
                 // 避免因异常请求导致轮询停止
             };
         };
-        f();
-        this.poll(step, f);
+        await f();
+        await this.poll(step, f);
     }
 
-    poll(step: number, f: () => void): void {
+    async poll(step: number, f: () => Promise<void>): Promise<void> {
         this.timer = setTimeout(async () => {
-            f();
+            await f();
             this.timer = null;
-            this.poll(step, f);
+            await this.poll(step, f);
         }, step);
     }
 
     clear(): void {
+        // 销毁当前实例的方法，避免内部定时器无法取消
+        this.poll = async () => { };
+        this.start = async () => { };
         if (this.timer !== null) {
             clearTimeout(this.timer);
         }
