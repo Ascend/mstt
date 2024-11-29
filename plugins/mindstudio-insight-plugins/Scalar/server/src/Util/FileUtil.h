@@ -107,26 +107,6 @@ public:
         return path;
     }
 
-    static inline std::vector<std::string> GetDisKInfo()
-    {
-        std::vector<std::string> disk;
-#ifdef _WIN32
-        constexpr DWORD dwSize = MAX_PATH;
-        char szLogicalDrives[MAX_PATH] = {0};
-        if (const DWORD dwResult = GetLogicalDriveStrings(dwSize - 1, szLogicalDrives);
-            dwResult > 0 && dwResult <= MAX_PATH) {
-            char *szSingleDrive = szLogicalDrives;
-            while (*szSingleDrive) {
-                disk.emplace_back(szSingleDrive);
-                szSingleDrive += strlen(szSingleDrive) + 1;
-            }
-        }
-#else
-        disk.emplace_back("/");
-#endif
-        return disk;
-    }
-
     static inline bool FindFolder(const std::string_view path,
                                   std::vector<std::string> &folders,
                                   std::vector<std::string> &files)

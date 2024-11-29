@@ -1,10 +1,10 @@
 /*
 * Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
  */
-#include "GraphManager.h"
-#include "Logger.h"
 #include <algorithm>
 #include <optional>
+#include "Logger.h"
+#include "GraphManager.h"
 using namespace Board::Scalar::Graph;
 
 std::optional<GraphData>

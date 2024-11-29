@@ -2,7 +2,6 @@
 * Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
  */
 #include "FileWatcherLinuxImpl.h"
-using namespace Board::Scalar::FileWatch;
 #ifdef __linux__
 
 #include <cstring>
@@ -10,8 +9,10 @@ using namespace Board::Scalar::FileWatch;
 #include <cerrno>
 #include <unistd.h>
 #include <climits>
+#include <stdint>
 #include "Logger.h"
 #include "plugin/ScalarVisuallyServer.h"
+using namespace Board::Scalar::FileWatch;
 namespace fs = std::experimental::filesystem;
 constexpr size_t BUFFER_SIZE = sizeof(struct inotify_event) + NAME_MAX + 1;
 void FileWatcherLinuxImpl::Init()
@@ -114,9 +115,9 @@ void FileWatcherLinuxImpl::WatchFunc(Board::Scalar::FileWatch::FileWatcherLinuxI
         }
         std::string dir = watcher.GetWatchedDirName(event->wd);
         std::string fileName = std::string(event->name);
-        if (event->mask & IN_MODIFY || event->mask & IN_CLOSE_WRITE) {
+        if ((event->mask & IN_MODIFY) || (event->mask & IN_CLOSE_WRITE)) {
             watcher.OnFileWriteClose(std::move(dir), std::move(fileName));
-        } else if (event->mask & IN_CREATE || event->mask & IN_MOVED_TO) {
+        } else if ((event->mask & IN_CREATE) || (event->mask & IN_MOVED_TO)) {
             watcher.OnFileCreated(std::move(dir), std::move(fileName));
         }
     }

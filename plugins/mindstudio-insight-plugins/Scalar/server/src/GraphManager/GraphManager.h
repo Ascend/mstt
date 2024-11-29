@@ -3,7 +3,6 @@
  */
 #ifndef GRAPHMANAGER_H
 #define GRAPHMANAGER_H
-#include "defs/ConceptDefs.h"
 #include <unordered_map>
 #include <memory>
 #include <optional>
@@ -11,6 +10,7 @@
 #include <utility>
 #include <vector>
 #include <set>
+#include "defs/ConceptDefs.h"
 namespace Board::Scalar::Graph {
 struct GraphData {
     std::string tag_;

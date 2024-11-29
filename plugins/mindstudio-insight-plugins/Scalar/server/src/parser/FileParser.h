@@ -3,13 +3,12 @@
  */
 #ifndef FILEPARSER_H
 #define FILEPARSER_H
-#include "defs/ConceptDefs.h"
 #include <cstdint>
 #include <fstream>
 #include <optional>
 #include <vector>
 #include <map>
-
+#include "defs/ConceptDefs.h"
 namespace Board::Scalar::Parser {
 /**
  * @brief  This base class of data file parser
