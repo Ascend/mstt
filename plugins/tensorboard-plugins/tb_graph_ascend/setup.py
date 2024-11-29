@@ -30,14 +30,12 @@ def get_version(rel_path):
         if line.startswith("__version__"):
             delim = '"' if '"' in line else "'"
             version = line.split(delim)[1]
-
-    if os.getenv('TB_GRAPH_ASCEND_BUILD_VERSION'):
-        version = os.getenv('TB_GRAPH_ASCEND_BUILD_VERSION')
     return version
 
 
 INSTALL_REQUIRED = [
-    "tensorboard >= 2.15.1"
+    "tensorboard >= 2.11.2",
+    "numpy <= 1.26.3"
 ]
 
 
@@ -75,5 +73,5 @@ setuptools.setup(
         'Topic :: Software Development :: Libraries :: Python Modules',
     ],
     license='BSD-3',
-    keywords='pytorch tensorboard graph plugin',
+    keywords='pytorch tensorboard profile plugin',
 )
