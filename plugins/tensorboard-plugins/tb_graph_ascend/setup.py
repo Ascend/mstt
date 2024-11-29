@@ -41,7 +41,7 @@ INSTALL_REQUIRED = [
 
 setuptools.setup(
     name="tb-graph-ascend",
-    version=get_version(os.path.join('tb_graph_ascend', '__init__.py')),
+    version=get_version(os.path.join('server', '__init__.py')),
     description="Model Hierarchical Visualization TensorBoard Plugin",
     long_description="Model Hierarchical Visualization TensorBoard Plugin : \
         https://gitee.com/ascend/att/tree/master/plugins/tensorboard-plugins/tb_graph_ascend",
@@ -73,5 +73,5 @@ setuptools.setup(
         'Topic :: Software Development :: Libraries :: Python Modules',
     ],
     license='BSD-3',
-    keywords='pytorch tensorboard profile plugin',
+    keywords='tensorboard graph ascend plugin',
 )
