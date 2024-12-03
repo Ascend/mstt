@@ -24,11 +24,10 @@ def get_file_md5(filepath, chunk_size=4096):
     chunks = [int.from_bytes(hash_bytes[i:i+4], 'big') for i in range(0, 16, 4)]
     return chunks    
 
-def get_quick_hash(file_path, sample_size=65536):
+def get_quick_hash(file_path, sample_size=65536, hash_spilt_size=4):
     file_size = os.path.getsize(file_path)
     if file_size < sample_size*5:
         return get_file_md5(file_path)
-
     hash_md5 = hashlib.md5()
     with open(file_path, "rb") as f:
         hash_md5.update(f.read(sample_size))
@@ -36,9 +35,8 @@ def get_quick_hash(file_path, sample_size=65536):
         hash_md5.update(f.read(sample_size))
         f.seek(-sample_size, 2)
         hash_md5.update(f.read(sample_size))
-    
     hash_bytes = int(hash_md5.hexdigest(), 16).to_bytes(16, 'big')
-    chunks = [int.from_bytes(hash_bytes[i:i+4], 'big') for i in range(0, 16, 4)]
+    chunks = [int.from_bytes(hash_bytes[i:i+hash_spilt_size], 'big') for i in range(0, 16, hash_spilt_size)]#split hash byte into four parts
     return chunks
 
 
