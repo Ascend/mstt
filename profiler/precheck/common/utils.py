@@ -9,9 +9,11 @@ logger = logging.getLogger()
 
 current_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(os.path.join(current_path, '..'))
-from profiler.precheck.common.constant import Constant
+from profiler.prof_common.path_manager import PathManager
 
 def get_file_md5(filepath, chunk_size=4096, split_hash_size=4):
+    PathManager.check_input_file_path(filepath)
+    PathManager.check_path_readable(filepath)
     md5_hash = hashlib.md5()
     with open(filepath, "rb") as file:
         for chunk in iter(lambda: file.read(chunk_size), b""):
@@ -21,6 +23,8 @@ def get_file_md5(filepath, chunk_size=4096, split_hash_size=4):
     return chunks    
 
 def get_quick_hash(file_path, sample_size=65536, hash_spilt_size=4):
+    PathManager.check_input_file_path(file_path)
+    PathManager.check_path_readable(file_path)
     file_size = os.path.getsize(file_path)
     if file_size < sample_size*5:
         return get_file_md5(file_path)
@@ -53,10 +57,10 @@ def cat_files(output_file, input_files):
         raise subprocess.CalledProcessError(result.returncode, cmd, output=result.stdout, stderr=result.stderr)
 
 def compress_directory(src_dir, output_file):
-
+    PathManager.check_input_directory_path(src_dir)
+    PathManager.check_path_readable(src_dir)
     if not os.path.isdir(src_dir):
         raise FileNotFoundError(f"The directory '{src_dir}' does not exist.")
-
     try:
         result = subprocess.run(
             ["/bin/tar", "-czf", output_file, "-C", src_dir, "."],
