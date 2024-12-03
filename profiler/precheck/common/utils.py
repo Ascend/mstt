@@ -46,7 +46,8 @@ def is_equal_file_hash(chunks1, chunks2):
     return True
 
 def cat_files(output_file, input_files):
-    cmd = ["cat"] + list(input_files) + [">>", output_file]
+    PathManager.check_input_file_path(output_file)
+    cmd = ["cat", *list(input_files), ">>", output_file]
     with open(output_file, 'w') as outfile:
         result = subprocess.run(cmd, stdout=outfile, capture_output=True, text=True)
     if result.returncode == 0:
@@ -111,4 +112,4 @@ def create_npu_event(stream):
 
 def event_elaspe_second(stream, event1, event2):
     stream.synchronize()
-    return event1.elapsed_time(event2) /1000
+    return event1.elapsed_time(event2) /1000 #ms to s 
