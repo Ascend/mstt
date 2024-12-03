@@ -6,7 +6,7 @@
 #include "defs/ConceptDefs.h"
 using namespace Board::Scalar::Parser;
 using namespace Board::Scalar;
-
+using namespace Insight;
 bool FileParser::CheckFilePathVaild(const std::string &filePath)
 {
     if (filePath.empty()) {
@@ -37,7 +37,7 @@ std::ifstream FileParser::OpenFileSafe(const std::string &filePath)
     return file;
 }
 
-std::map<std::string, std::vector<ScalarPoint> > FileParser::ParserData(const std::string &filePath, uint64_t &offSet)
+std::map<std::string, std::vector<ScalarPoint> > FileParser::ParserData(const std::string &filePath, uint64_t &offset)
 {
     std::map<std::string, std::vector<ScalarPoint> > data;
     std::ifstream file = OpenFileSafe(filePath);
@@ -45,7 +45,7 @@ std::map<std::string, std::vector<ScalarPoint> > FileParser::ParserData(const st
         LOG(LogRank::Warning) << "Parse data faild, open file error";
         return data;
     }
-    file.seekg(static_cast<int64_t>(offSet), std::ios::beg);
+    file.seekg(static_cast<int64_t>(offset), std::ios::beg);
     std::string recordStr;
     while (file && ReadRecord(recordStr, file)) {
         if (!ParseRecordToScalar(std::move(recordStr), data)) {
@@ -53,7 +53,7 @@ std::map<std::string, std::vector<ScalarPoint> > FileParser::ParserData(const st
         }
         std::streampos index = file.tellg();
         if (index != -1) {
-            offSet = index;
+            offset = index;
         }
     }
     return data;
