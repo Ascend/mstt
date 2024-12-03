@@ -104,6 +104,7 @@ def get_split_file_size(memory_on_chip_size, sub_group_rank_num):
         return memory_on_chip_size // sub_group_rank_num
     else:
         logging.error("%s value can not be 0", sub_group_rank_num)
+        return None
 
 def create_npu_event(stream):
     event = torch_npu.npu.Event(enable_timing=True)
