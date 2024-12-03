@@ -1,8 +1,7 @@
 import math
 import os
-
-from profiler.precheck.common.singleton import singleton
 import torch.distributed as dist
+from profiler.precheck.common.singleton import singleton\
 
 class SubGroup:
     def __init__(self, group, master_rank, ranks, file_sizes, file_hashes):
