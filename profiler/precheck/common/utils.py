@@ -1,14 +1,17 @@
 import os
 import sys
 import hashlib
+import subprocess
+import logging
 import torch_npu
+
+logger = logging.getLogger()
+logging.basicConfig(level=logging.INFO)
 
 current_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(os.path.join(current_path, '..'))
 from profiler.precheck.common.constant import Constant
 
-import hashlib
-import subprocess
 
 
 def get_file_md5(filepath, chunk_size=4096):
@@ -40,19 +43,20 @@ def get_quick_hash(file_path, sample_size=65536):
 
 
 def is_equal_file_hash(chunks1, chunks2):
-    for i in range(len(chunks1)):
-        if chunks1[i] != chunks2[i]:
+    for chunk1, chunk2 in zip(chunks1, chunks2):
+        if chunk1 != chunk2:
             return False
     return True
 
 def cat_files(output_file, input_files):
     cmd = ["cat"] + list(input_files) + [">>", output_file]
-    result = subprocess.run(" ".join(cmd), shell=True, capture_output=True, text=True)
+    with open(output_file, 'w') as outfile:
+        result = subprocess.run(cmd, stdout=outfile, capture_output=True, text=True)
     if result.returncode == 0:
         return True
     else:
-        print("Error occurred during concatenation.")
-        print(f"Error message: {result.stderr}")
+        logger.error("Error occurred during concatenation.")
+        logger.error(f"Error message: {result.stderr}")
         raise subprocess.CalledProcessError(result.returncode, cmd, output=result.stdout, stderr=result.stderr)
 
 
@@ -63,7 +67,7 @@ def compress_directory(src_dir, output_file):
 
     try:
         result = subprocess.run(
-            ["tar", "-czf", output_file, "-C", src_dir, "."],
+            ["/bin/tar", "-czf", output_file, "-C", src_dir, "."],
             check=True,  # Raise an error if the command fails
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE
@@ -72,7 +76,7 @@ def compress_directory(src_dir, output_file):
         raise RuntimeError(
             f"Failed to compress directory '{src_dir}' into '{output_file}'. "
             f"Error: {e.stderr.decode('utf-8')}"
-        )
+        ) from e
 
 def get_master_rank_collect_dir(output_file_dir, master_rank_i):
     return os.path.join(output_file_dir, 'rank_%d_collect' % master_rank_i)
