@@ -3,6 +3,7 @@
  */
 #ifndef FILEWATCHLINUXIMPL_CPP_H
 #define FILEWATCHLINUXIMPL_CPP_H
+
 #include "FileWatcher.h"
 #ifdef __linux__
 #include <shared_mutex>
@@ -12,22 +13,39 @@
 #include <condition_variable>
 #include <memory>
 
-namespace Board::Scalar::FileWatch {
+namespace Insight::Scalar::FileWatch {
 class FileWatcherLinuxImpl : public FileWatcher {
 public:
     FileWatcherLinuxImpl() = default;
+
     void Init() override;
+
     void AddWatchPath(const std::vector<std::string> &watchFileList) override;
+
     void WaitStopWatchThread(unsigned int millSeconds);
+
     static void WatchFunc(FileWatcherLinuxImpl &watcher);
+
     void DelWatchPath(const std::vector<std::string> &DelFileList) override;
+
     void OnFileCreated(std::string &&dir, std::string &&fileName) override;
+
     void OnFileWriteClose(std::string &&dir, std::string &&fileName) override;
+
     void Reset() override;
+
     bool IsDirWatched(const std::string &dir);
+
     bool IsDirWatched(int wd);
-    bool IsFileWatched(const std::string& dir, const std::string& file);
+
+    bool IsFileWatched(const std::string &dir, const std::string &file);
+
     std::string GetWatchedDirName(int wd);
+
+
+    void NotifyWatchThreadStopped();
+
+    ~FileWatcherLinuxImpl() override = default;
 
     std::unique_ptr<std::thread> watchThread_;
     int inotifyFd_ = -1;
@@ -38,11 +56,7 @@ public:
     std::mutex exitMutex_;
     std::condition_variable exitCv;
     bool stop_ = false;
-
     inline static int watchFlag_ = IN_CLOSE_WRITE | IN_MODIFY | IN_MOVED_TO | IN_CREATE;
-
-    void NotifyWatchThreadStopped();
-    ~FileWatcherLinuxImpl() override = default;
 };
 }
 #endif // __linux__

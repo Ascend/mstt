@@ -13,7 +13,8 @@ namespace fs = std::filesystem;
 namespace fs = std::experimental::filesystem;
 #endif
 #include <cstdint>
-namespace Board::Scalar {
+
+namespace Insight::Scalar {
 using json_t = rapidjson::Value;
 using document_t = rapidjson::Document;
 enum class ParseDataType {

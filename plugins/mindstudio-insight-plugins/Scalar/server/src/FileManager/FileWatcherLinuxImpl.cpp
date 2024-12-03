@@ -3,20 +3,20 @@
  */
 #include "FileWatcherLinuxImpl.h"
 #ifdef __linux__
-
 #include <cstring>
 #include <experimental/filesystem>
 #include <cerrno>
 #include <unistd.h>
 #include <climits>
-#include <stdint>
 #include "Logger.h"
 #include "plugin/ScalarVisuallyServer.h"
-using namespace Board::Scalar::FileWatch;
+
+using namespace Insight::Scalar::FileWatch;
+using namespace Insight;
 namespace fs = std::experimental::filesystem;
 constexpr size_t BUFFER_SIZE = sizeof(struct inotify_event) + NAME_MAX + 1;
-void FileWatcherLinuxImpl::Init()
-{
+
+void FileWatcherLinuxImpl::Init() {
     inotifyFd_ = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
     if (inotifyFd_ == -1) {
         LOG(LogRank::Error) << "Init file watch, error:" << strerror(errno);
@@ -26,12 +26,11 @@ void FileWatcherLinuxImpl::Init()
     watchThread_->detach();
 }
 
-void FileWatcherLinuxImpl::AddWatchPath(const std::vector<std::string> &watchFileList)
-{
+void FileWatcherLinuxImpl::AddWatchPath(const std::vector<std::string> &watchFileList) {
     if (watchFileList.empty()) {
         return;
     }
-    for (const auto &file : watchFileList) {
+    for (const auto &file: watchFileList) {
         fs::path path(file);
         std::string dir = path.parent_path();
         std::string fileName = path.filename();
@@ -51,8 +50,7 @@ void FileWatcherLinuxImpl::AddWatchPath(const std::vector<std::string> &watchFil
     }
 }
 
-void FileWatcherLinuxImpl::WaitStopWatchThread(unsigned int millSeconds)
-{
+void FileWatcherLinuxImpl::WaitStopWatchThread(unsigned int millSeconds) {
     {
         std::lock_guard lock(mutex_);
         stop_ = true;
@@ -62,13 +60,12 @@ void FileWatcherLinuxImpl::WaitStopWatchThread(unsigned int millSeconds)
     close(inotifyFd_);
 }
 
-void FileWatcherLinuxImpl::DelWatchPath(const std::vector<std::string> &DelFileList)
-{
+void FileWatcherLinuxImpl::DelWatchPath(const std::vector<std::string> &DelFileList) {
     if (DelFileList.empty()) {
         LOG(LogRank::Error) << "Del watch failed, path empty";
         return;
     }
-    for (const auto &file : DelFileList) {
+    for (const auto &file: DelFileList) {
         fs::path path(file);
         std::string dir = path.root_directory();
         std::string fileName = path.filename();
@@ -91,15 +88,13 @@ void FileWatcherLinuxImpl::DelWatchPath(const std::vector<std::string> &DelFileL
     }
 }
 
-void FileWatcherLinuxImpl::NotifyWatchThreadStopped()
-{
+void FileWatcherLinuxImpl::NotifyWatchThreadStopped() {
 
     std::unique_lock<std::mutex> lock(exitMutex_);
     exitCv.notify_all();
 }
 
-void FileWatcherLinuxImpl::WatchFunc(Board::Scalar::FileWatch::FileWatcherLinuxImpl &watcher)
-{
+void FileWatcherLinuxImpl::WatchFunc(Insight::Scalar::FileWatch::FileWatcherLinuxImpl &watcher) {
     char eventBuff[BUFFER_SIZE] = {0};
     struct inotify_event *event = nullptr;
     while (!watcher.stop_) {
@@ -125,51 +120,46 @@ void FileWatcherLinuxImpl::WatchFunc(Board::Scalar::FileWatch::FileWatcherLinuxI
     watcher.NotifyWatchThreadStopped();
 }
 
-void FileWatcherLinuxImpl::OnFileCreated(std::string &&dir, std::string &&fileName)
-{
+void FileWatcherLinuxImpl::OnFileCreated(std::string &&dir, std::string &&fileName) {
     auto &server = ScalarVisuallyServer::Instance();
-    LOG(LogRank::Info) << "Find new file in dir:"<<dir <<", filename:"<<fileName;
+    LOG(LogRank::Info) << "Find new file in dir:" << dir << ", filename:" << fileName;
     auto fileInfo = server.AddFile(dir + "/" + fileName);
     fileInfo->empty_ = true;
     fileInfo->imported_ = false;
+    server.OnFileCreate(std::move(dir), std::move(fileName));
 }
 
-void FileWatcherLinuxImpl::OnFileWriteClose(std::string &&dir, std::string &&fileName)
-{
+void FileWatcherLinuxImpl::OnFileWriteClose(std::string &&dir, std::string &&fileName) {
     auto &server = ScalarVisuallyServer::Instance();
-    if (!server.IsFileWatched(dir + "/" + fileName)) {
-        LOG(LogRank::Info) << "File write watched, this file is not imported yet, skip";
+    if (!server.IsFileImported(dir + "/" + fileName)) {
         return;
     }
     server.OnFileDataUpdate(std::move(dir), std::move(fileName));
 }
 
-void FileWatcherLinuxImpl::Reset()
-{
+void FileWatcherLinuxImpl::Reset() {
     std::lock_guard lock(mutex_);
-    for (auto &[path, fd] : watchDirFd_) {
+    for (auto &[path, fd]: watchDirFd_) {
         inotify_rm_watch(inotifyFd_, fd);
     }
     watchDirFd_.clear();
     watchFdDir_.clear();
 }
 
-bool FileWatcherLinuxImpl::IsDirWatched(const std::string &dir)
-{
+bool FileWatcherLinuxImpl::IsDirWatched(const std::string &dir) {
     std::shared_lock<std::shared_mutex> lock(mutex_);
     return watchDirFd_.count(dir) != 0;
 }
 
-bool FileWatcherLinuxImpl::IsFileWatched(const std::string &dir, const std::string &file)
-{
+bool FileWatcherLinuxImpl::IsFileWatched(const std::string &dir, const std::string &file) {
     if (!IsDirWatched(dir)) {
         return false;
     }
     std::shared_lock<std::shared_mutex> lock(mutex_);
     return watchDirToFiles_[dir].count(file) != 0;
 }
-bool FileWatcherLinuxImpl::IsDirWatched(int wd)
-{
+
+bool FileWatcherLinuxImpl::IsDirWatched(int wd) {
     if (wd == -1) {
         return false;
     }
@@ -179,8 +169,8 @@ bool FileWatcherLinuxImpl::IsDirWatched(int wd)
     }
     return true;
 }
-std::string FileWatcherLinuxImpl::GetWatchedDirName(int wd)
-{
+
+std::string FileWatcherLinuxImpl::GetWatchedDirName(int wd) {
     if (wd == -1) {
         return "";
     }

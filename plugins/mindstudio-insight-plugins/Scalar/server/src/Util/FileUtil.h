@@ -3,6 +3,7 @@
 */
 #ifndef BOARD_PLUGINS_SCALARVISUALLY_SRC_PROTOCOLUTIL_FILEUTIL_H_
 #define BOARD_PLUGINS_SCALARVISUALLY_SRC_PROTOCOLUTIL_FILEUTIL_H_
+
 #include <string>
 #include <cstdint>
 #include <map>
@@ -18,17 +19,17 @@ namespace fs = std::filesystem;
 #include <experimental/filesystem>
 namespace fs = std::experimental::filesystem;
 #endif
-namespace Board::Scalar {
+
+namespace Insight::Scalar {
 class StrUtil {
 public:
-    static inline uint8_t ByteNum(uint8_t byte)
-    {
+    static inline uint8_t ByteNum(uint8_t byte) {
         const static std::map<uint8_t, uint8_t> MAP_BYTES = {
-            {0xE0, 0xC0},
-            {0xF0, 0xE0},
-            {0xF8, 0xF0},
-            {0xFC, 0xF8},
-            {0xFE, 0xFC}
+                {0xE0, 0xC0},
+                {0xF0, 0xE0},
+                {0xF8, 0xF0},
+                {0xFC, 0xF8},
+                {0xFE, 0xFC}
         };
         uint8_t index = 0;
         uint8_t byteNum = 0;
@@ -42,8 +43,7 @@ public:
         return byteNum;
     }
 
-    static inline bool IsUtf8String(const std::string &str)
-    {
+    static inline bool IsUtf8String(const std::string &str) {
         uint32_t byteNum = 0;
         for (const char c: str) {
             const auto byte = static_cast<uint8_t>(c);
@@ -64,6 +64,7 @@ public:
         }
         return true;
     }
+
 #ifdef _WIN32
     static inline std::string Utf8ToGbk(const char *src)
     {
@@ -97,8 +98,7 @@ public:
 
 class FileUtil {
 public:
-    static inline std::string PathPreProcess(std::string path)
-    {
+    static inline std::string PathPreProcess(std::string path) {
 #ifdef WIN32
         if (StrUtil::IsUtf8String(path)) {
             path = StrUtil::Utf8ToGbk(path.c_str());
@@ -109,8 +109,7 @@ public:
 
     static inline bool FindFolder(const std::string_view path,
                                   std::vector<std::string> &folders,
-                                  std::vector<std::string> &files)
-    {
+                                  std::vector<std::string> &files) {
         if (path.empty()) {
             return false;
         }
@@ -132,8 +131,7 @@ public:
 
     static inline void ScanFolderIf(std::string_view path,
                                     std::vector<std::string> &dst,
-                                    const std::function<bool(const fs::directory_entry &)> &func)
-    {
+                                    const std::function<bool(const fs::directory_entry &)> &func) {
         if (path.empty() || !fs::exists(path)) {
             return;
         }
@@ -148,5 +146,4 @@ public:
     }
 };
 }
-
 #endif //BOARD_PLUGINS_SCALARVISUALLY_SRC_PROTOCOLUTIL_FILEUTIL_H_

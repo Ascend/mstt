@@ -4,11 +4,12 @@
 #include "FileParser.h"
 #include "Logger.h"
 #include "defs/ConceptDefs.h"
-using namespace Board::Scalar::Parser;
-using namespace Board::Scalar;
+
+using namespace Insight::Scalar::Parser;
+using namespace Insight::Scalar;
 using namespace Insight;
-bool FileParser::CheckFilePathVaild(const std::string &filePath)
-{
+
+bool FileParser::CheckFilePathVaild(const std::string &filePath) {
     if (filePath.empty()) {
         LOG(LogRank::Error) << "File path is empty";
         return false;
@@ -25,8 +26,7 @@ bool FileParser::CheckFilePathVaild(const std::string &filePath)
     return true;
 }
 
-std::ifstream FileParser::OpenFileSafe(const std::string &filePath)
-{
+std::ifstream FileParser::OpenFileSafe(const std::string &filePath) {
     std::ifstream file;
     file.setstate(std::ios::badbit);
     if (!CheckFilePathVaild(filePath)) {
@@ -37,8 +37,7 @@ std::ifstream FileParser::OpenFileSafe(const std::string &filePath)
     return file;
 }
 
-std::map<std::string, std::vector<ScalarPoint> > FileParser::ParserData(const std::string &filePath, uint64_t &offset)
-{
+std::map<std::string, std::vector<ScalarPoint> > FileParser::ParserData(const std::string &filePath, uint64_t &offset) {
     std::map<std::string, std::vector<ScalarPoint> > data;
     std::ifstream file = OpenFileSafe(filePath);
     if (!file.is_open()) {
@@ -59,8 +58,7 @@ std::map<std::string, std::vector<ScalarPoint> > FileParser::ParserData(const st
     return data;
 }
 
-bool FileParser::ReadCheckSumRecord(std::ifstream &input, std::vector<char> &buffer, size_t size)
-{
+bool FileParser::ReadCheckSumRecord(std::ifstream &input, std::vector<char> &buffer, size_t size) {
     if (!input) {
         return false;
     }

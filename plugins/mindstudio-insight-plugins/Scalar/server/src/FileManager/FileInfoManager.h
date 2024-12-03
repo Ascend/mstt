@@ -3,6 +3,7 @@
  */
 #ifndef FILEINFOMANAGER_H
 #define FILEINFOMANAGER_H
+
 #include <string>
 #include <set>
 #include <unordered_map>
@@ -10,17 +11,15 @@
 #include <regex>
 #include "ParserFactory.h"
 
-namespace Board::Scalar::FileInfo {
-
-
-
+namespace Insight::Scalar::FileInfo {
 enum class UpdateType {
     ADD,
     DEL
 };
+
 struct FileInfo {
-    FileInfo(std::string filePath, ParseDataType dataType) : filePath_(std::move(filePath)), parseDataType_(dataType)
-    {};
+    FileInfo(std::string filePath, ParseDataType dataType) : filePath_(std::move(filePath)),
+                                                             parseDataType_(dataType) {};
     std::string filePath_;
     ParseDataType parseDataType_;
     uint64_t offSet_{0};
@@ -52,9 +51,9 @@ public:
     void OnFileCreate(std::string &&dir, std::string &&fileName);
 
     std::unordered_map<std::string, std::set<std::string>> GetCreatedFileGroupByDir();
-    static inline ParseDataType GetFileType(std::string_view filePath)
-    {
-        for (const auto &[k, v] : fileTypeMap_) {
+
+    static inline ParseDataType GetFileType(std::string_view filePath) {
+        for (const auto &[k, v]: fileTypeMap_) {
             std::regex regex(k);
             std::smatch match;
             std::string fileName = fs::path(filePath).filename().string();
@@ -65,8 +64,7 @@ public:
         return ParseDataType::Unknown;
     }
 
-    static inline bool IsFileSupported(std::string_view path)
-    {
+    static inline bool IsFileSupported(std::string_view path) {
         return std::any_of(fileTypeMap_.begin(), fileTypeMap_.end(), [&path](auto fileTypeIter) {
             std::string mathRegex = fileTypeIter.first;
             std::regex regex(mathRegex.data());
@@ -84,10 +82,10 @@ private:
     std::unordered_map<std::string, std::shared_ptr<FileInfo>> fileInfoMap_;
     std::unordered_map<std::string, std::set<std::string>> createFileGroupByDir_;
 
-    inline static std::map<std::string, Board::Scalar::ParseDataType> fileTypeMap_ = {
-        {R"(out.tfevent)", Board::Scalar::ParseDataType::TF_EVENT},
-        {R"(out.events.summary)", Board::Scalar::ParseDataType::MindSpore_Summary},
-        {R"(worker_[0-9]+\.log)", Board::Scalar::ParseDataType::TEXT_LOG}
+    inline static std::map<std::string, Insight::Scalar::ParseDataType> fileTypeMap_ = {
+            {R"(out.tfevent)",        Insight::Scalar::ParseDataType::TF_EVENT},
+            {R"(out.events.summary)", Insight::Scalar::ParseDataType::MindSpore_Summary},
+            {R"(worker_[0-9]+\.log)", Insight::Scalar::ParseDataType::TEXT_LOG}
     };
 };
 }

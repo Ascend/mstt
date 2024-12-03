@@ -3,10 +3,11 @@
  */
 #include "FileInfoManager.h"
 #include "Logger.h"
-using namespace Board::Scalar::FileInfo;
 
-std::shared_ptr<FileInfo> FileInfoManager::AddFile(const std::string &filePath, ParseDataType dataType)
-{
+using namespace Insight::Scalar::FileInfo;
+using namespace Insight;
+
+std::shared_ptr<FileInfo> FileInfoManager::AddFile(const std::string &filePath, ParseDataType dataType) {
     if (filePaths_.count(filePath) != 0) {
         return fileInfoMap_[filePath];
     }
@@ -16,8 +17,7 @@ std::shared_ptr<FileInfo> FileInfoManager::AddFile(const std::string &filePath, 
     return fileInfo;
 }
 
-bool FileInfoManager::DelFile(std::string_view filePath)
-{
+bool FileInfoManager::DelFile(std::string_view filePath) {
     if (filePaths_.count(filePath.data()) == 0) {
         return false;
     }
@@ -26,27 +26,24 @@ bool FileInfoManager::DelFile(std::string_view filePath)
     return true;
 }
 
-std::shared_ptr<FileInfo> FileInfoManager::GetFileInfo(std::string_view filePath)
-{
+std::shared_ptr<FileInfo> FileInfoManager::GetFileInfo(std::string_view filePath) {
     if (filePaths_.count(filePath.data()) == 0) {
         return nullptr;
     }
     return fileInfoMap_[filePath.data()];
 }
-void FileInfoManager::Reset()
-{
+
+void FileInfoManager::Reset() {
     filePaths_.clear();
     fileInfoMap_.clear();
 }
 
-void FileInfoManager::OnFileCreate(std::string &&dir, std::string &&fileName)
-{
-    LOG(LogRank::Error)<< "Watched new file under "<< dir << ", file:"<<fileName;
+void FileInfoManager::OnFileCreate(std::string &&dir, std::string &&fileName) {
+    LOG(LogRank::Error) << "Watched new file under " << dir << ", file:" << fileName;
     createFileGroupByDir_[std::move(dir)].emplace(std::move(fileName));
 }
 
-std::unordered_map<std::string, std::set<std::string>> FileInfoManager::GetCreatedFileGroupByDir()
-{
+std::unordered_map<std::string, std::set<std::string>> FileInfoManager::GetCreatedFileGroupByDir() {
     auto res = std::move(createFileGroupByDir_);
     createFileGroupByDir_ = std::unordered_map<std::string, std::set<std::string>>();
     return res;

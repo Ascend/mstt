@@ -3,6 +3,7 @@
  */
 #ifndef BOARD_PLUGINS_SCALARVISUALLY_SRC_FILEMANAGER_FILEWATCHERFACTORY_H_
 #define BOARD_PLUGINS_SCALARVISUALLY_SRC_FILEMANAGER_FILEWATCHERFACTORY_H_
+
 #include <vector>
 #include <string>
 #include <thread>
@@ -11,12 +12,11 @@
 #include "defs/ConceptDefs.h"
 #include "FileWatcherLinuxImpl.h"
 
-namespace Board::Scalar::FileWatch {
+namespace Insight::Scalar::FileWatch {
 
 class FileWatcherFactory {
 public:
-    static inline std::unique_ptr<FileWatcher> GetFileWatcher()
-    {
+    static inline std::unique_ptr<FileWatcher> GetFileWatcher() {
 #ifdef __linux__
         return std::make_unique<FileWatcherLinuxImpl>();
 #elif defined(_WIN32)
