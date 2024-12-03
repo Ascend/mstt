@@ -4,9 +4,9 @@
 #include <algorithm>
 #include <optional>
 #include "Logger.h"
-#include "GraphManager.h"
 #include "SamplerFactory.h"
 #include "Util/ScalaryProtocolUtil.h"
+#include "GraphManager.h"
 
 using namespace Insight::Scalar::GraphOp;
 using namespace Insight;
