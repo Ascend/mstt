@@ -32,8 +32,9 @@ export const template = html`
       flex: 1;
       font-family: Roboto, sans-serif;
       height: 100%;
-      overflow: hidden;
+      overflow: hidden;hsl(0, 0%, 70%)
       width: 100%;
+      outline: none;
     }
 
     #hidden {
@@ -55,30 +56,105 @@ export const template = html`
     }
     .node.meta.highlighted > .nodeshape > rect,
     .node.meta.highlighted > .annotation-node > rect {
-      stroke-width: 2;
+      stroke-width: 3;
     }
     .annotation.meta.highlighted > .nodeshape > rect,
     .annotation.meta.highlighted > .annotation-node > rect {
-      stroke-width: 1;
+      stroke-width: 3;
     }
     .meta.selected > .nodeshape > rect,
     .meta.selected > .annotation-node > rect {
-      stroke: red;
-      stroke-width: 2;
+      stroke: #4058D1;
+      stroke-width: 3;
     }
     .node.meta.selected.expanded > .nodeshape > rect,
     .node.meta.selected.expanded > .annotation-node > rect {
-      stroke: red;
+      stroke: #4058D1;
       stroke-width: 3;
     }
     .annotation.meta.selected > .nodeshape > rect,
     .annotation.meta.selected > .annotation-node > rect {
-      stroke: red;
-      stroke-width: 2;
+      stroke: #4058D1;
+      stroke-width: 3;
     }
     .node.meta.selected.expanded.highlighted > .nodeshape > rect,
     .node.meta.selected.expanded.highlighted > .annotation-node > rect {
-      stroke: red;
+      stroke: #4058D1;
+      stroke-width: 4;
+    }
+    .meta.linked > .nodeshape > rect,
+    .meta.linked > .annotation-node > rect {
+      stroke: #7D8DDE !important;
+      stroke-width: 3;
+    }
+    .node.meta.linked.expanded > .nodeshape > rect,
+    .node.meta.linked.expanded > .annotation-node > rect {
+      stroke: #7D8DDE !important;
+      stroke-width: 3;
+    }
+    .annotation.meta.linked > .nodeshape > rect,
+    .annotation.meta.linked > .annotation-node > rect {
+      stroke: #7D8DDE !important;
+      stroke-width: 3;
+    }
+    .node.meta.linked.expanded.highlighted > .nodeshape > rect,
+    .node.meta.linked.expanded.highlighted > .annotation-node > rect {
+      stroke: #7D8DDE !important;
+      stroke-width: 4;
+    }
+    .api_list > .nodeshape > rect,
+    .api_list > .annotation-node > rect {
+      cursor: pointer;
+      fill: hsl(0, 0%, 70%);
+      stroke-width: 1;
+      stroke-dasharray: 15, 2
+    }
+    .node.api_list.highlighted > .nodeshape > rect,
+    .node.api_list.highlighted > .annotation-node > rect {
+      stroke-width: 2;
+    }
+    .annotation.api_list.highlighted > .nodeshape > rect,
+    .annotation.api_list.highlighted > .annotation-node > rect {
+      stroke-width: 1;
+    }
+    .api_list.selected > .nodeshape > rect,
+    .api_list.selected > .annotation-node > rect {
+      stroke: #4058D1;
+      stroke-width: 2;
+    }
+    .node.api_list.selected.expanded > .nodeshape > rect,
+    .node.api_list.selected.expanded > .annotation-node > rect {
+      stroke: #4058D1;
+      stroke-width: 3;
+    }
+    .annotation.api_list.selected > .nodeshape > rect,
+    .annotation.api_list.selected > .annotation-node > rect {
+      stroke: #4058D1;
+      stroke-width: 2;
+    }
+    .node.api_list.selected.expanded.highlighted > .nodeshape > rect,
+    .node.api_list.selected.expanded.highlighted > .annotation-node > rect {
+      stroke: #4058D1;
+      stroke-width: 4;
+    }
+    .api_list.linked > .nodeshape > rect,
+    .api_list.linked > .annotation-node > rect {
+      stroke: #7D8DDE !important;
+      stroke-width: 2;
+    }
+    .node.api_list.linked.expanded > .nodeshape > rect,
+    .node.api_list.linked.expanded > .annotation-node > rect {
+      stroke: #7D8DDE !important;
+      stroke-width: 3;
+    }
+    .annotation.api_list.linked > .nodeshape > rect,
+    .annotation.api_list.linked > .annotation-node > rect {
+      stroke: #7D8DDE !important;
+      stroke-width: 2;
+    }
+    .node.api_list.linked.expanded.highlighted > .nodeshape > rect,
+    .node.api_list.linked.expanded.highlighted > .annotation-node > rect {
+      stroke: #7D8DDE !important;
       stroke-width: 4;
     }
 
@@ -195,12 +271,18 @@ export const template = html`
 
     .op.selected > .nodeshape > .nodecolortarget,
     .op.selected > .annotation-node > .nodecolortarget {
-      stroke: red;
+      stroke: #4058D1;
       stroke-width: 2;
     }
 
     .op.highlighted > .nodeshape > .nodecolortarget,
     .op.highlighted > .annotation-node > .nodecolortarget {
+      stroke-width: 2;
+    }
+
+    .op.linked > .nodeshape > .nodecolortarget,
+    .op.linked > .annotation-node > .nodecolortarget {
+      stroke: #7D8DDE !important;
       stroke-width: 2;
     }
 
@@ -294,6 +376,7 @@ export const template = html`
     .node > text.nodelabel {
       cursor: pointer;
       fill: #444;
+      font-size: 9px;
     }
 
     .meta.expanded > text.nodelabel {
@@ -313,6 +396,10 @@ export const template = html`
     }
 
     .node.meta.expanded > text.nodelabel {
+      cursor: normal;
+    }
+
+    .node.api_list.expanded > text.nodelabel {
       cursor: normal;
     }
 
@@ -429,10 +516,16 @@ export const template = html`
     /* --- Edge --- */
 
     .edge > path.edgeline {
+      display: none;
       fill: none;
       stroke: #bbb;
       stroke-linecap: round;
       stroke-width: 0.75;
+    }
+
+    .highlighted > path.edgeline {
+      cursor: pointer;
+      stroke: #5ae;
     }
 
     .edge .selectableedge {
@@ -464,6 +557,10 @@ export const template = html`
 
     .selected-arrowhead {
       fill: #f00;
+    }
+
+    .highlighted-arrowhead {
+      fill: #5ae;
     }
 
     .edge .control-dep {
