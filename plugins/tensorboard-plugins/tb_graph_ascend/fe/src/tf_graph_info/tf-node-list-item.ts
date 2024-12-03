@@ -19,7 +19,6 @@ import { DarkModeMixin } from '../polymer/dark_mode_mixin';
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import '../tf_dashboard_common/tensorboard-color';
 import '../tf_graph_common/tf-node-icon';
-import { ColorBy } from '../tf_graph_common/view_types';
 
 @customElement('tf-node-list-item')
 class TfNodeListItem extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
@@ -72,13 +71,16 @@ class TfNodeListItem extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         color: var(--tb-graph-faded);
       }
     </style>
-    <div id="list-item" on-mouseover="_nodeListener" on-mouseout="_nodeListener" on-click="_nodeListener">
+    <div
+      id="list-item"
+      on-mouseover="_nodeListener"
+      on-mouseout="_nodeListener"
+      on-click="_nodeListener"
+    >
       <div class$="{{_fadedClass(itemRenderInfo)}}">
         <tf-node-icon
           class="node-icon"
           height="12"
-          color-by="[[colorBy]]"
-          color-by-params="[[colorByParams]]"
           node="[[itemNode]]"
           render-info="[[itemRenderInfo]]"
           template-index="[[templateIndex]]"
@@ -116,10 +118,6 @@ class TfNodeListItem extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     observer: '_itemTypeChanged',
   })
   itemType: string;
-  @property({ type: String })
-  colorBy: ColorBy;
-  @property({ type: Object })
-  colorByParams: object;
   @property({ type: Object })
   templateIndex: object;
   _itemTypeChanged() {
@@ -132,7 +130,7 @@ class TfNodeListItem extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   _nodeListener(event) {
     // fire node.click/mouseover/mouseout
     this.fire('node-list-item-' + event.type, {
-      cardNode: this.cardNode.name,
+      cardNode: this.cardNode?.name,
       nodeName: this.name,
       type: this.itemType,
     });

@@ -13,7 +13,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
 
-import { computed, customElement, observe, property } from '@polymer/decorators';
+import {
+  computed,
+  customElement,
+  observe,
+  property,
+} from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
 import * as d3 from 'd3';
 import { DarkModeMixin } from '../polymer/dark_mode_mixin';
@@ -25,7 +30,9 @@ import * as tf_graph_render from '../tf_graph_common/render';
 import './tf-graph-op-compat-list-item';
 
 @customElement('tf-graph-op-compat-card')
-class TfGraphOpCompatCard extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
+class TfGraphOpCompatCard extends LegacyElementMixin(
+  DarkModeMixin(PolymerElement)
+) {
   static readonly template = html`
     <style>
       :host {
@@ -115,23 +122,43 @@ class TfGraphOpCompatCard extends LegacyElementMixin(DarkModeMixin(PolymerElemen
     <paper-item>
       <paper-item-body two-line>
         <div>
-          <paper-icon-button icon="{{_getToggleIcon(_expanded)}}" on-click="_toggleExpanded" class="toggle-button">
+          <paper-icon-button
+            icon="{{_getToggleIcon(_expanded)}}"
+            on-click="_toggleExpanded"
+            class="toggle-button"
+          >
           </paper-icon-button>
           <div class="node-name" id="nodetitle">[[nodeTitle]]</div>
         </div>
         <div secondary>
           <div class="subtitle">
             <div class="op-compat-display">
-              <svg class="op-compat" preserveAspectRatio="xMinYMid meet" viewBox="0 0 250 25">
+              <svg
+                class="op-compat"
+                preserveAspectRatio="xMinYMid meet"
+                viewBox="0 0 250 25"
+              >
                 <defs>
                   <linearGradient id="op-compat-fill">
                     <stop offset="0" stop-color$="[[_opCompatColor]]"></stop>
-                    <stop offset$="[[_opCompatScore]]" stop-color$="[[_opCompatColor]]"></stop>
-                    <stop offset$="[[_opCompatScore]]" stop-color$="[[_opIncompatColor]]"></stop>
+                    <stop
+                      offset$="[[_opCompatScore]]"
+                      stop-color$="[[_opCompatColor]]"
+                    ></stop>
+                    <stop
+                      offset$="[[_opCompatScore]]"
+                      stop-color$="[[_opIncompatColor]]"
+                    ></stop>
                     <stop offset="1" stop-color$="[[_opIncompatColor ]]"></stop>
                   </linearGradient>
                 </defs>
-                <rect height="25" width="250" rx="5" ry="5" style="fill: url('#op-compat-fill');"></rect>
+                <rect
+                  height="25"
+                  width="250"
+                  rx="5"
+                  ry="5"
+                  style="fill: url('#op-compat-fill');"
+                ></rect>
               </svg>
               <div class="op-compat-value">[[_opCompatScoreLabel]]</div>
             </div>
@@ -144,7 +171,11 @@ class TfGraphOpCompatCard extends LegacyElementMixin(DarkModeMixin(PolymerElemen
       <template is="dom-if" if="{{_expanded}}" restamp="true">
         <div class="expandedInfo">
           Incompatible Operations: (<span>[[_totalIncompatOps]]</span>)
-          <iron-list class="incompatible-ops-list" id="incompatibleOpsList" items="[[_incompatibleOpNodes]]">
+          <iron-list
+            class="incompatible-ops-list"
+            id="incompatibleOpsList"
+            items="[[_incompatibleOpNodes]]"
+          >
             <template>
               <tf-graph-op-compat-list-item
                 class="non-control-list-item"
@@ -152,7 +183,6 @@ class TfGraphOpCompatCard extends LegacyElementMixin(DarkModeMixin(PolymerElemen
                 item-render-info="[[_getRenderInfo(item.name, renderHierarchy)]]"
                 name="[[item.name]]"
                 template-index="[[_templateIndex]]"
-                color-by="[[colorBy]]"
                 item-type="incompatible-ops"
               >
               </tf-graph-op-compat-list-item>
@@ -239,8 +269,11 @@ class TfGraphOpCompatCard extends LegacyElementMixin(DarkModeMixin(PolymerElemen
   @observe('graphHierarchy')
   _graphHierarchyChanged() {
     this._templateIndex = this.graphHierarchy.getTemplateIndex();
-    this.graphHierarchy.addListener(tf_graph_hierarchy.HierarchyEvent.TEMPLATES_UPDATED, () => {
-      this._templateIndex = this.graphHierarchy.getTemplateIndex();
-    });
+    this.graphHierarchy.addListener(
+      tf_graph_hierarchy.HierarchyEvent.TEMPLATES_UPDATED,
+      () => {
+        this._templateIndex = this.graphHierarchy.getTemplateIndex();
+      }
+    );
   }
 }
