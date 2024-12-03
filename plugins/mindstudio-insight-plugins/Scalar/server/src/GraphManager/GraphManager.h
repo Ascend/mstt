@@ -27,7 +27,6 @@ struct GraphData {
 class Graph {
 public:
     Graph() = default;
-
     /**
      * @brief constructor of Graph, the graphId and tag is need
      * @param graphId
@@ -35,24 +34,16 @@ public:
      */
     explicit Graph(std::string tag) : tag_(std::move(tag)) {
     };
-
     void UpdateData(const std::string &file, std::vector<ScalarPoint> &&data);
-
     std::optional<GraphData>
     GetFileData(const std::string &file, uint64_t offset, uint64_t sampleOffset,
                 std::unique_ptr<Sample::SampleParam> sampleParam);
-
     std::vector<std::string> GetDataFiles();
-
-
     bool InnerFile(const std::string &file);
 
 private:
-
     void UpdateSample(const std::string &file, std::unique_ptr<Sample::SampleParam> sampleParam);
-
     void GetSampledData(const std::string &file, uint64_t sampleOffset, GraphData &data);
-
     Sample::SamplerBase *GetSampler(const std::string &file);
 
     std::string tag_;
@@ -71,19 +62,12 @@ public:
      * @return
      */
     std::optional<GraphData> GetGraphData(const SingleGraphReqInfo &reqInfo);
-
     void UpdateGraphData(const std::string &tag, const std::string &file, std::vector<ScalarPoint> &&data);
-
     std::shared_ptr<Graph> GetGraph(const std::string &tag);
-
     void Reset();
-
     std::unordered_map<std::string, std::vector<std::string>> GetAllGraphInfo();
-
     void GetFileTags(std::string &path, std::set<std::string> &tags);
-
 private:
-
     bool GraphExits(const std::string &tag);
 
     std::unordered_map<std::string, std::shared_ptr<Graph>> graphs_;
