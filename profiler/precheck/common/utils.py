@@ -6,22 +6,18 @@ import logging
 import torch_npu
 
 logger = logging.getLogger()
-logging.basicConfig(level=logging.INFO)
 
 current_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(os.path.join(current_path, '..'))
 from profiler.precheck.common.constant import Constant
 
-
-
-def get_file_md5(filepath, chunk_size=4096):
+def get_file_md5(filepath, chunk_size=4096, split_hash_size=4):
     md5_hash = hashlib.md5()
     with open(filepath, "rb") as file:
         for chunk in iter(lambda: file.read(chunk_size), b""):
             md5_hash.update(chunk)
-    
     hash_bytes = int(md5_hash.hexdigest(), 16).to_bytes(16, 'big')
-    chunks = [int.from_bytes(hash_bytes[i:i+4], 'big') for i in range(0, 16, 4)]
+    chunks = [int.from_bytes(hash_bytes[i:i+split_hash_size], 'big') for i in range(0, 16, split_hash_size)]#split hash data into 4 part
     return chunks    
 
 def get_quick_hash(file_path, sample_size=65536, hash_spilt_size=4):
@@ -39,7 +35,6 @@ def get_quick_hash(file_path, sample_size=65536, hash_spilt_size=4):
     chunks = [int.from_bytes(hash_bytes[i:i+hash_spilt_size], 'big') for i in range(0, 16, hash_spilt_size)]#split hash byte into four parts
     return chunks
 
-
 def is_equal_file_hash(chunks1, chunks2):
     for chunk1, chunk2 in zip(chunks1, chunks2):
         if chunk1 != chunk2:
@@ -56,7 +51,6 @@ def cat_files(output_file, input_files):
         logger.error("Error occurred during concatenation.")
         logger.error(f"Error message: {result.stderr}")
         raise subprocess.CalledProcessError(result.returncode, cmd, output=result.stdout, stderr=result.stderr)
-
 
 def compress_directory(src_dir, output_file):
 
@@ -83,10 +77,12 @@ def get_slave_rank_collect_dir(master_rank_collect_dir, group_rank):
     return os.path.join(master_rank_collect_dir, 'node_%d' % group_rank)
 
 def parition_sub_group_ranks(master_rank_num, file_sizes):
-
     indexed_lst = sorted(enumerate(file_sizes), key=lambda x: x[1])
     sorted_indices = [index+master_rank_num for index, value in indexed_lst]
-    base_size = len(file_sizes) // master_rank_num
+    if master_rank_num != '0':
+        base_size = len(file_sizes) // master_rank_num
+    else:
+        logging.error("%s value can not be 0", master_rank_num)
     extra_items = len(file_sizes) % master_rank_num
     partitions = []
     start = 0
@@ -99,7 +95,10 @@ def parition_sub_group_ranks(master_rank_num, file_sizes):
     return partitions
 
 def get_split_file_size(memory_on_chip_size, sub_group_rank_num):
-    return memory_on_chip_size // sub_group_rank_num
+    if sub_group_rank_num != '0':
+        return memory_on_chip_size // sub_group_rank_num
+    else:
+        logging.error("%s value can not be 0", sub_group_rank_num)
 
 def create_npu_event(stream):
     event = torch_npu.npu.Event(enable_timing=True)
