@@ -39,6 +39,7 @@ export let Class = {
     GROUP: 'node',
     // <g> element that contains visual elements (like rect, ellipse).
     SHAPE: 'nodeshape',
+    OUTER: 'outer',
     // <*> element(s) under SHAPE that should receive color updates.
     COLOR_TARGET: 'nodecolortarget',
     // <text> element showing the node's label.
@@ -62,6 +63,7 @@ export let Class = {
     SELECTABLE: 'selectableedge',
     SELECTED: 'selectededge',
     STRUCTURAL: 'structural',
+    HIGHLIGHTED: 'highlighted',
   },
   Annotation: {
     OUTBOX: 'out-annotations',
@@ -86,6 +88,7 @@ export let Class = {
   SERIESNODE: 'series',
   BRIDGENODE: 'bridge',
   ELLIPSISNODE: 'ellipsis',
+  API_LIST: 'api_list'
 };
 
 // Please keep this in sync with tf-graph-scene.html.ts.
@@ -282,3 +285,5 @@ export const EDGE_WIDTH_SIZE_BASED_SCALE: d3.ScalePower<number, number> = d3
   .domain(DOMAIN_EDGE_WIDTH_SCALE)
   .range([MIN_EDGE_WIDTH, MAX_EDGE_WIDTH])
   .clamp(true);
+
+export let globalTooltips: { [key: string]: string } = {};

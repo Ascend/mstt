@@ -17,7 +17,7 @@ import {graphlib} from 'dagre';
 import * as _ from 'lodash';
 import * as tf_graph_common from './common';
 import {Class, MAX_EDGE_WIDTH, MIN_EDGE_WIDTH} from './common';
-import {BaseEdge, EDGE_KEY_DELIM, Metaedge, OpNode} from './graph';
+import { BaseEdge, EDGE_KEY_DELIM, Metaedge, OpNode, TensorShape } from './graph';
 import * as render from './render';
 import {EdgeData} from './render';
 import {TfGraphScene} from './tf-graph-scene';
@@ -39,7 +39,7 @@ export interface EdgeSelectionCallback {
   (edgeData: EdgeData): void;
 }
 export function getEdgeKey(edgeObj: EdgeData) {
-  return edgeObj.v + EDGE_KEY_DELIM + edgeObj.w;
+  return edgeObj.v + EDGE_KEY_DELIM + edgeObj.w + EDGE_KEY_DELIM + edgeObj.id;
 }
 /**
  * Select or Create a 'g.edges' group to a given sceneGroup
@@ -74,6 +74,7 @@ export function buildGroup(
       edges.push({
         v: edgeObj.v,
         w: edgeObj.w,
+        id: edgeObj.name,
         label: edgeLabel,
       });
       return edges;
@@ -103,18 +104,28 @@ export function buildGroup(
       d.label.edgeGroup = edgeGroup;
       // index node group for quick highlighting
       sceneComponent._edgeGroupIndex[getEdgeKey(d)] = edgeGroup;
-      if (sceneComponent.handleEdgeSelected) {
-        // The user or some higher-level component has opted to make edges selectable.
-        edgeGroup.on('click', (d) => {
-          // Stop this event's propagation so that it isn't also considered
-          // a graph-select.
-          (<Event>d3.event).stopPropagation();
-          sceneComponent.fire('edge-select', {
+
+      edgeGroup.on('click', (d) => {
+        // Stop this event's propagation so that it isn't also considered
+        // a graph-select.
+        (<Event>d3.event).stopPropagation();
+        sceneComponent.fire('edge-select', {
+          edgeData: d,
+          edgeGroup: edgeGroup,
+        });
+      })
+        .on('mouseover', (d) => {
+          sceneElement.fire('edge-highlight', {
+            edgeData: d,
+            edgeGroup: edgeGroup,
+          });
+        })
+        .on('mouseout', (d) => {
+          sceneElement.fire('edge-unhighlight', {
             edgeData: d,
             edgeGroup: edgeGroup,
           });
         });
-      }
       // Add line during enter because we're assuming that type of line
       // normally does not change.
       appendEdge(edgeGroup, d, sceneComponent);
@@ -142,11 +153,17 @@ export function getLabelForBaseEdge(
   baseEdge: BaseEdge,
   renderInfo: render.RenderGraphInfo
 ): string {
-  let node = <OpNode>renderInfo.getNodeByName(baseEdge.v!);
-  if (node.outputShapes == null || _.isEmpty(node.outputShapes)) {
-    return null!;
+  const outTensorKey = baseEdge.outputTensorKey;
+  let shape: TensorShape = [];
+  if (outTensorKey && outTensorKey.startsWith('[')) {
+    shape = JSON.parse(outTensorKey) as TensorShape;
+  } else {
+    let node = <OpNode>renderInfo.getNodeByName(baseEdge.v!);
+    if (node.outputShapes == null || _.isEmpty(node.outputShapes)) {
+      return null!;
+    }
+    shape = node.outputShapes[baseEdge.outputTensorKey];
   }
-  let shape = node.outputShapes[baseEdge.outputTensorKey];
   if (shape == null) {
     return null!;
   }
@@ -445,7 +462,8 @@ function position(component: HTMLElement, edgeGroup: HTMLElement) {
  *
  * d's label property will be a RenderMetaedgeInfo object.
  */
-function stylize(edgeGroup, d: EdgeData, stylize) {
+export function stylize(edgeGroup, d: EdgeData, sceneElement: TfGraphScene) {
+  // const isHighlighted = sceneElement.isEdgeHighlighted(d);
   edgeGroup.classed('faded', d.label.isFadedOut);
   let metaedge = d.label.metaedge;
   edgeGroup

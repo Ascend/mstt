@@ -80,8 +80,8 @@ export const PARAMS = {
     meta: {
       paddingTop: 10,
       paddingBottom: 10,
-      paddingLeft: 10,
-      paddingRight: 10,
+      paddingLeft: 30,
+      paddingRight: 30,
       /**
        * Used to leave room for the label on top of the highest node in
        * the core graph.
@@ -105,7 +105,22 @@ export const PARAMS = {
     meta: {
       radius: 5,
       width: 60,
-      maxLabelWidth: 52,
+      maxLabelWidth: 200,
+      /** A scale for the node's height based on number of nodes inside */
+      // Hack - set this as an any type to avoid issues in exporting a type
+      // from an external module.
+      height: (d3 as any)
+        .scaleLinear()
+        .domain([1, 200])
+        .range([15, 60])
+        .clamp(true),
+      /** The radius of the circle denoting the expand button. */
+      expandButtonRadius: 3,
+    },
+    api_list: {
+      radius: 5,
+      width: 60,
+      maxLabelWidth: 200,
       /** A scale for the node's height based on number of nodes inside */
       // Hack - set this as an any type to avoid issues in exporting a type
       // from an external module.
@@ -119,11 +134,11 @@ export const PARAMS = {
     },
     /** Size of op nodes. */
     op: {
-      width: 15,
-      height: 6,
-      radius: 3,
-      labelOffset: -8,
-      maxLabelWidth: 30,
+      width: 30,
+      height: 12,
+      radius: 6,
+      labelOffset: -12,
+      maxLabelWidth: 60,
     },
     /** Size of series nodes. */
     series: {
@@ -172,6 +187,7 @@ export const PARAMS = {
       width: 14,
       height: 4,
     },
+    api_list: {width: 12, height: 4, radius: 1},
   },
   annotations: {
     /** Maximum possible width of the bounding box for in annotations */
@@ -215,6 +231,14 @@ export const PARAMS = {
  * section itself.
  */
 export const MIN_AUX_WIDTH = 140;
+/**
+ * Keep this number as the same as 'maxMetanodeLabelLength' in 'tf-graph-scene'
+ */
+export const MAX_TEXT_LENGTH = 50;
+/**
+ * 6 pixels per character.
+ */
+export const CHARACTER_WIDTH = 6;
 /** Calculate layout for a scene of a group node. */
 export function layoutScene(renderNodeInfo: render.RenderGroupNodeInfo): void {
   // Update layout, size, and annotations of its children nodes and edges.
@@ -226,6 +250,8 @@ export function layoutScene(renderNodeInfo: render.RenderGroupNodeInfo): void {
     layoutMetanode(renderNodeInfo);
   } else if (renderNodeInfo.node.type === NodeType.SERIES) {
     layoutSeriesNode(renderNodeInfo);
+  } else if (renderNodeInfo.node.type === NodeType.API_LIST) {
+    layoutMetanode(renderNodeInfo);
   }
 }
 /**
@@ -246,11 +272,12 @@ function updateTotalWidthOfNode(renderInfo: render.RenderNodeInfo): void {
   renderInfo.coreBox.height = renderInfo.height;
   // TODO: Account for font width rather than using a magic number.
   let labelLength = renderInfo.displayName.length;
-  let charWidth = 3; // 3 pixels per character.
   // Compute the total width of the node.
+  const maxLabelWidth = renderInfo.node.type === NodeType.OP ?
+    PARAMS.nodeSize.op.maxLabelWidth : PARAMS.nodeSize.meta.maxLabelWidth;
   renderInfo.width = Math.max(
     renderInfo.coreBox.width + renderInfo.inboxWidth + renderInfo.outboxWidth,
-    labelLength * charWidth
+    Math.min(labelLength * CHARACTER_WIDTH, maxLabelWidth)
   );
 }
 /**
@@ -283,6 +310,7 @@ function layoutChildren(renderNodeInfo: render.RenderGroupNodeInfo): void {
           childNodeInfo.height = PARAMS.nodeSize.meta.height(
             childNodeInfo.node.cardinality
           );
+          childNodeInfo.width = Math.max(childNodeInfo.width, Math.min(childNodeInfo.displayName.length, MAX_TEXT_LENGTH) * CHARACTER_WIDTH);
         } else {
           let childGroupNodeInfo = <render.RenderGroupNodeInfo>childNodeInfo;
           layoutScene(childGroupNodeInfo); // Recursively layout its subscene.
@@ -299,6 +327,19 @@ function layoutChildren(renderNodeInfo: render.RenderGroupNodeInfo): void {
             ? PARAMS.nodeSize.series.vertical
             : PARAMS.nodeSize.series.horizontal;
           _.extend(childNodeInfo, seriesParams);
+        }
+        break;
+      case NodeType.API_LIST:
+        if (!childNodeInfo.expanded) {
+          // Set fixed width and scalable height based on cardinality
+          _.extend(childNodeInfo, PARAMS.nodeSize.meta);
+          childNodeInfo.height = PARAMS.nodeSize.meta.height(
+            childNodeInfo.node.cardinality
+          );
+          childNodeInfo.width = Math.max(childNodeInfo.width, Math.min(childNodeInfo.displayName.length, MAX_TEXT_LENGTH) * CHARACTER_WIDTH);
+        } else {
+          let childGroupNodeInfo = <render.RenderGroupNodeInfo>childNodeInfo;
+          layoutScene(childGroupNodeInfo); // Recursively layout its subscene.
         }
         break;
       default:
@@ -370,64 +411,64 @@ function dagreLayout(
     minY = y1 < minY ? y1 : minY;
     maxY = y2 > maxY ? y2 : maxY;
   });
-  _.each(graph.edges(), (edgeObj) => {
-    let edgeInfo = graph.edge(edgeObj);
-    if (edgeInfo.structural) {
-      return; // Skip structural edges from min/max calculations.
-    }
-    // Since the node size passed to dagre includes the in and out
-    // annotations, the endpoints of the edge produced by dagre may not
-    // point to the actual node shape (rectangle, ellipse). We correct the
-    // end-points by finding the intersection of a line between the
-    // next-to-last (next-to-first) point and the destination (source)
-    // rectangle.
-    let sourceNode = graph.node(edgeInfo.metaedge.v);
-    let destNode = graph.node(edgeInfo.metaedge.w);
-    // Straight 3-points edges are special case, since they are curved after
-    // our default correction. To keep them straight, we remove the mid point
-    // and correct the first and the last point to be the center of the
-    // source and destination node respectively.
-    if (edgeInfo.points.length === 3 && isStraightLine(edgeInfo.points)) {
-      if (sourceNode != null) {
-        let cxSource = sourceNode.expanded
-          ? sourceNode.x
-          : computeCXPositionOfNodeShape(sourceNode as any);
-        edgeInfo.points[0].x = cxSource;
-      }
-      if (destNode != null) {
-        let cxDest = destNode.expanded
-          ? destNode.x
-          : computeCXPositionOfNodeShape(destNode as any);
-        edgeInfo.points[2].x = cxDest;
-      }
-      // Remove the middle point so the edge doesn't curve.
-      edgeInfo.points = [edgeInfo.points[0], edgeInfo.points[1]];
-    }
-    // Correct the destination endpoint of the edge.
-    let nextToLastPoint = edgeInfo.points[edgeInfo.points.length - 2];
-    // The destination node might be null if this is a bridge edge.
-    if (destNode != null) {
-      edgeInfo.points[edgeInfo.points.length - 1] = intersectPointAndNode(
-        nextToLastPoint,
-        destNode as any
-      );
-    }
-    // Correct the source endpoint of the edge.
-    let secondPoint = edgeInfo.points[1];
-    // The source might be null if this is a bridge edge.
-    if (sourceNode != null) {
-      edgeInfo.points[0] = intersectPointAndNode(
-        secondPoint,
-        sourceNode as any
-      );
-    }
-    _.each(edgeInfo.points, (point: render.Point) => {
-      minX = point.x < minX ? point.x : minX;
-      maxX = point.x > maxX ? point.x : maxX;
-      minY = point.y < minY ? point.y : minY;
-      maxY = point.y > maxY ? point.y : maxY;
-    });
-  });
+  // _.each(graph.edges(), (edgeObj) => {
+  //   let edgeInfo = graph.edge(edgeObj);
+  //   if (edgeInfo.structural) {
+  //     return; // Skip structural edges from min/max calculations.
+  //   }
+  //   // Since the node size passed to dagre includes the in and out
+  //   // annotations, the endpoints of the edge produced by dagre may not
+  //   // point to the actual node shape (rectangle, ellipse). We correct the
+  //   // end-points by finding the intersection of a line between the
+  //   // next-to-last (next-to-first) point and the destination (source)
+  //   // rectangle.
+  //   let sourceNode = graph.node(edgeInfo.metaedge.v);
+  //   let destNode = graph.node(edgeInfo.metaedge.w);
+  //   // Straight 3-points edges are special case, since they are curved after
+  //   // our default correction. To keep them straight, we remove the mid point
+  //   // and correct the first and the last point to be the center of the
+  //   // source and destination node respectively.
+  //   if (edgeInfo.points.length === 3 && isStraightLine(edgeInfo.points)) {
+  //     if (sourceNode != null) {
+  //       let cxSource = sourceNode.expanded
+  //         ? sourceNode.x
+  //         : computeCXPositionOfNodeShape(sourceNode as any);
+  //       edgeInfo.points[0].x = cxSource;
+  //     }
+  //     if (destNode != null) {
+  //       let cxDest = destNode.expanded
+  //         ? destNode.x
+  //         : computeCXPositionOfNodeShape(destNode as any);
+  //       edgeInfo.points[2].x = cxDest;
+  //     }
+  //     // Remove the middle point so the edge doesn't curve.
+  //     edgeInfo.points = [edgeInfo.points[0], edgeInfo.points[1]];
+  //   }
+  //   // Correct the destination endpoint of the edge.
+  //   let nextToLastPoint = edgeInfo.points[edgeInfo.points.length - 2];
+  //   // The destination node might be null if this is a bridge edge.
+  //   if (destNode != null) {
+  //     edgeInfo.points[edgeInfo.points.length - 1] = intersectPointAndNode(
+  //       nextToLastPoint,
+  //       destNode as any
+  //     );
+  //   }
+  //   // Correct the source endpoint of the edge.
+  //   let secondPoint = edgeInfo.points[1];
+  //   // The source might be null if this is a bridge edge.
+  //   if (sourceNode != null) {
+  //     edgeInfo.points[0] = intersectPointAndNode(
+  //       secondPoint,
+  //       sourceNode as any
+  //     );
+  //   }
+  //   _.each(edgeInfo.points, (point: render.Point) => {
+  //     minX = point.x < minX ? point.x : minX;
+  //     maxX = point.x > maxX ? point.x : maxX;
+  //     minY = point.y < minY ? point.y : minY;
+  //     maxY = point.y > maxY ? point.y : maxY;
+  //   });
+  // });
   // Shift all nodes and edge points to account for the left-padding amount,
   // and the invisible bridge nodes.
   _.each(graph.nodes(), (nodeName) => {
@@ -435,12 +476,12 @@ function dagreLayout(
     nodeInfo.x -= minX;
     nodeInfo.y -= minY;
   });
-  _.each(graph.edges(), (edgeObj) => {
-    _.each(graph.edge(edgeObj).points, (point: render.Point) => {
-      point.x -= minX;
-      point.y -= minY;
-    });
-  });
+  // _.each(graph.edges(), (edgeObj) => {
+  //   _.each(graph.edge(edgeObj).points, (point: render.Point) => {
+  //     point.x -= minX;
+  //     point.y -= minY;
+  //   });
+  // });
   return {
     width: maxX - minX,
     height: maxY - minY,
@@ -542,12 +583,8 @@ function layoutMetanode(renderNodeInfo: render.RenderGroupNodeInfo): void {
   let padding = numParts <= 1 ? 0 : numParts * offset;
   // Add the in-extract and out-extract width to the core box width. Do not let
   // the auxiliary width be too small, lest it be smaller than the title.
-  const auxWidth = Math.max(
-    MIN_AUX_WIDTH,
-    renderNodeInfo.inExtractBox.width + renderNodeInfo.outExtractBox.width
-  );
   renderNodeInfo.coreBox.width +=
-    auxWidth + padding + renderNodeInfo.libraryFunctionsBox.width + padding;
+    padding + renderNodeInfo.libraryFunctionsBox.width + padding;
   renderNodeInfo.coreBox.height =
     params.labelHeight +
     Math.max(
@@ -557,8 +594,8 @@ function layoutMetanode(renderNodeInfo: render.RenderGroupNodeInfo): void {
       renderNodeInfo.outExtractBox.height
     );
   // Determine the whole metanode's width (from left to right).
-  renderNodeInfo.width =
-    renderNodeInfo.coreBox.width + params.paddingLeft + params.paddingRight;
+  renderNodeInfo.width = Math.max(renderNodeInfo.displayName.length * CHARACTER_WIDTH,
+    renderNodeInfo.coreBox.width) + params.paddingLeft + params.paddingRight;
   // Determine the whole metanode's height (from top to bottom).
   renderNodeInfo.height =
     renderNodeInfo.paddingTop +
@@ -719,6 +756,8 @@ function sizeAnnotation(a: render.Annotation): void {
         _.extend(a, PARAMS.shortcutSize.meta);
       } else if (a.node.type === NodeType.SERIES) {
         _.extend(a, PARAMS.shortcutSize.series);
+      } else if (a.node.type === NodeType.API_LIST) {
+        _.extend(a, PARAMS.shortcutSize.api_list);
       } else {
         throw Error('Invalid node type: ' + a.node.type);
       }

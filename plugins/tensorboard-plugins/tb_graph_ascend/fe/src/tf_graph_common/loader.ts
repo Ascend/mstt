@@ -29,11 +29,15 @@ export function fetchAndConstructHierarchicalGraph(
   remotePath: string | null,
   pbTxtFile: Blob | null,
   compatibilityProvider: op.CompatibilityProvider = new op.TpuCompatibilityProvider(),
-  hierarchyParams: hierarchy.HierarchyParams = hierarchy.DefaultHierarchyParams,
+  hierarchyParams: hierarchy.HierarchyParams = hierarchy.DefaultHierarchyParams
 ): Promise<GraphAndHierarchy> {
   const dataTracker = tf_graph_util.getSubtaskTracker(tracker, 30, 'Data');
   const graphTracker = tf_graph_util.getSubtaskTracker(tracker, 20, 'Graph');
-  const hierarchyTracker = tf_graph_util.getSubtaskTracker(tracker, 50, 'Namespace hierarchy');
+  const hierarchyTracker = tf_graph_util.getSubtaskTracker(
+    tracker,
+    50,
+    'Namespace hierarchy'
+  );
   const start = Date.now();
   return parser
     .fetchAndParseGraphData(remotePath!, pbTxtFile!, dataTracker)
@@ -44,7 +48,7 @@ export function fetchAndConstructHierarchicalGraph(
             'The graph is empty. This can happen when ' +
               'TensorFlow could not trace any graph. Please refer to ' +
               'https://github.com/tensorflow/tensorboard/issues/1961 for more ' +
-              'information.',
+              'information.'
           );
         }
         return tf_graph.build(graph, tf_graph.DefaultBuildParams, graphTracker);
@@ -54,14 +58,18 @@ export function fetchAndConstructHierarchicalGraph(
           'Malformed GraphDef. This can sometimes be caused by ' +
             'a bad network connection or difficulty reconciling multiple ' +
             'GraphDefs; for the latter case, please refer to ' +
-            'https://github.com/tensorflow/tensorboard/issues/1929.',
+            'https://github.com/tensorflow/tensorboard/issues/1929.'
         );
-      },
+      }
     )
     .then(async (graph) => {
       // Populate compatibile field of OpNode based on whitelist
       op.checkOpsForCompatibility(graph, compatibilityProvider);
-      const graphHierarchy = await hierarchy.build(graph, hierarchyParams, hierarchyTracker);
+      const graphHierarchy = await hierarchy.build(
+        graph,
+        hierarchyParams,
+        hierarchyTracker
+      );
       tf_graph_util.notifyDebugEvent({
         timingId: tb_debug.GraphDebugEventId.GRAPH_LOAD_SUCCEEDED,
         eventValue: Date.now() - start,

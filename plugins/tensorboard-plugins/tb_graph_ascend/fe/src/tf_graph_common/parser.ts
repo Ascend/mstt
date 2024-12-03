@@ -36,6 +36,7 @@ function parseValue(value: string): string | number | boolean {
  */
 export function fetchPbTxt(filepath: string): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
+    console.log(filepath);
     fetch(filepath).then((res) => {
       // Fetch does not reject for 400+.
       if (res.ok) {
@@ -205,7 +206,6 @@ const GRAPH_REPEATED_FIELDS: {
   'library.versions': true,
   node: true,
   'node.input': true,
-  'node.attr': true,
   'node.attr.value.list.b': true,
   'node.attr.value.list.f': true,
   'node.attr.value.list.func': true,
@@ -265,7 +265,33 @@ function parsePbtxtFile(
   function splitNameAndValueInAttribute(line: string) {
     let colonIndex = line.indexOf(':');
     let name = line.substring(0, colonIndex).trim();
-    let value = parseValue(line.substring(colonIndex + 2).trim());
+    let value: any = parseValue(line.substring(colonIndex + 2).trim());
+    if (name === 'input_data' || name === 'output_data') {
+      value = JSON.parse(
+        (value as string)
+          .replace(/'{/g, '{')
+          .replace(/}'/g, '}')
+          .replace(/'None'/g, '{"type": "None"}')
+          .replace(/'/g, '"'),
+      ) as object;
+    } else if (name === 'matched_node_link') {
+      value = JSON.parse((value as string).replace(/'/g, '"')) as string[];
+    } else if (name === 'subnodes') {
+      value = JSON.parse((value as string).replace(/'/g, '"')) as string[];
+    } else if (name === 'suggestions') {
+      value = JSON.parse(
+        (value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"'),
+      ) as object;
+    }
+    if (name === 'attr') {
+      const valueObj = JSON.parse((value as string).replace(/'/g, '"')) as object;
+      value = Object.keys(valueObj).map((key) => {
+        return {
+          key,
+          value: valueObj[key],
+        };
+      });
+    }
     return {
       name: name,
       value: value,
@@ -282,7 +308,12 @@ function parsePbtxtFile(
    * @param path A path that identifies the attribute. Used to check if
    *     an attribute is an array or not.
    */
-  function addAttribute(obj: Object, name: string, value: Object | string | number | boolean, path: string[]): void {
+  function addAttribute(
+    obj: Object,
+    name: string,
+    value: Object | string | number | boolean,
+    path: string[],
+  ): void {
     // We treat 'node' specially since it is done so often.
     let existingValue = obj[name];
     if (existingValue == null) {

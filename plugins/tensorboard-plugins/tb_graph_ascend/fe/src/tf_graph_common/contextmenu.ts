@@ -56,7 +56,7 @@ function getOffset(sceneElement) {
  * selection.on function. Renders the context menu that is to be displayed
  * in response to the event.
  */
-export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[]) {
+export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nodeData) {
   const menuNode = sceneElement.getContextMenu();
   const menuSelection = d3.select(sceneElement.getContextMenu());
   // Function called to populate the context menu.
@@ -95,11 +95,11 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[]) {
       .enter()
       .append('li')
       .on('click', (d, i) => {
-        d.action(this, data, index);
+        sceneElement.fire('parent-node-toggle-expand', { nodeData });
         maybeCloseMenu();
       })
       .text(function (d) {
-        return d.title(data);
-      });
+        return '展开对应侧节点';
+      })
   };
 }
