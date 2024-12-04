@@ -34,6 +34,8 @@ NA_DATA = [
     ['NormRelativeErr', 'N/A']
 ]
 PREFIX_MAP = {
-    "N___": "NPU",
-    "B___": "Bench"
+    'N___': 'NPU',
+    'B___': 'Bench'
 }
+UNMATCH_NAME_SET =['Max diff', 'Min diff', 'Mean diff', 'L2norm diff', 'MaxRelativeErr', 'MinRelativeErr', 'MeanRelativeErr', 'NormRelativeErr',
+                'Cosine', 'MaxAbsErr', 'MaxRelativeErr', 'One Thousandth Err Ratio', 'Five Thousandth Err Ratio']
