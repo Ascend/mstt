@@ -358,6 +358,12 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 npu_value = npu_data[npu_keys[i]]
                 bench_value = bench_data[bench_keys[i]]
 
+                if self._current_file_data.get('task') == 'md5':
+                    if npu_data.get('md5') != bench_data.get('md5'):
+                        precision_index = 0
+                        break
+                    precision_index = 1
+
                 # 计算差异和相对误差
                 NPU_max, Bench_max, NPU_min, Bench_min, NPU_mean, Bench_mean, NPU_norm, Bench_norm = self.calculate_diff(npu_value, bench_value)
                 max_relative_err, min_relative_err, mean_relative_err, norm_relative_err = self.calculate_relative_error(NPU_max, Bench_max, NPU_min, Bench_min, NPU_mean, Bench_mean, NPU_norm, Bench_norm)
