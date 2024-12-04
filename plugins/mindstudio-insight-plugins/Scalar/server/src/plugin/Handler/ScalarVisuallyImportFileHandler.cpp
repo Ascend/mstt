@@ -2,23 +2,20 @@
 * Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
 */
 #include "ScalarVisuallyImportFileHandler.h"
-#include "ScalarVisuallyServer.h"
-#include "Logger.h"
-#include "Util/FileUtil.h"
-#include "Util/ScalaryProtocolUtil.h"
 #include <algorithm>
 #include <queue>
 #include <tuple>
-
 #ifdef _WIN32
 #include <filesystem>
 namespace fs = std::filesystem;
 #else
-
 #include <experimental/filesystem>
-
 namespace fs = std::experimental::filesystem;
 #endif
+#include "ScalarVisuallyServer.h"
+#include "Logger.h"
+#include "Util/FileUtil.h"
+#include "Util/ScalaryProtocolUtil.h"
 using namespace Insight::Scalar;
 using namespace Insight;
 
@@ -95,7 +92,8 @@ std::vector<std::string> ScalarVisuallyImportFileHandler::GetImportFiles(std::ve
         if (!fs::is_directory(path) && ScalarVisuallyServer::IsFileSupported(path)) {
             res.emplace_back(path);
         }
-        RecursiveScanFolder(path, res, 7);
+        constexpr uint32_t MAX_DEPTH = 7;
+        RecursiveScanFolder(path, res, MAX_DEPTH);
     }
     return res;
 }

@@ -2,9 +2,9 @@
 * Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
 */
 #include "ScalarVisuallyGetScalarDataHandler.h"
+#include <cmath>
 #include "Logger.h"
 #include "ScalarVisuallyServer.h"
-#include <cmath>
 
 using namespace Insight::Scalar;
 using namespace Insight::Scalar::Protocol;

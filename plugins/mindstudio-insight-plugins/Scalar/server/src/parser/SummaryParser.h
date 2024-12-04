@@ -3,9 +3,8 @@
  */
 #ifndef SUMMARYPARSER_H
 #define SUMMARYPARSER_H
-
-#include "FileParser.h"
 #include <mindspore_summary.pb.h>
+#include "FileParser.h"
 
 namespace Insight::Scalar::Parser {
 

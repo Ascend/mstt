@@ -3,9 +3,8 @@
  */
 #ifndef LOGTEXTPARSER_H
 #define LOGTEXTPARSER_H
-
-#include "FileParser.h"
 #include <string_view>
+#include "FileParser.h"
 
 namespace Insight::Scalar::Parser {
 constexpr std::string_view TEXT_DEFAULT_TAG = "Loss";
