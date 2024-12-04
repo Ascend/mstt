@@ -55,7 +55,8 @@ TEST_F(GraphTestSuit, GetGraphData)
     constexpr int EXPECTED_GRAPH_DATA_SIZE_2 = 2;
     EXPECT_EQ(data2.value().graphData_.size(), EXPECTED_GRAPH_DATA_SIZE_2); // Expecting 2 graph data entries
     EXPECT_EQ(data2.value().graphData_[0].step_, 1);
-    EXPECT_FLOAT_EQ(data2.value().graphData_[0].value_, 0.11124); // Expected value for graphData_[0].value_
+    constexpr double EXPECT_DATA_VALUE_0 = 0.11124;
+    EXPECT_FLOAT_EQ(data2.value().graphData_[0].value_,EXPECT_DATA_VALUE_0); // Expected value for graphData_[0].value_
 }
 
 TEST_F(GraphTestSuit, GetGraphInfo)
@@ -63,7 +64,8 @@ TEST_F(GraphTestSuit, GetGraphInfo)
     auto graphMap = manager_.GetAllGraphInfo();
     EXPECT_EQ(graphMap.count("loss"), 1);
     EXPECT_EQ(graphMap.count("line"), 1);
-    EXPECT_EQ(graphMap["loss"].size(), 2);
+    constexpr int EXPECTED_GRAPH_DATA_SIZE = 2;
+    EXPECT_EQ(graphMap["loss"].size(),EXPECTED_GRAPH_DATA_SIZE);
     EXPECT_EQ(graphMap["loss"][0], "TestA");
     EXPECT_EQ(graphMap["line"].size(), 1);
     EXPECT_EQ(graphMap["line"][0], "TestC");

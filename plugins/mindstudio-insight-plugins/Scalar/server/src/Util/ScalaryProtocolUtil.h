@@ -163,8 +163,7 @@ static inline std::string GetReadableFileName(std::string_view path) {
     }
     auto parentDir = parentPath.filename();
     if (!parentDir.empty()) {
-        auto res = parentDir / fileName;
-        return res.string();
+        return parentDir.string() + "/" + fileName.string();
     }
 }
 }
