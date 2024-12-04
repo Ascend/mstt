@@ -15,8 +15,8 @@
 # ==============================================================================
 
 MAX_FILE_SIZE = 1024 * 1024 * 1024
-PLUGIN_NAME = "graph_ascend"
-PLUGIN_NAME_RUN_METADATA_WITH_GRAPH = "graph_ascend_run_metadata_graph"
+PLUGIN_NAME = 'graph_ascend'
+PLUGIN_NAME_RUN_METADATA_WITH_GRAPH = 'graph_ascend_run_metadata_graph'
 SETS = {
     'Bench': ('Bench', 'B___', 'N___'),
     'NPU': ('NPU', 'N___', 'B___'),

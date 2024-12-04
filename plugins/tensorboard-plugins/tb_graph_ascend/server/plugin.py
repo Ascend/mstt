@@ -332,23 +332,23 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
     def calculate_diff(self, npu_data, bench_data):
         """计算最大值、最小值、均值和L2范数的差异"""
-        NPU_Max = self.safe_float_conversion(npu_data.get('Max', 0))
-        Bench_Max = self.safe_float_conversion(bench_data.get('Max', 0))
-        NPU_Min = self.safe_float_conversion(npu_data.get('Min', 0))
-        Bench_Min = self.safe_float_conversion(bench_data.get('Min', 0))
-        NPU_Mean = self.safe_float_conversion(npu_data.get('Mean', 0))
-        Bench_Mean = self.safe_float_conversion(bench_data.get('Mean', 0))
-        NPU_Norm = self.safe_float_conversion(npu_data.get('Norm', 0))
-        Bench_Norm = self.safe_float_conversion(bench_data.get('Norm', 0))
-        return NPU_Max, Bench_Max, NPU_Min, Bench_Min, NPU_Mean, Bench_Mean, NPU_Norm, Bench_Norm
+        NPU_max = self.safe_float_conversion(npu_data.get('Max', 0))
+        Bench_max = self.safe_float_conversion(bench_data.get('Max', 0))
+        NPU_min = self.safe_float_conversion(npu_data.get('Min', 0))
+        Bench_min = self.safe_float_conversion(bench_data.get('Min', 0))
+        NPU_mean = self.safe_float_conversion(npu_data.get('Mean', 0))
+        Bench_mean = self.safe_float_conversion(bench_data.get('Mean', 0))
+        NPU_norm = self.safe_float_conversion(npu_data.get('Norm', 0))
+        Bench_norm = self.safe_float_conversion(bench_data.get('Norm', 0))
+        return NPU_max, Bench_max, NPU_min, Bench_min, NPU_mean, Bench_mean, NPU_norm, Bench_norm
 
-    def calculate_relative_error(self, NPU_Max, Bench_Max, NPU_Min, Bench_Min, NPU_Mean, Bench_Mean, NPU_Norm,
-                                 Bench_Norm):
+    def calculate_relative_error(self, NPU_max, Bench_max, NPU_min, Bench_min, NPU_mean, Bench_mean, NPU_norm,
+                                 Bench_norm):
         """计算相对误差"""
-        max_relative_err = f"{abs(NPU_Max - Bench_Max) / float(Bench_Max) * 100:.6f}%" if Bench_Max != 0 else "N/A"
-        min_relative_err = f"{abs(NPU_Min - Bench_Min) / float(Bench_Min) * 100:.6f}%" if Bench_Min != 0 else "N/A"
-        mean_relative_err = f"{abs(NPU_Mean - Bench_Mean) / float(Bench_Mean) * 100:.6f}%" if Bench_Mean != 0 else "N/A"
-        norm_relative_err = f"{abs(NPU_Norm - Bench_Norm) / float(Bench_Norm) * 100:.6f}%" if Bench_Norm != 0 else "N/A"
+        max_relative_err = f"{abs(NPU_max - Bench_max) / float(Bench_max) * 100:.6f}%" if Bench_max != 0 else "N/A"
+        min_relative_err = f"{abs(NPU_min - Bench_min) / float(Bench_min) * 100:.6f}%" if Bench_min != 0 else "N/A"
+        mean_relative_err = f"{abs(NPU_mean - Bench_mean) / float(Bench_mean) * 100:.6f}%" if Bench_mean != 0 else "N/A"
+        norm_relative_err = f"{abs(NPU_norm - Bench_norm) / float(Bench_norm) * 100:.6f}%" if Bench_norm != 0 else "N/A"
         return max_relative_err, min_relative_err, mean_relative_err, norm_relative_err
 
     def process_data(self, data, npu_data, bench_data, npu_keys, bench_keys, precision_index, file_path, NPU_node, data_type):
@@ -359,15 +359,15 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 bench_value = bench_data[bench_keys[i]]
 
                 # 计算差异和相对误差
-                NPU_Max, Bench_Max, NPU_Min, Bench_Min, NPU_Mean, Bench_Mean, NPU_Norm, Bench_Norm = self.calculate_diff(npu_value, bench_value)
-                max_relative_err, min_relative_err, mean_relative_err, norm_relative_err = self.calculate_relative_error(NPU_Max, Bench_Max, NPU_Min, Bench_Min, NPU_Mean, Bench_Mean, NPU_Norm, Bench_Norm)
+                NPU_max, Bench_max, NPU_min, Bench_min, NPU_mean, Bench_mean, NPU_norm, Bench_norm = self.calculate_diff(npu_value, bench_value)
+                max_relative_err, min_relative_err, mean_relative_err, norm_relative_err = self.calculate_relative_error(NPU_max, Bench_max, NPU_min, Bench_min, NPU_mean, Bench_mean, NPU_norm, Bench_norm)
 
                 # 创建数据条目
                 data_entry = [
-                    ['Max diff', NPU_Max - Bench_Max],
-                    ['Min diff', NPU_Min - Bench_Min],
-                    ['Mean diff', NPU_Mean - Bench_Mean],
-                    ['L2norm diff', NPU_Norm - Bench_Norm],
+                    ['Max diff', NPU_max - Bench_max],
+                    ['Min diff', NPU_min - Bench_min],
+                    ['Mean diff', NPU_mean - Bench_mean],
+                    ['L2norm diff', NPU_norm - Bench_norm],
                     ['MaxRelativeErr', max_relative_err],
                     ['MinRelativeErr', min_relative_err],
                     ['MeanRelativeErr', mean_relative_err],
@@ -375,9 +375,9 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 ]
 
                 # 更新最大差异
-                Max_Value = max(abs(NPU_Max - Bench_Max), abs(NPU_Min - Bench_Min), abs(NPU_Mean - Bench_Mean), abs(NPU_Norm - Bench_Norm))
-                if Max_Value > precision_index:
-                    precision_index = Max_Value
+                Max_value = max(abs(NPU_max - Bench_max), abs(NPU_min - Bench_min), abs(NPU_mean - Bench_mean), abs(NPU_norm - Bench_norm))
+                if Max_value > precision_index:
+                    precision_index = Max_value
 
                 # 将数据添加到列表中
                 data.append(data_entry)
