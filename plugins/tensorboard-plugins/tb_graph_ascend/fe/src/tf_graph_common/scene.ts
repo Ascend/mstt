@@ -14,11 +14,7 @@ limitations under the License.
 ==============================================================================*/
 import * as d3 from 'd3';
 import * as PolymerDom from '../polymer/dom';
-import {
-  Class as _Class,
-  selectChild as _selectChild,
-  SVG_NAMESPACE,
-} from './common';
+import { Class as _Class, selectChild as _selectChild, SVG_NAMESPACE } from './common';
 import { NodeType, OpNode } from './graph';
 import * as layout from './layout';
 import * as render from './render';
@@ -113,17 +109,9 @@ export function fit(svg, zoomG, d3zoom, callback) {
     // detached from the dom.
     return;
   }
-  let scale =
-    0.9 *
-    Math.min(
-      svgRect.width / (sceneSize?.width ?? 1),
-      svgRect.height / (sceneSize?.height ?? 1),
-      2
-    );    
+  let scale = 0.9 * Math.min(svgRect.width / (sceneSize?.width ?? 1), svgRect.height / (sceneSize?.height ?? 1), 2);
   let params = layout.PARAMS.graph;
-  const transform = d3.zoomIdentity
-    .scale(scale)
-    .translate(params.padding.paddingLeft, params.padding.paddingTop);
+  const transform = d3.zoomIdentity.scale(scale).translate(params.padding.paddingLeft, params.padding.paddingTop);
   d3.select(svg)
     .transition()
     .duration(500)
@@ -148,9 +136,7 @@ export function fit(svg, zoomG, d3zoom, callback) {
  *            provided node.
  */
 export function panToNode(nodeName: String, svg, zoomG, d3zoom): boolean {
-  const node = <SVGAElement>(
-    d3.select(svg).select(`[data-name="${nodeName}"]`).node()
-  );
+  const node = <SVGAElement>d3.select(svg).select(`[data-name="${nodeName}"]`).node();
   if (!node) {
     console.warn(`panToNode() failed for node name "${nodeName}"`);
     return false;
@@ -211,10 +197,7 @@ export function position(sceneGroup, renderNode: render.RenderGroupNodeInfo) {
   // expanded metanodes, the graphs are below the labels.  Do not shift them
   // down for series nodes as series nodes don't have labels inside of their
   // bounding boxes.
-  let yTranslate =
-    renderNode.node.type === NodeType.SERIES
-      ? 0
-      : layout.PARAMS.subscene.meta.labelHeight;
+  let yTranslate = renderNode.node.type === NodeType.SERIES ? 0 : layout.PARAMS.subscene.meta.labelHeight;
   // core
   translate(selectChild(sceneGroup, 'g', Class.Scene.CORE), 0, yTranslate);
   // in-extract
@@ -232,52 +215,28 @@ export function position(sceneGroup, renderNode: render.RenderGroupNodeInfo) {
   if (hasInExtract) {
     let inExtractX = renderNode.coreBox.width;
     if (auxWidth < layout.MIN_AUX_WIDTH) {
-      inExtractX =
-        inExtractX - layout.MIN_AUX_WIDTH + renderNode.inExtractBox.width / 2;
+      inExtractX = inExtractX - layout.MIN_AUX_WIDTH + renderNode.inExtractBox.width / 2;
     } else {
       inExtractX =
-        inExtractX -
-        renderNode.inExtractBox.width / 2 -
-        renderNode.outExtractBox.width -
-        (hasOutExtract ? offset : 0);
+        inExtractX - renderNode.inExtractBox.width / 2 - renderNode.outExtractBox.width - (hasOutExtract ? offset : 0);
     }
-    inExtractX =
-      inExtractX -
-      renderNode.libraryFunctionsBox.width -
-      (hasLibraryFunctions ? offset : 0);
-    translate(
-      selectChild(sceneGroup, 'g', Class.Scene.INEXTRACT),
-      inExtractX,
-      yTranslate
-    );
+    inExtractX = inExtractX - renderNode.libraryFunctionsBox.width - (hasLibraryFunctions ? offset : 0);
+    translate(selectChild(sceneGroup, 'g', Class.Scene.INEXTRACT), inExtractX, yTranslate);
   }
   // out-extract
   if (hasOutExtract) {
     let outExtractX = renderNode.coreBox.width;
     if (auxWidth < layout.MIN_AUX_WIDTH) {
-      outExtractX =
-        outExtractX - layout.MIN_AUX_WIDTH + renderNode.outExtractBox.width / 2;
+      outExtractX = outExtractX - layout.MIN_AUX_WIDTH + renderNode.outExtractBox.width / 2;
     } else {
       outExtractX -= renderNode.outExtractBox.width / 2;
     }
-    outExtractX =
-      outExtractX -
-      renderNode.libraryFunctionsBox.width -
-      (hasLibraryFunctions ? offset : 0);
-    translate(
-      selectChild(sceneGroup, 'g', Class.Scene.OUTEXTRACT),
-      outExtractX,
-      yTranslate
-    );
+    outExtractX = outExtractX - renderNode.libraryFunctionsBox.width - (hasLibraryFunctions ? offset : 0);
+    translate(selectChild(sceneGroup, 'g', Class.Scene.OUTEXTRACT), outExtractX, yTranslate);
   }
   if (hasLibraryFunctions) {
-    let libraryFunctionsExtractX =
-      renderNode.coreBox.width - renderNode.libraryFunctionsBox.width / 2;
-    translate(
-      selectChild(sceneGroup, 'g', Class.Scene.FUNCTION_LIBRARY),
-      libraryFunctionsExtractX,
-      yTranslate
-    );
+    let libraryFunctionsExtractX = renderNode.coreBox.width - renderNode.libraryFunctionsBox.width / 2;
+    translate(selectChild(sceneGroup, 'g', Class.Scene.FUNCTION_LIBRARY), libraryFunctionsExtractX, yTranslate);
   }
 }
 /** Adds a click listener to a group that fires a graph-select event */
@@ -302,13 +261,7 @@ export function translate(selection, x0: number, y0: number) {
  * @param width Width to set.
  * @param height Height to set.
  */
-export function positionRect(
-  rect,
-  cx: number,
-  cy: number,
-  width: number,
-  height: number
-) {
+export function positionRect(rect, cx: number, cy: number, width: number, height: number) {
   rect
     .transition()
     .attr('x', cx - width / 2)
@@ -332,9 +285,7 @@ export function positionTriangle(polygon, cx, cy, width, height) {
     [cx + halfWidth, cy + halfHeight],
     [cx - halfWidth, cy + halfHeight],
   ];
-  polygon
-    .transition()
-    .attr('points', points.map((point) => point.join(',')).join(' '));
+  polygon.transition().attr('points', points.map((point) => point.join(',')).join(' '));
 }
 /**
  * Helper for setting position of a svg expand/collapse button
@@ -347,9 +298,7 @@ export function positionButton(button, renderNode: render.RenderNodeInfo) {
   // Position the button in the top-right corner of the group node,
   // with space given the draw the button inside of the corner.
   let width = renderNode.expanded ? renderNode.width : renderNode.coreBox.width;
-  let height = renderNode.expanded
-    ? renderNode.height
-    : renderNode.coreBox.height;
+  let height = renderNode.expanded ? renderNode.height : renderNode.coreBox.height;
   let x = cx + width / 2 - 6;
   let y = renderNode.y - height / 2 + 6;
   // For unexpanded series nodes, the button has special placement due
@@ -360,10 +309,7 @@ export function positionButton(button, renderNode: render.RenderNodeInfo) {
   }
   let translateStr = 'translate(' + x + ',' + y + ')';
   button.selectAll('path').transition().attr('transform', translateStr);
-  button
-    .select('circle')
-    .transition()
-    .attr({ cx: x, cy: y, r: layout.PARAMS.nodeSize.meta.expandButtonRadius });
+  button.select('circle').transition().attr({ cx: x, cy: y, r: layout.PARAMS.nodeSize.meta.expandButtonRadius });
 }
 /**
  * Helper for setting position of a svg ellipse
@@ -373,13 +319,7 @@ export function positionButton(button, renderNode: render.RenderNodeInfo) {
  * @param width Width to set.
  * @param height Height to set.
  */
-export function positionEllipse(
-  ellipse,
-  cx: number,
-  cy: number,
-  width: number,
-  height: number
-) {
+export function positionEllipse(ellipse, cx: number, cy: number, width: number, height: number) {
   ellipse
     .transition()
     .attr('cx', cx)
@@ -409,7 +349,7 @@ function _getHealthPillTextContent(
   healthPill: HealthPill,
   totalCount: number,
   elementsBreakdown: number[],
-  numericStats: HealthPillNumericStats
+  numericStats: HealthPillNumericStats,
 ) {
   let text = 'Device: ' + healthPill.device_name + '\n';
   text += 'dtype: ' + healthPill.dtype + '\n';
@@ -422,9 +362,7 @@ function _getHealthPillTextContent(
   const breakdownItems: string[] = [];
   for (let i = 0; i < elementsBreakdown.length; i++) {
     if (elementsBreakdown[i] > 0) {
-      breakdownItems.push(
-        '#(' + healthPillEntries[i].label + '): ' + elementsBreakdown[i]
-      );
+      breakdownItems.push('#(' + healthPillEntries[i].label + '): ' + elementsBreakdown[i]);
     }
   }
   text += breakdownItems.join(', ') + '\n\n';
@@ -458,7 +396,7 @@ export function addHealthPill(
   healthPillWidth = 60,
   healthPillHeight = 10,
   healthPillYOffset = 0,
-  textXOffset?: number
+  textXOffset?: number,
 ) {
   // Check if text already exists at location.
   d3.select(nodeGroupElement.parentNode as any)
@@ -500,10 +438,7 @@ export function addHealthPill(
   // Define the gradient for the health pill.
   let healthPillDefs = document.createElementNS(SVG_NAMESPACE, 'defs');
   healthPillGroup.appendChild(healthPillDefs);
-  let healthPillGradient = document.createElementNS(
-    SVG_NAMESPACE,
-    'linearGradient'
-  );
+  let healthPillGradient = document.createElementNS(SVG_NAMESPACE, 'linearGradient');
   // Every element in a web page must have a unique ID.
   const healthPillGradientId = 'health-pill-gradient-' + healthPillId;
   healthPillGradient.setAttribute('id', healthPillGradientId);
@@ -518,18 +453,12 @@ export function addHealthPill(
     // Create a color interval using 2 stop elements.
     let stopElement0 = document.createElementNS(SVG_NAMESPACE, 'stop');
     stopElement0.setAttribute('offset', previousOffset);
-    stopElement0.setAttribute(
-      'stop-color',
-      healthPillEntries[i].background_color
-    );
+    stopElement0.setAttribute('stop-color', healthPillEntries[i].background_color);
     healthPillGradient.appendChild(stopElement0);
     let stopElement1 = document.createElementNS(SVG_NAMESPACE, 'stop');
     let percent = (cumulativeCount * 100) / totalCount + '%';
     stopElement1.setAttribute('offset', percent);
-    stopElement1.setAttribute(
-      'stop-color',
-      healthPillEntries[i].background_color
-    );
+    stopElement1.setAttribute('stop-color', healthPillEntries[i].background_color);
     healthPillGradient.appendChild(stopElement1);
     previousOffset = percent;
   }
@@ -547,7 +476,7 @@ export function addHealthPill(
     healthPill,
     totalCount,
     lastHealthPillElementsBreakdown,
-    numericStats
+    numericStats,
   );
   healthPillGroup.appendChild(titleSvg);
   // Center this health pill just right above the node for the op.
@@ -559,10 +488,7 @@ export function addHealthPill(
       // The label is positioned above the node. Do not occlude the label.
       healthPillY += nodeInfo.labelOffset;
     }
-    healthPillGroup.setAttribute(
-      'transform',
-      'translate(' + healthPillX + ', ' + healthPillY + ')'
-    );
+    healthPillGroup.setAttribute('transform', 'translate(' + healthPillX + ', ' + healthPillY + ')');
     if (
       lastHealthPillElementsBreakdown[2] ||
       lastHealthPillElementsBreakdown[3] ||
@@ -579,8 +505,7 @@ export function addHealthPill(
           if (attributes[i].key === 'T') {
             // Note whether the output type is an integer.
             let outputType = attributes[i].value['type'];
-            shouldRoundOnesDigit =
-              outputType && /^DT_(BOOL|INT|UINT)/.test(outputType);
+            shouldRoundOnesDigit = outputType && /^DT_(BOOL|INT|UINT)/.test(outputType);
             break;
           }
         }
@@ -589,14 +514,8 @@ export function addHealthPill(
   }
   let statsSvg = document.createElementNS(SVG_NAMESPACE, 'text');
   if (Number.isFinite(numericStats.min) && Number.isFinite(numericStats.max)) {
-    const minString = humanizeHealthPillStat(
-      numericStats.min,
-      shouldRoundOnesDigit
-    );
-    const maxString = humanizeHealthPillStat(
-      numericStats.max,
-      shouldRoundOnesDigit
-    );
+    const minString = humanizeHealthPillStat(numericStats.min, shouldRoundOnesDigit);
+    const maxString = humanizeHealthPillStat(numericStats.max, shouldRoundOnesDigit);
     if (totalCount > 1) {
       statsSvg.textContent = minString + ' ~ ' + maxString;
     } else {
@@ -626,9 +545,7 @@ export function addHealthPill(
   statsSvg.setAttribute('x', String(textXOffset));
   statsSvg.setAttribute('y', String(healthPillYOffset - 2));
   healthPillGroup.appendChild(statsSvg);
-  (PolymerDom.dom(nodeGroupElement.parentNode) as any).appendChild(
-    healthPillGroup
-  );
+  (PolymerDom.dom(nodeGroupElement.parentNode) as any).appendChild(healthPillGroup);
 }
 /**
  * Adds health pills (which visualize tensor summaries) to a graph group.
@@ -641,7 +558,7 @@ export function addHealthPills(
   nodeNamesToHealthPills: {
     [key: string]: HealthPill[];
   },
-  healthPillStepIndex: number
+  healthPillStepIndex: number,
 ) {
   if (!nodeNamesToHealthPills) {
     // No health pill information available.
@@ -652,12 +569,10 @@ export function addHealthPills(
   // that its code later refers to.
   let healthPillId = 1;
   let svgRootSelection = d3.select(svgRoot);
-  svgRootSelection
-    .selectAll('g.nodeshape')
-    .each(function (nodeInfo: render.RenderNodeInfo) {
-      // Only show health pill data for this node if it is available.
-      const healthPills = nodeNamesToHealthPills[nodeInfo.node.name];
-      const healthPill = healthPills ? healthPills[healthPillStepIndex] : null;
-      addHealthPill(this as SVGElement, healthPill!, nodeInfo, healthPillId++);
-    });
+  svgRootSelection.selectAll('g.nodeshape').each(function (nodeInfo: render.RenderNodeInfo) {
+    // Only show health pill data for this node if it is available.
+    const healthPills = nodeNamesToHealthPills[nodeInfo.node.name];
+    const healthPill = healthPills ? healthPills[healthPillStepIndex] : null;
+    addHealthPill(this as SVGElement, healthPill!, nodeInfo, healthPillId++);
+  });
 }

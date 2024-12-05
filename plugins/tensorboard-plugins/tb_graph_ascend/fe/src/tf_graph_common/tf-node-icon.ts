@@ -122,9 +122,7 @@ class TfNodeIcon extends LegacyElementMixin(PolymerElement) {
     return inputFill;
   }
   _getStrokeOverride(fillOverride) {
-    return fillOverride
-      ? tf_graph_scene_node.getStrokeForFill(fillOverride)
-      : null;
+    return fillOverride ? tf_graph_scene_node.getStrokeForFill(fillOverride) : null;
   }
   /**
    * Returns graph-icon type from input, type, and summary.
@@ -169,9 +167,7 @@ class TfNodeIcon extends LegacyElementMixin(PolymerElement) {
   _onFillOverrideChanged(newFill, oldFill) {
     const { node, renderInfo } = this;
     if (newFill !== oldFill) {
-      tf_graph_scene_node.removeGradientDefinitions(
-        (this.$.icon as any).getSvgDefinableElement()
-      );
+      tf_graph_scene_node.removeGradientDefinitions((this.$.icon as any).getSvgDefinableElement());
     }
     if (node && renderInfo) {
       tf_graph_scene_node.getFillForNode(renderInfo as any);

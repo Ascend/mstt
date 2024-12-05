@@ -40,9 +40,7 @@ interface DebugActionEvent {
 
 export type DebugEvent = DebugTimingEvent | DebugActionEvent;
 
-function isDebugTimingEvent(
-  debugEvent: DebugEvent
-): debugEvent is DebugTimingEvent {
+function isDebugTimingEvent(debugEvent: DebugEvent): debugEvent is DebugTimingEvent {
   return debugEvent.hasOwnProperty('timingId');
 }
 
@@ -65,11 +63,7 @@ export function notifyDebugEvent(debugEvent: DebugEvent) {
 /**
  * Measure and log a synchronous task.
  */
-export function time<T>(
-  msg: string,
-  task: () => T,
-  debugEventId?: GraphDebugTimingEventId
-) {
+export function time<T>(msg: string, task: () => T, debugEventId?: GraphDebugTimingEventId) {
   let start = Date.now();
   let result = task();
   const durationInMs = Date.now() - start;
@@ -124,7 +118,7 @@ export function getTracker(polymerComponent: any): ProgressTracker {
 export function getSubtaskTracker(
   parentTracker: ProgressTracker,
   impactOnTotalProgress: number,
-  subtaskMsg: string
+  subtaskMsg: string,
 ): ProgressTracker {
   return {
     setMessage: function (progressMsg) {
@@ -136,9 +130,7 @@ export function getSubtaskTracker(
       // Update the parent progress relative to the child progress.
       // For example, if the sub-task progresses by 30%, and the impact on the
       // total progress is 50%, then the task progresses by 30% * 50% = 15%.
-      parentTracker.updateProgress(
-        (incrementValue * impactOnTotalProgress) / 100
-      );
+      parentTracker.updateProgress((incrementValue * impactOnTotalProgress) / 100);
     },
     reportError: function (msg: string, err: Error) {
       // The parent should show a concatenation of its message along with
@@ -156,7 +148,7 @@ export function runTask<T>(
   incProgressValue: number,
   task: () => T,
   tracker: ProgressTracker,
-  debugEventId?: GraphDebugTimingEventId
+  debugEventId?: GraphDebugTimingEventId,
 ): T {
   // Update the progress message to say the current running task.
   tracker.setMessage(msg);
@@ -183,7 +175,7 @@ export function runAsyncTask<T>(
   incProgressValue: number,
   task: () => T,
   tracker: ProgressTracker | undefined,
-  debugEventId?: GraphDebugTimingEventId
+  debugEventId?: GraphDebugTimingEventId,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     // Update the progress message to say the current running task.
@@ -215,7 +207,7 @@ export function runAsyncPromiseTask<T>(
   incProgressValue: number,
   task: () => Promise<T>,
   tracker: ProgressTracker,
-  debugEventId?: GraphDebugTimingEventId
+  debugEventId?: GraphDebugTimingEventId,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     let handleError = function (e) {
@@ -289,17 +281,9 @@ export const TIME_UNITS: Units = [
  * Returns the human readable version of the unit.
  * (e.g. 1.35 GB, 23 MB, 34 ms, 6.53 min etc).
  */
-export function convertUnitsToHumanReadable(
-  value: number,
-  units: Units,
-  unitIndex: number = 0
-) {
+export function convertUnitsToHumanReadable(value: number, units: Units, unitIndex: number = 0) {
   if (unitIndex + 1 < units.length && value >= units[unitIndex + 1].numUnits!) {
-    return convertUnitsToHumanReadable(
-      value / units[unitIndex + 1].numUnits!,
-      units,
-      unitIndex + 1
-    );
+    return convertUnitsToHumanReadable(value / units[unitIndex + 1].numUnits!, units, unitIndex + 1);
   }
   // toPrecision() has the tendency to return a number in scientific
   // notation and casting back to a number brings it back to normal notation.
@@ -311,10 +295,7 @@ export function convertUnitsToHumanReadable(
   return Number(value.toPrecision(3)) + ' ' + units[unitIndex].symbol;
 }
 export function hasDisplayableNodeStats(stats: NodeStats) {
-  if (
-    stats &&
-    (stats.totalBytes > 0 || stats.getTotalMicros() > 0 || stats.outputSize)
-  ) {
+  if (stats && (stats.totalBytes > 0 || stats.getTotalMicros() > 0 || stats.outputSize)) {
     return true;
   }
   return false;
@@ -382,8 +363,7 @@ const measurerContext = canvas.getContext('2d');
  * Returns width of `text` rendered with Roboto at provided fontSize.
  */
 export function measureTextWidth(text: string, fontSize: number): number {
-  if (measurerContext)
-    measurerContext.font = `${fontSize}px Roboto, sans-serif`;
+  if (measurerContext) measurerContext.font = `${fontSize}px Roboto, sans-serif`;
   return measurerContext?.measureText(text).width!;
 }
 
@@ -391,11 +371,7 @@ export function measureTextWidth(text: string, fontSize: number): number {
  * Returns, if rendered `text` does not fit into maxWidth, truncated string with trailing
  * ellipsis.
  */
-export function maybeTruncateString(
-  text: string,
-  fontSize: number,
-  maxWidth: number
-): string {
+export function maybeTruncateString(text: string, fontSize: number, maxWidth: number): string {
   if (!text) return '';
   if (measureTextWidth(text, fontSize) <= maxWidth) return text;
 

@@ -612,10 +612,10 @@ function position(nodeGroup, d: render.RenderNodeInfo) {
       let INSIDE_RECT_OFFSET = 0;
       // y值为定位值 取值为（15(色块高度)/2 (中心点y值) + 0.6 (向下偏移值, 不偏移会覆盖边及其颜色)）得出
       // 偏移值为8.1
-      let OFFSET_VALUE = 8.1
+      let OFFSET_VALUE = 8.1;
       if (d.expanded) {
         tf_graph_scene.positionRect(shapes, d.x, d.y, d.width, d.height);
-        INSIDE_RECT_OFFSET = d.y - (d.height / 2) + OFFSET_VALUE
+        INSIDE_RECT_OFFSET = d.y - d.height / 2 + OFFSET_VALUE;
         subscenePosition(nodeGroup, d);
         // Put the label on top.
         labelPosition(nodeGroup, cx, d.y, -d.height / 2 + d.labelHeight / 2);
@@ -718,7 +718,7 @@ export function removeGradientDefinitions(svgRoot: SVGElement) {
   d3.select(svgRoot).select('defs#_graph-gradients').remove();
 }
 
-function getColorByPrecisionIndex(precisionStr: string): string {
+function getColorByPrecisionIndex(precisionStr: string): string | undefined {
   const precision = Number(precisionStr);
   if (isNaN(precision)) {
     return 'white';
@@ -743,6 +743,7 @@ function getColorByPrecisionIndex(precisionStr: string): string {
         return color;
       }
     }
+    return 'white';
   } else {
     const colorMap = [
       { precision: 0.2, color: '#ff704d' },
@@ -756,8 +757,9 @@ function getColorByPrecisionIndex(precisionStr: string): string {
         return range.color;
       }
     }
+    return 'white';
   }
-
+}
 /**
  * Returns the fill color for the node given its state and the 'color by'
  * option.
