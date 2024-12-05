@@ -744,19 +744,19 @@ function getColorByPrecisionIndex(precisionStr: string): string {
       }
     }
   } else {
-    if (precision <= 0.2) {
-      return '#ff704d';
-    } else if (precision <= 0.4) {
-      return '#FFC62E';
-    } else if (precision <= 0.6) {
-      return '#FFDC7F';
-    } else if (precision <= 0.8) {
-      return '#FFEDBE';
-    } else {
-      return '#FFFCF3';
+    const colorMap = [
+      { precision: 0.2, color: '#ff704d' },
+      { precision: 0.4, color: '#FFC62E' },
+      { precision: 0.6, color: '#FFDC7F' },
+      { precision: 0.8, color: '#FFEDBE' },
+      { precision: 1, color: '#FFFCF3' },
+    ];
+    for (const range of colorMap) {
+      if (precision <= range.precision) {
+        return range.color;
+      }
     }
   }
-}
 
 /**
  * Returns the fill color for the node given its state and the 'color by'
