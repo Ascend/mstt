@@ -71,12 +71,7 @@ class TfNodeListItem extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         color: var(--tb-graph-faded);
       }
     </style>
-    <div
-      id="list-item"
-      on-mouseover="_nodeListener"
-      on-mouseout="_nodeListener"
-      on-click="_nodeListener"
-    >
+    <div id="list-item" on-mouseover="_nodeListener" on-mouseout="_nodeListener" on-click="_nodeListener">
       <div class$="{{_fadedClass(itemRenderInfo)}}">
         <tf-node-icon
           class="node-icon"

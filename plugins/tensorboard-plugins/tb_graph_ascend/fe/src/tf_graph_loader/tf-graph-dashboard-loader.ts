@@ -221,7 +221,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             } else {
               this._setSteplist([]);
             }
-          }.bind(this)
+          }.bind(this),
         );
 
         return this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {
@@ -236,7 +236,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const requiredOpGraphTag = tagMeta.opGraph ? tag : null;
         console.assert(
           tags.find((t) => t.tag === requiredOpGraphTag),
-          `Required tag (${requiredOpGraphTag}) is missing.`
+          `Required tag (${requiredOpGraphTag}) is missing.`,
         );
         const shouldFetchGraph =
           !this._graphRunTag || this._graphRunTag.run !== run || this._graphRunTag.tag !== requiredOpGraphTag;
@@ -269,7 +269,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
     tf_graph_parser.fetchAndParseMetadata(path, tracker).then(
       function (stats) {
         this._setOutStats(stats);
-      }.bind(this)
+      }.bind(this),
     );
   }
   _fetchAndConstructHierarchicalGraph(path: string | null, pbTxtFile?: Blob) {
@@ -285,13 +285,13 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         path,
         pbTxtFile !== undefined ? pbTxtFile : null,
         this.compatibilityProvider,
-        this.hierarchyParams
+        this.hierarchyParams,
       )
       .then(
         function ({ graph, graphHierarchy }) {
           this._setOutGraph(graph);
           this._setOutGraphHierarchy(graphHierarchy);
-        }.bind(this)
+        }.bind(this),
       );
   }
   @observe('selectedFile', 'compatibilityProvider')

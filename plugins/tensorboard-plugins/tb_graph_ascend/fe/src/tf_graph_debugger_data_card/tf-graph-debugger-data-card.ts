@@ -181,14 +181,8 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       }
     </style>
     <paper-material elevation="1" class="card health-pill-legend">
-      <div class="title">
-        Enable all (not just sampled) steps. Requires slow disk read.
-      </div>
-      <paper-toggle-button
-        id="enableAllStepsModeToggle"
-        checked="{{allStepsModeEnabled}}"
-      >
-      </paper-toggle-button>
+      <div class="title">Enable all (not just sampled) steps. Requires slow disk read.</div>
+      <paper-toggle-button id="enableAllStepsModeToggle" checked="{{allStepsModeEnabled}}"> </paper-toggle-button>
       <h2>
         Step of Health Pills:
         <template is="dom-if" if="[[allStepsModeEnabled]]">
@@ -200,9 +194,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
             value="{{specificHealthPillStep::input}}"
           />
         </template>
-        <template is="dom-if" if="[[!allStepsModeEnabled]]">
-          [[_currentStepDisplayValue]]
-        </template>
+        <template is="dom-if" if="[[!allStepsModeEnabled]]"> [[_currentStepDisplayValue]] </template>
         <paper-spinner-lite
           active
           hidden$="[[!areHealthPillsLoading]]"
@@ -233,24 +225,14 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       </template>
       <h2>
         Health Pill
-        <template is="dom-if" if="[[healthPillValuesForSelectedNode]]">
-          Counts for Selected Node
-        </template>
-        <template is="dom-if" if="[[!healthPillValuesForSelectedNode]]">
-          Legend
-        </template>
+        <template is="dom-if" if="[[healthPillValuesForSelectedNode]]"> Counts for Selected Node </template>
+        <template is="dom-if" if="[[!healthPillValuesForSelectedNode]]"> Legend </template>
       </h2>
       <template is="dom-repeat" items="[[healthPillEntries]]">
         <div class="health-pill-entry">
-          <div
-            class="color-preview"
-            style="background:[[item.background_color]]"
-          ></div>
+          <div class="color-preview" style="background:[[item.background_color]]"></div>
           <div class="color-label">[[item.label]]</div>
-          <div class="tensor-count">
-            [[_computeTensorCountString(healthPillValuesForSelectedNode,
-            index)]]
-          </div>
+          <div class="tensor-count">[[_computeTensorCountString(healthPillValuesForSelectedNode, index)]]</div>
         </div>
       </template>
       <div hidden$="[[!_hasDebuggerNumericAlerts(debuggerNumericAlerts)]]">
@@ -269,13 +251,10 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
           </table>
         </div>
       </div>
-      <template
-        is="dom-if"
-        if="[[!_hasDebuggerNumericAlerts(debuggerNumericAlerts)]]"
-      >
+      <template is="dom-if" if="[[!_hasDebuggerNumericAlerts(debuggerNumericAlerts)]]">
         <p class="no-numeric-alerts-notification">
-          No numeric alerts so far. That is likely good. Alerts indicate the
-          presence of NaN or (+/-) Infinity values, which may be concerning.
+          No numeric alerts so far. That is likely good. Alerts indicate the presence of NaN or (+/-) Infinity values,
+          which may be concerning.
         </p>
       </template>
     </paper-material>
@@ -336,9 +315,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
   ready() {
     super.ready();
     var mainContainer = document.getElementById('mainContainer');
-    var scrollbarContainer = document.querySelector(
-      'tf-dashboard-layout .scrollbar'
-    ) as HTMLElement | null;
+    var scrollbarContainer = document.querySelector('tf-dashboard-layout .scrollbar') as HTMLElement | null;
     if (mainContainer && scrollbarContainer) {
       // If this component is being used inside of TensorBoard's dashboard layout, it may easily
       // cause the dashboard layout element to overflow, giving the user 2 scroll bars. Prevent
@@ -354,10 +331,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
     // the user may desire to change steps, and the slider must show for the user to do that.
     return debuggerDataEnabled && nodeNamesToHealthPills;
   }
-  _computeTensorCountString(
-    healthPillValuesForSelectedNode: any,
-    valueIndex: any
-  ) {
+  _computeTensorCountString(healthPillValuesForSelectedNode: any, valueIndex: any) {
     if (!healthPillValuesForSelectedNode) {
       // No health pill data is available.
       return '';
@@ -369,7 +343,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
     'healthPillStepIndex',
     'selectedNode',
     'allStepsModeEnabled',
-    'areHealthPillsLoading'
+    'areHealthPillsLoading',
   )
   get healthPillValuesForSelectedNode(): unknown[] | null {
     var nodeNamesToHealthPills = this.nodeNamesToHealthPills;
@@ -392,8 +366,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
     }
     // If all steps mode is enabled, we use the first health pill in the list because the JSON
     // response from the server is a mapping between node name and a list of 1 health pill.
-    const healthPill =
-      healthPills[allStepsModeEnabled ? 0 : healthPillStepIndex];
+    const healthPill = healthPills[allStepsModeEnabled ? 0 : healthPillStepIndex];
     if (!healthPill) {
       // This node lacks a health pill at the current step.
       return null;
@@ -406,7 +379,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
     'healthPillStepIndex',
     'allStepsModeEnabled',
     'specificHealthPillStep',
-    'areHealthPillsLoading'
+    'areHealthPillsLoading',
   )
   get _currentStepDisplayValue(): any {
     var nodeNamesToHealthPills = this.nodeNamesToHealthPills;
@@ -426,9 +399,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       // All nodes have the same number of steps stored, so only examine 1 node. We cannot
       // directly index into the nodeNamesToHealthPills object because we do not have a key.
       // If all steps mode is enabled, we only have 1 step to show.
-      return nodeNamesToHealthPills[nodeName][healthPillStepIndex].step.toFixed(
-        0
-      );
+      return nodeNamesToHealthPills[nodeName][healthPillStepIndex].step.toFixed(0);
     }
     // The current step could not be computed.
     return 0;
@@ -443,10 +414,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
       // of the array will be greater than 1.
       var healthPills = nodeNamesToHealthPills[nodeName];
-      return Math.max(
-        this._biggestStepEverSeen,
-        healthPills[healthPills.length - 1].step
-      );
+      return Math.max(this._biggestStepEverSeen, healthPills[healthPills.length - 1].step);
     }
     // No steps seen so far. Default to 0.
     return this._biggestStepEverSeen || 0;
@@ -478,9 +446,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       var alert = debuggerNumericAlerts[i];
       var tableRow = document.createElement('tr');
       var timestampTd = document.createElement('td');
-      timestampTd.innerText = tf_graph_util.computeHumanFriendlyTime(
-        alert.first_timestamp
-      );
+      timestampTd.innerText = tf_graph_util.computeHumanFriendlyTime(alert.first_timestamp);
       timestampTd.classList.add('first-offense-td');
       tableRow.appendChild(timestampTd);
       var tensorDeviceTd = document.createElement('td');
@@ -503,36 +469,23 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       tableRow.appendChild(miniHealthPillTd);
       if (alert.neg_inf_event_count) {
         var negativeInfCountSection = document.createElement('div');
-        negativeInfCountSection.classList.add(
-          'negative-inf-mini-health-pill-section'
-        );
+        negativeInfCountSection.classList.add('negative-inf-mini-health-pill-section');
         negativeInfCountSection.innerText = alert.neg_inf_event_count;
-        negativeInfCountSection.setAttribute(
-          'title',
-          alert.neg_inf_event_count + ' events with -\u221E'
-        );
+        negativeInfCountSection.setAttribute('title', alert.neg_inf_event_count + ' events with -\u221E');
         miniHealthPill.appendChild(negativeInfCountSection);
       }
       if (alert.pos_inf_event_count) {
         var positiveInfCountSection = document.createElement('div');
-        positiveInfCountSection.classList.add(
-          'positive-inf-mini-health-pill-section'
-        );
+        positiveInfCountSection.classList.add('positive-inf-mini-health-pill-section');
         positiveInfCountSection.innerText = alert.pos_inf_event_count;
-        positiveInfCountSection.setAttribute(
-          'title',
-          alert.pos_inf_event_count + ' events with +\u221E'
-        );
+        positiveInfCountSection.setAttribute('title', alert.pos_inf_event_count + ' events with +\u221E');
         miniHealthPill.appendChild(positiveInfCountSection);
       }
       if (alert.nan_event_count) {
         var nanCountSection = document.createElement('div');
         nanCountSection.classList.add('nan-mini-health-pill-section');
         nanCountSection.innerText = alert.nan_event_count;
-        nanCountSection.setAttribute(
-          'title',
-          alert.nan_event_count + ' events with NaN'
-        );
+        nanCountSection.setAttribute('title', alert.nan_event_count + ' events with NaN');
         miniHealthPill.appendChild(nanCountSection);
       }
       (PolymerDom.dom(alertBody) as any).appendChild(tableRow);
@@ -547,17 +500,14 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       var nameOfNodeToSelect = tf_graph_render.expandUntilNodeIsShown(
         document.getElementById('scene'),
         this.renderHierarchy,
-        tensorName
+        tensorName,
       );
       // Store the current scroll of the graph info card. Node selection alters that scroll, and
       // we restore the scroll later.
       var previousScrollFromBottom: any;
-      var graphInfoCard = document.querySelector(
-        'tf-graph-info#graph-info'
-      ) as any;
+      var graphInfoCard = document.querySelector('tf-graph-info#graph-info') as any;
       if (graphInfoCard) {
-        previousScrollFromBottom =
-          graphInfoCard.scrollHeight - graphInfoCard.scrollTop;
+        previousScrollFromBottom = graphInfoCard.scrollHeight - graphInfoCard.scrollTop;
       }
       // Update the selected node within graph logic.
       var previousSelectedNode = this.selectedNode;
@@ -566,8 +516,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       // again. Selecting the node causes the info card to scroll to the top, which may mean the
       // user no longer sees the list of alerts.
       var scrollToOriginalLocation = () => {
-        graphInfoCard.scrollTop =
-          graphInfoCard.scrollHeight - previousScrollFromBottom;
+        graphInfoCard.scrollTop = graphInfoCard.scrollHeight - previousScrollFromBottom;
       };
       if (graphInfoCard) {
         // This component is used within an info card. Restore the original scroll.

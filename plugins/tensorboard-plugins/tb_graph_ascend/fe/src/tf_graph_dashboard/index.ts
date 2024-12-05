@@ -118,19 +118,15 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
             <code>tf.summary.FileWriter</code>
             and pass the graph either via the constructor, or by calling its
             <code>add_graph()</code> method. You may want to check out the
-            <a href="https://www.tensorflow.org/tensorboard/graphs"
-              >examining the TensorFlow graph tutorial</a
-            >.
+            <a href="https://www.tensorflow.org/tensorboard/graphs">examining the TensorFlow graph tutorial</a>.
           </p>
 
           <p>
-            If you’re new to using TensorBoard, and want to find out how to add data and set up your
-            event files, check out the
+            If you’re new to using TensorBoard, and want to find out how to add data and set up your event files, check
+            out the
             <a href="https://github.com/tensorflow/tensorboard/blob/master/README.md">README</a>
             and perhaps the
-            <a href="https://www.tensorflow.org/get_started/summaries_and_tensorboard"
-              >TensorBoard tutorial</a
-            >.
+            <a href="https://www.tensorflow.org/get_started/summaries_and_tensorboard">TensorBoard tutorial</a>.
           </p>
 
           <p>
@@ -327,9 +323,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     return this._requestManager.request(getRouter().pluginRouteForSrc('graph_ascend', '/info'));
   }
   _fetchDebuggerNumericsAlerts() {
-    return this._requestManager.request(
-      getRouter().pluginRouteForSrc('debugger', '/numerics_alert_report'),
-    );
+    return this._requestManager.request(getRouter().pluginRouteForSrc('debugger', '/numerics_alert_report'));
   }
   @observe('_isAttached')
   _maybeInitializeDashboard() {

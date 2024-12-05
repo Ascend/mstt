@@ -586,18 +586,18 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
   }
   _objectToArray(obj: object): Array<{ key: string; value: any }> {
     return Object.keys(obj)
-    .filter((key) => key !== 'data_name')
-    .map((key) => {
-      let tooltip = key;
-      if (tooltip in this.tooltips) {
-        tooltip += `: ${this.tooltips[key]}`;
-      }
-      return {
-        key,
-        tooltip,
-        value: obj[key],
-      };
-    });
+      .filter((key) => key !== 'data_name')
+      .map((key) => {
+        let tooltip = key;
+        if (tooltip in this.tooltips) {
+          tooltip += `: ${this.tooltips[key]}`;
+        }
+        return {
+          key,
+          tooltip,
+          value: obj[key],
+        };
+      });
   }
   @computed('_node', 'tooltips')
   get _inputsData(): Array<{ key: string; value: any }> {
@@ -614,7 +614,7 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
     // 深拷贝 node.inputData，以免直接修改原始数据
     const inputDataCopy = _.cloneDeep(node.inputData);
     const foundMatchItem = matchStorage.find(
-      (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name
+      (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
     );
     if (foundMatchItem) {
       let counter = 0;
@@ -632,7 +632,7 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
           break;
         }
       }
-    }    
+    }
     // 使用 inputDataCopy 生成输出，而不影响原始的 node.outputData
     return Object.keys(inputDataCopy).map((key, _index) => {
       const uniqueKey = `${key.replace(`${nodeName}.`, '')}`;
@@ -660,7 +660,7 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
     // 深拷贝 node.outputData，以免直接修改原始数据
     const outputDataCopy = _.cloneDeep(node.outputData);
     const foundMatchItem = matchStorage.find(
-      (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name
+      (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
     );
     if (foundMatchItem) {
       let counter = 0;
@@ -672,13 +672,13 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
               item[value[0]] = value[1];
             }
           }
-        } 
+        }
         counter++;
         if (counter === foundMatchItem[3].length) {
           break;
         }
       }
-    }    
+    }
     // 使用 outputDataCopy 生成输出，而不影响原始的 node.outputData
     return Object.keys(outputDataCopy).map((key, _index) => {
       const uniqueKey = `${key.replace(`${nodeName}.`, '')}`;
@@ -745,26 +745,28 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
             return val;
           });
         }
-      
-        if (Array.isArray(value) && value.every(item => !Array.isArray(item))) {
+
+        if (Array.isArray(value) && value.every((item) => !Array.isArray(item))) {
           return JSON.stringify(value); // 一维数组直接转为 JSON 字符串
         }
-      
+
         if (Array.isArray(value) && value.some(Array.isArray)) {
-          return value.map(arr =>
-            [
-              `Name: ${arr[0] || ''}\n`,
-              `Type: ${arr[1] || ''}\n`,
-              `A Core: ${arr[2] || ''}\n`,
-              `Duration(US): ${arr[3] || ''}\n`,
-              `Input Shapes: ${arr[4] || ''}\n`,
-              `Input Data Types: ${arr[5] || ''}\n`,
-            ].join('\n')
-          ).join('\n'); // 将每个数组项的内容合并成一个长字符串
+          return value
+            .map((arr) =>
+              [
+                `Name: ${arr[0] || ''}\n`,
+                `Type: ${arr[1] || ''}\n`,
+                `A Core: ${arr[2] || ''}\n`,
+                `Duration(US): ${arr[3] || ''}\n`,
+                `Input Shapes: ${arr[4] || ''}\n`,
+                `Input Data Types: ${arr[5] || ''}\n`,
+              ].join('\n'),
+            )
+            .join('\n'); // 将每个数组项的内容合并成一个长字符串
         }
-      
+
         return typeof value === 'string' ? value : JSON.stringify(value);
-      }      
+      }
 
       if (node.name.startsWith('N___')) {
         _.each(node.attr, (entry) => {

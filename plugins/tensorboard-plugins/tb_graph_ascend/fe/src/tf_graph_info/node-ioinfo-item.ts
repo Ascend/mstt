@@ -92,12 +92,8 @@ class NodeIoInfoItem extends LegacyElementMixin(PolymerElement) {
           <iron-list items="[[_displayAttrs]]">
             <template>
               <div class$="[[item.className]]">
-                <div class="attr-left" title="[[item.tooltip]]">
-                  [[item.key]]
-                </div>
-                <div class="attr-right" title="[[item.value]]">
-                  [[item.value]]
-                </div>
+                <div class="attr-left" title="[[item.tooltip]]">[[item.key]]</div>
+                <div class="attr-right" title="[[item.value]]">[[item.value]]</div>
               </div>
             </template>
           </iron-list>
@@ -137,7 +133,7 @@ class NodeIoInfoItem extends LegacyElementMixin(PolymerElement) {
               className: 'attr-list-item',
             });
           }
-        }
+        },
       );
       return tempAttrs;
     } else {
