@@ -13,7 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
 import * as d3 from 'd3';
-import {TfGraphScene} from './tf-graph-scene';
+import { TfGraphScene } from './tf-graph-scene';
 
 export interface TitleFunction {
   (data: any): string;
@@ -37,11 +37,7 @@ function getOffset(sceneElement) {
   let leftDistance = 0;
   let topDistance = 0;
   let currentElement = sceneElement;
-  while (
-    currentElement &&
-    currentElement.offsetLeft >= 0 &&
-    currentElement.offsetTop >= 0
-  ) {
+  while (currentElement && currentElement.offsetLeft >= 0 && currentElement.offsetTop >= 0) {
     leftDistance += currentElement.offsetLeft - currentElement.scrollLeft;
     topDistance += currentElement.offsetTop - currentElement.scrollTop;
     currentElement = currentElement.offsetParent;
@@ -100,6 +96,6 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
       })
       .text(function (d) {
         return '展开对应侧节点';
-      })
+      });
   };
 }

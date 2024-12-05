@@ -82,13 +82,13 @@ export let Class = {
     INEXTRACT: 'in-extract',
     OUTEXTRACT: 'out-extract',
   },
-  Subscene: {GROUP: 'subscene'},
+  Subscene: { GROUP: 'subscene' },
   OPNODE: 'op',
   METANODE: 'meta',
   SERIESNODE: 'series',
   BRIDGENODE: 'bridge',
   ELLIPSISNODE: 'ellipsis',
-  API_LIST: 'api_list'
+  API_LIST: 'api_list',
 };
 
 // Please keep this in sync with tf-graph-scene.html.ts.
@@ -122,7 +122,7 @@ export const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 export function selectChild(
   container,
   tagName: string,
-  className?: string | string[]
+  className?: string | string[],
 ): d3.Selection<any, any, any, any> {
   let children = container.node().childNodes;
   for (let i = 0; i < children.length; i++) {
@@ -131,8 +131,7 @@ export function selectChild(
       if (className instanceof Array) {
         let hasAllClasses = true;
         for (let j = 0; j < className.length; j++) {
-          hasAllClasses =
-            hasAllClasses && child.classList.contains(className[j]);
+          hasAllClasses = hasAllClasses && child.classList.contains(className[j]);
         }
         if (hasAllClasses) {
           return d3.select(child);
@@ -160,16 +159,13 @@ export function selectOrCreateChild(
   container,
   tagName: string,
   className?: string | string[],
-  before?
+  before?,
 ): d3.Selection<any, any, any, any> {
   let child = selectChild(container, tagName, className);
   if (!child.empty()) {
     return child;
   }
-  let newElement = document.createElementNS(
-    'http://www.w3.org/2000/svg',
-    tagName
-  );
+  let newElement = document.createElementNS('http://www.w3.org/2000/svg', tagName);
   if (className instanceof Array) {
     for (let i = 0; i < className.length; i++) {
       newElement.classList.add(className[i]);

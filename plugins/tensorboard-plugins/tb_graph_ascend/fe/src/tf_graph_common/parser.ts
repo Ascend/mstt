@@ -278,9 +278,7 @@ function parsePbtxtFile(
     } else if (name === 'subnodes') {
       value = JSON.parse((value as string).replace(/'/g, '"')) as string[];
     } else if (name === 'suggestions') {
-      value = JSON.parse(
-        (value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"'),
-      ) as object;
+      value = JSON.parse((value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"')) as object;
     }
     if (name === 'attr') {
       const valueObj = JSON.parse((value as string).replace(/'/g, '"')) as object;
@@ -307,12 +305,7 @@ function parsePbtxtFile(
    * @param path A path that identifies the attribute. Used to check if
    *     an attribute is an array or not.
    */
-  function addAttribute(
-    obj: Object,
-    name: string,
-    value: Object | string | number | boolean,
-    path: string[],
-  ): void {
+  function addAttribute(obj: Object, name: string, value: Object | string | number | boolean, path: string[]): void {
     // We treat 'node' specially since it is done so often.
     let existingValue = obj[name];
     if (existingValue == null) {

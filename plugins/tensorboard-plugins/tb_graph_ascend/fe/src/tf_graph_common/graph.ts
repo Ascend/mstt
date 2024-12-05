@@ -532,7 +532,7 @@ export function joinStatsInfoWithGraph(
   stats: tf_graph_proto.StepStats,
   devicesForStats?: {
     [device: string]: boolean;
-  }
+  },
 ): void {
   // Reset stats for each node.
   _.each(graph.nodes, (node) => {
@@ -547,10 +547,7 @@ export function joinStatsInfoWithGraph(
       // Lookup the node in the graph by its original name, e.g. A/B. If not
       // found, lookup by the rewritten name A/B/(B) in case the name is both
       // a namespace and a node name.
-      let nodeName =
-        nodeStats.node_name in graph.nodes
-          ? nodeStats.node_name
-          : getStrictName(nodeStats.node_name);
+      let nodeName = nodeStats.node_name in graph.nodes ? nodeStats.node_name : getStrictName(nodeStats.node_name);
       // Couldn't find a matching node.
       if (!(nodeName in graph.nodes)) {
         return;
@@ -564,9 +561,7 @@ export function joinStatsInfoWithGraph(
               totalBytes += Number(alloc.total_bytes);
             } else {
               /* tslint:disable */
-              console.log(
-                'ignoring negative memory allocation for ' + nodeName
-              );
+              console.log('ignoring negative memory allocation for ' + nodeName);
               /* tslint:enable */
             }
           }
@@ -575,9 +570,7 @@ export function joinStatsInfoWithGraph(
       let outputSize: number[][] = null!;
       if (nodeStats.output) {
         outputSize = _.map(nodeStats.output, (output) => {
-          return _.map(output.tensor_description.shape.dim, (dim) =>
-            Number(dim.size)
-          );
+          return _.map(output.tensor_description.shape.dim, (dim) => Number(dim.size));
         });
       }
       graph.nodes[nodeName].device = devStats.device;
@@ -589,7 +582,7 @@ export function joinStatsInfoWithGraph(
         if (nodeStats.all_end_rel_micros > 0) {
           graph.nodes[nodeName].stats.addExecutionTime(
             nodeStats.all_start_micros,
-            nodeStats.all_start_micros + nodeStats.all_end_rel_micros
+            nodeStats.all_start_micros + nodeStats.all_end_rel_micros,
           );
         } else {
           /* tslint:disable */
@@ -657,11 +650,7 @@ export class MetanodeImpl implements Metanode {
     /** graph contains metanodes, nodes, edges
      * and metaedges for main items within this metanode
      */
-    this.metagraph = createGraph<GroupNode | OpNode, Metaedge>(
-      name,
-      GraphType.META,
-      opt
-    );
+    this.metagraph = createGraph<GroupNode | OpNode, Metaedge>(name, GraphType.META, opt);
     /** bridgegraph must be constructed lazily-see hierarchy.getBridgegraph() */
     this.bridgegraph = null!;
     /**
@@ -789,15 +778,12 @@ export class MetaedgeImpl implements Metaedge {
     }
     // Compute the size of the tensor flowing through this
     // base edge.
-    this.totalSize += (JSON.parse(edge.outputTensorKey) as number[]).reduce(
-      (accumulated, currSize) => {
-        if (currSize === -1) {
-          currSize = 1;
-        }
-        return accumulated * currSize;
-      },
-      1
-    );
+    this.totalSize += (JSON.parse(edge.outputTensorKey) as number[]).reduce((accumulated, currSize) => {
+      if (currSize === -1) {
+        currSize = 1;
+      }
+      return accumulated * currSize;
+    }, 1);
     h.maxMetaEdgeSize = Math.max(h.maxMetaEdgeSize, this.totalSize);
   }
   private static computeSizeOfEdge(edge: BaseEdge, h: Hierarchy): number {
@@ -839,28 +825,19 @@ export function createSeriesNode(
   parent: string,
   clusterId: number,
   name: string,
-  graphOptions: LabeledGraphOptions
+  graphOptions: LabeledGraphOptions,
 ): SeriesNode {
-  return new SeriesNodeImpl(
-    prefix,
-    suffix,
-    parent,
-    clusterId,
-    name,
-    graphOptions
-  );
+  return new SeriesNodeImpl(prefix, suffix, parent, clusterId, name, graphOptions);
 }
 export function getSeriesNodeName(
   prefix: string,
   suffix: string,
   parent: string,
   startId?: number,
-  endId?: number
+  endId?: number,
 ): string {
   let numRepresentation =
-    typeof startId !== 'undefined' && typeof endId !== 'undefined'
-      ? '[' + startId + '-' + endId + ']'
-      : '#';
+    typeof startId !== 'undefined' && typeof endId !== 'undefined' ? '[' + startId + '-' + endId + ']' : '#';
   let pattern = prefix + numRepresentation + suffix;
   return (parent ? parent + '/' : '') + pattern;
 }
@@ -911,7 +888,7 @@ class SeriesNodeImpl implements SeriesNode {
     parent: string,
     clusterId: number,
     name: string,
-    graphOptions: LabeledGraphOptions
+    graphOptions: LabeledGraphOptions,
   ) {
     this.name = name || getSeriesNodeName(prefix, suffix, parent);
     this.type = NodeType.SERIES;
@@ -923,11 +900,7 @@ class SeriesNodeImpl implements SeriesNode {
     this.parent = parent;
     this.isGroupNode = true;
     this.cardinality = 0;
-    this.metagraph = createGraph<Metanode, Metaedge>(
-      name,
-      GraphType.SERIES,
-      graphOptions
-    );
+    this.metagraph = createGraph<Metanode, Metaedge>(name, GraphType.SERIES, graphOptions);
     // bridgegraph must be constructed lazily-see hierarchy.getBridgegraph()
     this.bridgegraph = null!;
     this.parentNode = null!;
@@ -947,7 +920,7 @@ function extractOutputShapes(
   attr: Array<{
     key: string;
     value: any;
-  }>
+  }>,
 ): {
   [key: string]: TensorShape;
 } {
@@ -970,10 +943,7 @@ function extractOutputShapes(
           // scalar, or a tensor, or of what shape it is.
           return null!;
         }
-        if (
-          shape.dim == null ||
-          (shape.dim.length === 1 && shape.dim[0].size == null)
-        ) {
+        if (shape.dim == null || (shape.dim.length === 1 && shape.dim[0].size == null)) {
           // This output tensor is a scalar.
           return [];
         }
@@ -1008,7 +978,7 @@ function extractXlaCluster(
   attr: Array<{
     key: string;
     value: any;
-  }>
+  }>,
 ): string | null {
   if (!attr) {
     return null;
@@ -1045,8 +1015,7 @@ function normalizeInputs(inputs: string[] | undefined): NormalizedInput[] {
   for (let inputName of inputs || []) {
     let name = inputName;
     let outputTensorKey = '0';
-    const match =
-      inputName.includes(':') && inputName.match(INPUT_NAME_PART_MATCHER);
+    const match = inputName.includes(':') && inputName.match(INPUT_NAME_PART_MATCHER);
     if (match) {
       // The output string consists of optionally several characters and a number
       // separated by a colon.
@@ -1070,7 +1039,7 @@ function addEdgeToGraph(
   outputNode: OpNode,
   input: NormalizedInput,
   params: BuildParams,
-  index: number
+  index: number,
 ) {
   // Don't allow loops in the graph.
   if (inputName === outputNode.name) {
@@ -1086,18 +1055,10 @@ function addEdgeToGraph(
     isReferenceEdge: isRefEdge,
   });
 }
-function addEdgeToGraphByAttr(
-  graph: SlimGraph,
-  node: OpNode | Metanode,
-  edgeInfo: any
-) {
+function addEdgeToGraphByAttr(graph: SlimGraph, node: OpNode | Metanode, edgeInfo: any) {
   const { shape, source, target, ...attr } = edgeInfo;
   // Don't allow loops in the graph.
-  if (
-    (!target && !source) ||
-    edgeInfo.target === node.name ||
-    edgeInfo.source === node.name
-  ) {
+  if ((!target && !source) || edgeInfo.target === node.name || edgeInfo.source === node.name) {
     return;
   }
   let outputTensorKey = shape;
@@ -1141,7 +1102,7 @@ export const DefaultBuildParams: BuildParams = {
 export function build(
   graphDef: tf_graph_proto.GraphDef,
   params: BuildParams,
-  tracker?: ProgressTracker
+  tracker?: ProgressTracker,
 ): Promise<SlimGraph> {
   /**
    * A dictionary that maps each in-embedding node name to the node
@@ -1190,12 +1151,8 @@ export function build(
             let metaNode = new MetanodeImpl(rawNode.name);
             metaNode.attr = rawNode.attr;
             metaNode.nodeAttributes['_order'] = index;
-            if (
-              rawNode.matched_node_link &&
-              rawNode.matched_node_link.length > 0
-            ) {
-              metaNode.nodeAttributes['_linked_node'] =
-                rawNode.matched_node_link;
+            if (rawNode.matched_node_link && rawNode.matched_node_link.length > 0) {
+              metaNode.nodeAttributes['_linked_node'] = rawNode.matched_node_link;
             }
             metaNode.inputData = rawNode.input_data;
             metaNode.outputData = rawNode.output_data;
@@ -1214,10 +1171,7 @@ export function build(
           } else {
             let opNode = new OpNodeImpl(rawNode);
             opNode.nodeAttributes['_order'] = index;
-            if (
-              rawNode.matched_node_link &&
-              rawNode.matched_node_link.length > 0
-            ) {
+            if (rawNode.matched_node_link && rawNode.matched_node_link.length > 0) {
               opNode.nodeAttributes['_linked_node'] = rawNode.matched_node_link;
             }
             if (isInEmbeddedPred(opNode)) {
@@ -1249,7 +1203,7 @@ export function build(
         return opNodes;
       },
       tracker,
-      tb_debug.GraphDebugEventId.NORMALIZING_NAMES
+      tb_debug.GraphDebugEventId.NORMALIZING_NAMES,
     )
     .then((opNodes) => {
       // Create the graph data structure from the graphlib library.
@@ -1257,16 +1211,12 @@ export function build(
         'Building the data structure',
         70,
         () => {
-          let normalizedNameDict = mapStrictHierarchy(
-            nodeNames,
-            embeddingNodeNames
-          );
+          let normalizedNameDict = mapStrictHierarchy(nodeNames, embeddingNodeNames);
           let graph = new SlimGraph();
           // Add the nodes to the graph.
           _.each(opNodes, (opNode) => {
             if (opNode instanceof OpNodeImpl) {
-              let normalizedName =
-                normalizedNameDict[opNode.name] || opNode.name;
+              let normalizedName = normalizedNameDict[opNode.name] || opNode.name;
               graph.nodes[normalizedName] = opNode;
               // Check if the node has out-embeddings. If yes, add them to the
               // node.
@@ -1294,10 +1244,7 @@ export function build(
               }
             });
             // Removes repeated edge info.
-            opNode.attr = _.filter(
-              opNode.attr,
-              ({ key, value }) => key !== 'edge_info'
-            );
+            opNode.attr = _.filter(opNode.attr, ({ key, value }) => key !== 'edge_info');
           });
           // Normalize the names of in-embeddings.
           _.each(inEmbedding, (node, name) => {
@@ -1306,18 +1253,14 @@ export function build(
           return graph;
         },
         tracker,
-        tb_debug.GraphDebugEventId.BUILD_SLIM_GRAPH
+        tb_debug.GraphDebugEventId.BUILD_SLIM_GRAPH,
       );
     });
 }
 /**
  * Create a new graphlib.Graph() instance with default parameters
  */
-export function createGraph<N, E>(
-  name: string,
-  type,
-  graphOptions: LabeledGraphOptions = {}
-): graphlib.Graph {
+export function createGraph<N, E>(name: string, type, graphOptions: LabeledGraphOptions = {}): graphlib.Graph {
   const graph = new graphlib.Graph({ ...graphOptions, multigraph: true });
   graph.setGraph({
     name: name,
@@ -1365,7 +1308,7 @@ export function getStrictName(name: string): string {
  */
 function mapStrictHierarchy(
   nodeNames: string[],
-  embeddingNodeNames: string[]
+  embeddingNodeNames: string[],
 ): {
   [oldName: string]: string;
 } {
@@ -1422,10 +1365,7 @@ function degreeSequence(graph: graphlib.Graph): number[] {
 /**
  * Returns if the degree sequence of the two graphs is the same.
  */
-export function hasSimilarDegreeSequence(
-  graph1: graphlib.Graph,
-  graph2: graphlib.Graph
-): boolean {
+export function hasSimilarDegreeSequence(graph1: graphlib.Graph, graph2: graphlib.Graph): boolean {
   let dg1 = degreeSequence(graph1);
   let dg2 = degreeSequence(graph2);
   for (let i = 0; i < dg1.length; i++) {
@@ -1444,7 +1384,7 @@ export function getHierarchicalPath(
   name: string,
   seriesNames?: {
     [name: string]: string;
-  }
+  },
 ): string[] {
   let path: string[] = [];
   let i = name.indexOf(NAMESPACE_DELIM);
