@@ -417,12 +417,6 @@ function dagreLayout(
     nodeInfo.x -= minX;
     nodeInfo.y -= minY;
   });
-  // _.each(graph.edges(), (edgeObj) => {
-  //   _.each(graph.edge(edgeObj).points, (point: render.Point) => {
-  //     point.x -= minX;
-  //     point.y -= minY;
-  //   });
-  // });
   return {
     width: maxX - minX,
     height: maxY - minY,

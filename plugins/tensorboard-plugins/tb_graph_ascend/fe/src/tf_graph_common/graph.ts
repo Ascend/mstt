@@ -1111,9 +1111,7 @@ function addEdgeToGraphByAttr(
     isReferenceEdge: false,
     attr,
   };
-  if (
-    !graph.edges.find((item) => JSON.stringify(item) === JSON.stringify(edge))
-  ) {
+  if (!graph.edges.find((item) => JSON.stringify(item) === JSON.stringify(edge))) {
     graph.edges.push(edge);
   }
 }
