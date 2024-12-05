@@ -33,10 +33,7 @@ import './tf-graph-minimap';
 import { template } from './tf-graph-scene.html';
 
 @customElement('tf-graph-scene')
-class TfGraphScene2
-  extends LegacyElementMixin(DarkModeMixin(PolymerElement))
-  implements TfGraphScene
-{
+class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) implements TfGraphScene {
   static readonly template = template;
   @property({ type: Number })
   _step: number = 20;
@@ -227,12 +224,7 @@ class TfGraphScene2
    * @param nodeName {string} The name of the node to pan to.
    */
   panToNode(nodeName) {
-    const zoomed = tf_graph_scene.panToNode(
-      nodeName,
-      this.$.svg,
-      this.$.root,
-      this._zoom
-    );
+    const zoomed = tf_graph_scene.panToNode(nodeName, this.$.svg, this.$.root, this._zoom);
     if (zoomed) {
       this._zoomed = true;
     }
@@ -273,27 +265,23 @@ class TfGraphScene2
         // layout the scene for this meta / series node
         tf_graph_layout.layoutScene(renderHierarchy.root);
       }.bind(this),
-      tb_debug.GraphDebugEventId.RENDER_SCENE_LAYOUT
+      tb_debug.GraphDebugEventId.RENDER_SCENE_LAYOUT,
     );
     tf_graph_util.time(
       'tf-graph-scene (build scene):',
       function () {
-        tf_graph_scene_node.buildGroupForScene(
-          d3.select(this.$.root),
-          renderHierarchy.root,
-          this
-        );
+        tf_graph_scene_node.buildGroupForScene(d3.select(this.$.root), renderHierarchy.root, this);
         tf_graph_scene.addGraphClickListener(this.$.svg, this);
         this._updateInputTrace();
       }.bind(this),
-      tb_debug.GraphDebugEventId.RENDER_SCENE_BUILD_SCENE
+      tb_debug.GraphDebugEventId.RENDER_SCENE_BUILD_SCENE,
     );
     // Update the minimap again when the graph is done animating.
     setTimeout(
       function () {
         this.minimap.update();
       }.bind(this),
-      tf_graph_layout.PARAMS.animation.duration
+      tf_graph_layout.PARAMS.animation.duration,
     );
   }
   ready() {
@@ -312,7 +300,7 @@ class TfGraphScene2
             // not be used to indicate an actual click on the graph).
             var dragDistance = Math.sqrt(
               Math.pow(this._zoomStartCoords.x - this._zoomTransform.x, 2) +
-                Math.pow(this._zoomStartCoords.y - this._zoomTransform.y, 2)
+                Math.pow(this._zoomStartCoords.y - this._zoomTransform.y, 2),
             );
             if (dragDistance < this._maxZoomDistanceForClick) {
               this._fireEnableClick();
@@ -321,7 +309,7 @@ class TfGraphScene2
             }
           }
           this._zoomStartCoords = null;
-        }.bind(this)
+        }.bind(this),
       )
       .on(
         'zoom',
@@ -332,21 +320,16 @@ class TfGraphScene2
             this.fire('disable-click');
           }
           this._zoomed = true;
-          d3.select(this.$.root).attr(
-            'transform',
-            d3.event.transform.toString()
-          );
+          d3.select(this.$.root).attr('transform', d3.event.transform.toString());
           this.x = d3.event.transform.x;
           this.y = d3.event.transform.y;
           this.k = d3.event.transform.k;
           // Notify the minimap.
           this.minimap.zoom(d3.event.transform);
-        }.bind(this)
+        }.bind(this),
       );
 
-    d3.select(this.$.svg)
-      .call(this._addEventListener.bind(this))
-      .on('dblclick.zoom', null);
+    d3.select(this.$.svg).call(this._addEventListener.bind(this)).on('dblclick.zoom', null);
     d3.select(window).on(
       'resize',
       function () {
@@ -354,7 +337,7 @@ class TfGraphScene2
         // The minimap will figure out the new dimensions of the main svg
         // and will use the existing translate and scale params.
         this.minimap.zoom();
-      }.bind(this)
+      }.bind(this),
     );
     // Initialize the minimap.
     this.minimap = (this.$.minimap as any).init(
@@ -362,7 +345,7 @@ class TfGraphScene2
       this.$.root,
       this._zoom,
       tf_graph_layout.PARAMS.minimap.size,
-      tf_graph_layout.PARAMS.subscene.meta.labelHeight
+      tf_graph_layout.PARAMS.subscene.meta.labelHeight,
     );
 
     // Add keyboard event listener
@@ -402,9 +385,8 @@ class TfGraphScene2
       const deltaTime = currentTime - lastTime;
       if (deltaTime > 16) {
         // 确保每帧调用
-        const deltaY =
-          Math.sign(event.deltaY) * Math.min(Math.abs(event.deltaY), maxDelta);
-        this.y = Math.min(Math.max(this.y - (deltaY * smoothFactor) * 2, -10000), 10000);
+        const deltaY = Math.sign(event.deltaY) * Math.min(Math.abs(event.deltaY), maxDelta);
+        this.y = Math.min(Math.max(this.y - deltaY * smoothFactor * 2, -10000), 10000);
         this._moveView();
         lastTime = currentTime;
       }
@@ -451,9 +433,7 @@ class TfGraphScene2
       const newScale = currentTransform.k * scaleFactor;
       this.x = mouseX - translateX * newScale;
       this.y = mouseY - translateY * newScale;
-      const newTransform = d3.zoomIdentity
-        .translate(this.x, this.y)
-        .scale(newScale);
+      const newTransform = d3.zoomIdentity.translate(this.x, this.y).scale(newScale);
       d3.select(this.$.svg).call(d3.zoom().transform, newTransform);
       d3.select(this.$.root).attr('transform', newTransform.toString());
       this._zoomTransform = newTransform;
@@ -465,9 +445,7 @@ class TfGraphScene2
     if (this._zoomTransform) {
       const svgElement = this.$.svg as SVGElement;
       const currentTransform = d3.zoomTransform(svgElement);
-      const newTransform = d3.zoomIdentity
-        .translate(this.x, this.y)
-        .scale(currentTransform.k);
+      const newTransform = d3.zoomIdentity.translate(this.x, this.y).scale(currentTransform.k);
       d3.select(this.$.svg).call(d3.zoom().transform, newTransform);
       d3.select(this.$.root).attr('transform', newTransform.toString());
       this._zoomTransform = newTransform;
@@ -508,37 +486,14 @@ class TfGraphScene2
     var titleStyle = mainGraphTitleElement.style;
     var auxTitleElement = this.$$('.auxTitle') as HTMLElement;
     var auxTitleStyle = auxTitleElement.style;
-    var functionLibraryTitleStyle = (
-      this.$$('.functionLibraryTitle') as HTMLElement
-    ).style;
+    var functionLibraryTitleStyle = (this.$$('.functionLibraryTitle') as HTMLElement).style;
     const root = d3.select(this.$.svg);
-    var core = root
-      .select(
-        '.' +
-          tf_graph_scene.Class.Scene.GROUP +
-          '>.' +
-          tf_graph_scene.Class.Scene.CORE
-      )
-      .node();
+    var core = root.select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.CORE).node();
     // Only show labels if the graph is fully loaded.
     if (showLabels && core && this.progress && this.progress.value === 100) {
       var aux =
-        root
-          .select(
-            '.' +
-              tf_graph_scene.Class.Scene.GROUP +
-              '>.' +
-              tf_graph_scene.Class.Scene.INEXTRACT
-          )
-          .node() ||
-        root
-          .select(
-            '.' +
-              tf_graph_scene.Class.Scene.GROUP +
-              '>.' +
-              tf_graph_scene.Class.Scene.OUTEXTRACT
-          )
-          .node();
+        root.select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.INEXTRACT).node() ||
+        root.select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.OUTEXTRACT).node();
       var coreX = (core as any).getCTM().e;
       var auxX = aux ? (aux as any).getCTM().e : null;
       titleStyle.display = 'inline';
@@ -547,33 +502,20 @@ class TfGraphScene2
         auxTitleStyle.display = 'inline';
         // Make sure that the aux title is positioned rightwards enough so as to
         // prevent overlap with the main graph title.
-        auxX = Math.max(
-          coreX + mainGraphTitleElement.getBoundingClientRect().width,
-          auxX
-        );
+        auxX = Math.max(coreX + mainGraphTitleElement.getBoundingClientRect().width, auxX);
         auxTitleStyle.left = auxX + 'px';
       } else {
         auxTitleStyle.display = 'none';
       }
       let functionLibrary = root
-        .select(
-          '.' +
-            tf_graph_scene.Class.Scene.GROUP +
-            '>.' +
-            tf_graph_scene.Class.Scene.FUNCTION_LIBRARY
-        )
+        .select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.FUNCTION_LIBRARY)
         .node();
-      let functionLibraryX = functionLibrary
-        ? (functionLibrary as any).getCTM().e
-        : null;
+      let functionLibraryX = functionLibrary ? (functionLibrary as any).getCTM().e : null;
       if (functionLibraryX !== null && functionLibraryX !== auxX) {
         functionLibraryTitleStyle.display = 'inline';
         // Make sure that the function library title is positioned rightwards
         // enough so as to prevent overlap with other content.
-        functionLibraryX = Math.max(
-          auxX + auxTitleElement.getBoundingClientRect().width,
-          functionLibraryX
-        );
+        functionLibraryX = Math.max(auxX + auxTitleElement.getBoundingClientRect().width, functionLibraryX);
         functionLibraryTitleStyle.left = functionLibraryX + 'px';
       } else {
         functionLibraryTitleStyle.display = 'none';
@@ -593,7 +535,7 @@ class TfGraphScene2
       this._zoom,
       function () {
         this._zoomed = false;
-      }.bind(this)
+      }.bind(this),
     );
   }
   getImageBlob(): Promise<Blob> {
@@ -648,17 +590,14 @@ class TfGraphScene2
       tf_graph_scene_node.stylize(nodeGroup, node, this as any);
     }
     if (
-      node.node.type ===
-        (tf_graph.NodeType.META || tf_graph.NodeType.API_LIST) &&
+      node.node.type === (tf_graph.NodeType.META || tf_graph.NodeType.API_LIST) &&
       (node.node as any).associatedFunction &&
       !node.isLibraryFunction
     ) {
       // The node is that of a function call. Also link the node within the
       // function library. This clarifies to the user that the library function
       // is being used.
-      var libraryFunctionNodeName =
-        tf_graph.FUNCTION_LIBRARY_NODE_PREFIX +
-        (node.node as any).associatedFunction;
+      var libraryFunctionNodeName = tf_graph.FUNCTION_LIBRARY_NODE_PREFIX + (node.node as any).associatedFunction;
       var functionGroup = d3.select(
         '.' +
           tf_graph_scene.Class.Scene.GROUP +
@@ -666,18 +605,13 @@ class TfGraphScene2
           tf_graph_scene.Class.Scene.FUNCTION_LIBRARY +
           ' g[data-name="' +
           libraryFunctionNodeName +
-          '"]'
+          '"]',
       );
       tf_graph_scene_node.stylize(functionGroup, node, this as any);
     }
     var annotationGroupIndex = this.getAnnotationGroupsIndex(n);
     _.each(annotationGroupIndex, (aGroup, hostName) => {
-      tf_graph_scene_node.stylize(
-        aGroup,
-        node,
-        this as any,
-        tf_graph_scene.Class.Annotation.NODE
-      );
+      tf_graph_scene_node.stylize(aGroup, node, this as any, tf_graph_scene.Class.Annotation.NODE);
     });
   }
   /**
@@ -705,12 +639,10 @@ class TfGraphScene2
     const linkNodes = node.nodeAttributes['_linked_node'];
     if (Array.isArray(linkNodes)) {
       let tempNode = '';
-      let lastRenderNode: tf_graph_render.RenderNodeInfo | undefined =
-        undefined;
+      let lastRenderNode: tf_graph_render.RenderNodeInfo | undefined = undefined;
       let lastExpandStatus = false;
       for (let linkNode of linkNodes) {
-        const renderLinkedNode =
-          this.renderHierarchy.getRenderNodeByName(linkNode);
+        const renderLinkedNode = this.renderHierarchy.getRenderNodeByName(linkNode);
         // Expand all ancestors of the linked node.
         if (renderLinkedNode) {
           lastRenderNode = renderLinkedNode;
@@ -732,10 +664,7 @@ class TfGraphScene2
     (this.minimap as any).update();
     var nodeParents: string[] = [];
     // Create list of all metanode parents of the selected node.
-    while (
-      node.parentNode != null &&
-      node.parentNode.name != tf_graph.ROOT_NAME
-    ) {
+    while (node.parentNode != null && node.parentNode.name != tf_graph.ROOT_NAME) {
       node = (node as any).parentNode;
       nodeParents.push(node.name);
     }
@@ -805,7 +734,7 @@ class TfGraphScene2
       this.getGraphSvgRoot(),
       this.renderHierarchy,
       this.selectedNode,
-      this.traceInputs
+      this.traceInputs,
     );
   }
 }

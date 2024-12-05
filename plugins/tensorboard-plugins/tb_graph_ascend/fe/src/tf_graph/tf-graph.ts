@@ -237,10 +237,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
     const renderGraph = tf_graph_util.time(
       'new tf_graph_render.Hierarchy',
       () => {
-        const renderGraph = new tf_graph_render.RenderGraphInfo(
-          graphHierarchy,
-          !!this.stats /** displayingStats */,
-        );
+        const renderGraph = new tf_graph_render.RenderGraphInfo(graphHierarchy, !!this.stats /** displayingStats */);
         renderGraph.edgeLabelFunction = this.edgeLabelFunction;
         renderGraph.edgeWidthFunction = this.edgeWidthFunction;
         // Producing the 'color by' parameters to be consumed
@@ -258,7 +255,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
 
         return renderGraph;
       },
-      tb_debug.GraphDebugEventId.RENDER_BUILD_HIERARCHY
+      tb_debug.GraphDebugEventId.RENDER_BUILD_HIERARCHY,
     );
 
     anyThis._setRenderHierarchy(renderGraph);
@@ -330,7 +327,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       if (hasBNode) {
         params.set('node', this.selectedNode);
       } else {
-        params.set('node', `N___${this.selectedNode}`)
+        params.set('node', `N___${this.selectedNode}`);
       }
       const nodeMap = this.renderHierarchy.hierarchy.getNodeMap();
       const expandnodesPath = getRouter().pluginRouteForSrc('graph_ascend', '/expandnodes', params);
@@ -360,7 +357,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
           } catch (e) {
             console.error('Error during async set operation:', e);
           }
-        }, 175);//代码会在延迟 175 毫秒后执行, 给浏览器足够的时间来处理多层展开带来的渲染和状态变化
+        }, 175); //代码会在延迟 175 毫秒后执行, 给浏览器足够的时间来处理多层展开带来的渲染和状态变化
       } catch (error) {
         console.error('Error fetching expandnodesPath:', error);
       }
@@ -456,9 +453,9 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   async _parentNodeToggleExpand(event) {
     const nodeName = event.detail.nodeData.node.name;
     const matched_node_link = event.detail.nodeData.node.matchedNodeLink;
-    if (matched_node_link){
+    if (matched_node_link) {
       let matched = matched_node_link[matched_node_link.length - 1];
-      this.set('selectedNode', matched)
+      this.set('selectedNode', matched);
     } else {
       const params = new URLSearchParams();
       params.set('run', this.selection.run);
@@ -471,7 +468,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       const graphPath = getRouter().pluginRouteForSrc('graph_ascend', '/parent', params);
       const compomentsStr = await tf_graph_parser.fetchPbTxt(graphPath);
       const compoments = new TextDecoder().decode(compomentsStr).replace(/'/g, '"');
-      this.set('selectedNode', compoments)
+      this.set('selectedNode', compoments);
     }
   }
   _handleMenuExpandNodeChanged(event) {
@@ -570,7 +567,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       function (graphHierarchy) {
         this.set('graphHierarchy', graphHierarchy);
         this._buildRenderHierarchy(this.graphHierarchy);
-      }.bind(this)
+      }.bind(this),
     );
   }
   _deselectPreviousEdge() {
