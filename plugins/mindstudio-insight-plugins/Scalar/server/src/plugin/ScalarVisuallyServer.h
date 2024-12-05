@@ -27,28 +27,28 @@ public:
     }
 
     ~ScalarVisuallyServer() = default;
-
+    // 文件增删改查
     std::shared_ptr<FileInfo::FileInfo> AddFile(const std::string &file);
     bool IsFileImported(std::string_view path);
+    void AddFileWatch(const std::vector<std::string> &fileList);
+    bool IsFileWatched(std::string &&path);
+    static bool IsFileSupported(std::string_view path);
+    void GetFileTags(std::set<std::string> &tags, std::string &path);
+    std::unordered_map<std::string, std::set<std::string> > GetCreatedFileGroupByDir();
+
+
+    // 文件更新
     void OnFileDataUpdate(std::string &&dir, std::string &&fileName);
     void OnFileCreate(std::string &&dir, std::string &&fileName);
     std::shared_ptr<Parser::FileParser> GetFileParser(ParseDataType type);
 
-    /**
-     * @brief check whether support parse the file
-     * @param path
-     * @return
-     */
-    static bool IsFileSupported(std::string_view path);
-    void Reset();
-    void UpdateGraph(const std::string &tag, const std::string &path, std::vector<ScalarPoint> &&data);
+    // 表格数据
     std::vector<std::string> GetGraphInfo(const std::string &tag);
-    std::unordered_map<std::string, std::vector<std::string> > GetAllGraphInfo();
     std::optional<GraphData> GetGraphData(const SingleGraphReqInfo &reqInfo);
-    void AddFileWatch(const std::vector<std::string> &fileList);
-    std::unordered_map<std::string, std::set<std::string> > GetCreatedFileGroupByDir();
-    bool IsFileWatched(std::string &&path);
-    void GetFileTags(std::set<std::string> &tags, std::string &path);
+    std::unordered_map<std::string, std::vector<std::string> > GetAllGraphInfo();
+    void UpdateGraph(const std::string &tag, const std::string &path, std::vector<ScalarPoint> &&data);
+
+    void Reset();
 
 private:
     ScalarVisuallyServer() {

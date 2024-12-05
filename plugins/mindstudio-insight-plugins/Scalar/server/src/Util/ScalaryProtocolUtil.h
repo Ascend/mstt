@@ -23,7 +23,7 @@ namespace fs = std::experimental::filesystem;
 #include <string_view>
 #include <set>
 #include <optional>
-
+const std::string kPathSeparator = "/";
 namespace Insight::Scalar::Protocol {
 struct SingleGraphReqInfo {
     std::string tag_;
@@ -163,7 +163,7 @@ static inline std::string GetReadableFileName(std::string_view path) {
     }
     auto parentDir = parentPath.filename();
     if (!parentDir.empty()) {
-        return parentDir.string() + "/" + fileName.string();
+        return parentDir.string() + kPathSeparator + fileName.string();
     }
 }
 }
