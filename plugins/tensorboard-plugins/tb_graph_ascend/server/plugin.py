@@ -19,9 +19,6 @@
 
 import json
 import os
-import tempfile
-import atexit
-import shutil
 from werkzeug import wrappers, Response, exceptions
 
 from tensorboard import errors
@@ -309,8 +306,16 @@ class GraphsPlugin(base_plugin.TBPlugin):
             return http_util.Respond(request, [], "application/json")
 
         # 添加匹配的节点链接
-        self.add_matched_node_link(request, NPU_node, Bench_node)
-        self.add_precision_index(request, NPU_node, precision_index)
+        matched_result = self.add_matched_node_link(NPU_node, Bench_node)
+        if not matched_result:
+            result = {"error": f"Unable to link matched nodes for NPU_node: {NPU_node} and Bench_node: {Bench_node}"}
+            return http_util.Respond(request, result, "application/json", status_code=400)
+        
+        precision_result = self.add_precision_index(NPU_node, precision_index)
+        if not precision_result:
+             result = {"error": f"Unable to add precision index for NPU_node: {NPU_node} with precision_index: {precision_index}"}
+             return http_util.Respond(request, result, "application/json", status_code=400)
+        
         # 保存修改后的内容
         self.save_results(file_path)
 
@@ -344,7 +349,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
         try:
             return float(value)
         except ValueError:
-            return 'N/A'
+            return None
 
     def calculate_diff_and_relative_error(self, npu_data, bench_data):
         """计算最大值、最小值、均值和L2范数的差异以及相对误差"""
@@ -355,11 +360,17 @@ class GraphsPlugin(base_plugin.TBPlugin):
             Bench_value = self.safe_float_conversion(bench_data.get(key, 0))
             
             # 计算差异
-            results[f'NPU_{key}'] = NPU_value
-            results[f'Bench_{key}'] = Bench_value
+            if NPU_value is not None:
+                results[f'NPU_{key}'] = NPU_value
+            else:
+                results[f'NPU_{key}'] = 'N/A'
+            if Bench_value is not None:
+                results[f'Bench_{key}'] = Bench_value
+            else:
+                results[f'Bench_{key}'] = 'N/A'
             
             # 计算相对误差
-            if Bench_value != 0:
+            if NPU_value is not None and Bench_value is not None and Bench_value != 0:
                 results[f'{key}_relative_err'] = f"{abs(NPU_value - Bench_value) / float(Bench_value) * 100:.6f}%"
             else:
                 results[f'{key}_relative_err'] = "N/A"
@@ -375,9 +386,9 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
                 if self._current_file_data.get('task') == 'md5':
                     if data_set['input_data'].get('md5') != data_set['output_data'].get('md5'):
-                        precision_index = 0
+                        data_set['precision_index'] = 0
                         break
-                    precision_index = 1
+                    data_set['precision_index'] = 1
 
                 # 计算差异和相对误差
                 results = self.calculate_diff_and_relative_error(npu_value, bench_value)
@@ -433,7 +444,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
         with open(file_path, "w", encoding="utf-8") as file:
             json.dump(self._current_file_data, file, ensure_ascii=False, indent=4)
 
-    def add_matched_node_link(self, request, NPU_node, Bench_node):
+    def add_matched_node_link(self, NPU_node, Bench_node):
         """添加匹配的节点链接"""
         # 获取匹配的节点链接
         NPU_matched_node_link = self.json_get(self._current_file_data, "NPU", "node", NPU_node, "matched_node_link")
@@ -444,16 +455,17 @@ class GraphsPlugin(base_plugin.TBPlugin):
             NPU_matched_node_link.append(Bench_node)
             Bench_matched_node_link.append(NPU_node)
         else:
-            result = {"error": f"Unable to find matched_node_link for NPU_node: {NPU_node} or Bench_node: {Bench_node}"}
-            return http_util.Respond(request, result, "application/json", status_code=400)
+            logger.error(f'Error: add matched_node_link failed.')
+            return False
 
         # 更新 match 列表
         if self._current_file_data.get('match') is None:
             self._current_file_data["match"] = []
 
         self._current_file_data.get('match').append([NPU_node, Bench_node])
+        return True
 
-    def add_precision_index(self, request, NPU_node, precision_index):
+    def add_precision_index(self, NPU_node, precision_index):
         """添加精度误差"""
         # 获取 NPU 数据
         NPU_precison_index = self.json_get(self._current_file_data, "NPU", "node", NPU_node, "data")
@@ -462,8 +474,9 @@ class GraphsPlugin(base_plugin.TBPlugin):
         if isinstance(NPU_precison_index, dict):
             NPU_precison_index["precision_index"] = precision_index
         else:
-            result = {"error": f"Unable to get data in {NPU_node}"}
-            return http_util.Respond(request, result, "application/json", status_code=400)
+            logger.error(f'Error: add precision_index failed.')
+            return False
+        return True
         
     def save_results(self, file_path):
         """保存修改后的结果"""
@@ -491,8 +504,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
         # matched_node_link
         try:
-            self._current_file_data["NPU"]["node"].get(NPU_node, {}).setdefault("matched_node_link", [])
-            self._current_file_data["Bench"]["node"].get(Bench_node, {}).setdefault("matched_node_link", [])
+            self._current_file_data["NPU"]["node"][NPU_node]["matched_node_link"] = []
+            self._current_file_data["Bench"]["node"][Bench_node]["matched_node_link"] = []
         except Exception as e:
             error = {"error": f"Error resetting matched_node_link: {str(e)}"}
             return http_util.Respond(request, error, "application/json", status_code=500)
