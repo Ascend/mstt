@@ -29,7 +29,8 @@ bool LogTextParser::ParseRecordToScalar(std::string &&record, std::map<std::stri
         if (smatch.size() >MATCH_INDEX_4 && smatch[MATCH_INDEX_4].matched) {
             step = std::stoll(smatch[MATCH_INDEX_4].str());
         }
-        return false;
+    } else {
+        return true;
     }
     float value = 0;
     const auto lossRegex = std::regex(R"(loss:\s([-+]?\d*\.?\d+([eE][-+]?\d+)?))");
@@ -37,6 +38,8 @@ bool LogTextParser::ParseRecordToScalar(std::string &&record, std::map<std::stri
         if (smatch.size() > MATCH_INDEX && smatch[MATCH_INDEX].matched) {
             value = std::stof(smatch[MATCH_INDEX].str());
         }
+    } else {
+      return true;
     }
     res[TEXT_DEFAULT_TAG.data()].emplace_back(step, value);
     return true;
