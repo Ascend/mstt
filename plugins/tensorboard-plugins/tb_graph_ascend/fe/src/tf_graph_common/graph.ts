@@ -1143,7 +1143,7 @@ export const DefaultBuildParams: BuildParams = {
 export function build(
   graphDef: tf_graph_proto.GraphDef,
   params: BuildParams,
-  tracker: ProgressTracker | undefined
+  tracker?: ProgressTracker
 ): Promise<SlimGraph> {
   /**
    * A dictionary that maps each in-embedding node name to the node

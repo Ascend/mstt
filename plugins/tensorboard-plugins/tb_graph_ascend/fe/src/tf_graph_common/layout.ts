@@ -411,66 +411,7 @@ function dagreLayout(
     minY = y1 < minY ? y1 : minY;
     maxY = y2 > maxY ? y2 : maxY;
   });
-  // _.each(graph.edges(), (edgeObj) => {
-  //   let edgeInfo = graph.edge(edgeObj);
-  //   if (edgeInfo.structural) {
-  //     return; // Skip structural edges from min/max calculations.
-  //   }
-  //   // Since the node size passed to dagre includes the in and out
-  //   // annotations, the endpoints of the edge produced by dagre may not
-  //   // point to the actual node shape (rectangle, ellipse). We correct the
-  //   // end-points by finding the intersection of a line between the
-  //   // next-to-last (next-to-first) point and the destination (source)
-  //   // rectangle.
-  //   let sourceNode = graph.node(edgeInfo.metaedge.v);
-  //   let destNode = graph.node(edgeInfo.metaedge.w);
-  //   // Straight 3-points edges are special case, since they are curved after
-  //   // our default correction. To keep them straight, we remove the mid point
-  //   // and correct the first and the last point to be the center of the
-  //   // source and destination node respectively.
-  //   if (edgeInfo.points.length === 3 && isStraightLine(edgeInfo.points)) {
-  //     if (sourceNode != null) {
-  //       let cxSource = sourceNode.expanded
-  //         ? sourceNode.x
-  //         : computeCXPositionOfNodeShape(sourceNode as any);
-  //       edgeInfo.points[0].x = cxSource;
-  //     }
-  //     if (destNode != null) {
-  //       let cxDest = destNode.expanded
-  //         ? destNode.x
-  //         : computeCXPositionOfNodeShape(destNode as any);
-  //       edgeInfo.points[2].x = cxDest;
-  //     }
-  //     // Remove the middle point so the edge doesn't curve.
-  //     edgeInfo.points = [edgeInfo.points[0], edgeInfo.points[1]];
-  //   }
-  //   // Correct the destination endpoint of the edge.
-  //   let nextToLastPoint = edgeInfo.points[edgeInfo.points.length - 2];
-  //   // The destination node might be null if this is a bridge edge.
-  //   if (destNode != null) {
-  //     edgeInfo.points[edgeInfo.points.length - 1] = intersectPointAndNode(
-  //       nextToLastPoint,
-  //       destNode as any
-  //     );
-  //   }
-  //   // Correct the source endpoint of the edge.
-  //   let secondPoint = edgeInfo.points[1];
-  //   // The source might be null if this is a bridge edge.
-  //   if (sourceNode != null) {
-  //     edgeInfo.points[0] = intersectPointAndNode(
-  //       secondPoint,
-  //       sourceNode as any
-  //     );
-  //   }
-  //   _.each(edgeInfo.points, (point: render.Point) => {
-  //     minX = point.x < minX ? point.x : minX;
-  //     maxX = point.x > maxX ? point.x : maxX;
-  //     minY = point.y < minY ? point.y : minY;
-  //     maxY = point.y > maxY ? point.y : maxY;
-  //   });
-  // });
-  // Shift all nodes and edge points to account for the left-padding amount,
-  // and the invisible bridge nodes.
+
   _.each(graph.nodes(), (nodeName) => {
     let nodeInfo = graph.node(nodeName);
     nodeInfo.x -= minX;

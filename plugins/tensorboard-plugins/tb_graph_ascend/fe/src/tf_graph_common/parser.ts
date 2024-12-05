@@ -36,7 +36,6 @@ function parseValue(value: string): string | number | boolean {
  */
 export function fetchPbTxt(filepath: string): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
-    console.log(filepath);
     fetch(filepath).then((res) => {
       // Fetch does not reject for 400+.
       if (res.ok) {
