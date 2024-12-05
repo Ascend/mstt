@@ -360,7 +360,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
           } catch (e) {
             console.error('Error during async set operation:', e);
           }
-        }, 175);
+        }, 175);//代码会在延迟 175 毫秒后执行, 给浏览器足够的时间来处理多层展开带来的渲染和状态变化
       } catch (error) {
         console.error('Error fetching expandnodesPath:', error);
       }

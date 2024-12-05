@@ -377,24 +377,22 @@ class TfGraphScene2
     const maxDelta = 800; // 限制滚动速度
     const svgElement = this.$.svg as SVGSVGElement;
     svgElement.setAttribute('tabindex', '0');
-    svgElement.addEventListener('mousemove', (event: MouseEvent) => {
-      (this.mouseX = event.clientX), (this.mouseY = event.clientY);
-    });
 
     svgElement.addEventListener('mousedown', (event: MouseEvent) => {
       isDragging = true;
       startX = event.clientX;
       startY = event.clientY;
       svgElement.focus();
-    });
-    svgElement.addEventListener('mousemove', (event: MouseEvent) => {
-      if (isDragging) {
-        this.x += (event.clientX - startX) / 2;
-        this.y += (event.clientY - startY) / 2;
-        this._moveView();
-        startX = event.clientX;
-        startY = event.clientY;
-      }
+
+      svgElement.addEventListener('mousemove', (event: MouseEvent) => {
+        if (isDragging) {
+          this.x = Math.min(Math.max(this.x + (event.clientX - startX) / 2, -10000), 10000);
+          this.y = Math.min(Math.max(this.y + (event.clientY - startY) / 2, -10000), 10000);
+          this._moveView();
+          startX = event.clientX;
+          startY = event.clientY;
+        }
+      });
     });
     window.addEventListener('mouseup', () => {
       isDragging = false;
@@ -406,7 +404,7 @@ class TfGraphScene2
         // 确保每帧调用
         const deltaY =
           Math.sign(event.deltaY) * Math.min(Math.abs(event.deltaY), maxDelta);
-        this.y -= deltaY * smoothFactor * 2;
+        this.y = Math.min(Math.max(this.y - (deltaY * smoothFactor) * 2, -10000), 10000);
         this._moveView();
         lastTime = currentTime;
       }
@@ -443,12 +441,13 @@ class TfGraphScene2
     if (this._zoomTransform) {
       const svgElement = this.$.svg as SVGSVGElement;
       const currentTransform = d3.zoomTransform(svgElement);
+      const k = currentTransform.k === 0 ? 1 : currentTransform.k;
       const [mouseX, mouseY] = [
         this.mouseX - svgElement.getBoundingClientRect().left,
         this.mouseY - svgElement.getBoundingClientRect().top,
       ];
-      const translateX = (mouseX - currentTransform.x) / currentTransform.k;
-      const translateY = (mouseY - currentTransform.y) / currentTransform.k;
+      const translateX = (mouseX - currentTransform.x) / k;
+      const translateY = (mouseY - currentTransform.y) / k;
       const newScale = currentTransform.k * scaleFactor;
       this.x = mouseX - translateX * newScale;
       this.y = mouseY - translateY * newScale;
