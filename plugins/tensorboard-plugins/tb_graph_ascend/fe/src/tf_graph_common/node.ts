@@ -84,9 +84,9 @@ import * as tf_graph_util from './util';
  * @param sceneElement <tf-graph-scene> polymer element
  * @return selection of the created nodeGroups
  */
-const colorStorage: { [key: string]: string } = {};
-const matchStorage = [];
-const unMatchStorage = [];
+let colorStorage: { [key: string]: string } = {};
+let matchStorage = [];
+let unMatchStorage = [];
 export function buildGroup(sceneGroup, nodeData: render.RenderNodeInfo[], sceneElement) {
   let container = tf_graph_common.selectOrCreateChild(sceneGroup, 'g', Class.Node.CONTAINER);
   // Select all children and join with data.
@@ -240,8 +240,8 @@ function addInteraction(selection, d: render.RenderNodeInfo, sceneElement: TfGra
     return;
   }
   let contextMenuFunction = contextmenu.getMenu(sceneElement, getContextMenu(d.node, sceneElement), d);
-  var time = 300;
-  var timeOut;
+  let time = 0;
+  let timeOut;
   let mouseMoved = false;
   let startX, startY;
   const movementThreshold = 5;
@@ -288,12 +288,9 @@ function addInteraction(selection, d: render.RenderNodeInfo, sceneElement: TfGra
         return;
       }
       timeOut = setTimeout(function () {
-        // (<Event>d3.event).stopPropagation();
         sceneElement.fire('node-select', { name: d.node.name });
       }, time);
     })
-    // Stop this event's propagation so that it isn't also considered
-    // a graph-select.
 
     .on('contextmenu', (d, i) => {
       sceneElement.fire('node-select', { name: d.node.name });
@@ -567,7 +564,7 @@ export function buildShape(nodeGroup, d, nodeClass: string): d3.Selection<any, a
         .attr('ry', d.radius);
       break;
     default:
-      throw Error('Unrecognized node type 3: ' + d.node.type);
+      throw Error('Unrecognized node type : ' + d.node.type);
   }
   return shapeGroup;
 }
@@ -591,7 +588,7 @@ export function nodeClass(d: render.RenderNodeInfo) {
 /** Modify node and its subscene and its label's positional attributes */
 function position(nodeGroup, d: render.RenderNodeInfo) {
   let shapeGroup = tf_graph_scene.selectChild(nodeGroup, 'g', Class.Node.SHAPE);
-  let shapeGroup1 = tf_graph_scene.selectChild(nodeGroup, 'g', Class.Node.OUTER);
+  let shapeGroupHeader = tf_graph_scene.selectChild(nodeGroup, 'g', Class.Node.OUTER);
   let cx = layout.computeCXPositionOfNodeShape(d);
   switch (d.node.type) {
     case NodeType.OP: {
@@ -613,10 +610,12 @@ function position(nodeGroup, d: render.RenderNodeInfo) {
       // position shape
       let shapes = shapeGroup.selectAll('rect');
       let INSIDE_RECT_OFFSET = 0;
+      // y值为定位值 取值为（15(色块高度)/2 (中心点y值) + 0.6 (向下偏移值, 不偏移会覆盖边及其颜色)）得出
+      // 偏移值为8.1
+      let OFFSET_VALUE = 8.1
       if (d.expanded) {
         tf_graph_scene.positionRect(shapes, d.x, d.y, d.width, d.height);
-        // y值为定位值 取值为（15/2 (中心点y值) + 0.6 (向下偏移值, 不偏移会覆盖边及其颜色)）得出
-        INSIDE_RECT_OFFSET = d.y - (d.height / 2) + 8.1
+        INSIDE_RECT_OFFSET = d.y - (d.height / 2) + OFFSET_VALUE
         subscenePosition(nodeGroup, d);
         // Put the label on top.
         labelPosition(nodeGroup, cx, d.y, -d.height / 2 + d.labelHeight / 2);
@@ -625,14 +624,14 @@ function position(nodeGroup, d: render.RenderNodeInfo) {
         // Place the label in the middle.
         labelPosition(nodeGroup, cx, d.y, 0);
       }
-      let shapes1 = shapeGroup1.selectAll('rect');
+      let shapesHeader = shapeGroupHeader.selectAll('rect');
       if (d.expanded) {
-        tf_graph_scene.positionRect(shapes1, d.x, INSIDE_RECT_OFFSET, d.width - 1, 15);
+        tf_graph_scene.positionRect(shapesHeader, d.x, INSIDE_RECT_OFFSET, d.width - 1, 15);
         subscenePosition(nodeGroup, d);
         // Put the label on top.
         labelPosition(nodeGroup, cx, d.y, -d.height / 2 + d.labelHeight / 2);
       } else {
-        tf_graph_scene.positionRect(shapes1, cx, d.y, d.coreBox.width, d.coreBox.height);
+        tf_graph_scene.positionRect(shapesHeader, cx, d.y, d.coreBox.width, d.coreBox.height);
         // Place the label in the middle.
         labelPosition(nodeGroup, cx, d.y, 0);
       }
@@ -721,13 +720,16 @@ export function removeGradientDefinitions(svgRoot: SVGElement) {
 
 function getColorByPrecisionIndex(precisionStr: string): string {
   const precision = Number(precisionStr);
-  if (Object.entries(colorStorage).length != 0) {
+  if (isNaN(precision)) {
+    return 'white';
+  }
+  if (Object.entries(colorStorage).length !== 0) {
     for (const [color, details] of Object.entries(colorStorage)) {
       const detailsArray: any[] = [details];
       const [start, end] = detailsArray[0].value;
       //进入md5模式
-      if (start == end) {
-        if (precision == start) {
+      if (start === end) {
+        if (precision === start) {
           return color;
         }
       }
@@ -737,15 +739,11 @@ function getColorByPrecisionIndex(precisionStr: string): string {
         return lastColor;
       }
       //其他区间模式, 最后一个区间的右侧一定为1，所以特化precision == 1的情况
-      else if ((precision >= start && precision < end) || (precision == end && end == 1)) {
+      else if ((precision >= start && precision < end) || (precision === end && end === 1)) {
         return color;
       }
     }
-    return 'white';
   } else {
-    if (isNaN(precision)) {
-      return 'white';
-    }
     if (precision <= 0.2) {
       return '#ff704d';
     } else if (precision <= 0.4) {
@@ -768,10 +766,10 @@ function getColorByPrecisionIndex(precisionStr: string): string {
  */
 export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
   if (renderInfo.node instanceof OpNodeImpl || renderInfo.node instanceof MetanodeImpl) {
-    const precision_item = renderInfo.node.attr.find((item) => item.key === tf_graph.PRECISION_INDEX);
-    const matched_node_link = renderInfo.node.matchedNodeLink; //标杆侧没有任何颜色
+    const precisionItem = renderInfo.node.attr.find((item) => item.key === tf_graph.PRECISION_INDEX);
+    const matchedNodeLink = renderInfo.node.matchedNodeLink; //标杆侧没有任何颜色
     const result = matchStorage.find((item) => Array.isArray(item) && item[0] === renderInfo.node.name);
-    const unmatch = unMatchStorage.find((item) => item == renderInfo.node.name);
+    const unmatch = unMatchStorage.find((item) => item === renderInfo.node.name);
     if (result) {
       return getColorByPrecisionIndex(result[1]);
     }
@@ -780,12 +778,12 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
     }
     // 以前缀来判断是单图节点还是对比图节点
     if (renderInfo.node.name.startsWith('B___') || renderInfo.node.name.startsWith('N___')) {
-      if (!matched_node_link && !renderInfo.node.name.startsWith('B___')) {
+      if (!matchedNodeLink && !renderInfo.node.name.startsWith('B___')) {
         return '#C7C7C7';
       }
     }
-    if (precision_item) {
-      return getColorByPrecisionIndex(precision_item.value);
+    if (precisionItem) {
+      return getColorByPrecisionIndex(precisionItem.value);
     } else {
       return 'transparent';
     }
@@ -814,12 +812,12 @@ export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneEleme
   nodeGroup.classed('linked', isLinked);
   // Main node always exists here and it will be reached before subscene,
   // so d3 selection is fine here.OLOR_TARGET)
-  const node = nodeGroup.select('.' + nodeClass + ' .' + Class.Node.COLOR_TARGET);
-  const node1 = nodeGroup.select('.' + Class.Node.OUTER + ' .' + Class.Node.COLOR_TARGET);
+  const node = nodeGroup.select(`.${nodeClass} .${Class.Node.COLOR_TARGET}`);
+  const outerNode = nodeGroup.select(`.${Class.Node.OUTER} .${Class.Node.COLOR_TARGET}`);
   const fillColor = getFillForNode(renderInfo);
-  if (renderInfo.node.type == 0) {
+  if (renderInfo.node.type === 0) {
     node.style('fill', 'white');
-    node1.style('fill', fillColor);
+    outerNode.style('fill', fillColor);
   } else {
     node.style('fill', fillColor);
   }
@@ -1449,16 +1447,13 @@ export function buildGroupForScene(
   return sceneGroup;
 }
 export function getColors(colors) {
-  Object.keys(colorStorage).forEach((key) => delete colorStorage[key]);
-  Object.assign(colorStorage, colors);
+  colorStorage = colors;
 }
 
 export function getMatched(matched) {
-  Object.keys(matchStorage).forEach((key) => delete matchStorage[key]);
-  Object.assign(matchStorage, matched);
+  matchStorage = matched;
 }
 
 export function getUnMatched(unmatched) {
-  Object.keys(unMatchStorage).forEach((key) => delete unMatchStorage[key]);
-  Object.assign(unMatchStorage, unmatched);
+  unMatchStorage = unmatched;
 }
