@@ -5,34 +5,20 @@
 import { observer } from 'mobx-react';
 import React, { useEffect, useState } from 'react';
 import {
-    Button,
     Checkbox,
     Form,
     message,
     Modal,
-    Tree,
 } from 'antd';
 import { creatPollRequest, type PollRequest } from '@/utils/pollRequest';
 import { type LossShowInfo } from '@/entity/lossShow';
 import {
-    getFileTree,
-    type FileTreeItem,
     importFile,
     getNewFile,
     type NewFileResponseBody,
 } from '@/api/lossApi';
-import type { Key } from 'antd/es/table/interface';
 import { useTranslation } from 'react-i18next';
 import eventBus from '@/eventBus';
-
-const isProduction = import.meta.env.VITE_MODE === 'production';
-
-interface DataNode {
-    title: string;
-    key: string;
-    isLeaf?: boolean;
-    children?: DataNode[];
-};
 
 let getChartsDataPoll: PollRequest;
 const clearPollRequest = () => {
@@ -51,22 +37,6 @@ eventBus.on('removeFile', clearPollRequest);
 
 export const UpLoadFile = observer(({ lossShowInfo, callback }:
     { lossShowInfo: LossShowInfo; callback?: () => any }): JSX.Element => {
-    const { t } = useTranslation('lossShow');
-    const [showModal, setShowModal] = useState(false);
-    const [path, setPath] = useState('');
-
-    const handleOk = () => {
-        if (path.length === 0) {
-            return;
-        }
-        request(path);
-        setShowModal(false);
-    };
-
-    const handleCancel = () => {
-        setShowModal(false);
-    };
-
     const handleData = (body: NewFileResponseBody) => {
         if (body.data.length > 0) {
             lossShowInfo.modifyNewFileList(body.data);
@@ -91,10 +61,6 @@ export const UpLoadFile = observer(({ lossShowInfo, callback }:
         }
     };
 
-    const onClick = () => {
-        setShowModal(true);
-    };
-
     useEffect(() => {
         eventBus.on('importFile', request);
         return () => {
@@ -102,85 +68,8 @@ export const UpLoadFile = observer(({ lossShowInfo, callback }:
         };
     });
 
-    return <>
-        {!isProduction && <>
-            <Button type="primary" onClick={onClick}>{t('importFile')}</Button>
-            <Modal title={t('fileExplorer')} open={showModal} onOk={handleOk} onCancel={handleCancel} maskClosable={false} destroyOnClose={true}>
-                <FileTree setPath={setPath} />
-            </Modal>
-        </>}
-    </>;
+    return <></>;
 });
-
-const FileTree = ({ setPath }: { setPath: (path: string) => void }): JSX.Element => {
-    const [treeData, setTreeData] = useState([] as DataNode[]);
-
-    const updateTreeData = (list: DataNode[], key: React.Key, children: DataNode[]): DataNode[] => {
-        return list.map((node: DataNode) => {
-            if (node.key === key) {
-                return {
-                    ...node,
-                    children,
-                };
-            }
-            if (node.children) {
-                return {
-                    ...node,
-                    children: updateTreeData(node.children, key, children),
-                };
-            }
-            return node;
-        });
-    };
-
-    const getFileList = async (path: string) => {
-        const { result, msg, body } = await getFileTree({ path });
-        if (!result) {
-            message.error(msg);
-            return [];
-        }
-        const children: DataNode[] = [];
-        body.childrenFolders.forEach((item: FileTreeItem) => {
-            children.push({
-                title: item.name,
-                key: item.path,
-                isLeaf: false,
-            });
-        });
-        body.childrenFiles.forEach((item: FileTreeItem) => {
-            children.push({
-                title: item.name,
-                key: item.path,
-                isLeaf: true,
-            });
-        });
-        if (path === '') {
-            setTreeData(children);
-        } else {
-            setTreeData((origin) => updateTreeData(origin, path, children));
-        }
-    };
-
-    const onLoadData = async (node: DataNode): Promise<void> => {
-        if (node.children !== undefined) {
-            return;
-        }
-        const path = node.key;
-        getFileList(path);
-    };
-
-    const onSelect = (_selectedKeys: Key[], { node }: { node: DataNode }) => {
-        setPath(node.key);
-    };
-
-    useEffect(() => {
-        getFileList('');
-    }, []);
-
-    return <div style={{ maxHeight: 500, minHeight: 200, overflow: 'auto' }}>
-        <Tree.DirectoryTree loadData={onLoadData} treeData={treeData} onSelect={onSelect} style={{ width: 'max-content', minWidth: '100%' }} />
-    </div>;
-};
 
 export const PollGetNewFile = observer(({ lossShowInfo }: { lossShowInfo: LossShowInfo }): JSX.Element => {
     const { t } = useTranslation('lossShow');
