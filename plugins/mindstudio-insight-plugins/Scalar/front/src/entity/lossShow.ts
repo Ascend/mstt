@@ -139,11 +139,13 @@ export class LossShowInfo {
         const graphList: ChartsDataRequestParams['graphList'] = [];
         Object.keys(this.fileList).forEach((tag: string) => {
             Object.keys(this.fileList[tag]).forEach((file: string) => {
-                graphList.push({
-                    tag,
-                    file,
-                    offset: this.fileList[tag][file].offset,
-                });
+                if (this.fileList[tag][file].isChecked) {
+                    graphList.push({
+                        tag,
+                        file,
+                        offset: this.fileList[tag][file].offset,
+                    });
+                }
             });
         });
         return graphList;
@@ -160,6 +162,6 @@ export class LossShowInfo {
         this.hasBaseData = [];
         this.stepGetData = 5;
         this.newFileList = [];
-        this.fileListChange += 1;
+        this.fileListChange = 0;
     };
 };
