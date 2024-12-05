@@ -27,9 +27,7 @@ const clearPollRequest = () => {
     }
 };
 const pollRequest = (f: ((data: any) => any) = () => { }) => {
-    if (getChartsDataPoll) {
-        getChartsDataPoll.clear();
-    }
+    clearPollRequest();
     getChartsDataPoll = creatPollRequest(10000, getNewFile, f);
 };
 
@@ -40,7 +38,7 @@ export const UpLoadFile = observer(({ lossShowInfo, callback }:
     const handleData = (body: NewFileResponseBody) => {
         if (body.data.length > 0) {
             lossShowInfo.modifyNewFileList(body.data);
-            getChartsDataPoll.clear();
+            clearPollRequest();
         }
     };
 
@@ -79,7 +77,7 @@ export const PollGetNewFile = observer(({ lossShowInfo }: { lossShowInfo: LossSh
     const handleData = (body: NewFileResponseBody) => {
         if (body.data.length > 0) {
             lossShowInfo.modifyNewFileList(body.data);
-            getChartsDataPoll.clear();
+            clearPollRequest();
         }
     };
 
@@ -121,9 +119,7 @@ export const PollGetNewFile = observer(({ lossShowInfo }: { lossShowInfo: LossSh
     useEffect(() => {
         if (lossShowInfo.newFileList.length > 0) {
             setShowModal(true);
-            if (getChartsDataPoll) {
-                getChartsDataPoll.clear();
-            }
+            clearPollRequest();
         }
     }, [lossShowInfo.newFileList]);
 

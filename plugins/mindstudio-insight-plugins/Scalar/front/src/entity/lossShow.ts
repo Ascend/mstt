@@ -34,7 +34,6 @@ export interface FileListResult {
 };
 
 export class LossShowInfo {
-    render: boolean = false;
     showList: { [key: string]: string[]; } = {};
     fileListChange: number = 0;
     stepGetData: number = 5;
@@ -72,7 +71,6 @@ export class LossShowInfo {
                 }
             });
         });
-        this.render = !this.render;
         this.fileListChange += 1;
     };
 
@@ -156,7 +154,6 @@ export class LossShowInfo {
     };
 
     clearFileList() {
-        this.render = false;
         this.fileList = {};
         this.showList = {};
         this.hasBaseData = [];

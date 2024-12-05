@@ -11,7 +11,7 @@ export const Resizer = ({ beforeRef, range, style, callback }:
     let offsetX: number;
     let oldWidth: number;
 
-    const handleMouseDown = (event: any) => {
+    const handleMouseDown = (event: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
         event.preventDefault();
         if (beforeRef.current) {
             oldWidth = parseInt(beforeRef.current.style.width);
