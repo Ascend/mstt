@@ -29,8 +29,8 @@ import * as tf_graph_util from '../tf_graph_common/util';
 import './tf-node-list-item';
 import './node-ioinfo-item';
 
-const matchStorage: [string, number, any[], any[]][] = [];
-const unMatchStorage: [] = [];
+let matchStorage: [string, number, any[], any[]][] = [];
+let unMatchStorage: [] = [];
 @customElement('tf-node-info')
 class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
   static readonly template = html`
@@ -61,7 +61,7 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
         font-weight: 400;
       }
 
-      .attr-left1 {
+      .new-attr-left {
         float: left;
         width: 100%;
         white-space: nowrap;
@@ -383,7 +383,7 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
               <iron-list class="sub-list" id="attributesList" items="[[_stackData]]">
                 <template>
                   <div class="attr-list-item">
-                    <div class="attr-left1">[[item]]</div>
+                    <div class="new-attr-left">[[item]]</div>
                   </div>
                 </template>
               </iron-list>
@@ -603,44 +603,39 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
   get _inputsData(): Array<{ key: string; value: any }> {
     const node = this._node;
     let nodeName = '';
-    if (node !== undefined) {
-      if (this._node.name.startsWith('N___') || this._node.name.startsWith('B___')) {
-        nodeName = this._node.name.slice(4);
-      } else {
-        nodeName = this._node.name;
-      }
-    }
     if (!node || !node.inputData) {
       return [];
     }
-    // 深拷贝 node.outputData，以免直接修改原始数据
-    const inputDataCopy = JSON.parse(JSON.stringify(node.inputData)) as any;
-    let counter = 0;
+    if (this._node.name.startsWith('N___') || this._node.name.startsWith('B___')) {
+      nodeName = this._node.name.slice(4);
+    } else {
+      nodeName = this._node.name;
+    }
+    // 深拷贝 node.inputData，以免直接修改原始数据
+    const inputDataCopy = _.cloneDeep(node.inputData);
     const foundMatchItem = matchStorage.find(
       (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name
     );
-    const foundUnmatchItem = matchStorage.find(
-      (item) => Array.isArray(item) && item.length > 0 && item === this._node.name
-    );
     if (foundMatchItem) {
-      for (let key in inputDataCopy) {
-        if (inputDataCopy.hasOwnProperty(key) && this._node.name.startsWith('N___')) {
+      let counter = 0;
+      for (let key of Object.keys(inputDataCopy)) {
+        if (this._node.name.startsWith('N___')) {
           const item = inputDataCopy[key];
-          if (item.hasOwnProperty('Norm') && matchStorage.length != 0 && foundMatchItem[2].length != 0) {
-            for (let [key, value] of foundMatchItem[2][counter].entries()) {
+          if (item.hasOwnProperty('Norm') && matchStorage.length !== 0 && foundMatchItem[2].length !== 0) {
+            for (let [_key, value] of foundMatchItem[2][counter].entries()) {
               item[value[0]] = value[1];
             }
           }
         }
         counter++;
-        if (counter == foundMatchItem[2].length) {
+        if (counter === foundMatchItem[2].length) {
           break;
         }
       }
-    }
-    // 使用 outputDataCopy 生成输出，而不影响原始的 node.outputData
-    return Object.keys(inputDataCopy).map((key, index) => {
-      const uniqueKey = key.replace(nodeName + '.', '');
+    }    
+    // 使用 inputDataCopy 生成输出，而不影响原始的 node.outputData
+    return Object.keys(inputDataCopy).map((key, _index) => {
+      const uniqueKey = `${key.replace(`${nodeName}.`, '')}`;
       return {
         key: uniqueKey,
         value: this._objectToArray(inputDataCopy[key]),
@@ -663,30 +658,30 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
       return [];
     }
     // 深拷贝 node.outputData，以免直接修改原始数据
-    const outputDataCopy = JSON.parse(JSON.stringify(node.outputData)) as any;
-    let counter = 0;
+    const outputDataCopy = _.cloneDeep(node.outputData);
     const foundMatchItem = matchStorage.find(
       (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name
     );
     if (foundMatchItem) {
-      for (let key in outputDataCopy) {
-        if (outputDataCopy.hasOwnProperty(key) && this._node.name.startsWith('N___')) {
+      let counter = 0;
+      for (let key of Object.keys(outputDataCopy)) {
+        if (this._node.name.startsWith('N___')) {
           const item = outputDataCopy[key];
-          if (item.hasOwnProperty('Norm') && matchStorage.length != 0 && foundMatchItem[3].length != 0) {
-            for (let [key, value] of foundMatchItem[3][counter].entries()) {
+          if (item.hasOwnProperty('Norm') && matchStorage.length !== 0 && foundMatchItem[3].length !== 0) {
+            for (let [_key, value] of foundMatchItem[3][counter].entries()) {
               item[value[0]] = value[1];
             }
           }
-        }
+        } 
         counter++;
-        if (counter == foundMatchItem[3].length) {
+        if (counter === foundMatchItem[3].length) {
           break;
         }
       }
-    }
+    }    
     // 使用 outputDataCopy 生成输出，而不影响原始的 node.outputData
-    return Object.keys(outputDataCopy).map((key, index) => {
-      const uniqueKey = key.replace(nodeName + '.', '');
+    return Object.keys(outputDataCopy).map((key, _index) => {
+      const uniqueKey = `${key.replace(`${nodeName}.`, '')}`;
       return {
         key: uniqueKey,
         value: this._objectToArray(outputDataCopy[key]),
@@ -702,7 +697,7 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
     }
     let newStackData: string = node.stackData.slice(1, -1);
     let segments = newStackData.split(", '");
-    segments = segments.map((segment) => segment.replace(/^'/, '').replace(/'$/, ''));
+    segments = segments.map((segment) => `${segment.replace(/^'/, '').replace(/'$/, '')}`);
     return segments;
   }
   @computed('_node', 'selectedEdge', 'tooltips')
@@ -729,83 +724,55 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
       }
       var attrs: any[] = [];
       const tooltips = this.tooltips;
-      if (node.name.slice(0, 4) == 'N___' || node.name.slice(0, 4) == 'B___') {
-        _.each(node.attr, function (entry) {
-          // Unpack the "too large" attributes into separate attributes
-          // in the info card, with values "too large to show".
-          if (entry.key !== tf_graph.PRECISION_INDEX) {
-            let tooltip = entry.key;
-            if (entry.key in tooltips) {
-              tooltip += `: ${tooltips[entry.key]}`;
-            }
-            attrs.push({
-              key: entry.key,
-              tooltip,
-              value:
-                // 1. 当 value 为对象 { 'aaa' } 时
-                typeof entry.value === 'object' && !Array.isArray(entry.value)
-                  ? JSON.stringify(entry.value) // 对象转为 JSON 字符串
-                  : // 2. 当 value 为一维数组 ['aaa'] 时
-                  Array.isArray(entry.value) && entry.value.every((item) => !Array.isArray(item))
-                  ? JSON.stringify(entry.value) // 一维数组直接转为 JSON 字符串
-                  : // 3. 当 value 为二维数组时
-                  Array.isArray(entry.value) && entry.value.some(Array.isArray)
-                  ? JSON.stringify(entry.value.flat()) // 展平二维数组并转为 JSON 字符串
-                  : // 其他情况保持原有处理
-                  typeof entry.value === 'string'
-                  ? entry.value
-                  : JSON.stringify(entry.value),
-            });
+      function addAttributeToAttrs(entry, attrs, tooltips) {
+        if (entry.key !== tf_graph.PRECISION_INDEX) {
+          let tooltip = entry.key;
+          if (entry.key in tooltips) {
+            tooltip += `: ${tooltips[entry.key]}`;
           }
+          attrs.push({
+            key: entry.key,
+            tooltip,
+            value: processValue(entry.value),
+          });
+        }
+      }
+
+      function processValue(value) {
+        if (typeof value === 'object' && !Array.isArray(value)) {
+          // 安全的 JSON 处理：直接将对象转为 JSON 字符串
+          return JSON.stringify(value, (key, val) => {
+            return val;
+          });
+        }
+      
+        if (Array.isArray(value) && value.every(item => !Array.isArray(item))) {
+          return JSON.stringify(value); // 一维数组直接转为 JSON 字符串
+        }
+      
+        if (Array.isArray(value) && value.some(Array.isArray)) {
+          return value.map(arr =>
+            [
+              `Name: ${arr[0] || ''}\n`,
+              `Type: ${arr[1] || ''}\n`,
+              `A Core: ${arr[2] || ''}\n`,
+              `Duration(US): ${arr[3] || ''}\n`,
+              `Input Shapes: ${arr[4] || ''}\n`,
+              `Input Data Types: ${arr[5] || ''}\n`,
+            ].join('\n')
+          ).join('\n'); // 将每个数组项的内容合并成一个长字符串
+        }
+      
+        return typeof value === 'string' ? value : JSON.stringify(value);
+      }      
+
+      if (node.name.startsWith('N___')) {
+        _.each(node.attr, (entry) => {
+          addAttributeToAttrs(entry, attrs, tooltips);
         });
       } else {
-        _.each(node.attr, function (entry) {
-          // Unpack the "too large" attributes into separate attributes
-          // in the info card, with values "too large to show".
-          if (entry.key !== tf_graph.PRECISION_INDEX) {
-            let tooltip = entry.key;
-            if (entry.key in tooltips) {
-              tooltip += `: ${tooltips[entry.key]}`;
-            }
-            attrs.push({
-              key: entry.key,
-              tooltip,
-              value:
-                // 1. 当 value 为对象 { 'aaa' } 时
-                typeof entry.value === 'object' && !Array.isArray(entry.value)
-                  ? (function () {
-                      let jsonString = JSON.stringify(entry.value);
-
-                      // 正则匹配：只匹配不在双引号内的逗号
-                      const splitByCommaOutsideQuotes = (str) => {
-                        const regex = /,(?=(?:[^"]*"[^"]*")*[^"]*$)/g;
-                        return str.split(regex);
-                      };
-
-                      // 返回按逗号分割并换行的字符串
-                      return splitByCommaOutsideQuotes(jsonString).join('\n');
-                    })()
-                  : // 2. 当 value 为一维数组 ['aaa'] 时
-                  Array.isArray(entry.value) && entry.value.every((item) => !Array.isArray(item))
-                  ? JSON.stringify(entry.value) // 一维数组直接转为 JSON 字符串
-                  : // 3. 当 value 为二维数组时
-                  Array.isArray(entry.value) && entry.value.some(Array.isArray)
-                  ? entry.value.map((arr) =>
-                      [
-                        `Name: ${arr[0] || ''}\n`,
-                        `Type: ${arr[1] || ''}\n`,
-                        `A Core: ${arr[2] || ''}\n`,
-                        `Duration(US): ${arr[3] || ''}\n`,
-                        `Input Shapes: ${arr[4] || ''}\n`,
-                        `Input Data Types: ${arr[5] || ''}\n`,
-                      ].join('\n')
-                    ) // 处理每个一维数组并添加换行符
-                  : // 其他情况保持原有处理
-                  typeof entry.value === 'string'
-                  ? entry.value
-                  : JSON.stringify(entry.value),
-            });
-          }
+        _.each(node.attr, (entry) => {
+          addAttributeToAttrs(entry, attrs, tooltips);
         });
       }
     }
@@ -1014,10 +981,8 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
   }
 }
 export function getMatched(matched) {
-  Object.keys(matchStorage).forEach((key) => delete matchStorage[key]);
-  Object.assign(matchStorage, matched);
+  matchStorage = matched;
 }
 export function getUnMatched(matched) {
-  Object.keys(unMatchStorage).forEach((key) => delete unMatchStorage[key]);
-  Object.assign(unMatchStorage, matched);
+  unMatchStorage = matched;
 }
