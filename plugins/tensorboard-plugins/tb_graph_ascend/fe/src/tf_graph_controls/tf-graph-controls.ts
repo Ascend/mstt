@@ -1048,7 +1048,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
   @observe('colorset')
   _observe() {
-    if (this.colorset.length != 0) {
+    if (this.colorset.length !== 0) {
       const colorsets = this.colorset;
       for (const item of colorsets) {
         if (item[1].value.length === 0) {
@@ -1062,23 +1062,23 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
   @observe('unmatched')
   _observeUnmatchedNode() {
-    this.set('NPU_unmatched', this.unmatched[0])
-    this.set('Bench_unmatched', this.unmatched[1])
+    this.set('NPU_unmatched', this.unmatched[0]);
+    this.set('Bench_unmatched', this.unmatched[1]);
   }
   @observe('matchedlist', 'selection')
   _observeMatchedList() {
-    this.set('NPU_matched', [])
-    this.set('Bench_matched', [])
-    this.set('matched', [])
+    this.set('NPU_matched', []);
+    this.set('Bench_matched', []);
+    this.set('matched', []);
     if (this.matchedlist) {
       for (const item of this.matchedlist) {
         this.NPU_matched = [...this.NPU_matched, item[0]];
         this.Bench_matched = [...this.Bench_matched, item[1]];
         this.matched = [...this.matched, [item[0], item[1]]];
       }
-      this.set('NPU_matched', this.NPU_matched)
-      this.set('Bench_matched', this.Bench_matched)
-      this.set('matched', this.matched)
+      this.set('NPU_matched', this.NPU_matched);
+      this.set('Bench_matched', this.Bench_matched);
+      this.set('matched', this.matched);
     }
   }
   _observePrecsionNode(event) {
@@ -1118,7 +1118,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     }
     const node = prefix + event.model.item;
     this.set('selectedMatchedNPUNode', node);
-    const matched_node = this.findNodeInMatched(node.slice(4), 0)
+    const matched_node = this.findNodeInMatched(node.slice(4), 0);
     if (matched_node) {
       this.set('selectedMatchedBenchNode', `B___${matched_node}`);
     }
@@ -1132,7 +1132,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     }
     const node = prefix + event.model.item;
     this.set('selectedMatchedBenchNode', node);
-    const matched_node = this.findNodeInMatched(node.slice(4), 1)
+    const matched_node = this.findNodeInMatched(node.slice(4), 1);
     if (matched_node) {
       this.set('selectedMatchedNPUNode', `N___${matched_node}`);
     }
@@ -1202,9 +1202,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     }
     /* 如果用户没选中节点，默认选中 precisionmenu 的第一个节点，
     获取 selectedNode 在 menuFirstRow 中的索引，不存在则默认选中 precisionmenu 的第一个节点*/
-    const startIndex = selectedNode 
-    ? menuFirstRow.indexOf(selectedNode.slice(4)) 
-    : -1;
+    const startIndex = selectedNode ? menuFirstRow.indexOf(selectedNode.slice(4)) : -1;
     if (!selectedNode || startIndex === -1) {
       this.set('selectedNode', `B___${this.Bench_unmatched[0]}`);
       return;
@@ -1235,7 +1233,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         }
         return this.Bench_unmatched[currentIndex - 1];
       }
-  
+
       for (let i = startIndex - 1; i >= 0; i--) {
         if (this.Bench_unmatched.includes(menuFirstRow[i])) {
           return menuFirstRow[i];
@@ -1245,11 +1243,11 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       return null;
     };
     // 执行查找操作
-    const nextNode = action === "next" ? findNextNode() : findPreviousNode();
+    const nextNode = action === 'next' ? findNextNode() : findPreviousNode();
     if (nextNode) {
       this.set('selectedNode', `B___${nextNode}`);
     }
-  } 
+  }
 
   _handlePrecisonSearch(event) {
     const action = event.target.getAttribute('data-action');
@@ -1314,7 +1312,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         }
         return this.precisionmenu[currentIndex - 1];
       }
-  
+
       for (let i = startIndex - 1; i >= 0; i--) {
         if (this.precisionmenu.includes(menuFirstRow[i])) {
           return menuFirstRow[i];
@@ -1324,7 +1322,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       return null;
     };
     // 执行查找操作
-    const nextNode = action === "next" ? findNextNode() : findPreviousNode();
+    const nextNode = action === 'next' ? findNextNode() : findPreviousNode();
     if (nextNode) {
       if (hasBNode) {
         this.set('selectedNode', `N___${nextNode}`);
@@ -1333,7 +1331,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
     }
   }
-  
+
   async _handleMatchedNodesClick(this) {
     // 打开弹窗
     if (this.selectedNPUNode == '' || this.selectedBenchNode == '') {
@@ -1357,16 +1355,16 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       inputNone: '匹配失败，input中包含None值',
       outputNone: '匹配失败，output中包含None值',
     };
-    
+
     const message = dialogMessageMap[decodedStr];
     if (message) {
       this.showDynamicDialog(message); // 使用动态生成的对话框
-    } 
+    }
     let resultArray: any[] = [];
     resultArray = JSON.parse(decodedStr) as any[];
-    if (resultArray.length != 0) {
+    if (resultArray.length !== 0) {
       this.push('matchednodeset', resultArray);
-      if (this.unMatchednodeset.length != 0) {
+      if (this.unMatchednodeset.length !== 0) {
         const has = this.unMatchednodeset.indexOf(this.selectedNPUNode);
         if (has !== -1) {
           this.unMatchednodeset = [...this.unMatchednodeset.slice(0, has), ...this.unMatchednodeset.slice(has + 1)];
@@ -1384,14 +1382,14 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         this.splice('Bench_unmatched', index_B, 1);
         this.notifyPath('Bench_unmatched');
       }
-      this.set('_selectedNpuMatchMenu', -1)
-      this.set('_selectedBenchMatchMenu', -1)
+      this.set('_selectedNpuMatchMenu', -1);
+      this.set('_selectedBenchMatchMenu', -1);
       this.NPU_matched = [...this.NPU_matched, this.selectedNPUNode.slice(4)];
       this.Bench_matched = [...this.Bench_matched, this.selectedBenchNode.slice(4)];
       this.matched = [...this.matched, [this.selectedNPUNode.slice(4), this.selectedBenchNode.slice(4)]];
       this.showDynamicDialog('节点匹配成功');
-      this.set('selectedNode', '')
-      this.set('selectedNode', this.selectedNPUNode)
+      this.set('selectedNode', '');
+      this.set('selectedNode', this.selectedNPUNode);
       this.selectedNPUNode = '';
       this.selectedBenchNode = '';
     } else {
@@ -1407,7 +1405,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     }
     const existsInMatch = this.matched.some(
       ([NPU_matched, Bench_matched]) =>
-        NPU_matched === this.selectedMatchedNPUNode.slice(4) && Bench_matched === this.selectedMatchedBenchNode.slice(4)
+        NPU_matched === this.selectedMatchedNPUNode.slice(4) &&
+        Bench_matched === this.selectedMatchedBenchNode.slice(4),
     );
     if (!existsInMatch) {
       this.showDynamicDialog('取消匹配失败，请核对选择节点');
@@ -1428,7 +1427,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       this.Bench_matched = [...this.Bench_matched.slice(0, index_B), ...this.Bench_matched.slice(index_B + 1)];
     }
     const index_M = this.matched.findIndex(
-      (item) => item[0] === this.selectedMatchedNPUNode.slice(4) && item[1] === this.selectedMatchedBenchNode.slice(4)
+      (item) => item[0] === this.selectedMatchedNPUNode.slice(4) && item[1] === this.selectedMatchedBenchNode.slice(4),
     );
     if (index_M !== -1) {
       this.matched = [...this.matched.slice(0, index_M), ...this.matched.slice(index_M + 1)];
@@ -1437,9 +1436,9 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     if (index_U !== -1) {
       this.matchednodeset = [...this.matchednodeset.slice(0, index_U), ...this.matchednodeset.slice(index_U + 1)];
     } else {
-      this.unMatchednodeset.push(this.selectedMatchedNPUNode)
+      this.unMatchednodeset.push(this.selectedMatchedNPUNode);
     }
-    this.set('_selectedUnMatchMenu', -1)
+    this.set('_selectedUnMatchMenu', -1);
     const params = new URLSearchParams();
     const run = this.datasets[this._selectedRunIndex].name;
     const tag = this.datasets[this._selectedRunIndex].tags[this._selectedTagIndex].tag;
@@ -1455,8 +1454,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     tf_node_info.getMatched(this.matchednodeset);
     tf_graph_node.getUnMatched(this.unMatchednodeset);
     tf_node_info.getUnMatched(this.unMatchednodeset);
-    this.set('selectedNode', this.selectedMatchedNPUNode)
-    this.set('selectedNode', '')
+    this.set('selectedNode', '');
     this.showDynamicDialog('已取消匹配');
   }
   // 写一个如果切换数据清除所有checkbox和所有this.selectColor
@@ -1486,7 +1484,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       this.selectColor.push(item[1].value); // 添加选中的颜色
     } else {
       const index = this.selectColor.findIndex(
-        (color) => color[0] === item[1].value[0] && color[1] === item[1].value[1]
+        (color) => color[0] === item[1].value[0] && color[1] === item[1].value[1],
       );
       if (index !== -1) {
         this.selectColor.splice(index, 1); // 取消选中的颜色
@@ -1517,10 +1515,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   download() {
     this.fire('download-image-requested', this._downloadFilename);
   }
-  _clearMicroStep(){
+  _clearMicroStep() {
     // 也清除一下MicroStep和Step
-    this.set('_selectedBatch', -1)
-    this.set('_selectedStep', -1)
+    this.set('_selectedBatch', -1);
+    this.set('_selectedStep', -1);
   }
   computedLength(microsteps) {
     return microsteps.length > 0 ? microsteps.length - 1 : 0;
@@ -1547,7 +1545,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     });
   }
   _datasetsChanged(newDatasets: Dataset, oldDatasets: Dataset) {
-    if (oldDatasets != null) {
+    if (oldDatasets !== null) {
       // Select the first dataset by default.
       this._selectedRunIndex = 0;
     }
@@ -1559,7 +1557,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     _selectedTagIndex: number,
     _selectedGraphType: tf_graph_common.SelectionType,
     _selectedBatch: number,
-    _selectedStep: number
+    _selectedStep: number,
   ) {
     // _selectedStep = this.steplist[_selectedStep]
     if (!datasets[_selectedRunIndex] || !datasets[_selectedRunIndex].tags[_selectedTagIndex]) {
@@ -1664,7 +1662,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   _getdata(this, event) {
     const { batch, step } = this.selection;
     var nodeName = event.currentTarget.getAttribute('id');
-    if (nodeName != 'root') {
+    if (nodeName !== 'root') {
       this.triggerMenuExpandEvent(nodeName);
     }
     const run = this.datasets[this._selectedRunIndex].name;
@@ -1698,7 +1696,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   _updateColorItems() {
     const coloritems = this.shadowRoot?.getElementById('coloritems');
     const tbody = coloritems?.querySelector('tbody');
-    if (Object.entries(this.colors).length != 0) {
+    if (Object.entries(this.colors).length !== 0) {
       if (tbody) {
         tbody.innerHTML = '';
         Object.entries(this.colors).forEach(([color, details]) => {
@@ -1723,7 +1721,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             paperTooltip.setAttribute('offset', '0');
             divInPaperTooltip.className = 'custom-tooltip';
             divInPaperTooltip.textContent = detailsArray[0].description;
-            if (detailsArray[0].value[0] != undefined) {
+            if (detailsArray[0].value[0] !== undefined) {
               td2.textContent = detailsArray[0].value[0] + '-' + detailsArray[0].value[1];
             } else {
               td2.textContent = '无匹配节点';
