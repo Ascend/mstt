@@ -1,11 +1,10 @@
 import sys
 import os
 sys.path.append(os.path.pardir)
+from unittest.mock import MagicMock, patch
 import unittest
 from flask import Flask
-from unittest.mock import MagicMock, patch
 from server.plugin import GraphsPlugin
-
 class TestGraphsPlugin(unittest.TestCase):
     
     def setUp(self):
@@ -88,7 +87,13 @@ class TestGraphsPlugin(unittest.TestCase):
     def test_dfs_collect_nodes_with_valid_batch_and_step(self):
         # 模拟 request.args
         mock_request = MagicMock()
-        mock_request.args.get.side_effect = lambda x: '0' if x == 'batch' else '0'  # 模拟 batch=0 和 step=1
+        side_effect_dict = {
+            'batch': '0',
+            'step': '0'
+        }
+
+        # 设置 mock_request.args.get 的 side_effect
+        mock_request.args.get.side_effect = side_effect_dict.get
         
         # 构造 json_data
         json_data = {
