@@ -1,4 +1,6 @@
+import sys
 import os
+sys.path.append(os.path.pardir)
 import unittest
 from flask import Flask
 from unittest.mock import MagicMock, patch
