@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ */
+
 import { observer } from 'mobx-react';
 import { LossContainer } from './components/LossShow';
 import { useRootStore } from './context/context';

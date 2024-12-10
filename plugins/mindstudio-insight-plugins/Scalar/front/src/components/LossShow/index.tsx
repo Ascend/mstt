@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ */
+
 import React, { useEffect, useState } from 'react';
 import { observer } from 'mobx-react';
 import { PollGetNewFile, UpLoadFile } from './Upload';

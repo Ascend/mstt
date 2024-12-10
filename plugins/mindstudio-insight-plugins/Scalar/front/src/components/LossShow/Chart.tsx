@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
+ */
+
 import React, { useEffect, useRef, useState } from 'react';
 import { observer } from 'mobx-react';
 import {
@@ -99,7 +103,7 @@ const creatComparisonChart = (source: Array<{ [key: string]: number | null }> = 
 const getTabelData = (data: { [key: string]: Array<{ step: number; value: number }> }) => {
     const tableDataSource: Array<{ [key: string]: number | null }> = [];
     const keys = Object.keys(data);
-    
+
     if (keys.length === 0) {
         return { tableDataSource, len: { max: -1, min: -1 } };
     }
