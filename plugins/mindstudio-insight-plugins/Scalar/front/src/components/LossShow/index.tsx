@@ -25,7 +25,7 @@ eventBus.on('removeFile', clearPollRequest);
 
 export const LossContainer = observer(({ lossShowInfo }: { lossShowInfo: LossShowInfo }) => {
     const [listenFile, setListenFile] = useState(false);
-    const [showFileList, setShowFileList] = useState([] as FileListResult[]);
+    const [showFileList, setShowFileList] = useState<FileListResult[]>([]);
 
     const getData = async () => {
         return await getChartsData({ graphList: lossShowInfo.getGraphList() });
@@ -42,7 +42,78 @@ export const LossContainer = observer(({ lossShowInfo }: { lossShowInfo: LossSho
         getChartsDataPoll = creatPollRequest(lossShowInfo.stepGetData * 1000, getData, handleData);
         setListenFile(true);
     };
+    useEffect(() => {
+        // init();
 
+        setTimeout(() => {
+            lossShowInfo.clearFileList();
+            lossShowInfo.addFile([
+                {
+                    tag: 'tag1',
+                    fileList: [{ name: 'file1', path: '/file1' }, { name: 'file2', path: '/file2' }, { name: 'file3', path: '/file3' }]
+                },
+                {
+                    tag: 'tag2',
+                    fileList: [{ name: 'file2', path: '/file2' }, { name: 'file3', path: '/file3' },]
+                },
+                {
+                    tag: 'tag3',
+                    fileList: [{ name: 'file1', path: '/file1' }, { name: 'file3', path: '/file3' },]
+                },
+                {
+                    tag: '1111/tag3',
+                    fileList: []
+                },
+            ]);
+
+            lossShowInfo.addData([
+                {
+                    tag: 'tag1',
+                    file: '/file1',
+                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
+                    // smoothingPoints: [{ step: 0, value: 2222 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
+                },
+                {
+                    tag: 'tag1',
+                    file: '/file2',
+                    points: [{ step: 0, value: 12 }, { step: 0, value: 1233 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
+                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
+                },
+                {
+                    tag: 'tag2',
+                    file: '/file2',
+                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
+                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
+                },
+                {
+                    tag: 'tag2',
+                    file: '/file3',
+                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
+                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
+                },
+                {
+                    tag: 'tag3',
+                    file: '/file1',
+                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
+                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
+                },
+                {
+                    tag: 'tag3',
+                    file: '/file3',
+                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
+                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
+                },
+            ]);
+
+        }, 1000);
+
+        eventBus.on('updataChartData', pollRequest);
+
+        return () => {
+            eventBus.off('updataChartData', pollRequest);
+            getChartsDataPoll?.clear();
+        };
+    }, []);
     return (
         <>
             <div className="lossContainer">
@@ -52,7 +123,6 @@ export const LossContainer = observer(({ lossShowInfo }: { lossShowInfo: LossSho
                 </div>
             </div>
             {listenFile && <PollGetNewFile lossShowInfo={lossShowInfo} />}
-            <PollGetNewFile lossShowInfo={lossShowInfo}></PollGetNewFile>
         </>
     );
 });
@@ -60,9 +130,9 @@ export const LossContainer = observer(({ lossShowInfo }: { lossShowInfo: LossSho
 const HeaderOptions = observer(({ lossShowInfo, callback, setShowFileList }:
     { lossShowInfo: LossShowInfo; callback: () => void; setShowFileList: (data: any) => void }): JSX.Element => {
     const { t } = useTranslation('lossShow');
-    const [dataList, setDataList] = useState([] as FileListResult[]);
-    const [options, setOptions] = useState([] as SelectProps['options']);
-    const [selectValue, setSelectValue] = useState([] as string[]);
+    const [dataList, setDataList] = useState<FileListResult[]>([]);
+    const [options, setOptions] = useState<SelectProps['options']>([]);
+    const [selectValue, setSelectValue] = useState<string[]>([]);
 
     const getSelectOptions = (fileList: FileListResult[]) => {
         return fileList.map(item => ({

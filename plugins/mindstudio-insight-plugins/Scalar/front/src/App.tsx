@@ -11,6 +11,7 @@ import eventBus from './eventBus';
 import './assets/App.scss';
 import i18n from './i18n';
 import { Button } from 'antd';
+import { safeJSONParse } from './utils/common';
 
 const App = observer(() => {
     const [hasURL, setHasURL] = useState(false);
@@ -22,7 +23,7 @@ const App = observer(() => {
         window.parent.postMessage({ event: 'pluginMounted' }, '*');
 
         window.onmessage = async (e) => {
-            const { target, event, data, body } = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+            const { target, event, data, body } = typeof e.data === 'string' ? safeJSONParse(e.data) : e.data;
             if (target !== 'plugin') {
                 return;
             }

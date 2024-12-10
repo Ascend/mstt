@@ -129,10 +129,10 @@ const getTabelData = (data: { [key: string]: Array<{ step: number; value: number
 
 const DataChart = ({ lossShowInfo, fileList, isExpand }: { lossShowInfo: LossShowInfo; fileList: FileListResult; isExpand: boolean }): JSX.Element => {
     const { t } = useTranslation('lossShow');
-    const [columns, setColumns] = useState([] as TableProps<object>['columns']);
+    const [columns, setColumns] = useState<TableProps<object>['columns']>([]);
     const [dataNum, setDataNum] = useState({ max: -1, min: -1 });
-    const [showFileList, setShowFileList] = useState([] as string[]);
-    const [tableData, setTableData] = useState(Array<{ [key: string]: number | null }>);
+    const [showFileList, setShowFileList] = useState<string[]>([]);
+    const [tableData, setTableData] = useState<Array<{ [key: string]: number | null }>>();
     const [chartOption, setChartOption] = useState({});
     const beforeRef = useRef<HTMLDivElement>(null);
     const [resizeChartFlag, setResizeChartFlag] = useState(0);
@@ -148,6 +148,10 @@ const DataChart = ({ lossShowInfo, fileList, isExpand }: { lossShowInfo: LossSho
             prev_page: t('prevPage'),
             next_page: t('nextPage'),
         },
+    };
+    const chartHeight = {
+        large: 890,
+        small: 420,
     };
 
     const resizeChart = () => {
@@ -188,7 +192,7 @@ const DataChart = ({ lossShowInfo, fileList, isExpand }: { lossShowInfo: LossSho
         init();
     }, [lossShowInfo.showList[fileList.tag]]);
 
-    return <div className="chartContainer" style={{ height: isExpand && columns?.length !== 3 ? 890 : 420 }}>
+    return <div className="chartContainer" style={{ height: isExpand && columns?.length !== 3 ? chartHeight.large : chartHeight.small }}>
         <div className="fileList" ref={beforeRef} style={{ width: 240 }}>
             <FileList lossShowInfo={lossShowInfo} fileList={fileList} />
         </div>
@@ -197,7 +201,7 @@ const DataChart = ({ lossShowInfo, fileList, isExpand }: { lossShowInfo: LossSho
         <div className="chart">
             {
                 showFileList.length > 0 && <Chart option={chartOption} opts={{ replaceMerge: ['series'] }} toolbox={{ show: true, right: '10%', top: '20px' }}
-                    style={{ height: isExpand && columns?.length !== 3 ? 890 : 420 }} doResize={resizeChartFlag} />
+                    style={{ height: isExpand && columns?.length !== 3 ? chartHeight.large : chartHeight.small }} doResize={resizeChartFlag} />
             }
         </div>
         <div className="table">
@@ -213,9 +217,9 @@ const ComparisonChart = ({ lossShowInfo, tag }: { lossShowInfo: LossShowInfo; ta
     const { t } = useTranslation('lossShow');
     const [chartOption, setChartOption] = useState({});
     const [dataNum, setDataNum] = useState(-1);
-    const [showFileList, setShowFileList] = useState([] as string[]);
-    const [columns, setColumns] = useState([] as TableProps<object>['columns']);
-    const [tableData, setTableData] = useState(Array<{ [key: string]: number | null }>);
+    const [showFileList, setShowFileList] = useState<string[]>([]);
+    const [columns, setColumns] = useState<TableProps<object>['columns']>([]);
+    const [tableData, setTableData] = useState<Array<{ [key: string]: number | null }>>();
     const [dataInfo, setDataInfo] = useState({} as { baseLine: string; comparison: string; });
     const beforeRef = useRef<HTMLDivElement>(null);
     const [resizeChartFlag, setResizeChartFlag] = useState(0);
@@ -372,10 +376,7 @@ export const ChartsContainer = observer(({ lossShowInfo, showFileList }:
 
     const isShowComparisonChart = (tag: string): boolean => {
         const { showList } = lossShowInfo.getDataByTag(tag);
-        if (showList.length !== 2) {
-            return false;
-        }
-        return true;
+        return showList.length === 2;
     };
 
     const exportFile = (tag: string): void => {
