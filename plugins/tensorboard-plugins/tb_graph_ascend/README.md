@@ -39,15 +39,18 @@
 
 ### 解析数据说明
 
-* 准备profiling数据 \
-  msprobe采集出来的，落盘的vis文件，文件本身为json格式
+* 准备数据 \
+  通过msprobe采集得到的数据，落盘后保存为文件后缀为.vis文件，文件本身为json格式 \
+  将文件保存在某个文件夹中，路径名称之后称之为out_path
+  ----------output
+  -----output.vis
 
 ### 启动方式
   
 1. 启动TensorBoard
 
     **可直连的服务器：** 
-out_path说明
+
     `tensorboard --logdir out_path --bind_all --port[可选，端口号]`\
     如果网络浏览器与启动TensorBoard的机器不在同一台机器上，则需要在尾部加上`--bind_all`命令，如：\
     `tensorboard --logdir out_path --bind_all`
