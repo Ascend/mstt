@@ -42,78 +42,7 @@ export const LossContainer = observer(({ lossShowInfo }: { lossShowInfo: LossSho
         getChartsDataPoll = creatPollRequest(lossShowInfo.stepGetData * 1000, getData, handleData);
         setListenFile(true);
     };
-    useEffect(() => {
-        // init();
-
-        setTimeout(() => {
-            lossShowInfo.clearFileList();
-            lossShowInfo.addFile([
-                {
-                    tag: 'tag1',
-                    fileList: [{ name: 'file1', path: '/file1' }, { name: 'file2', path: '/file2' }, { name: 'file3', path: '/file3' }]
-                },
-                {
-                    tag: 'tag2',
-                    fileList: [{ name: 'file2', path: '/file2' }, { name: 'file3', path: '/file3' },]
-                },
-                {
-                    tag: 'tag3',
-                    fileList: [{ name: 'file1', path: '/file1' }, { name: 'file3', path: '/file3' },]
-                },
-                {
-                    tag: '1111/tag3',
-                    fileList: []
-                },
-            ]);
-
-            lossShowInfo.addData([
-                {
-                    tag: 'tag1',
-                    file: '/file1',
-                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
-                    // smoothingPoints: [{ step: 0, value: 2222 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
-                },
-                {
-                    tag: 'tag1',
-                    file: '/file2',
-                    points: [{ step: 0, value: 12 }, { step: 0, value: 1233 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
-                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
-                },
-                {
-                    tag: 'tag2',
-                    file: '/file2',
-                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
-                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
-                },
-                {
-                    tag: 'tag2',
-                    file: '/file3',
-                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
-                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
-                },
-                {
-                    tag: 'tag3',
-                    file: '/file1',
-                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
-                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
-                },
-                {
-                    tag: 'tag3',
-                    file: '/file3',
-                    points: [{ step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }, { step: 0, value: 12 }],
-                    // smoothingPoints: [{ step: 0, value: 22 }, { step: 0, value: 24 }, { step: 0, value: 20 }, { step: 0, value: 20 }],
-                },
-            ]);
-
-        }, 1000);
-
-        eventBus.on('updataChartData', pollRequest);
-
-        return () => {
-            eventBus.off('updataChartData', pollRequest);
-            getChartsDataPoll?.clear();
-        };
-    }, []);
+    
     return (
         <>
             <div className="lossContainer">

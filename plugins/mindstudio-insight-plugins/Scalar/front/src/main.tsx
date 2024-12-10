@@ -2,7 +2,6 @@
  * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
  */
 
-import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './i18n';
@@ -12,7 +11,6 @@ import { store } from './store';
 
 // 禁用右键以及F5、Ctrl+R刷新
 document.oncontextmenu = (): boolean => false;
-
 document.addEventListener('keydown', (e) => {
     const forbiddenComboKeys = ['f', 'p', 'g', 'j', 'r'];
     const forbiddenSingleKeys = ['F3', 'F5', 'F7'];
