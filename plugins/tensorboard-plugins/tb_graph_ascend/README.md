@@ -40,31 +40,14 @@
 ### 解析数据说明
 
 * 准备profiling数据
-
-  需要在读取的目录下放置指定格式的profiling数据。格式为包含3个层级的目录结构：runs层级为最外层目录（我们将一个完整的Profiling数据视为一个runs进行可视化处理），其子目录为worker_span层级（命名格式为{worker}_{span}_ascend_pt，<font color='red'>注：此处span为数字，代表时间戳</font>），下一层级为规定命名的ASCEND_PROFILER_OUTPUT目录，此目录中包含此插件加载展示的数据文件，如trace_view.json、kernel_details.csv、operator_details.csv等。
-  目录结构如下：
-*  E.g. there are 2 runs: run1, run2 \
-            `run1` \
-                `--[worker1]_[span1]_ascend_pt` \
-                    `----ASCEND_PROFILER_OUTPUT` \
-                        `------trace_view.json` \
-                        `------kernel_details.csv` \
-                `--[worker2]_[span1]_ascend_pt` \
-                    `----ASCEND_PROFILER_OUTPUT` \
-                        `------trace_view.json` \
-                        `------operator_details.csv` \
-            `run2` \
-                `--[worker1]_[span1]_ascend_pt` \
-                    `----ASCEND_PROFILER_OUTPUT` \
-                        `------memory_record.csv` \
-                        `------operator_memory.csv`
+  msprobe采集出来的，落盘的vis文件，文件本身为json格式
 
 ### 启动方式
   
 1. 启动TensorBoard
 
     **可直连的服务器：** 
-
+out_path说明
     `tensorboard --logdir out_path --bind_all --port[可选，端口号]`\
     如果网络浏览器与启动TensorBoard的机器不在同一台机器上，则需要在尾部加上`--bind_all`命令，如：\
     `tensorboard --logdir out_path --bind_all`
@@ -104,9 +87,10 @@
   4. 鼠标滚轮上下移动，鼠标可拖动页面
   5. 对比图情况鼠标右键可选中节点并自动展开至对应侧的节点并选中
 
-#### 左侧功能栏
+#### 设置栏
 ##### 设置
 
+  ![输入图片说明](../../../%E8%AE%BE%E7%BD%AE.png)
   | 字段 | 含义 |
   |------|------|
   | Fit to screen | 根据浏览器窗口的大小和比例，自动缩放图表，完整显示整个模型结构   |
@@ -158,7 +142,29 @@
 
 ##### 颜色图例:
 展示颜色及对应的精度区间，精度误差越大，越可疑，颜色越深
- 
+
+#### 图结构
+
+  图中结构为模型层级结构，为顺序执行序，顺序为从上到下，从左到右
+  若为对比图，节点的颜色代表这个节点的精度误差
+  节点单击选中，展示节点信息，若可展开双击展开，右键若为对比图可进行跳转功能
+
+#### 节点信息
+  
+  ![输入图片说明](../../../%E8%8A%82%E7%82%B9%E4%BF%A1%E6%81%AF.png)
+  从上到下显示依次为：
+  | 节点信息        | 说明                  |
+|-------------|---------------------|
+| 节点名称        | dump产生的节点的全名        |
+| Subgraph    | 子节点个数               |
+| Suggestions | 对此节点的一些建议           |
+| Attributes  | 会包含一些除输入输出外的需要展示的数据 |
+| 输入          | 输入的数据               |
+|             |                     |
+|             |                     |
+|             |                     |
+
+
 ### 公网URL说明
 
 [公网URL说明](./docs/公网URL说明.xlsx)
