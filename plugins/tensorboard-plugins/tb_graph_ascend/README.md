@@ -70,16 +70,16 @@
     `tensorboard --logdir out_path --bind_all`
 
     启动后会打印日志 
-    例如：`TensorBoard 2.18.0 at http://ubuntu:6008/ (Press CTRL+C to quit)` 
-    http://ubuntu 是机器地址，6008是端口号 
+    例如：`TensorBoard 2.18.0 at http://ubuntu:6008/ (Press CTRL+C to quit)` \
+    http://ubuntu 是机器地址，6008是端口号 \
 
-   **  注意，ubuntu需要替换为真是的服务器地址，例如真实的服务器地址为10.123.456.78 
-    因此，需要在浏览器窗口输入http://10.123.456.78:6008** 
+   **  注意，ubuntu需要替换为真是的服务器地址，例如真实的服务器地址为10.123.456.78 \
+    因此，需要在浏览器窗口输入http://10.123.456.78:6008** \
     **不可直连的服务器：** 
 
     如果链接打不开(服务器无法直连需要挂vpn才能连接的场景)，可以尝试使用vscode连接服务器，在vscode终端输入: 
-    `tensorboard --logdir out_path` 
-    按住 CTRL 点击链接即可 
+    `tensorboard --logdir out_path` \
+    按住 CTRL 点击链接即可 \
 
 2. 在浏览器上打开tensorboard
 
