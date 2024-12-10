@@ -73,7 +73,7 @@
     在浏览器中打开URL： `http://localhost:6006`。\
     如果tensorboard启动命令使用`--bind_all` , 主机名不是`localhost`，而是绑定的主机ip，可以在cmd之后打印的日志中查找。
 
-### tb_graph_ascend
+### 前端主体
 #### 页面展示说明
 
   ① 设置栏
