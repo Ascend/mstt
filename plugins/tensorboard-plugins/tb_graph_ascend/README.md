@@ -66,24 +66,24 @@
     **可直连的服务器：** 
 
     `tensorboard --logdir out_path --bind_all --port[可选，端口号]`\
-    如果网络浏览器与启动TensorBoard的机器不在同一台机器上，则需要在尾部加上`--bind_all`命令，如：
+    如果网络浏览器与启动TensorBoard的机器不在同一台机器上，则需要在尾部加上`--bind_all`命令，如：\
     `tensorboard --logdir out_path --bind_all`
 
-    启动后会打印日志 
+    启动后会打印日志 \
     例如：`TensorBoard 2.18.0 at http://ubuntu:6008/ (Press CTRL+C to quit)` \
-    http://ubuntu 是机器地址，6008是端口号 \
+    http://ubuntu 是机器地址，6008是端口号 
 
    **  注意，ubuntu需要替换为真是的服务器地址，例如真实的服务器地址为10.123.456.78 \
     因此，需要在浏览器窗口输入http://10.123.456.78:6008** \
     **不可直连的服务器：** 
 
-    如果链接打不开(服务器无法直连需要挂vpn才能连接的场景)，可以尝试使用vscode连接服务器，在vscode终端输入: 
-    `tensorboard --logdir out_path` \
-    按住 CTRL 点击链接即可 \
+    如果链接打不开(服务器无法直连需要挂vpn才能连接的场景)，可以尝试使用vscode连接服务器，\
+    在vscode终端输入: `tensorboard --logdir out_path` \
+    按住 CTRL 点击链接即可 
 
 2. 在浏览器上打开tensorboard
 
-    在浏览器中打开URL： `http://localhost:6006`。
+    在浏览器中打开URL： `http://localhost:6006`。\
     如果tensorboard启动命令使用`--bind_all` , 主机名不是`localhost`，而是绑定的主机ip，可以在cmd之后打印的日志中查找。
 
 ### tb_graph_ascend
