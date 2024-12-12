@@ -9,37 +9,12 @@ from copy import deepcopy
 import logging
 from typing import Union
 
+from profiler.precheck.common.logger import add_file_handler, create_logger
 from profiler.precheck.common.utils import cn_now
 from profiler.precheck.manager.args_manager import PrecheckArgsManager, get_precheck_args
 from profiler.precheck.tools.ssh_utils import run_remote_command
 from profiler.prof_common.constant import Constant
 from profiler.prof_common.path_manager import PathManager
-
-
-def setup_logger(log_file):
-    # First remove any existing handlers to avoid duplicates
-    logger = logging.getLogger("profiler.precheck")
-    if logger.hasHandlers():
-        logger.handlers.clear()
-
-    logger.setLevel(logging.DEBUG)
-    logger.propagate = False
-
-    # Console handler
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.DEBUG)
-    console_formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    console_handler.setFormatter(console_formatter)
-    logger.addHandler(console_handler)
-
-    # File handler
-    file_handler = logging.FileHandler(log_file)
-    file_handler.setLevel(logging.DEBUG)
-    file_formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    file_handler.setFormatter(file_formatter)
-    logger.addHandler(file_handler)
-
-    return logger
 
 
 def get_command_tpl():
@@ -60,6 +35,7 @@ def get_command_tpl():
 
 
 def main():
+    logger = create_logger("profiler.precheck", logging.DEBUG, use_memory_handler=True)
     args = get_precheck_args()
 
     PathManager.create_file_safety(args.task_output_dir)
@@ -69,7 +45,7 @@ def main():
     log_file_path = os.path.join(args.task_output_dir, log_filename)
     PathManager.check_path_writeable(log_file_path)
 
-    logger = setup_logger(log_file_path)
+    logger = add_file_handler(logger, log_file_path)
     logger.info("Starting precheck with arguments: %s", args)
     logger.info("Precheck log file will be saved at %s", log_file_path)
 
@@ -106,6 +82,10 @@ def main():
             "command": cmd,
             "port": 22
         }
+
+        if args.ssh_config_file:
+            host_info.update(args.ssh_remote_hosts[host])
+
         hosts_info.append(host_info)
         logger.info("Prepared command for host %s: %s, log file will be saved at %s:%s",
                     host, cmd, host, log_file_path)

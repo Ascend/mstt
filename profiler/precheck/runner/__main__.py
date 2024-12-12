@@ -5,29 +5,13 @@ import os
 import logging
 import datetime
 
+from profiler.precheck.common.logger import add_file_handler, create_logger
 from profiler.precheck.common.utils import check_file_owner_and_permission, cn_now
 from profiler.precheck.manager.args_manager import get_precheck_runner_args
 from profiler.precheck.runner.runners import CollectorRunner, AdvisorRunner
 from profiler.precheck.manager.distribute_manager import DistributeManager
 from profiler.precheck.examples.profiler.profiler_demo import ProfilerRunner
 from profiler.prof_common.path_manager import PathManager
-
-
-def setup_logger(output_dir):
-    timestamp = cn_now().strftime('%Y%m%d_%H%M%S')
-    log_filename = f'precheck_runner_{timestamp}.log'
-
-    logging.basicConfig(
-        level=logging.DEBUG,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        handlers=[
-            logging.StreamHandler(),
-            logging.FileHandler(os.path.join(output_dir, log_filename))
-        ]
-    )
-
-    logger = logging.getLogger("profiler.precheck")
-    return logger
 
 
 def get_conda_envs_info(python_path=sys.executable):
@@ -117,11 +101,15 @@ def main(args, logger):
 
 
 if __name__ == '__main__':
+    logger = create_logger("profiler.precheck", logging.DEBUG, use_memory_handler=True)
     args = get_precheck_runner_args()
 
     output_dir = os.path.join(args.output_dir, args.task_name)
     PathManager.make_dir_safety(output_dir)
-    logger = setup_logger(output_dir)
+
+    timestamp = cn_now().strftime('%Y%m%d_%H%M%S')
+    log_file_path = os.path.join(output_dir, f'precheck_runner_{timestamp}.log')
+    logger = add_file_handler(logger, log_file_path)
 
     try:
         main(args, logger)
