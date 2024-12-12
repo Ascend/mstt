@@ -67,8 +67,7 @@ def cat_files(output_file, input_files):
     if result.returncode == 0:
         return True
     else:
-        logger.error("occurred during concatenation.")
-        logger.error(f"Error message: {result.stderr}")
+        logger.error("Occurred during concatenation. ERROR: {}".format(result.stderr))
         raise subprocess.CalledProcessError(result.returncode, cmd, output=result.stdout, stderr=result.stderr)
 
 

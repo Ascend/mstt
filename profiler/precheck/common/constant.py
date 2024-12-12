@@ -10,7 +10,7 @@ class Constant:
     DEFAULT_TIME_OUT = 1200
 
     ARG_MAX_LEN = 100  # 参数最大长度
-    ARG_MIN_INT_VALUE = (1 << 31)  # 32位整数最小值
+    ARG_MIN_INT_VALUE = - (1 << 31)  # 32位整数最小值
     ARG_MAX_INT_VALUE = (1 << 31) - 1  # 32位整数最大值
     ARG_MIN_PORT_VALUE = 0
     ARG_MAX_PORT_VALUE = 65535
