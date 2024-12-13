@@ -794,7 +794,7 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
         case 'critical':
           return '#4668B8';
         default:
-          console.log('Unknown overflow level.');
+          console.error('Unknown overflow level.');
           // 处理未知情况
           return 'transparent';
       }
@@ -832,7 +832,7 @@ export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneEleme
   const outerNode = nodeGroup.select(`.${Class.Node.OUTER} .${Class.Node.COLOR_TARGET}`);
   const text = nodeGroup.select(`.${nodeClass}`);
   const fillColor = getFillForNode(renderInfo);
-  if (renderInfo.node.type === 0 || renderInfo.node.type === 9) {
+  if (renderInfo.node.type === tf_graph.NodeType.META || renderInfo.node.type === tf_graph.NodeType.API_LIST) {
     node.style('fill', 'white');
     outerNode.style('fill', fillColor);
   } else {

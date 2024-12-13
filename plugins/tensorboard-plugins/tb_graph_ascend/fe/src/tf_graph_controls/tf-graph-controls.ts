@@ -645,7 +645,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
             <template is="dom-repeat" items="[[overFlowSet]]">
               <div class="color-option" style="display: flex; align-items: center;">
-                <paper-checkbox id="overflowCheckbox-[[addOffset(index)]]" on-click="_toggleCheckbox"></paper-checkbox>
+                <paper-checkbox id="overflowCheckbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
                 <div
                   style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
                 ></div>
@@ -1239,9 +1239,9 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
   _handleNodeSearch(event, type: 'unmatched' | 'precision' | 'overflow') {
     const action = event.target.getAttribute('data-action');
-    const menuFirstRow = type === 'unmatched' ? this.menu[1] : this.menu[0];
-    const selectedNode = this.selectedNode;
     const isUnmatched = type === 'unmatched';
+    const menuFirstRow = isUnmatched ? this.menu[1] : this.menu[0];
+    const selectedNode = this.selectedNode;
     let nodeList;
     let colorSet;
     if (isUnmatched) {
@@ -1502,10 +1502,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     this.precisionmenu = [];
     this.overflowLevel = [];
   }
-  // 与另一个颜色进行区分
-  addOffset(index) {
-    return index + 10;
-  }
+
   async _toggleCheckbox(this, event) {
     const { batch, step } = this.selection;
     const item = event.model.item;
@@ -1513,9 +1510,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     if (item[1].value) {
       checkbox = this.shadowRoot?.getElementById(`checkbox-${event.model.index}`) as HTMLInputElement;
     } else {
-      overflowCheckbox = this.shadowRoot?.getElementById(
-        `overflowCheckbox-${event.model.index + 10}`,
-      ) as HTMLInputElement;
+      overflowCheckbox = this.shadowRoot?.getElementById(`overflowCheckbox-${event.model.index}`) as HTMLInputElement;
     }
     const run = this.datasets[this._selectedRunIndex].tags[this._selectedTagIndex].run;
     const tag = this.datasets[this._selectedRunIndex].tags[this._selectedTagIndex].tag;
