@@ -371,7 +371,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
       isDragging = false;
     });
     svgElement.addEventListener('mousemove', (event: MouseEvent) => {
-      (this.mouseX = event.clientX), (this.mouseY = event.clientY);
+      [this.mouseX, this.mouseY] = [event.clientX, event.clientY];
       if (isDragging) {
         this.x = Math.min(Math.max(this.x + (event.clientX - startX) / 2, -10000), 10000);
         this.y = Math.min(Math.max(this.y + (event.clientY - startY) / 2, -10000), 10000);
