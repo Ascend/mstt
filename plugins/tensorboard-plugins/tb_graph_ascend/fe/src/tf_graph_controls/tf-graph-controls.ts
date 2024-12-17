@@ -1510,7 +1510,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     this.selectColor = [];
     this.precisionmenu = [];
     this.overflowLevel = [];
-    this.selectedNode = '';
+    this.set('selectedNode', '');
   }
 
   async _toggleCheckbox(this, event) {
