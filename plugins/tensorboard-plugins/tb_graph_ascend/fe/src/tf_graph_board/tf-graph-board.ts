@@ -21,6 +21,7 @@ import * as tf_graph from '../tf_graph_common/graph';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 import * as tf_graph_render from '../tf_graph_common/render';
 import '../tf_graph_info/tf-graph-info';
+import * as _ from 'lodash';
 
 /**
  * Element for putting tf-graph and tf-graph-info side by side.
@@ -301,6 +302,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
   selection: object;
   @property({ type: Object })
   tooltips: object;
+  selectNodeCopy: string = '';
 
   ready() {
     super.ready();
@@ -321,8 +323,18 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         document.addEventListener('mouseup', handleMouseUp);
       });
 
-      const handleMouseMove = (e: MouseEvent) => {
+      const handleMouseMove = async (e: MouseEvent) => {
         if (isResizing) {
+          this.selectNodeCopy = _.cloneDeep(this.selectedNode);
+          //await this.set('selectedNode', undefined); // 恢复原值
+          await this.set('selectedNode', 'N___Test.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.tt.ee'); // 临时清空\
+          console.log('==================selectedNode==================');
+          // console.log('selectedNode',this. selectedNode);
+          // console.log('selectNodeCopy',this. selectNodeCopy); // 查看当前值
+          this.set('selectedNode', this.selectNodeCopy); // 恢复原值
+        
+          console.log('selectedNode', this.selectedNode);
+
           const graphInfoDiv = this.shadowRoot?.getElementById('graph-info') as HTMLElement;
           if (graphInfoDiv) {
             const rect = graphInfoDiv.getBoundingClientRect();
