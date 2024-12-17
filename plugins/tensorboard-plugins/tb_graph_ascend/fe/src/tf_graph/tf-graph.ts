@@ -63,8 +63,10 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
     </style>
 
+
     <div class="container">
       <div class="vertical">
+   
         <template is="dom-if" if="[[title]]">
           <h2>[[title]]</h2>
         </template>
@@ -316,7 +318,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   }
   @observe('selectedNode')
   async _menuSelectedNodeExpand() {
-    console.log('_menuSelectedNodeExpand');
+    console.log('_menuSelectedNodeExpand')
     if (this.renderHierarchy.renderedOpNames.includes(this.selectedNode) || this.selectedNode == '') {
       return;
     } else {
