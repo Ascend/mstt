@@ -419,6 +419,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   // Called only when a new (non-null) node is selected.
   _nodeSelected(event) {
     if (this._allowGraphSelect) {
+      console.log('node selected', event.detail.name);
       this.set('selectedNode', event.detail.name);
       this.set('selectedEdge', null);
     }

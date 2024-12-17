@@ -323,18 +323,8 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         document.addEventListener('mouseup', handleMouseUp);
       });
 
-      const handleMouseMove = async (e: MouseEvent) => {
+      const handleMouseMove = (e: MouseEvent) => {
         if (isResizing) {
-          this.selectNodeCopy = _.cloneDeep(this.selectedNode);
-          //await this.set('selectedNode', undefined); // 恢复原值
-          await this.set('selectedNode', 'N___Test.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.tt.ee'); // 临时清空\
-          console.log('==================selectedNode==================');
-          // console.log('selectedNode',this. selectedNode);
-          // console.log('selectNodeCopy',this. selectNodeCopy); // 查看当前值
-          this.set('selectedNode', this.selectNodeCopy); // 恢复原值
-        
-          console.log('selectedNode', this.selectedNode);
-
           const graphInfoDiv = this.shadowRoot?.getElementById('graph-info') as HTMLElement;
           if (graphInfoDiv) {
             const rect = graphInfoDiv.getBoundingClientRect();
@@ -348,8 +338,14 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         }
       };
 
-      const handleMouseUp = () => {
+      const handleMouseUp = async () => {
         isResizing = false;
+        //鼠标抬起重新渲染一遍组件
+        this.selectNodeCopy = _.cloneDeep(this.selectedNode);
+        //此处一定要切换到有效节点，不能为undefined，否则子组件找不到有效数据，不会触发重新渲染
+        this.set('selectedNode', Object.keys(this.graph.metaNodes)[0]); // 临时切换到根节点
+        this.set('selectedNode', this.selectNodeCopy); // 恢复原值
+
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
       };
