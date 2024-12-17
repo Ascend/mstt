@@ -14,7 +14,7 @@ class Constant:
     ARG_MAX_INT_VALUE = (1 << 31) - 1  # 32位整数最大值
     ARG_MIN_PORT_VALUE = 0
     ARG_MAX_PORT_VALUE = 65535
-    
+
     PROFILER_FILE_PATTERNS = [r'profiler_metadata\.json', r'profiler_info_\d{1,10}\.json', r'ASCEND_PROFILER_OUTPUT/.*']
 
     COLLECTOR_MASTER_RANK_NUM = 4
@@ -22,10 +22,18 @@ class Constant:
     COLLECTOR_SPLIT_FILE_SIZE = None  # 文件传输的split块大小，默认split size设为根据显存自动计算
     LOCALHOST_ADDRESSES = {'localhost', '127.0.0.1'}
 
+    MAX_ARCHIVE_SIZE = 20 * 1024 * 1024 * 1024  # 20 GB
+    MAX_ARCHIVE_FILE_COUNT = 10000
+    MAX_ARCHIVE_RATIO = 10
+
+    DEFAULT_PROFILING_COMMANDS = {
+        "[resnet]": "[resnet]",
+    }
+
 
 class TimeConstant:
     """Time related constants"""
     UTC = timezone.utc
     CHINA_OFFSET = timedelta(hours=8)
     CHINA_TIMEZONE = timezone(CHINA_OFFSET, name='Asia/Shanghai')
-    MS_TO_S = 1/1000  # Milliseconds to seconds conversion factor
+    MS_TO_S = 1 / 1000  # Milliseconds to seconds conversion factor

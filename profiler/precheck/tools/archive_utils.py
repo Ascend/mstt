@@ -8,6 +8,9 @@ import fnmatch
 from dataclasses import dataclass
 from typing import List, Optional
 
+from profiler.precheck.common.constant import Constant
+from profiler.prof_common.path_manager import PathManager
+
 logger = logging.getLogger(__name__)
 
 
@@ -135,8 +138,62 @@ def create_archive(archive_args: ArchiveConfig):
     logger.info("Archive created successfully: %s", archive_args.output_path)
 
 
+def _check_safe_zip(archive_file, max_archive_ratio=None,
+                    max_size=Constant.MAX_ARCHIVE_SIZE,
+                    max_file_count=Constant.MAX_ARCHIVE_FILE_COUNT,
+                    ):
+    PathManager.check_path_readable(archive_file)
+
+    archive_size = os.path.getsize(archive_file)
+    if max_archive_ratio is not None:
+        max_size = max(max_size, max_archive_ratio * archive_size)
+
+    try:
+        with zipfile.ZipFile(archive_file, 'r') as zip_ref:
+            total_size = 0
+            total_file_count = 0
+            for info in zip_ref.infolist():
+                total_size += info.file_size
+                total_file_count += 1
+                if total_size > max_size:
+                    raise RuntimeError("Archive size exceeds the limit")
+                if total_file_count > max_file_count:
+                    raise RuntimeError("Archive file count exceeds the limit")
+    except (zipfile.BadZipFile, OSError) as e:
+        logger.error("Error reading zip file %s: %s", archive_file, e)
+        raise
+
+
+def _check_safe_tar(archive_file, max_archive_ratio=None,
+                    max_size=Constant.MAX_ARCHIVE_SIZE,
+                    max_file_count=Constant.MAX_ARCHIVE_FILE_COUNT,
+                    ):
+    PathManager.check_path_readable(archive_file)
+
+    archive_size = os.path.getsize(archive_file)
+    if max_archive_ratio is not None:
+        max_size = max(max_size, max_archive_ratio * archive_size)
+
+    try:
+        with tarfile.open(archive_file, 'r:*') as tar_ref:
+            total_size = 0
+            total_file_count = 0
+            for member in tar_ref.getmembers():
+                total_size += member.size
+                total_file_count += 1
+                if total_size > max_size:
+                    raise RuntimeError("Archive size exceeds the limit")
+                if total_file_count > max_file_count:
+                    raise RuntimeError("Archive file count exceeds the limit")
+    except (tarfile.TarError, OSError) as e:
+        logger.error("Error reading tar file %s: %s", archive_file, e)
+        raise
+
+
 def _unzip(zip_file, extract_dir):
     """Extract contents from a zip archive"""
+
+    _check_safe_zip(zip_file, max_archive_ratio=Constant.MAX_ARCHIVE_RATIO)
     with zipfile.ZipFile(zip_file, 'r') as zip_ref:
         zip_ref.extractall(extract_dir)
     logger.info("Unzipped %s to %s", zip_file, extract_dir)
@@ -144,6 +201,8 @@ def _unzip(zip_file, extract_dir):
 
 def _untar(tar_file, extract_dir):
     """Extract contents from a tar/tar.gz/tgz archive"""
+
+    _check_safe_tar(tar_file, max_archive_ratio=Constant.MAX_ARCHIVE_RATIO)
     with tarfile.open(tar_file, 'r:*') as tar_ref:  # Auto-detect compression type
         tar_ref.extractall(extract_dir)
     logger.info("Untarred %s to %s", tar_file, extract_dir)

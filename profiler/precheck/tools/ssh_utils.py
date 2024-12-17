@@ -1,11 +1,14 @@
 import getpass
+import ipaddress
 import os
 import logging
+import re
 import subprocess
 import shlex
 from dataclasses import dataclass
-from typing import List
+from typing import List, Union
 
+from profiler.precheck.common.constant import Constant
 from profiler.precheck.common.utils import cn_now
 
 logger = logging.getLogger(__name__)
@@ -18,6 +21,73 @@ class SSHConfig:
     key_file: str
     port: int = 22
     timeout: int = 3
+
+    def __post_init__(self):
+        """ Validate all fields after initialization """
+        error = _check_ip_valid(self.host)
+        if error:
+            raise RuntimeError(f"Invalid host {self.host}: {error}")
+
+        error = _check_int_range(self.port, min_value=1, max_value=Constant.ARG_MAX_INT_VALUE)
+        if error:
+            raise RuntimeError(f"Invalid port {self.port}: {error}")
+
+        error = _check_ssh_key_file_valid(self.key_file)
+        if error:
+            raise RuntimeError(f"Invalid SSH key file {self.key_file}: {error}")
+
+        error = _check_identifier_valid(self.username)
+        if error:
+            raise RuntimeError(f"Invalid username {self.username}: {error}")
+
+        error = _check_int_range(self.timeout, min_value=1)
+        if error:
+            raise RuntimeError(f"Invalid timeout {self.timeout}: {error}")
+
+
+def _check_ip_valid(ip: str) -> Union[Exception, None]:
+    try:
+        ipaddress.ip_address(ip)
+    except ValueError as e:
+        return e
+    return None
+
+
+def _check_int_range(
+        value: int, min_value: int = Constant.ARG_MIN_INT_VALUE, max_value: int = Constant.ARG_MAX_INT_VALUE
+) -> Union[Exception, None]:
+    if not (min_value <= value <= max_value):
+        return ValueError(f"The value must be between {min_value} and {max_value}.")
+    return None
+
+
+def _check_identifier_valid(identifier: str) -> Union[Exception, None]:
+    pattern = r'^[a-zA-Z_][a-zA-Z0-9_-]*$'
+    if not re.match(pattern, identifier):
+        return ValueError(f"It must start with a letter or underscore, "
+                          f"followed by any number of letters, digits, underscores, or dashes.")
+    return None
+
+
+def _check_ssh_key_file_valid(ssh_key_file: str) -> Union[Exception, None]:
+    try:
+        expanded_path = os.path.expanduser(ssh_key_file)
+        stat_info = os.stat(expanded_path)
+        current_uid = os.getuid()
+
+        # check file owner
+        if stat_info.st_uid != current_uid:
+            return ValueError(f"SSH key file {ssh_key_file} must be owned by the current user")
+        # check permissions to only read and write by owner
+        if stat_info.st_mode & 0o777 != 0o600:
+            return ValueError(f"SSH key file {ssh_key_file} must have permissions set to 600")
+
+        return None
+
+    except FileNotFoundError:
+        return ValueError(f"SSH key file {ssh_key_file} does not exist")
+    except PermissionError:
+        return ValueError(f"Permission denied when accessing SSH key file {ssh_key_file}")
 
 
 def execute_ssh_command(config: SSHConfig, command: str) -> dict:
@@ -33,6 +103,9 @@ def execute_ssh_command(config: SSHConfig, command: str) -> dict:
             - success (bool): Whether the command was executed successfully
             - output (str): Output from the command execution
     """
+    if not isinstance(config, SSHConfig):
+        raise ValueError("config must be an instance of SSHConfig")
+
     ssh_prefix = f"ssh -o ConnectTimeout={config.timeout} -p {config.port} {config.username}@{config.host}"
     if config.key_file:
         ssh_prefix += f" -i {config.key_file}"
@@ -66,6 +139,13 @@ def execute_ssh_command_in_tmux(config: SSHConfig, session_name: str, command: s
             - win_name (str): Name of tmux window
             - attach_cmd (str): Command to attach to tmux session
     """
+    if not isinstance(config, SSHConfig):
+        raise ValueError("config must be an instance of SSHConfig")
+
+    error = _check_identifier_valid(session_name)
+    if error:
+        raise RuntimeError(f"Invalid session name {session_name}: {error}")
+
     win_name = cn_now().strftime("%H%M")
     attach_cmd = ""
 
