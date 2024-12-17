@@ -32,6 +32,7 @@ import * as tf_graph_util from '../tf_graph_common/util';
 import './tf-graph-minimap';
 import { template } from './tf-graph-scene.html';
 
+export let buildInProgress: boolean = true;
 @customElement('tf-graph-scene')
 class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) implements TfGraphScene {
   static readonly template = template;
@@ -255,6 +256,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
   }
   /** Main method for building the scene */
   _build(renderHierarchy: tf_graph_render.RenderGraphInfo) {
+    buildInProgress = true;
     if (!renderHierarchy) {
       return;
     }
@@ -283,6 +285,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
       }.bind(this),
       tf_graph_layout.PARAMS.animation.duration,
     );
+    buildInProgress = false;
   }
   ready() {
     super.ready();

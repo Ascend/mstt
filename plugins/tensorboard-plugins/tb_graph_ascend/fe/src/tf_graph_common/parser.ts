@@ -17,6 +17,7 @@ import { ProgressTracker } from './common';
 import * as tf_graph_proto from './proto';
 import * as tf_graph_util from './util';
 
+export let readInProgress: boolean = true;
 function parseValue(value: string): string | number | boolean {
   if (value === 'true') {
     return true;
@@ -84,6 +85,7 @@ export function fetchAndParseGraphData(
   pbTxtFile: Blob,
   tracker: ProgressTracker,
 ): Promise<tf_graph_proto.GraphDef> {
+  readInProgress = true;
   return tf_graph_util
     .runAsyncPromiseTask(
       'Reading graph pbtxt',
@@ -119,6 +121,7 @@ export function fetchAndParseGraphData(
         'Parsing graph.pbtxt',
         60,
         () => {
+          readInProgress = false;
           return parseGraphPbTxt(arrayBuffer);
         },
         tracker,
