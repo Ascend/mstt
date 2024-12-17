@@ -112,14 +112,14 @@ export let OP_GROUP_COLORS = [
       'legacy_seti_input_input',
     ],
   },
-  {color: 'Deep Orange', groups: ['constant_ops']},
-  {color: 'Indigo', groups: ['state_ops']},
-  {color: 'Purple', groups: ['nn_ops', 'nn']},
-  {color: 'Google Green', groups: ['math_ops']},
-  {color: 'Lime', groups: ['array_ops']},
-  {color: 'Teal', groups: ['control_flow_ops', 'data_flow_ops']},
-  {color: 'Pink', groups: ['summary_ops']},
-  {color: 'Deep Pink', groups: ['io_ops']},
+  { color: 'Deep Orange', groups: ['constant_ops'] },
+  { color: 'Indigo', groups: ['state_ops'] },
+  { color: 'Purple', groups: ['nn_ops', 'nn'] },
+  { color: 'Google Green', groups: ['math_ops'] },
+  { color: 'Lime', groups: ['array_ops'] },
+  { color: 'Teal', groups: ['control_flow_ops', 'data_flow_ops'] },
+  { color: 'Pink', groups: ['summary_ops'] },
+  { color: 'Deep Pink', groups: ['io_ops'] },
 ].reduce((m, c) => {
   c.groups.forEach(function (group) {
     m[group] = c.color;

@@ -619,7 +619,14 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       <template is="dom-if" if="{{precisionmenu || precisionmenu === ''}}">
         <div class="container" style="display: flex; align-items: center; padding-top: 10px;">
           <div class="title">按精度筛选 <span class="counter">([[precisionmenu.length]])</span></div>
-          <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown" data-id="npu-dropdown">
+          <paper-dropdown-menu
+            no-label-float
+            no-animations
+            noink
+            horizontal-align="left"
+            class="run-dropdown"
+            data-id="npu-dropdown"
+          >
             <paper-listbox class="dropdown-content" slot="dropdown-content">
               <template is="dom-repeat" items="[[precisionmenu]]">
                 <paper-item on-click="_observePrecsionNode">[[item]]</paper-item>
@@ -635,7 +642,14 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
         <div class="container" style="display: flex; align-items: center; padding-top: 10px;">
           <div class="title">标杆侧未匹配节点 <span class="counter">([[Bench_unmatched.length]])</span></div>
-          <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown" data-id="bench-dropdown">
+          <paper-dropdown-menu
+            no-label-float
+            no-animations
+            noink
+            horizontal-align="left"
+            class="run-dropdown"
+            data-id="bench-dropdown"
+          >
             <paper-listbox class="dropdown-content" slot="dropdown-content">
               <template is="dom-repeat" items="[[Bench_unmatched]]">
                 <paper-item on-click="_observeBenchUnMatchedNode">[[item]]</paper-item>
