@@ -65,9 +65,7 @@ class NodeIoInfoItem extends LegacyElementMixin(PolymerElement) {
 
       .attr-right {
         margin-left: 35%;
-
         word-wrap: break-word;
-
         color: var(--secondary-text-color);
         font-size: 11pt;
         font-weight: 400;

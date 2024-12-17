@@ -104,13 +104,11 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   progress: object;
   @property({ type: String })
   override title: string;
-
   @property({
     type: String,
     notify: true,
   })
   selectedNode: string;
-
   @property({
     type: Object,
     notify: true,
