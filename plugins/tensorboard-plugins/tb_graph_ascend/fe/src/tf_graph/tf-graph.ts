@@ -318,7 +318,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   }
   @observe('selectedNode')
   async _menuSelectedNodeExpand() {
-    console.log('_menuSelectedNodeExpand')
     if (this.renderHierarchy.renderedOpNames.includes(this.selectedNode) || this.selectedNode == '') {
       return;
     } else {
@@ -417,7 +416,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   // Called only when a new (non-null) node is selected.
   _nodeSelected(event) {
     if (this._allowGraphSelect) {
-      console.log('node selected', event.detail.name);
       this.set('selectedNode', event.detail.name);
       this.set('selectedEdge', null);
     }
