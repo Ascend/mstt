@@ -334,7 +334,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         }
       };
 
-      const handleMouseUp = async () => {
+      const handleMouseUp = () => {
         isResizing = false;
         //鼠标抬起重新渲染一遍组件
         this.selectNodeCopy = _.cloneDeep(this.selectedNode);
