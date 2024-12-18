@@ -63,10 +63,8 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
     </style>
 
-
     <div class="container">
       <div class="vertical">
-   
         <template is="dom-if" if="[[title]]">
           <h2>[[title]]</h2>
         </template>
