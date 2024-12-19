@@ -69,7 +69,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
         text-transform: none;
       }
     </style>
-
     <div class="container">
       <div class="vertical">
         <template is="dom-if" if="[[title]]">

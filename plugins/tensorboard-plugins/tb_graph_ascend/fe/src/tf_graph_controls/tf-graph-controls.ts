@@ -976,7 +976,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     notify: true,
   })
   selectedNode: string | null = null;
-
   selectedNPUNode: string = '';
   selectedBenchNode: string = '';
   selectedMatchedNPUNode: string = '';
