@@ -210,6 +210,8 @@ class Const:
     SCOPE_SEPARATOR = "/"
     REPLACEMENT_CHARACTER = "_"
 
+    FORWARD_PATTERN = SEP + FORWARD + SEP
+    BACKWARD_PATTERN = SEP + BACKWARD + SEP
 
 
 class CompareConst:
