@@ -329,7 +329,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   @observe('selectedNode')
   async _menuSelectedNodeExpand() {
     if (
-      !this.renderHierarchy.renderedOpNames ||
+      !this.renderHierarchy ||
       this.renderHierarchy.renderedOpNames.includes(this.selectedNode) ||
       this.selectedNode == ''
     ) {
