@@ -16,8 +16,10 @@ import * as d3 from 'd3';
 import { TfGraphScene } from './tf-graph-scene';
 import { getRouter } from '../tf_backend/router';
 import * as tf_graph_parser from '../tf_graph_common/parser';
-import { buildInProgress } from '../tf_graph/tf-graph-scene';
 import { getColorByPrecisionIndex } from './node';
+import { setRankJump } from '../tf_graph/tf-graph';
+
+export let selectedNode = '';
 
 export interface TitleFunction {
   (data: any): string;
@@ -89,7 +91,7 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     // Add provided items to the context menu.
     menuSelection.text('');
     const { name } = nodeData.node;
-    const nodePrefix = name.substring(0, 4);
+    let nodePrefix = name.substring(0, 4);
     let side = '',
       nodeName = name;
     if (nodePrefix === 'N___') {
@@ -98,6 +100,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     } else if (nodePrefix === 'B___') {
       side = 'Bench';
       nodeName = name.substring(4);
+    } else {
+      nodePrefix = '';
     }
 
     // 设置 URL 参数
@@ -203,15 +207,9 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
             })
             .on('click', (subD) => {
               // 添加子菜单点击逻辑
-              sceneElement.fire('contextMenuTag-changed', Number(subD.text.slice(-1)));
-              // 等待事件完成
-              const intervalId = setInterval(() => {
-                const isBuilding = buildInProgress || tf_graph_parser.readInProgress;
-                if (!isBuilding) {
-                  sceneElement.fire('node-select', { name: `${nodePrefix}${subD.action}` });
-                  clearInterval(intervalId); // 清除定时器，停止检查
-                }
-              }, 500); // 每 500 毫秒检查一次构建状态
+              selectedNode = `${nodePrefix}${subD.action}`;
+              setRankJump(selectedNode);
+              sceneElement.fire('contextMenuTag-changed', parseInt(subD.text.slice(4), 10));
               maybeCloseMenu();
             });
         }
