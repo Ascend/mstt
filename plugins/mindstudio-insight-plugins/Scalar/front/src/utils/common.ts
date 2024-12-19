@@ -2,6 +2,8 @@
  * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
  */
 
+import { useCallback, useEffect, useRef } from 'react';
+
 // 将输入转为不小于0的数
 export const notZero = (num: number, replace = 1): number => {
     const replaceNum = replace === 0 ? 1 : replace;
@@ -74,4 +76,34 @@ export const safeJSONParse = (str: any, defaultValue: any = null) => {
     } catch {
         return defaultValue;
     }
+};
+
+// 防抖函数
+export interface UseRefParams {
+    fn: (_args: any) => void;
+    timer: ReturnType<typeof setTimeout> | null;
+}
+export const useDebounce = (fn: (_args?: any) => void, delay = 500) => {
+    const { current } = useRef<UseRefParams>({ fn, timer: null });
+    useEffect(() => {
+        current.fn = fn;
+    }, [current, fn]);
+    return useCallback(
+        (args?: any) => {
+            if (current.timer) {
+                clearTimeout(current.timer);
+            }
+            current.timer = setTimeout(() => {
+                current.fn(args);
+            }, delay);
+        },
+        [current, delay]
+    );
+};
+
+// 获取数据图表折线颜色
+const CHART_COLOR = ['rgba(84, 112, 198, 0.4)', 'rgba(84, 112, 198, 1)', 'rgba(145, 204, 117, 0.4)', 'rgba(145, 204, 117, 1)'];
+
+export const getChartColor = (index: number) => {
+    return CHART_COLOR[index];
 };
