@@ -7,12 +7,44 @@ import time
 import re
 import json
 import atexit
+import numpy as np
+from multiprocessing import Pool
 from msprobe.mindspore.common.log import logger
 from msprobe.core.common.const import Const as CoreConst
+from msprobe.core.common.file_utils import load_npy, save_json
+from msprobe.core.common.const import FileCheckConst
 
 
 CONSTRUCT_FILE_NAME = "construct.json"
 DEFAULT_RANK_DIR = "rank0"
+pattern = re.compile(r'(\d+)_(\w+)_(\d+)')
+np_ms_dtype_dict = {
+    "int8": ms.int8,
+    "byte": ms.byte,
+    "int16": ms.int16,
+    "short": ms.short,
+    "int32": ms.int32,
+    "intc": ms.intc,
+    "int64": ms.int64,
+    "intp": ms.intp,
+    "uint8": ms.uint8,
+    "ubyte": ms.ubyte,
+    "uint16": ms.uint16,
+    "ushort": ms.ushort,
+    "uint32": ms.uint32,
+    "uintc": ms.uintc,
+    "uint64": ms.uint64,
+    "uintp": ms.uintp,
+    "float16": ms.float16,
+    "half": ms.half,
+    "float32": ms.float32,
+    "single": ms.single,
+    "float64": ms.float64,
+    "double": ms.double,
+    "bfloat16": ms.bfloat16,
+    "complex64": ms.complex64,
+    "complex128": ms.complex128
+}
 
 def generate_file_path(dump_path, cell_prefix, suffix, io_type, index):
     step_path = os.path.join(dump_path, "{step}")
@@ -163,13 +195,99 @@ def generate_construct(path):
     construct={}
     logger.info(f"==========The genarete_construct phase is Finished!==========")
 
-################################################################
-def generate_dump_info(npy_path):
-    pass
 
-def generate_stack_info(npy_path):
-    pass
 ################################################################
+def process_file(file_path):
+    try:
+        # 读取.npy文件内容
+        npy_content = load_npy(file_path)
+        logger.info(f"Loaded {file_path}: shape is {npy_content.shape}, dtype is {npy_content.dtype}")
+
+        # 文件名举例:Cell.network._backbone.loss.CrossEntropyLoss.forward.0.input.0_float32_165.npy
+        parts = os.path.basename(file_path).split('.')
+        # 使用正则表达式搜索文件名
+        data_dtype = ""
+        match = pattern.search(parts[-2])
+        if match:
+            # 提取数据类型
+            data_dtype = match.group(2)
+
+        # op_name是Cell.network._backbone.loss.CrossEntropyLoss.forward.0
+        op_name = '.'.join(parts[:-3])
+        tensor_json = {
+            CoreConst.TYPE: 'mindspore.Tensor',
+            CoreConst.DTYPE: str(np_ms_dtype_dict.get(data_dtype)),
+            CoreConst.SHAPE: list(npy_content.shape),
+            CoreConst.MAX: npy_content.max().item(),
+            CoreConst.MIN: npy_content.min().item(),
+            CoreConst.MEAN: npy_content.mean().item(),
+            CoreConst.NORM: np.linalg.norm(npy_content).item(),
+            CoreConst.DATA_NAME: os.path.basename(file_path)
+        }
+
+        # 根据文件名的最后一个部分（输入或输出）确定是添加到input_args还是output
+        if parts[-3] == CoreConst.INPUT:
+            return op_name, CoreConst.INPUT_ARGS, tensor_json
+        elif parts[-3] == CoreConst.OUTPUT:
+            return op_name, CoreConst.OUTPUT, tensor_json
+        else:
+            return None, None, None
+
+    except Exception as e:
+        logger.error(f"Error reading {file_path}: {e}")
+        return None, None, None
+
+
+def generate_dump_info(path):
+    if not os.path.exists(path):
+        logger.error("The provided path does not exist.")
+        return
+
+    dump_data = {"task": "tensor", "level": "L0", "dump_data_dir": path, "data": {}}
+
+    with Pool(processes=10) as pool:
+        file_paths = [(os.path.join(root, file),) for root, dirs, files in os.walk(path) for file in files if
+                      file.endswith(FileCheckConst.NUMPY_SUFFIX)]
+        file_paths.sort()
+        results = pool.starmap(process_file, file_paths)
+
+    # 收集结果
+    for op_name, key, tensor_json in results:
+        if op_name:
+            if op_name not in dump_data.get(CoreConst.DATA):
+                dump_data[CoreConst.DATA][op_name] = {CoreConst.INPUT_ARGS: [],
+                                                      CoreConst.INPUT_KWARGS: {},
+                                                      CoreConst.OUTPUT: []}
+            dump_data[CoreConst.DATA][op_name][key].append(tensor_json)
+
+    # 将数据写入dump.json
+    save_json(os.path.join(os.path.dirname(path), 'dump.json'), dump_data, indent=1)
+
+    logger.info(f"Dump data saved to {os.path.join(os.path.dirname(path), 'dump.json')}")
+
+
+def generate_stack_info(path):
+    if not os.path.exists(path):
+        logger.error("The provided path does not exist.")
+        return
+
+    stack_data = {}
+    file_paths = [os.path.join(root, file) for root, _, files in os.walk(path) for file in files if
+                  file.endswith(FileCheckConst.NUMPY_SUFFIX)]
+    file_paths.sort()
+    for file_path in file_paths:
+        # 文件名举例:Cell.network._backbone.loss.CrossEntropyLoss.forward.0.input.0_float32_165.npy
+        parts = os.path.basename(file_path).split('.')
+        # op_name是Cell.network._backbone.loss.CrossEntropyLoss.forward.0
+        op_name = '.'.join(parts[:-3])  # 获取所需的部分路径
+        stack_data.update({op_name: []})
+
+    # 将数据写入dump.json
+    save_json(os.path.join(os.path.dirname(path), 'stack.json'), stack_data, indent=1)
+
+    logger.info(f"Stack data saved to {os.path.join(os.path.dirname(path), 'stack.json')}")
+################################################################
+
 
 def process(dump_path):
     time.sleep(10)
