@@ -327,6 +327,7 @@ class PrecheckArgsManager(BaseArgsManager):
             return FileNotFoundError(f"SSH config file {host_config_file} does not exist.")
 
         PathManager.check_path_readable(host_config_file)
+        PathManager.check_file_size(host_config_file)
 
         ssh_remote_hosts = []
         required_fields = ['host_ip', 'ssh_key_file', 'user', 'port']
