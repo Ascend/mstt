@@ -77,6 +77,9 @@ const creatDataChart = (columns: string[] = [], dataSource: Array<{ [key: string
 };
 
 const chartTooltipFormat = (seriesList: any[], dimensions: string[]) => {
+    if (seriesList.length < 1) {
+        return;
+    }
     const div = document.createElement('div');
     div.className = 'tooltip';
     div.append(`Stpe: ${seriesList[0].data.step}`);
@@ -221,7 +224,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         large: 890,
         small: 420,
     };
-    
+
     const resizeChart = () => {
         setResizeChartFlag(Math.random());
     };
@@ -249,7 +252,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
             return dataNum[key].min !== len[key].min || dataNum[key].max !== len[key].max;
         }).some(item => (item === true));
         const smoothingDataChange = JSON.stringify(smoothingData) !== JSON.stringify(tableDataSourceSmoothing);
-        
+
         return dataListChange || dataNumChange || smoothingDataChange;
     };
     const init = () => {
@@ -387,7 +390,7 @@ const ComparisonChart = ({ lossShowInfo, tag }: { lossShowInfo: LossShowInfo; ta
         const fileName = `${typeof tag === 'string' ? tag : 'tagAggregation'}_comparison_${Date.now()}.csv`;
         downloadCsv(columns?.map(item => ({ key: item.key, title: item.title })) as HeaderType[], tableData as any[], fileName);
     };
-    
+
     const init = () => {
         const { data, columns, showList } = lossShowInfo.getDataByTag(tag);
         const { dataSource, len } = getData(columns, data);
@@ -456,7 +459,6 @@ const getCkeckedClass = (value: string, form: FormInstance<any>, tag: string) =>
             className = 'checkedSecond';
             break;
         default:
-            className = '';
             break;
     }
     return className;
