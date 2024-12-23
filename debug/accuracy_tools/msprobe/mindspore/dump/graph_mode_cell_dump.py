@@ -12,14 +12,13 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-
+import os
 from msprobe.mindspore.common.log import logger
 from msprobe.mindspore.debugger.debugger_config import DebuggerConfig
 import mindspore as ms
 from mindspore._c_expression import _tensordump_set_step
 from mindspore.ops.primitive import _run_op
 from mindspore import hal, ops
-import os
 import msprobe.mindspore.dump.cell_dump_process as cellDumper
 from msprobe.mindspore.common.const import Const
 
@@ -38,6 +37,15 @@ class GraphModeCellDump:
         self.file_format = config.file_format
         self.check_config()
         self.set_step()
+
+
+    @staticmethod
+    def step():
+        hal.synchronize()
+        temp_tensor = ms.Tensor([1], dtype=ms.float32)
+        step_flag = "<tensordump-update-step>"
+        _run_op(ops.TensorDump(), "TensorDump", (step_flag, temp_tensor))
+        ops.tensordump(step_flag, temp_tensor)
 
 
     def check_config(self):
@@ -63,12 +71,3 @@ class GraphModeCellDump:
     def handle(self):
         os.environ['MS_JIT_MODULES'] = 'msprobe'
         cellDumper.start(net=self.net, dump_path=self.dump_path, data_mode=self.data_mode[0])
-
-
-    @staticmethod
-    def step():
-        hal.synchronize()
-        temp_tensor = ms.Tensor([1], dtype=ms.float32)
-        step_flag = "<tensordump-update-step>"
-        _run_op(ops.TensorDump(), "TensorDump", (step_flag, temp_tensor))
-        ops.tensordump(step_flag, temp_tensor)

@@ -1,14 +1,15 @@
-from mindspore import nn, ops
-from mindspore.communication import init, get_rank
-import mindspore as ms
-import inspect
 import os
 import time
 import re
 import json
 import atexit
+
 import numpy as np
 from multiprocessing import Pool
+import mindspore as ms
+from mindspore import nn, ops
+from mindspore.communication import init, get_rank
+
 from msprobe.mindspore.common.log import logger
 from msprobe.core.common.const import Const as CoreConst
 from msprobe.core.common.file_utils import load_npy, save_json
@@ -17,6 +18,7 @@ from msprobe.core.common.const import FileCheckConst
 
 CONSTRUCT_FILE_NAME = "construct.json"
 DEFAULT_RANK_DIR = "rank0"
+KEY_LAYERS = "layers"
 pattern = re.compile(r'(\d+)_(\w+)_(\d+)')
 np_ms_dtype_dict = {
     "int8": ms.int8,
@@ -107,12 +109,12 @@ def cell_construct_wrapper(func, self):
 def rename_filename(path):
     # Get all the file names in the folder and sort them by the number after "_".
     filenames = os.listdir(path)
-    pattern = re.compile(rf'{CoreConst.REPLACEMENT_CHARACTER}(\d+){CoreConst.NUMPY_SUFFIX}$')
-    filenames.sort(key=lambda x: int(pattern.findall(x)[0]))
+    id_pattern = re.compile(rf'{CoreConst.REPLACEMENT_CHARACTER}(\d+){CoreConst.NUMPY_SUFFIX}$')
+    filenames.sort(key=lambda x: int(id_pattern.findall(x)[0]))
 
     filename_dict = {}
     for filename in filenames:
-        match = re.search(rf"{CoreConst.CELL}{CoreConst.SEP}(.*?){CoreConst.SEP}({CoreConst.INPUT}|{CoreConst.OUTPUT}){CoreConst.SEP}",filename)
+        match = re.search(rf"{CoreConst.CELL}{CoreConst.SEP}(.*?){CoreConst.SEP}({CoreConst.INPUT}|{CoreConst.OUTPUT}){CoreConst.SEP}", filename)
         mid_field = match.group(1)
   
         if mid_field in filename_dict:
@@ -121,7 +123,7 @@ def rename_filename(path):
             filename_dict[mid_field] = [filename]
 
     # Change the file name and add the sequence number of the cell that is repeatedly called.
-    for mid_field, filename_list in filename_dict.items():
+    for _, filename_list in filename_dict.items():
         last_second_index = filename_list[0].rfind(CoreConst.REPLACEMENT_CHARACTER, 0, filename_list[0].rfind(CoreConst.REPLACEMENT_CHARACTER))
         first_file_sub = filename_list[0][:last_second_index]
         index_list = []
@@ -152,15 +154,41 @@ def get_cell_name(str):
     return CoreConst.SEP.join(parts[start_index:end_index])
 
 
+# Extract the field between the last "." and the second to last ".", i.e. {data_made}
+def get_data_mode(str):
+    last_dot_index = str.rfind(CoreConst.SEP)
+    second_last_dot_index = str.rfind(CoreConst.SEP, 0, last_dot_index)
+    data_mode = str[second_last_dot_index + 1:last_dot_index]
+    return data_mode
+
+
+# Determine whether there is a father son relationship between the two.
+def check_relation(cell_name, parent_cell_name):
+    layers_pattern = rf"{CoreConst.SEP}{KEY_LAYERS}{CoreConst.SEP}\d+$"
+    last_dot_index = cell_name.rfind(CoreConst.SEP)
+    if last_dot_index != -1:
+        sub_cell_name = cell_name[:last_dot_index]
+        if sub_cell_name == parent_cell_name:
+            return True
+        elif re.search(layers_pattern, cell_name):
+            sub_cell_name = re.sub(layers_pattern, '', cell_name)
+            if sub_cell_name == parent_cell_name:
+                return True
+    return False
+
+
 construct={}
 def get_construct(cell_list):
     parent_cell_Stack = []
     for cell in cell_list:
         cell_name = get_cell_name(cell)
+        cell_data_mode = get_data_mode(cell)
         found_flag = False
         for parent_cell in reversed(parent_cell_Stack):
             parent_cell_name = get_cell_name(parent_cell)
-            if (parent_cell_name in cell_name) and (parent_cell_name != cell_name):
+            parent_data_mode = get_data_mode(parent_cell)
+            has_relation = check_relation(cell_name, parent_cell_name)
+            if has_relation and parent_data_mode == cell_data_mode:
                 construct.update({cell: parent_cell})
                 found_flag = True
                 break
@@ -173,15 +201,14 @@ def generate_construct(path):
     global construct
     # Get all the file names in the folder and sort them by the number after "_".
     filenames = os.listdir(path)
-    pattern = re.compile(rf'{CoreConst.REPLACEMENT_CHARACTER}(\d+){CoreConst.NUMPY_SUFFIX}$')
-    filenames.sort(key=lambda x: int(pattern.findall(x)[0]))
+    id_pattern = re.compile(rf'{CoreConst.REPLACEMENT_CHARACTER}(\d+){CoreConst.NUMPY_SUFFIX}$')
+    filenames.sort(key=lambda x: int(id_pattern.findall(x)[0]))
 
     cell_list = []
     for filename in filenames:
         match = re.search(rf"({CoreConst.CELL}{CoreConst.SEP}).*?(?={CoreConst.SEP}(?:{CoreConst.INPUT}{CoreConst.SEP}|{CoreConst.OUTPUT}{CoreConst.SEP}))", filename)
         mid_field = match.group(0)
-        if mid_field not in cell_list:
-            cell_list.append(mid_field)
+        cell_list.append(mid_field)
 
     get_construct(cell_list)
 
@@ -196,7 +223,6 @@ def generate_construct(path):
     logger.info(f"==========The genarete_construct phase is Finished!==========")
 
 
-################################################################
 def process_file(file_path):
     try:
         # 读取.npy文件内容
@@ -286,14 +312,14 @@ def generate_stack_info(path):
     save_json(os.path.join(os.path.dirname(path), 'stack.json'), stack_data, indent=1)
 
     logger.info(f"Stack data saved to {os.path.join(os.path.dirname(path), 'stack.json')}")
-################################################################
 
 
 def process(dump_path):
     time.sleep(10)
+    logger.info(f"==========Start processing data that has already been stored on the disk!==========")
     rank_id = os.environ.get('RANK_ID')
     rank_dir = DEFAULT_RANK_DIR
-    if rank_id != None:
+    if rank_id is not None:
         rank_dir = CoreConst.RANK + str(rank_id)
 
     step_dir_list = os.listdir(dump_path)
@@ -308,7 +334,7 @@ def process(dump_path):
 
 
 def start(net=None, dump_path="./", data_mode=CoreConst.ALL):
-    if net == None:
+    if net is None:
         return
     for name, cell in net.cells_and_names():
         if name == "":
