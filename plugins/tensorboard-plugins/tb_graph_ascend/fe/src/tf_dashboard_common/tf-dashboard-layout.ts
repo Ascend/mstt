@@ -22,10 +22,13 @@ import './tensorboard-color';
 @customElement('tf-dashboard-layout')
 class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
   static readonly template = html`
+  <div class='sidebar-container'>
     <div id="sidebar">
       <slot name="sidebar"></slot>
     </div>
-
+    <div id='sidebar-toggle' class='sidebar-toggle-expand sidebar-toggle-fold' on-click="_toggleSidebar"></div>
+  </div>
+  </div>
     <div id="center">
       <slot name="center" class="scollbar"></slot>
     </div>
@@ -42,14 +45,56 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
         background-color: var(--secondary-background-color);
       }
 
+      .sidebar-container{
+        display: flex;
+        justify-content: flex-start;
+      }
+
       #sidebar {
-        flex: 0 0 var(--tf-dashboard-layout-sidebar-basis, 25%);
         height: 100%;
         max-width: var(--tf-dashboard-layout-sidebar-max-width, 350px);
         min-width: var(--tf-dashboard-layout-sidebar-min-width, 270px);
         overflow-y: auto;
         text-overflow: ellipsis;
       }
+      .sider-hidden{
+        display: none;
+      }
+
+      #sidebar-toggle{
+        width:8px;  
+        background-color:rgb(249 249 249); /* 按钮背景浅灰色 */
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background-color 0.3s ease;
+        border-left:1px solid #ccc;
+      }
+      /* 切换按钮的箭头 */
+      #sidebar-toggle::before {
+        content: '';
+        display: block;
+        width: 0;
+        height: 0;
+        border-style: solid;
+        transition: transform 0.3s ease;
+      }
+      /* 按钮悬停效果 */
+      #sidebar-toggle:hover {
+        background-color:rgb(219, 218, 218); /* 悬停变深灰 */
+      }
+      /* 默认收起状态箭头（向右） */
+      .sidebar-toggle-expand::before {
+      border-width: 6px 0 6px 10px;
+      border-color: transparent transparent transparent #333;
+      }
+       /* 默认收起状态箭头（向左） */
+      .sidebar-toggle-fold::before {
+        border-width: 6px 10px 6px 0;
+        border-color: transparent #333 transparent transparent;
+      }
+    
 
       #center {
         flex-grow: 1;
@@ -72,4 +117,18 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
       }
     </style>
   `;
+
+  _toggleSidebar(): void {
+    console.log('toggle colors open');
+    // 通过 ID 获取元素并隐藏
+    const sidebar = this.shadowRoot?.querySelector('#sidebar');
+
+    const sidebarToggle = this.shadowRoot?.querySelector('#sidebar-toggle');
+    console.log(sidebarToggle);
+    // 检查并切换 display 样式
+    if (sidebar) {
+      sidebar?.classList.toggle('sider-hidden')// 改为显示
+      sidebarToggle?.classList.toggle('sidebar-toggle-fold');//改变箭头方向
+    }
+  }
 }
