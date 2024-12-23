@@ -1,14 +1,27 @@
+# Copyright (c) 2024-2024, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 import os
 import time
 import re
 import json
 import atexit
+from multiprocessing import Pool
 
 import numpy as np
-from multiprocessing import Pool
 import mindspore as ms
 from mindspore import nn, ops
-from mindspore.communication import init, get_rank
 
 from msprobe.mindspore.common.log import logger
 from msprobe.core.common.const import Const as CoreConst
@@ -20,6 +33,7 @@ CONSTRUCT_FILE_NAME = "construct.json"
 DEFAULT_RANK_DIR = "rank0"
 KEY_LAYERS = "layers"
 pattern = re.compile(r'(\d+)_(\w+)_(\d+)')
+construct = {}
 np_ms_dtype_dict = {
     "int8": ms.int8,
     "byte": ms.byte,
@@ -73,7 +87,7 @@ def clip_gradient(dump_path, cell_prefix, index, io_type, dx):
 def cell_construct_wrapper(func, self):
     def new_construct(self, *args, **kwargs):
         new_args = []
-      
+
         # The inputs of the cell.
         for index, item in enumerate(args):
             if self.data_mode == "backward" or self.data_mode == "all":
@@ -137,6 +151,7 @@ def rename_filename(path):
             end_index = index_list[i + 1]
             for j in range(start_index, end_index):
                 if CoreConst.FORWARD_PATTERN in filename_list[j]:
+                    #Format: Cell.{cell_name}.{class_name}.{forward/backward}.{number}.{input/output}.{index}_{dtype}_{id}.npy
                     newFileName = filename_list[j].replace(CoreConst.FORWARD_PATTERN, CoreConst.FORWARD_PATTERN + str(i) + CoreConst.SEP)
                 if CoreConst.BACKWARD_PATTERN in filename_list[j]:
                     newFileName = filename_list[j].replace(CoreConst.BACKWARD_PATTERN, CoreConst.BACKWARD_PATTERN + str(i) + CoreConst.SEP)
@@ -167,24 +182,25 @@ def check_relation(cell_name, parent_cell_name):
     layers_pattern = rf"{CoreConst.SEP}{KEY_LAYERS}{CoreConst.SEP}\d+$"
     last_dot_index = cell_name.rfind(CoreConst.SEP)
     if last_dot_index != -1:
+        # 如果cell_name最后一个'.'之前的字段等于parent_cell_name，则判定存在父子关系
         sub_cell_name = cell_name[:last_dot_index]
         if sub_cell_name == parent_cell_name:
             return True
         elif re.search(layers_pattern, cell_name):
+            # 如果cell_name以".layer.{layer_id}"结尾，且去掉该字段后等于parent_cell_name，则判定存在父子关系
             sub_cell_name = re.sub(layers_pattern, '', cell_name)
             if sub_cell_name == parent_cell_name:
                 return True
     return False
 
 
-construct={}
 def get_construct(cell_list):
-    parent_cell_Stack = []
+    parent_cell_stack = []
     for cell in cell_list:
         cell_name = get_cell_name(cell)
         cell_data_mode = get_data_mode(cell)
         found_flag = False
-        for parent_cell in reversed(parent_cell_Stack):
+        for parent_cell in reversed(parent_cell_stack):
             parent_cell_name = get_cell_name(parent_cell)
             parent_data_mode = get_data_mode(parent_cell)
             has_relation = check_relation(cell_name, parent_cell_name)
@@ -194,7 +210,7 @@ def get_construct(cell_list):
                 break
         if not found_flag:
             construct.update({cell: None})
-        parent_cell_Stack.append(cell)
+        parent_cell_stack.append(cell)
 
 
 def generate_construct(path):
@@ -204,6 +220,7 @@ def generate_construct(path):
     id_pattern = re.compile(rf'{CoreConst.REPLACEMENT_CHARACTER}(\d+){CoreConst.NUMPY_SUFFIX}$')
     filenames.sort(key=lambda x: int(id_pattern.findall(x)[0]))
 
+    # 提取文件名中Cell.{cell_name}.{class_name}.{data_mode}.{重复调用此cell的序号}字段，并存入cell_list
     cell_list = []
     for filename in filenames:
         match = re.search(rf"({CoreConst.CELL}{CoreConst.SEP}).*?(?={CoreConst.SEP}(?:{CoreConst.INPUT}{CoreConst.SEP}|{CoreConst.OUTPUT}{CoreConst.SEP}))", filename)
@@ -215,8 +232,7 @@ def generate_construct(path):
     # Generate JSON file
     rank_dir = os.path.dirname(path)
     json_path = os.path.join(rank_dir, CONSTRUCT_FILE_NAME)
-    with open(json_path, "w") as f:
-        json.dump(construct, f, indent=1)
+    save_json(json_path, construct, indent=1)
 
     # Clear 'construct' and continue processing data for the next path
     construct={}
@@ -272,19 +288,24 @@ def generate_dump_info(path):
     dump_data = {"task": "tensor", "level": "L0", "dump_data_dir": path, "data": {}}
 
     with Pool(processes=10) as pool:
-        file_paths = [(os.path.join(root, file),) for root, dirs, files in os.walk(path) for file in files if
-                      file.endswith(FileCheckConst.NUMPY_SUFFIX)]
+        file_paths = []
+        for root, _, files in os.walk(path):
+            for file in files:
+                if file.endswith(FileCheckConst.NUMPY_SUFFIX):
+                    file_paths.append((os.path.join(root, file),))
         file_paths.sort()
         results = pool.starmap(process_file, file_paths)
 
     # 收集结果
     for op_name, key, tensor_json in results:
         if op_name:
-            if op_name not in dump_data.get(CoreConst.DATA):
-                dump_data[CoreConst.DATA][op_name] = {CoreConst.INPUT_ARGS: [],
-                                                      CoreConst.INPUT_KWARGS: {},
-                                                      CoreConst.OUTPUT: []}
-            dump_data[CoreConst.DATA][op_name][key].append(tensor_json)
+            if op_name not in dump_data.get(CoreConst.DATA, {}):
+                dump_data.get(CoreConst.DATA, {})[op_name] = {CoreConst.INPUT_ARGS: [],
+                                                              CoreConst.INPUT_KWARGS: {},
+                                                              CoreConst.OUTPUT: []}
+            if key not in dump_data.get(CoreConst.DATA, {}).get(op_name, {}):
+                dump_data.get(CoreConst.DATA, {}).get(op_name, {})[key] = []
+            dump_data.get(CoreConst.DATA, {}).get(op_name, {}).get(key, []).append(tensor_json)
 
     # 将数据写入dump.json
     save_json(os.path.join(os.path.dirname(path), 'dump.json'), dump_data, indent=1)
@@ -298,8 +319,11 @@ def generate_stack_info(path):
         return
 
     stack_data = {}
-    file_paths = [os.path.join(root, file) for root, _, files in os.walk(path) for file in files if
-                  file.endswith(FileCheckConst.NUMPY_SUFFIX)]
+    file_paths = []
+    for root, _, files in os.walk(path):
+        for file in files:
+            if file.endswith(FileCheckConst.NUMPY_SUFFIX):
+                file_paths.append(os.path.join(root, file))
     file_paths.sort()
     for file_path in file_paths:
         # 文件名举例:Cell.network._backbone.loss.CrossEntropyLoss.forward.0.input.0_float32_165.npy
@@ -340,6 +364,7 @@ def start(net=None, dump_path="./", data_mode=CoreConst.ALL):
         if name == "":
             continue
         else:
+            #Format: Cell.{cell_name}.{class_name}
             cell.cell_prefix = CoreConst.SEP.join([CoreConst.CELL, name, cell.__class__.__name__])
 
         cell.construct = cell_construct_wrapper(cell.construct, cell)

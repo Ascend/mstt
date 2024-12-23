@@ -57,10 +57,10 @@ class GraphModeCellDump:
             raise Exception("In graph mode, cell dump does not currently support specifying list.")
         if len(self.data_mode) != 1 or self.data_mode[0] not in Const.GRAPH_CELL_DUMP_DATA_MODE_LIST:
             raise Exception("In graph mode and cell dump, data_mode must be one of all, forword, backword.")
-        if self.file_format != "npy":
-            raise Exception("In graph mode and cell dump, file_format must be npy")
+        if self.file_format != []:
+            logger.warning("In graph mode, cell dump does not currently support specifying file_format. The file will be stored in npy format.")
         if not self.net:
-            logger.warning("The model is empty and Cell dump is not enabled.")
+            logger.warning("The model is empty and cell dump is not enabled.")
         return True
 
 
