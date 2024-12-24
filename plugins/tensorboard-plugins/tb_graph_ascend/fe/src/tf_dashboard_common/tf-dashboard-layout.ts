@@ -52,7 +52,7 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
 
       #sidebar {
         height: 100%;
-        width:350px;
+        width: 350px;
         max-width: var(--tf-dashboard-layout-sidebar-max-width, 350px);
         min-width: var(--tf-dashboard-layout-sidebar-min-width, 270px);
         overflow-y: auto;
@@ -63,14 +63,14 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
       }
 
       #sidebar-toggle{
-        width:8px;  
-        background-color:rgb(249 249 249); /* 按钮背景浅灰色 */
+        width: 8px;  
+        background-color: rgb(249 249 249); /* 按钮背景浅灰色 */
         cursor: pointer;
         display: flex;
         justify-content: center;
         align-items: center;
         transition: background-color 0.3s ease;
-        border-left:1px solid #ccc;
+        border-left: 1px solid #ccc;
       }
       /* 切换按钮的箭头 */
       #sidebar-toggle::before {
@@ -95,7 +95,7 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
         border-width: 6px 10px 6px 0;
         border-color: transparent #333 transparent transparent;
       }
-      
+
       #center {
         flex-grow: 1;
         flex-shrink: 1;
