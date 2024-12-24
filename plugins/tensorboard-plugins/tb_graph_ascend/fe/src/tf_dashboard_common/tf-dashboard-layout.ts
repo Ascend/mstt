@@ -85,18 +85,17 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
       #sidebar-toggle:hover {
         background-color:rgb(219, 218, 218); /* 悬停变深灰 */
       }
-      /* 默认收起状态箭头（向右） */
+      /* 收起状态箭头（向右） */
       .sidebar-toggle-expand::before {
-      border-width: 6px 0 6px 10px;
-      border-color: transparent transparent transparent #333;
+        border-width: 6px 0 6px 10px;
+        border-color: transparent transparent transparent #333;
       }
-       /* 默认收起状态箭头（向左） */
+       /* 展开状态箭头（向左） */
       .sidebar-toggle-fold::before {
         border-width: 6px 10px 6px 0;
         border-color: transparent #333 transparent transparent;
       }
-    
-
+      
       #center {
         flex-grow: 1;
         flex-shrink: 1;
@@ -120,10 +119,8 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
   `;
 
   _toggleSidebar(): void {
-    console.log('toggle colors open');
     // 通过 ID 获取元素并隐藏
     const sidebar = this.shadowRoot?.querySelector('#sidebar');
-
     const sidebarToggle = this.shadowRoot?.querySelector('#sidebar-toggle');
     // 检查并切换 display 样式
     if (sidebar) {
