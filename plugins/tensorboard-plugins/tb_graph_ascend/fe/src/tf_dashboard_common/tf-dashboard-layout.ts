@@ -52,6 +52,7 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
 
       #sidebar {
         height: 100%;
+        width:350px;
         max-width: var(--tf-dashboard-layout-sidebar-max-width, 350px);
         min-width: var(--tf-dashboard-layout-sidebar-min-width, 270px);
         overflow-y: auto;
@@ -124,11 +125,10 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
     const sidebar = this.shadowRoot?.querySelector('#sidebar');
 
     const sidebarToggle = this.shadowRoot?.querySelector('#sidebar-toggle');
-    console.log(sidebarToggle);
     // 检查并切换 display 样式
     if (sidebar) {
-      sidebar?.classList.toggle('sider-hidden')// 改为显示
-      sidebarToggle?.classList.toggle('sidebar-toggle-fold');//改变箭头方向
+      sidebar?.classList.toggle('sider-hidden'); // 改为显示
+      sidebarToggle?.classList.toggle('sidebar-toggle-fold'); //改变箭头方向
     }
   }
 }
