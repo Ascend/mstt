@@ -16,9 +16,6 @@
 import numpy as np
 import torch
 import torch_npu
-
-from typing import Any, Callable, Dict, List, Optional, Tuple
-
 from msprobe.pytorch.free_benchmark.perturbed_layers.npu.npu_base_layser import NpuBaseLayer
 from msprobe.pytorch.free_benchmark.common.utils import Tools
 from msprobe.pytorch.free_benchmark.common.enums import DeviceType
