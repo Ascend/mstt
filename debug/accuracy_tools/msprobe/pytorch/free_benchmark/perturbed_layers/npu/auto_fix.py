@@ -14,7 +14,6 @@
 # limitations under the License.
 
 import numpy as np
-
 import torch
 import torch_npu
 
