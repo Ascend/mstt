@@ -54,7 +54,4 @@ class DumpToolFactory:
         if not tool:
             raise Exception(f"Data dump is not supported in {config.execution_mode} mode "
                             f"when dump level is {config.level}.")
-        if tool == GraphModeCellDump:
-            return tool(config, model)
-        else:
-            return tool(config)
+        return tool(config, model) if tool == GraphModeCellDump else tool(config)

@@ -32,9 +32,9 @@ from msprobe.core.common.const import FileCheckConst
 CONSTRUCT_FILE_NAME = "construct.json"
 DEFAULT_RANK_DIR = "rank0"
 KEY_LAYERS = "layers"
-pattern = re.compile(r'(\d+)_(\w+)_(\d+)')
 construct = {}
 np_ms_dtype_dict = {
+    "bool": ms.bool_,
     "int8": ms.int8,
     "byte": ms.byte,
     "int16": ms.int16,
@@ -120,11 +120,16 @@ def cell_construct_wrapper(func, self):
     return new_construct.__get__(self, type(self))
 
 
-def rename_filename(path):
-    # Get all the file names in the folder and sort them by the number after "_".
+# Get all the file names in the folder and sort them by the number after "_".
+def sort_filenames(path):
     filenames = os.listdir(path)
     id_pattern = re.compile(rf'{CoreConst.REPLACEMENT_CHARACTER}(\d+){CoreConst.NUMPY_SUFFIX}$')
     filenames.sort(key=lambda x: int(id_pattern.findall(x)[0]))
+    return filenames
+
+
+def rename_filename(path):
+    filenames = sort_filenames
 
     filename_dict = {}
     for filename in filenames:
@@ -215,10 +220,7 @@ def get_construct(cell_list):
 
 def generate_construct(path):
     global construct
-    # Get all the file names in the folder and sort them by the number after "_".
-    filenames = os.listdir(path)
-    id_pattern = re.compile(rf'{CoreConst.REPLACEMENT_CHARACTER}(\d+){CoreConst.NUMPY_SUFFIX}$')
-    filenames.sort(key=lambda x: int(id_pattern.findall(x)[0]))
+    filenames = sort_filenames
 
     # 提取文件名中Cell.{cell_name}.{class_name}.{data_mode}.{重复调用此cell的序号}字段，并存入cell_list
     cell_list = []
@@ -235,8 +237,8 @@ def generate_construct(path):
     save_json(json_path, construct, indent=1)
 
     # Clear 'construct' and continue processing data for the next path
-    construct={}
-    logger.info(f"==========The genarete_construct phase is Finished!==========")
+    construct = {}
+    logger.info(f"Construct data saved to {json_path}")
 
 
 def process_file(file_path):
@@ -246,19 +248,20 @@ def process_file(file_path):
         logger.info(f"Loaded {file_path}: shape is {npy_content.shape}, dtype is {npy_content.dtype}")
 
         # 文件名举例:Cell.network._backbone.loss.CrossEntropyLoss.forward.0.input.0_float32_165.npy
-        parts = os.path.basename(file_path).split('.')
-        # 使用正则表达式搜索文件名
+        parts = os.path.basename(file_path).split(CoreConst.SEP)
         data_dtype = ""
-        match = pattern.search(parts[-2])
-        if match:
-            # 提取数据类型
-            data_dtype = match.group(2)
-
+        # 获取0_float32_165或者0_in_float32_165中的float32
+        data_dtype_list = parts[-2].split('_')
+        if len(data_dtype_list) > 1:
+            data_dtype = data_dtype_list[-2]
         # op_name是Cell.network._backbone.loss.CrossEntropyLoss.forward.0
-        op_name = '.'.join(parts[:-3])
+        op_name = CoreConst.SEP.join(parts[:-3])
+        ms_dtype = np_ms_dtype_dict.get(data_dtype)
+        if ms_dtype is None:
+            logger.warning(f"Get dtype None from file {file_path}")
         tensor_json = {
             CoreConst.TYPE: 'mindspore.Tensor',
-            CoreConst.DTYPE: str(np_ms_dtype_dict.get(data_dtype)),
+            CoreConst.DTYPE: str(ms_dtype),
             CoreConst.SHAPE: list(npy_content.shape),
             CoreConst.MAX: npy_content.max().item(),
             CoreConst.MIN: npy_content.min().item(),
@@ -289,6 +292,7 @@ def generate_dump_info(path):
 
     with Pool(processes=10) as pool:
         file_paths = []
+        # 传入的path为工具生成的./dump_tensor_data，内容为npy文件
         for root, _, files in os.walk(path):
             for file in files:
                 if file.endswith(FileCheckConst.NUMPY_SUFFIX):
@@ -308,9 +312,10 @@ def generate_dump_info(path):
             dump_data.get(CoreConst.DATA, {}).get(op_name, {}).get(key, []).append(tensor_json)
 
     # 将数据写入dump.json
-    save_json(os.path.join(os.path.dirname(path), 'dump.json'), dump_data, indent=1)
+    json_path = os.path.join(os.path.dirname(path), 'dump.json')
+    save_json(json_path, dump_data, indent=1)
 
-    logger.info(f"Dump data saved to {os.path.join(os.path.dirname(path), 'dump.json')}")
+    logger.info(f"Dump data saved to {json_path}")
 
 
 def generate_stack_info(path):
@@ -320,6 +325,7 @@ def generate_stack_info(path):
 
     stack_data = {}
     file_paths = []
+    # 传入的path为工具生成的./dump_tensor_data，内容为npy文件
     for root, _, files in os.walk(path):
         for file in files:
             if file.endswith(FileCheckConst.NUMPY_SUFFIX):
@@ -327,15 +333,16 @@ def generate_stack_info(path):
     file_paths.sort()
     for file_path in file_paths:
         # 文件名举例:Cell.network._backbone.loss.CrossEntropyLoss.forward.0.input.0_float32_165.npy
-        parts = os.path.basename(file_path).split('.')
+        parts = os.path.basename(file_path).split(CoreConst.SEP)
         # op_name是Cell.network._backbone.loss.CrossEntropyLoss.forward.0
-        op_name = '.'.join(parts[:-3])  # 获取所需的部分路径
+        op_name = CoreConst.SEP.join(parts[:-3])  # 获取所需的部分路径
         stack_data.update({op_name: []})
 
     # 将数据写入dump.json
-    save_json(os.path.join(os.path.dirname(path), 'stack.json'), stack_data, indent=1)
+    json_path = os.path.join(os.path.dirname(path), 'stack.json')
+    save_json(json_path, stack_data, indent=1)
 
-    logger.info(f"Stack data saved to {os.path.join(os.path.dirname(path), 'stack.json')}")
+    logger.info(f"Stack data saved to {json_path}")
 
 
 def process(dump_path):

@@ -38,7 +38,6 @@ class GraphModeCellDump:
         self.check_config()
         self.set_step()
 
-
     @staticmethod
     def step():
         hal.synchronize()
@@ -46,7 +45,6 @@ class GraphModeCellDump:
         step_flag = "<tensordump-update-step>"
         _run_op(ops.TensorDump(), "TensorDump", (step_flag, temp_tensor))
         ops.tensordump(step_flag, temp_tensor)
-
 
     def check_config(self):
         if self.rank != []:
@@ -63,10 +61,8 @@ class GraphModeCellDump:
             logger.warning("The model is empty and cell dump is not enabled.")
         return True
 
-
     def set_step(self):
         _tensordump_set_step(self.step)
-
 
     def handle(self):
         os.environ['MS_JIT_MODULES'] = 'msprobe'
