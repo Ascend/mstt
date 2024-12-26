@@ -233,7 +233,6 @@ class GraphsPlugin(base_plugin.TBPlugin):
         for node in node_ids:
             node_data = self.json_get(json_data, 'NPU', 'node', node, 'data') or self.json_get(json_data, 'node', node, 'data')
             inaccuracy = node_data.get(screen) if node_data is not None else None
-
             # 如果 inaccuracy 为 None，直接检查是否符合条件
             if inaccuracy is None:
                 if precision_none == 1 and (node_data is None or not node_data.get('overflow_level', True)):
@@ -241,7 +240,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 continue  # 跳过后续的处理，进入下一个 node
 
             # 对于 inaccuracy 是浮动类型，检查是否在某个子范围内
-            if isinstance(inaccuracy, float):
+            if inaccuracy in {1, float}:
                 for group in grouped_screen_set:
                     if all(g is not None for g in group) and group[0] <= inaccuracy <= group[1]:
                         inaccuracy_node_ids.append(node)
