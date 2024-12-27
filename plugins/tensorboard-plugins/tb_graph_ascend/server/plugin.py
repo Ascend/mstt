@@ -239,15 +239,17 @@ class GraphsPlugin(base_plugin.TBPlugin):
                     inaccuracy_node_ids.append(node)
                 continue  # 跳过后续的处理，进入下一个 node
 
-            # 对于 inaccuracy 是浮动类型，检查是否在某个子范围内
-            if inaccuracy in {1, float}:
+            # 对于 inaccuracy 是数字类型，检查是否在某个子范围内，精度误差
+            if isinstance(inaccuracy, (int, float)):
                 for group in grouped_screen_set:
                     if all(g is not None for g in group) and group[0] <= inaccuracy <= group[1]:
                         inaccuracy_node_ids.append(node)
                         break  # 找到符合条件的，跳出当前循环
-            # 对于非浮动的 inaccuracy，检查是否在 grouped_screen_set 中
+            # 对于非数字的 inaccuracy，检查是否在 grouped_screen_set 中，溢出检测
             elif inaccuracy in grouped_screen_set:
                 inaccuracy_node_ids.append(node)
+            else:
+                logger.error(f'The inaccuracy in {node} is not a valid value')
 
         return http_util.Respond(request, inaccuracy_node_ids, "application/json")
     

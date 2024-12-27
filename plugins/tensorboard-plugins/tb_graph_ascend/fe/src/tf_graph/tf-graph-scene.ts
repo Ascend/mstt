@@ -382,7 +382,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
           startY = event.clientY;
         }
       }, 15),
-    ); // 每15毫秒调用一次
+    ); // 节流，限制触发频率。每15毫秒，事件最多执行一次
     svgElement.addEventListener('wheel', (event: WheelEvent) => {
       const currentTime = performance.now();
       const deltaTime = currentTime - lastTime;
