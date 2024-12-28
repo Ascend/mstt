@@ -7,7 +7,8 @@
     "buildLinux": "cross-env NODE_ENV=production webpack && cp dist/index.html ../server/static/",
     "buildWin": "cross-env NODE_ENV=production webpack && copy dist\\index.html ..\\server\\static\\",
     "dev": "webpack server",
-    "prettier": "prettier --config ./.prettierrc --write ./src/**/*.ts"
+    "prettier": "prettier --config ./.prettierrc --write ./src/**/*.ts",
+    "build":"cd .. && python setup.py bdist_wheel"
   },
   "devDependencies": {
     "@types/d3": "5.7.2",
