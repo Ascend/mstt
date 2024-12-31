@@ -53,6 +53,7 @@ const pollRequest = (f: ((data: any) => any) = () => { }, type: string, params?:
 eventBus.on('removeFile', () => clearPollRequest(getChartsDataPoll));
 
 export const UpLoadFile = observer(({ lossShowInfo }: { lossShowInfo: LossShowInfo; }): JSX.Element => {
+    const { t } = useTranslation('lossShow');
     const handleData = (body: NewFileResponseBody) => {
         if (body.data.length > 0) {
             lossShowInfo.modifyNewFileList(body.data);
@@ -88,8 +89,7 @@ export const UpLoadFile = observer(({ lossShowInfo }: { lossShowInfo: LossShowIn
             lossShowInfo.clearFileList();
             eventBus.emit('updataChartData');
         } catch (error) {
-            console.log(error);
-            message.error('数据解析失败');
+            message.error(`${t('parseFailed')}:${error}`);
         }
 
     };
