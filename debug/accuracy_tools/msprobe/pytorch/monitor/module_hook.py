@@ -22,7 +22,7 @@ from functools import partial
 import torch
 import torch.distributed as dist
 from msprobe.core.common.const import MonitorConst
-from msprobe.core.common.file_utils import load_json
+from msprobe.core.common.file_utils import load_json, save_json
 from msprobe.core.common.log import logger
 from msprobe.pytorch.monitor.anomaly_analyse import AnomalyDataWriter
 # from msprobe.pytorch.monitor.anomaly_gradient_analyse import compute_anomaly_mbs_index, DataHolder, gbs_grad_norm_anyalyse
@@ -442,26 +442,29 @@ class TrainerMon:
         self._patch_grad_sync()
         self.hook_modules(model, grad_acc_steps)
             
-    def anomaly_sourcedata_analyse(self, iteration, grad_norm, data, dp_group):
+    def anomaly_sourcedata_analyse(self, iteration=1, grad_norm=None, data=None, dp_group=None):
         if not (self.wg_distribution and self.data_backtrack_ops["enable"]):
             raise Exception("wg_distribution and data_backtrack_ops.enable must be true")
-            return
+        if not (isinstance(self.data_backtrack_ops["first_monitor_iteration"], int) and self.data_backtrack_ops["first_monitor_iteration"]> 0):
+            raise Exception("config data_backtrack_ops.first_monitor_iteration must be int type and bigger than 0")
+        if not (self.data_backtrack_ops["grad_acc_norm_threshold"]> 1):
+            raise Exception("config data_backtrack_ops.grad_acc_norm_threshold must bigger than 1")
         if not self.is_in_pipline_last_stage_ranks:
             return 
         DataHolder.reset_abnormal_signal()
         if (iteration + 1) > self.data_backtrack_ops["first_monitor_iteration"]:
             grad_norm_is_anomaly = self._anomaly_grad_norm_closure(grad_norm, iteration)
             if grad_norm_is_anomaly:
+                print(f'rank{dist.get_rank()} grad_norm is anomaly')
                 threshold = self.data_backtrack_ops["grad_acc_norm_threshold"] # 梯度累积的阈值
                 result_dict = compute_anomaly_mbs_index(threshold, self.data_backtrack_ops["ops"], iteration + 1, self.grad_context.acc_grad["grad_list"])
                 mbs_index = result_dict.get('mbs_index')
                 mbs_grad_norm = result_dict.get('mbs_grad_norm')
-                if len(mbs_index):
+                # 校验mbs_index是否非空
+                if len(mbs_index): 
                     DataHolder.add_abnormal_signal(iteration + 1, mbs_index, [self.rank], mbs_grad_norm)
         self.grad_context.rest_grad_list() # 清除保存的grad_acc数据
         DataHolder.global_iteration = iteration + 1
-
-        print(f'DataHolder.abnormal_signal {DataHolder.abnormal_signal}')
         data_parallel_ranks = torch.distributed.get_process_group_ranks(dp_group)
         if self.is_in_pipline_last_stage_ranks and data:
             self.save_abnormal_ids(DataHolder, data, data_parallel_ranks)
@@ -614,9 +617,9 @@ class TrainerMon:
                     self.ratio_heatmap_visualizer[param_name].visualize(
                         get_summary_writer_tag_name(param_name, 'adam_ratio', rank), context.step, self.summary_writer)
 
-            if context.metric_dict:
-                self.write_metrics(self.ops, self.summary_writer, context.metric_dict, context.step, 'other')
-            context.metric_dict.clear()
+            # if context.metric_dict:
+            #     self.write_metrics(self.ops, self.summary_writer, context.metric_dict, context.step, 'other')
+            # context.metric_dict.clear()
             context.step += 1
             if self.anomaly_data_factory:
                 self.anomaly_data_writer.write_detected_json(self.summary_writer.get_anomalies())
@@ -900,7 +903,7 @@ class TrainerMon:
                 if is_monitor_mbs_grad:
                     context_dict[key] = param.main_grad.clone() if self.params_have_main_grad else param.grad.clone()
 
-                    if param.micro_step in context_acc_grad['grad_list']:
+                    if param.micro_step in context_acc_grad['grad_list']: # 确保字典中有param.micro_step书属性
                         context_acc_grad['grad_list'][param.micro_step][key] = context_dict[key]
                     else:
                         context_acc_grad['grad_list'][param.micro_step] = { key: context_dict[key] }
@@ -918,46 +921,56 @@ class TrainerMon:
         self.weight_hooked = True
 
 
-    def write_abnormal_ids(self, json_path, anomalies_data):
-        with open(json_path, 'w', encoding='utf-8') as f:
-            json.dump(anomalies_data, f, ensure_ascii=False, indent=2)
-
     def save_abnormal_ids(self, DataHolder, data, last_stage_data_ranks: None):
         global_iteration = DataHolder.global_iteration
-        abnormal_iteration = DataHolder.abnormal_signal["abnormal_iteration"]
-        micro_batch_ids = DataHolder.abnormal_signal["micro_batch_ids"]
-        micro_batch_grad = DataHolder.abnormal_signal["micro_batch_grad"]
-
+        abnormal_iteration = DataHolder.abnormal_signal.get("abnormal_iteration", 0)
+        micro_batch_ids = DataHolder.abnormal_signal.get("micro_batch_ids", [])
+        micro_batch_grad = DataHolder.abnormal_signal.get("micro_batch_grad", [])
+        
         global_rank = torch.distributed.get_rank()
-
+        
         if last_stage_data_ranks and global_rank in last_stage_data_ranks:
-
             global_rank_position = last_stage_data_ranks.index(global_rank)
-
+        
             if (self.last_global_iteration[global_rank_position] is not None and
-                global_iteration != self.last_global_iteration[global_rank_position]):
-
+                    global_iteration != self.last_global_iteration[global_rank_position]):
+        
                 if abnormal_iteration != 0 and len(micro_batch_ids) != 0:
-                    new_micro_batch_ids = [0] * len(self.ids_cache[global_rank_position]["dataset_id"])
-                    
-                    self.ids_cache[global_rank_position]["micro_batch_grad"] = micro_batch_grad
-
-                    for item in micro_batch_ids:
-                        new_micro_batch_ids[item - 1] = 1
-                    self.ids_cache[global_rank_position]["micro_batch_ids"] = new_micro_batch_ids
-
-                    anomaly_json = f'globalstep_{global_iteration}_{global_rank_position}_output.json'
-                    anomaly_gradient_file = os.path.join(self.anomaly_gradient_path, anomaly_json)
-
-                    self.write_abnormal_ids(anomaly_gradient_file, self.ids_cache[global_rank_position])
+                    if global_rank_position < len(self.ids_cache):
+                        dataset_id_length = len(self.ids_cache[global_rank_position]["dataset_id"])
+                        new_micro_batch_ids = [0] * dataset_id_length
+                        self.ids_cache[global_rank_position]["micro_batch_grad"] = micro_batch_grad
+        
+                        for item in micro_batch_ids:
+                            if 1 <= item <= dataset_id_length:
+                                new_micro_batch_ids[item - 1] = 1
+                            else:
+                                print(f"警告：micro_batch_ids 中的索引 {item} 越界。")
+                        self.ids_cache[global_rank_position]["micro_batch_ids"] = new_micro_batch_ids
+        
+                        anomaly_json = f'globalstep_{global_iteration}_{global_rank_position}_output.json'
+                        anomaly_gradient_file = os.path.join(self.anomaly_gradient_path, anomaly_json)
+        
+                        print(f'write_abnormal_ids, global_rank_position{global_rank_position}')
+                        save_json(anomaly_gradient_file, self.ids_cache[global_rank_position])
+                    else:
+                        print(f"警告：global_rank_position {global_rank_position} 越界。")
                 else:
-                    self.ids_cache[global_rank_position]["micro_batch_ids"] = [0] * len(self.ids_cache[global_rank_position]["dataset_id"])
+                    if global_rank_position < len(self.ids_cache):
+                        self.ids_cache[global_rank_position]["micro_batch_ids"] = [0] * len(self.ids_cache[global_rank_position]["dataset_id"])
+        
+                if global_rank_position < len(self.ids_cache):
+                    self.ids_cache[global_rank_position]["dataset_id"] = []
+                    self.ids_cache[global_rank_position]["document_ids"] = []
+        
+            if global_rank_position < len(self.ids_cache):
+                if len(data) >= self.micro_batch_number:
+                    self.ids_cache[global_rank_position]["dataset_id"] = [data_item["dataset_id"].tolist() for data_item in data[0: self.micro_batch_number]]
+                    self.ids_cache[global_rank_position]["document_ids"] = [data_item["document_ids"].tolist() for data_item in data[0: self.micro_batch_number]]
+                else:
+                    print(f"警告：data 的长度 {len(data)} 小于 micro_batch_number {self.micro_batch_number}。")
+        
+            if global_rank_position < len(self.ids_cache):
+                self.last_global_iteration[global_rank_position] = global_iteration
 
-                self.ids_cache[global_rank_position]["dataset_id"] = []
-                self.ids_cache[global_rank_position]["document_ids"] = []
-
-            
-            self.ids_cache[global_rank_position]["dataset_id"] = [data_item["dataset_id"].tolist() for data_item in data[0: self.micro_batch_number]]
-            self.ids_cache[global_rank_position]["document_ids"]= [data_item["document_ids"].tolist() for data_item in data[0: self.micro_batch_number]]
-            
-            self.last_global_iteration[global_rank_position] = global_iteration
+       
