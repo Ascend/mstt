@@ -46,10 +46,8 @@ class APIInfo:
 
         parts = api_name.split(Const.SEP)
 
-        # Handle different cases based on number of parts
-        if len(parts) == 0:
-            return ""
-        elif len(parts) == 1:
-            return parts[0].lower()
-        else:
-            return Const.SEP.join(parts[:2]).lower()
+        for i, part in enumerate(parts):
+            if part.isdigit():
+                return Const.SEP.join(parts[:i]).lower()
+
+        return api_name
