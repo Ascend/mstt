@@ -48,6 +48,8 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         width: 100%;
         height: 100%;
         opacity: 1;
+        display: flex;
+        flex-direction: column;
       }
 
       .container.loading {
@@ -90,8 +92,15 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
       }
 
       #main {
+ 
         width: 100%;
         height: 100%;
+      }
+
+      #tab-info{
+        height: 20%;
+        border: 1px solidrgb(0, 0, 0);
+        margin:0 8px 8px 0;
       }
 
       #progress-bar {
@@ -173,6 +182,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
           auto-extract-nodes="[[autoExtractNodes]]"
         ></tf-graph>
       </div>
+      <div id='tab-info'></div>
       <div id="info">
         <tf-graph-info
           id="graph-info"
@@ -338,7 +348,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         isResizing = false;
         //鼠标抬起重新渲染一遍组件
         this.selectNodeCopy = _.cloneDeep(this.selectedNode);
-        this.set('selectedNode','refresh'); // 临时切换到指定node名称，触发信息看板临时刷新
+        this.set('selectedNode', 'refresh'); // 临时切换到指定node名称，触发信息看板临时刷新
         this.set('selectedNode', this.selectNodeCopy); // 恢复原值
 
         document.removeEventListener('mousemove', handleMouseMove);
