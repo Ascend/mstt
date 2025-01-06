@@ -51,7 +51,7 @@ MAX_NUM_GPUS=8
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 
 # 3. 模型结构参数脚本，读取模型结构命令行参数
-ascend_model_script="$script_DIR/ascendcloud_model_${1}_${2}.sh"
+ascend_model_script="$SCRIPT_DIR/ascendcloud_model_${1}_${2}.sh"
 
 model_script="$SCRIPT_DIR/model_${1}_${2}.sh"
 
@@ -89,7 +89,7 @@ MODEL_SIZE=$2
 
 # 4. 数据落盘地址
 PROFILING_PATH="${RUNTIME_PATH}/profiled-data-${MODEL_NAME}-${MODEL_SIZE}${SUFFIX}" # 若目录不存在， 则会自动创建
-if [ "#$" -lt 8]; then
+if [ "$#" -lt 8]; then
   rm -rf $PROFILING_PATH # 未指定时，才删除重复拉起的目录，但目前没用
 fi
 mkdir -p ${PROFILING_PATH}
@@ -113,7 +113,7 @@ torch_run() {
     let dp=ep
   fi
   if ((tp * dp > MAX_NUM_GPUS || tp == 1 && sp == 1)); then
-    return
+    return 1
   fi
   EXP_ID="tp${tp}_sp${sp}_ep${ep}"
   echo "=================== working on ${EXP_ID} ========================"
@@ -126,7 +126,7 @@ torch_run() {
     --distributed-timeout-minutes 5
   "
   if [ "${ep}" -ge 1 ]; then
-    SUMMARIZE_ARGS="${SUMMARIZE_ARGS} ${MOE_ARGS} --export-model-parallel-size ${ep}"
+    SUMMARIZE_ARGS="${SUMMARIZE_ARGS} ${MOE_ARGS} --expert-model-parallel-size ${ep}"
   fi
   if [ "${sp}" -eq 1 ]; then
     SUMMARIZE_ARGS="${SUMMARIZE_ARGS} --sequence-parallel"
@@ -135,11 +135,11 @@ torch_run() {
   SUMMARIZE_ARGS="${SUMMARIZE_ARGS} --prof-mbs-limit ${mbs_limit}"
   echo [TIME] before profiling ${EXP_ID} : $(date '+%Y-%m-%d-%H-%M-%S') >> ${PROFILING_PATH}/profiling_${MODEL_NAME}.log
 
-  torch_run ${DISTRIBUTED_ARGS} --nproc_per_node ${gpu} $SCRIPT_DIR/../block_profiler.py \
+  torchrun ${DISTRIBUTED_ARGS} --nproc_per_node ${gpu} $SCRIPT_DIR/../block_profiler.py \
     ${SUMMARIZE_ARGS} \
     2>&1 | tee ${PROFILING_PATH}/profiling_${MODEL_NAME}_${EXP_ID}.log
 
-    echo [TIME] after profiling ${EXP_ID} : $(date '+%Y-%m-%d-%H-%M-%S') >> $(PROFILING_PATH)/profiling_${MODEL_NAME}.log
+    echo [TIME] after profiling ${EXP_ID} : $(date '+%Y-%m-%d-%H-%M-%S') >> ${PROFILING_PATH}/profiling_${MODEL_NAME}.log
 }
 
 # 6. 拉起该次profiler任务： tp sp ep mbs_limit
