@@ -370,13 +370,15 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     window.addEventListener('mouseup', () => {
       isDragging = false;
     });
+    svgElement.addEventListener('mousemove', (event: MouseEvent) => {
+      [this.mouseX, this.mouseY] = [event.clientX, event.clientY];
+    });
     svgElement.addEventListener(
-      'mousemove',
+      'mousemove', // 不能根据鼠标移动来ws，提节流方法
       _.throttle((event: MouseEvent) => {
-        [this.mouseX, this.mouseY] = [event.clientX, event.clientY];
         if (isDragging) {
-          this.x = Math.min(Math.max(this.x + (event.clientX - startX) / 2, -10000), 10000);
-          this.y = Math.min(Math.max(this.y + (event.clientY - startY) / 2, -10000), 10000);
+          this.x = this.x + (event.clientX - startX) / 2;
+          this.y = this.y + (event.clientY - startY) / 2;
           this._moveView();
           startX = event.clientX;
           startY = event.clientY;
@@ -389,7 +391,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
       if (deltaTime > 16) {
         // 确保每帧调用
         const deltaY = Math.sign(event.deltaY) * Math.min(Math.abs(event.deltaY), maxDelta);
-        this.y = Math.min(Math.max(this.y - deltaY * smoothFactor * 2, -10000), 10000);
+        this.y = this.y - deltaY * smoothFactor * 2;
         this._moveView();
         lastTime = currentTime;
       }
