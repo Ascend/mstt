@@ -13,12 +13,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
 
-import {customElement, observe, property} from '@polymer/decorators';
-import {PolymerElement} from '@polymer/polymer';
+import { customElement, observe, property } from '@polymer/decorators';
+import { PolymerElement } from '@polymer/polymer';
 import * as d3 from 'd3';
 import * as _ from 'lodash';
-import {DarkModeMixin} from '../polymer/dark_mode_mixin';
-import {LegacyElementMixin} from '../polymer/legacy_element_mixin';
+import { DarkModeMixin } from '../polymer/dark_mode_mixin';
+import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import * as tb_debug from '../tb_debug';
 import '../tf_dashboard_common/tensorboard-color';
 import * as tf_graph from '../tf_graph_common/graph';
@@ -27,31 +27,31 @@ import * as tf_graph_minimap from '../tf_graph_common/minimap';
 import * as tf_graph_scene_node from '../tf_graph_common/node';
 import * as tf_graph_render from '../tf_graph_common/render';
 import * as tf_graph_scene from '../tf_graph_common/scene';
-import {TfGraphScene} from '../tf_graph_common/tf-graph-scene';
+import { TfGraphScene } from '../tf_graph_common/tf-graph-scene';
 import * as tf_graph_util from '../tf_graph_common/util';
 import './tf-graph-minimap';
-import {template} from './tf-graph-scene.html';
+import { template } from './tf-graph-scene.html';
 
 @customElement('tf-graph-scene')
 class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) implements TfGraphScene {
   static readonly template = template;
-  @property({type: Number})
+  @property({ type: Number })
   _step: number = 20;
-  @property({type: Number})
+  @property({ type: Number })
   _scaleStep: number = 1;
-  @property({type: Number})
+  @property({ type: Number })
   mouseX: number = 0;
-  @property({type: Number})
+  @property({ type: Number })
   mouseY: number = 0;
-  @property({type: Number})
+  @property({ type: Number })
   x: number = 0;
-  @property({type: Number})
+  @property({ type: Number })
   y: number = 0;
-  @property({type: Object})
+  @property({ type: Object })
   renderHierarchy: tf_graph_render.RenderGraphInfo;
-  @property({type: String})
+  @property({ type: String })
   name: string;
-  @property({type: Boolean})
+  @property({ type: Boolean })
   traceInputs: boolean;
 
   // For each render hierarchy, we only fit it to the viewport once (when the scene is attached to
@@ -61,19 +61,19 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
   // that behavior.
 
   /** Whether the scene has fit the current render hierarchy (to the viewport) at least once. */
-  @property({type: Boolean})
+  @property({ type: Boolean })
   _hasRenderHierarchyBeenFitOnce: boolean;
 
   /** Whether this scene element is currently attached to a parent element. */
-  @property({type: Boolean})
+  @property({ type: Boolean })
   _isAttached: boolean;
 
   /** This property is a d3_zoom object. */
-  @property({type: Object})
+  @property({ type: Object })
   _zoom: object;
 
   /** This property is a d3_drag object. */
-  @property({type: Object})
+  @property({ type: Object })
   _drag: object;
 
   @property({
@@ -94,7 +94,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
 
   // An optional callback that implements the tf.graph.edge.EdgeSelectionCallback signature. If
   // provided, edges are selectable, and this callback is run when an edge is selected.
-  @property({type: Object})
+  @property({ type: Object })
   handleEdgeSelected: object;
 
   /** Keeps track of if the graph has been zoomed/panned since loading */
@@ -136,7 +136,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
    * tf_graph_scene_node when computing node color by structure.
    * This property is a d3.scale.ordinal object.
    */
-  @property({type: Object}) templateIndex: (name: string) => number | null;
+  @property({ type: Object }) templateIndex: (name: string) => number | null;
 
   /**
    * A minimap object to notify for zoom events.
@@ -202,12 +202,12 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     type: Number,
   })
   maxMetanodeLabelLength: number = 50;
-  @property({type: Object})
+  @property({ type: Object })
   progress: any;
 
   // An array of ContextMenuItem objects. Items that appear in the context
   // menu for a node.
-  @property({type: Array})
+  @property({ type: Array })
   nodeContextMenuItems: unknown[];
   getNode(nodeName) {
     return this.renderHierarchy.getRenderNodeByName(nodeName);
@@ -373,6 +373,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     svgElement.addEventListener('mousemove', (event: MouseEvent) => {
       [this.mouseX, this.mouseY] = [event.clientX, event.clientY];
     });
+    // prettier-ignore
     svgElement.addEventListener(
       'mousemove', // 不能根据鼠标移动来ws，提节流方法
       _.throttle((event: MouseEvent) => {
@@ -385,6 +386,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
         }
       }, 15),
     ); // 节流，限制触发频率。每15毫秒，事件最多执行一次
+    // prettier-ignore
     svgElement.addEventListener('wheel', (event: WheelEvent) => {
       const currentTime = performance.now();
       const deltaTime = currentTime - lastTime;
