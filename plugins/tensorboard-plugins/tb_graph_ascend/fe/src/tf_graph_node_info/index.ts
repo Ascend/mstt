@@ -1,5 +1,5 @@
 import { PolymerElement, html } from '@polymer/polymer';
-import { customElement, property } from '@polymer/decorators';
+import { computed,customElement, property } from '@polymer/decorators';
 import './components/tf_vaadin_table/index';
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
@@ -35,7 +35,7 @@ class TfGraphNodeInfo extends PolymerElement {
         width: 100%;
       }
       .vertical-line{
-        width:1px;
+        width:2px;
         height:100%;
         background-color: #e0e0e0;
       }
@@ -61,6 +61,57 @@ class TfGraphNodeInfo extends PolymerElement {
       <div tab="stack-info-tab" class='vaadin-tab-content'>This is the Payment tab content</div>
     </vaadin-tabsheet>
   `;
+  }
+
+  @property({
+    type: Object,
+    computed: '_getNode(selectedNode, graphHierarchy)',
+    observer: '_resetState',
+  })
+  _node: any;
+
+  @computed('_node')
+  get _inputsData(): Array<{ key: string; value: any }> {
+    const node = this._node;
+    let nodeName = '';
+    if (!node || !node.inputData) {
+      return [];
+    }
+    if (this._node.name.startsWith('N___') || this._node.name.startsWith('B___')) {
+      nodeName = this._node.name.slice(4);
+    } else {
+      nodeName = this._node.name;
+    }
+    // 深拷贝 node.inputData，以免直接修改原始数据
+    const inputDataCopy = _.cloneDeep(node.inputData);
+    const foundMatchItem = matchStorage.find(
+      (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
+    );
+    if (foundMatchItem) {
+      let counter = 0;
+      for (let key of Object.keys(inputDataCopy)) {
+        if (this._node.name.startsWith('N___')) {
+          const item = inputDataCopy[key];
+          if (item.hasOwnProperty('Norm') && matchStorage.length !== 0 && foundMatchItem[2].length !== 0) {
+            for (let [_key, value] of foundMatchItem[2][counter].entries()) {
+              item[value[0]] = value[1];
+            }
+          }
+        }
+        counter++;
+        if (counter === foundMatchItem[2].length) {
+          break;
+        }
+      }
+    }
+    // 使用 inputDataCopy 生成输出，而不影响原始的 node.outputData
+    return Object.keys(inputDataCopy).map((key, _index) => {
+      const uniqueKey = `${key.replace(`${nodeName}.`, '')}`;
+      return {
+        key: uniqueKey,
+        value: this._objectToArray(inputDataCopy[key]),
+      };
+    });
   }
 
 }

@@ -103,8 +103,6 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         border-top: 2px solidrgb(153, 152, 152);
       }
 
-     
-
       #progress-bar {
         display: flex;
         flex-direction: column;

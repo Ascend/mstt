@@ -531,6 +531,9 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
   }
   @computed('_node', 'tooltips')
   get _inputsData(): Array<{ key: string; value: any }> {
+    console.log('this._node',this._node);
+    console.log('this.tooltips',this.tooltips);
+    console.log('this.matchStorage',matchStorage);
     const node = this._node;
     let nodeName = '';
     if (!node || !node.inputData) {
