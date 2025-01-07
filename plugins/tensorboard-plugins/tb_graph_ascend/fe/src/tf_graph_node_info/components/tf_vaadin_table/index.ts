@@ -13,9 +13,8 @@ class TfVaadinTable extends PolymerElement {
         }
 
         .vaadin-grid {
-          width: 100%;
           height: 100%;
-          /* height: 300px; */
+          font-size: 14px;
         }
       </style>
       <!-- 绑定 data 到 vaadin-grid 的 items -->
