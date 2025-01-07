@@ -200,7 +200,6 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
           debugger-numeric-alerts="[[debuggerNumericAlerts]]"
           tooltips="[[tooltips]]"
           all-steps-mode-enabled="{{allStepsModeEnabled}}"
-          compat-node-title="[[compatNodeTitle]]"
           on-node-toggle-inclusion="_onNodeInclusionToggled"
           on-node-toggle-seriesgroup="_onNodeSeriesGroupToggled"
         >
@@ -280,10 +279,6 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
     notify: true,
   })
   selectedEdge: tf_graph_render.EdgeData;
-  @property({
-    type: String,
-  })
-  compatNodeTitle: string = 'TPU Compatibility';
   // A function with signature EdgeThicknessFunction that computes the
   // thickness of a given edge.
   @property({ type: Object })

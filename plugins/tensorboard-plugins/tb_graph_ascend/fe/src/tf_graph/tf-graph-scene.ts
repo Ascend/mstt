@@ -131,14 +131,6 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
   _maxZoomDistanceForClick: number = 20;
 
   /**
-   * Scale mapping from template name to a number between 0 and N-1
-   * where N is the number of different template names. Used by
-   * tf_graph_scene_node when computing node color by structure.
-   * This property is a d3.scale.ordinal object.
-   */
-  @property({ type: Object }) templateIndex: (name: string) => number | null;
-
-  /**
    * A minimap object to notify for zoom events.
    */
   private minimap: tf_graph_minimap.Minimap;
@@ -258,7 +250,6 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     if (!renderHierarchy) {
       return;
     }
-    this.templateIndex = renderHierarchy.hierarchy.getTemplateIndex();
     tf_graph_util.time(
       'tf-graph-scene (layout):',
       function () {
@@ -370,26 +361,30 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     window.addEventListener('mouseup', () => {
       isDragging = false;
     });
+    svgElement.addEventListener('mousemove', (event: MouseEvent) => {
+      [this.mouseX, this.mouseY] = [event.clientX, event.clientY];
+    });
+    // prettier-ignore
     svgElement.addEventListener(
-      'mousemove',
+      'mousemove', // 不能根据鼠标移动来ws，提节流方法
       _.throttle((event: MouseEvent) => {
-        [this.mouseX, this.mouseY] = [event.clientX, event.clientY];
         if (isDragging) {
-          this.x = Math.min(Math.max(this.x + (event.clientX - startX) / 2, -10000), 10000);
-          this.y = Math.min(Math.max(this.y + (event.clientY - startY) / 2, -10000), 10000);
+          this.x = this.x + ((event.clientX - startX) / 2);
+          this.y = this.y + ((event.clientY - startY) / 2);
           this._moveView();
           startX = event.clientX;
           startY = event.clientY;
         }
       }, 15),
     ); // 节流，限制触发频率。每15毫秒，事件最多执行一次
+    // prettier-ignore
     svgElement.addEventListener('wheel', (event: WheelEvent) => {
       const currentTime = performance.now();
       const deltaTime = currentTime - lastTime;
       if (deltaTime > 16) {
         // 确保每帧调用
         const deltaY = Math.sign(event.deltaY) * Math.min(Math.abs(event.deltaY), maxDelta);
-        this.y = Math.min(Math.max(this.y - deltaY * smoothFactor * 2, -10000), 10000);
+        this.y = this.y - (deltaY * smoothFactor * 2);
         this._moveView();
         lastTime = currentTime;
       }
