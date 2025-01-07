@@ -21,7 +21,7 @@ import * as tf_graph from '../tf_graph_common/graph';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 import * as tf_graph_render from '../tf_graph_common/render';
 import '../tf_graph_info/tf-graph-info';
-import '../tf_vaadin_table/index'
+import '../tf_graph_node_info/index';
 import * as _ from 'lodash';
 
 /**
@@ -99,12 +99,11 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
 
       #tab-info{
         height: 30%;
+        background-color: #ffffff;
+        border-top: 2px solidrgb(153, 152, 152);
       }
 
-      .vaadin-table{
-        height: calc(100% - 4px) ;
-        width: calc(100% - 4px);
-      }
+     
 
       #progress-bar {
         display: flex;
@@ -186,7 +185,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         ></tf-graph>
       </div>
       <div id='tab-info'>
-        <simple-vaadin-table class='vaadin-table'></simple-vaadin-table>
+        <tf-graph-vaadin-tab class='tf-graph-node-info'></tf-graph-vaadin-tab>
       </div>
       <div id="info">
         <tf-graph-info
