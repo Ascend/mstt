@@ -22,7 +22,7 @@ class TfVaadinTable extends PolymerElement {
         }
       </style>
       <vaadin-grid
-        on-click="handleCellClick" 
+        on-click="handleGridClick" 
         items="[[inputDataset]]" 
         class="vaadin-grid"
         theme="force-outline no-border row-stripes"
@@ -40,7 +40,14 @@ class TfVaadinTable extends PolymerElement {
   }
 
   @property({ type: Object })
-  handleCellClick?: (e: MouseEvent) => void;
+  syncGrid!: HTMLElement; // 点击高亮需要同步的表格元素
+
+  @property({ type: Object })
+  handleCellClick!: (e: MouseEvent, syncGrid: HTMLElement) => void;
   
+  handleGridClick(e: MouseEvent) {
+    console.log('this.subTable',this.syncGrid)
+    this.handleCellClick(e,this.syncGrid) // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
+  }
 
 }

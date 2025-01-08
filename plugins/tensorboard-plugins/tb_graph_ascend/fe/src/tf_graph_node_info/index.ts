@@ -55,14 +55,14 @@ class TfGraphNodeInfo extends PolymerElement {
             <tf-vaadin-table 
               id='main-table' 
               class='io-vaadin-table' 
+              sync-grid='[[subTable]]'
               input-dataset="[[inputDataset]]"
-              sub-table="subTable"
               handle-cell-click="[[handleGridCellClick]]"
             ><tf-vaadin-table/>
           </div>
           <div class='vertical-line'></div>
           <div class='table-wrapper'>
-            <tf-vaadin-table id='subTable' class='io-vaadin-table' input-dataset="[[inputDataset]]"><tf-vaadin-table/>
+            <tf-vaadin-table id='sub-table' class='io-vaadin-table' input-dataset="[[inputDataset]]"><tf-vaadin-table/>
           </div>
         </div>
       </div>
@@ -71,9 +71,8 @@ class TfGraphNodeInfo extends PolymerElement {
   `;
   }
 
-  // 使用 @query 装饰器获取 #myDiv 元素
-  @query('vaadin-tab')
-  subTable!: HTMLElement;
+  @property({ type: Object })
+  subTable: any;
 
   @property({ type: Object })
   selectedNode: any;
@@ -136,11 +135,17 @@ class TfGraphNodeInfo extends PolymerElement {
     this.set('inputDataset', inputDataset);
   }
 
+  override ready() {
+    super.ready();
+    console.log(this.shadowRoot?.querySelector('#sub-table'))
+    this.set('subTable', this.shadowRoot?.querySelector('#sub-table'));
+  }
+
   _getNode(selectedNode) {
     return this.graphHierarchy?.node(selectedNode);
   }
 
-  handleGridCellClick(e: MouseEvent) {
+  handleGridCellClick(e: MouseEvent, syncGrid: HTMLElement) {
     const target = e.composedPath()[0] as HTMLElement; // 获取点击的目标元素
     const slotValue = target.getAttribute('slot');  // 提取 slot 属性
     if (!slotValue || !slotValue.startsWith('vaadin-grid-cell-content-')) return;
@@ -152,15 +157,17 @@ class TfGraphNodeInfo extends PolymerElement {
     highlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));// 清除所有高亮样式
     target.classList.add('highlight-cell');  // 添加高亮样式到当前单元格
 
-
-    // console.log('subTable',this)
-    // const subGripdhighlightedCells = this.shadowRoot?.querySelectorAll('.highlight-cell');
-    // subGripdhighlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));  // 清除第标杆表格的高亮样式
-    // const subTargetCell = this.shadowRoot?.querySelectorAll(`vaadin-grid-cell-content[slot="${slotValue}"]`); // 查找标杆表格中的目标单元格
-    // console.log(this.shadowRoot)
-  
-
+    const subGripdhighlightedCells = syncGrid.shadowRoot?.querySelectorAll('.highlight-cell');
+    subGripdhighlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));  // 清除第标杆表格的高亮样式
+    console.log(slotValue)
+    const subTargetCell = syncGrid.shadowRoot?.querySelector(`vaadin-grid-cell-content[slot="${slotValue}"]`) as unknown as HTMLElement; // 查找标杆表格中的目标单元格
+    console.log('subTargetCell', subTargetCell);
+    subTargetCell.classList.add('highlight-cell');  // 添加高亮样式到当前单元格
   }
 
+}
+
+function override(target: TfGraphNodeInfo, propertyKey: 'ready', descriptor: TypedPropertyDescriptor<() => void>): void | TypedPropertyDescriptor<() => void> {
+  throw new Error('Function not implemented.');
 }
 
