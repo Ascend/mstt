@@ -58,11 +58,19 @@ class TfGraphNodeInfo extends PolymerElement {
               sync-grid='[[subTable]]'
               input-dataset="[[inputDataset]]"
               handle-cell-click="[[handleGridCellClick]]"
-            ><tf-vaadin-table/>
+            >
+            <tf-vaadin-table/>
           </div>
           <div class='vertical-line'></div>
           <div class='table-wrapper'>
-            <tf-vaadin-table id='sub-table' class='io-vaadin-table' input-dataset="[[inputDataset]]"><tf-vaadin-table/>
+            <tf-vaadin-table 
+              id='sub-table' 
+              class='io-vaadin-table' 
+              input-dataset="[[inputDataset]]"
+              sync-grid='[[mainTable]]'
+              handle-cell-click="[[handleGridCellClick]]"
+            >  
+            <tf-vaadin-table/>
           </div>
         </div>
       </div>
@@ -72,7 +80,10 @@ class TfGraphNodeInfo extends PolymerElement {
   }
 
   @property({ type: Object })
-  subTable: any;
+  subTable!: HTMLElement;
+
+  @property({ type: Object })
+  mainTable!: HTMLElement;
 
   @property({ type: Object })
   selectedNode: any;
@@ -137,8 +148,8 @@ class TfGraphNodeInfo extends PolymerElement {
 
   override ready() {
     super.ready();
-    console.log(this.shadowRoot?.querySelector('#sub-table'))
     this.set('subTable', this.shadowRoot?.querySelector('#sub-table'));
+    this.set('mainTable', this.shadowRoot?.querySelector('#main-table'));
   }
 
   _getNode(selectedNode) {
@@ -159,9 +170,8 @@ class TfGraphNodeInfo extends PolymerElement {
 
     const subGripdhighlightedCells = syncGrid.shadowRoot?.querySelectorAll('.highlight-cell');
     subGripdhighlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));  // 清除第标杆表格的高亮样式
-    console.log(slotValue)
+
     const subTargetCell = syncGrid.shadowRoot?.querySelector(`vaadin-grid-cell-content[slot="${slotValue}"]`) as unknown as HTMLElement; // 查找标杆表格中的目标单元格
-    console.log('subTargetCell', subTargetCell);
     subTargetCell.classList.add('highlight-cell');  // 添加高亮样式到当前单元格
   }
 

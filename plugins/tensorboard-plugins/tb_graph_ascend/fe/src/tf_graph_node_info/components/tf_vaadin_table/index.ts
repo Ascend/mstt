@@ -46,7 +46,6 @@ class TfVaadinTable extends PolymerElement {
   handleCellClick!: (e: MouseEvent, syncGrid: HTMLElement) => void;
   
   handleGridClick(e: MouseEvent) {
-    console.log('this.subTable',this.syncGrid)
     this.handleCellClick(e,this.syncGrid) // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
   }
 
