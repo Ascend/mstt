@@ -1,10 +1,11 @@
 import { PolymerElement, html } from '@polymer/polymer';
-import { observe, customElement, property } from '@polymer/decorators';
+import { observe, customElement, property, query } from '@polymer/decorators';
 import './components/tf_vaadin_table/index';
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
 import * as _ from 'lodash';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
+import { Grid } from '@vaadin/grid';
 
 let matchStorage: [string, number, any[], any[]][] = [];
 let unMatchStorage: [] = [];
@@ -51,11 +52,17 @@ class TfGraphNodeInfo extends PolymerElement {
       <div tab="io-tab" class='vaadin-tab-content'>
         <div class='tab-content-wrapper'>
           <div class='table-wrapper'>
-            <tf-vaadin-table class='io-vaadin-table' input-dataset="[[inputDataset]]"><tf-vaadin-table/>
+            <tf-vaadin-table 
+              id='main-table' 
+              class='io-vaadin-table' 
+              input-dataset="[[inputDataset]]"
+              sub-table="subTable"
+              handle-cell-click="[[handleGridCellClick]]"
+            ><tf-vaadin-table/>
           </div>
           <div class='vertical-line'></div>
           <div class='table-wrapper'>
-            <tf-vaadin-table class='io-vaadin-table'><tf-vaadin-table/>
+            <tf-vaadin-table id='subTable' class='io-vaadin-table' input-dataset="[[inputDataset]]"><tf-vaadin-table/>
           </div>
         </div>
       </div>
@@ -64,6 +71,9 @@ class TfGraphNodeInfo extends PolymerElement {
   `;
   }
 
+  // 使用 @query 装饰器获取 #myDiv 元素
+  @query('vaadin-tab')
+  subTable!: HTMLElement;
 
   @property({ type: Object })
   selectedNode: any;
@@ -78,11 +88,11 @@ class TfGraphNodeInfo extends PolymerElement {
   })
   _node: any;
 
-  @property({type: Array})
+  @property({ type: Array })
   inputDataset: any[] = [];
 
   @observe('_node')
-  _updateInputsData(){
+  _updateInputsData() {
     const node = this._node;
     let nodeName = '';
     if (!node || !node.inputData) {
@@ -127,9 +137,29 @@ class TfGraphNodeInfo extends PolymerElement {
   }
 
   _getNode(selectedNode) {
-    console.log('selectedNode', selectedNode);
-    console.log('graphHierarchy', this.graphHierarchy);
     return this.graphHierarchy?.node(selectedNode);
+  }
+
+  handleGridCellClick(e: MouseEvent) {
+    const target = e.composedPath()[0] as HTMLElement; // 获取点击的目标元素
+    const slotValue = target.getAttribute('slot');  // 提取 slot 属性
+    if (!slotValue || !slotValue.startsWith('vaadin-grid-cell-content-')) return;
+
+    const cellIndex = parseInt(slotValue.split('-').pop() || '0', 10);
+    if (cellIndex <= 8) return; // 前8个元素是表头不可选中，
+
+    const highlightedCells = this.shadowRoot?.querySelectorAll('.highlight-cell');
+    highlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));// 清除所有高亮样式
+    target.classList.add('highlight-cell');  // 添加高亮样式到当前单元格
+
+
+    // console.log('subTable',this)
+    // const subGripdhighlightedCells = this.shadowRoot?.querySelectorAll('.highlight-cell');
+    // subGripdhighlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));  // 清除第标杆表格的高亮样式
+    // const subTargetCell = this.shadowRoot?.querySelectorAll(`vaadin-grid-cell-content[slot="${slotValue}"]`); // 查找标杆表格中的目标单元格
+    // console.log(this.shadowRoot)
+  
+
   }
 
 }
