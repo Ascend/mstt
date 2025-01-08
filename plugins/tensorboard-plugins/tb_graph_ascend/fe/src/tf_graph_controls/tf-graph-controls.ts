@@ -1373,6 +1373,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
 
   async _handleMatchedNodesClick(this) {
+    console.log('selectedNPUNode', this.selectedNPUNode);
+    console.log('selectedBenchNode', this.selectedBenchNode);
     // 打开弹窗
     if (this.selectedNPUNode == '' || this.selectedBenchNode == '') {
       this.showDynamicDialog('节点不可匹配');

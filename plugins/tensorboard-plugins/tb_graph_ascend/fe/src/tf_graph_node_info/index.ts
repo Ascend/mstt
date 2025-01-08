@@ -1,11 +1,16 @@
 import { PolymerElement, html } from '@polymer/polymer';
-import { computed,customElement, property } from '@polymer/decorators';
+import { observe, customElement, property } from '@polymer/decorators';
 import './components/tf_vaadin_table/index';
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
+import * as _ from 'lodash';
+import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
+let matchStorage: [string, number, any[], any[]][] = [];
+let unMatchStorage: [] = [];
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
+
 
   static get template() {
     return html`
@@ -18,10 +23,6 @@ class TfGraphNodeInfo extends PolymerElement {
         height: 100%;
         display: flex;
         justify-content: space-between;
-      }
-      .io-vaadin-table-container{
-  
-    
       }
       .io-vaadin-table {
         width: 100%;
@@ -41,16 +42,16 @@ class TfGraphNodeInfo extends PolymerElement {
       }
 
     </style>
-
     <vaadin-tabsheet>
       <vaadin-tabs slot="tabs">
-        <vaadin-tab id="io-tab" class='vaadin-tab'>I/O</vaadin-tab>
+        <vaadin-tab id="io-tab" class='vaadin-tab' >I/O</vaadin-tab>
         <vaadin-tab id="stack-info-tab" class='vaadin-tab'>StackInfo</vaadin-tab>
       </vaadin-tabs>
+    
       <div tab="io-tab" class='vaadin-tab-content'>
         <div class='tab-content-wrapper'>
           <div class='table-wrapper'>
-            <tf-vaadin-table class='io-vaadin-table'><tf-vaadin-table/>
+            <tf-vaadin-table class='io-vaadin-table' input-dataset="[[inputDataset]]"><tf-vaadin-table/>
           </div>
           <div class='vertical-line'></div>
           <div class='table-wrapper'>
@@ -63,27 +64,37 @@ class TfGraphNodeInfo extends PolymerElement {
   `;
   }
 
+
+  @property({ type: Object })
+  selectedNode: any;
+
+  @property({ type: Object })
+  graphHierarchy?: tf_graph_hierarchy.Hierarchy;
+
   @property({
     type: Object,
-    computed: '_getNode(selectedNode, graphHierarchy)',
+    computed: '_getNode(selectedNode)',
     observer: '_resetState',
   })
   _node: any;
 
-  @computed('_node')
-  get _inputsData(): Array<{ key: string; value: any }> {
+  @property({type: Array})
+  inputDataset: any[] = [];
+
+  @observe('_node')
+  _updateInputsData(){
     const node = this._node;
     let nodeName = '';
     if (!node || !node.inputData) {
-      return [];
+      this.set('inputDataset', []);
+      return;
     }
     if (this._node.name.startsWith('N___') || this._node.name.startsWith('B___')) {
       nodeName = this._node.name.slice(4);
     } else {
       nodeName = this._node.name;
     }
-    // 深拷贝 node.inputData，以免直接修改原始数据
-    const inputDataCopy = _.cloneDeep(node.inputData);
+    const inputDataCopy = _.cloneDeep(node.inputData);   // 深拷贝 node.inputData，以免直接修改原始数据
     const foundMatchItem = matchStorage.find(
       (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
     );
@@ -105,13 +116,21 @@ class TfGraphNodeInfo extends PolymerElement {
       }
     }
     // 使用 inputDataCopy 生成输出，而不影响原始的 node.outputData
-    return Object.keys(inputDataCopy).map((key, _index) => {
+    const inputDataset = Object.keys(inputDataCopy).map((key, _index) => {
       const uniqueKey = `${key.replace(`${nodeName}.`, '')}`;
       return {
-        key: uniqueKey,
-        value: this._objectToArray(inputDataCopy[key]),
+        name: uniqueKey,
+        ...inputDataCopy[key]
       };
     });
+    this.set('inputDataset', inputDataset);
+  }
+
+  _getNode(selectedNode) {
+    console.log('selectedNode', selectedNode);
+    console.log('graphHierarchy', this.graphHierarchy);
+    return this.graphHierarchy?.node(selectedNode);
   }
 
 }
+

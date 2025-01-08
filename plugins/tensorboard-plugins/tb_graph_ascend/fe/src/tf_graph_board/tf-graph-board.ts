@@ -183,7 +183,15 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
         ></tf-graph>
       </div>
       <div id='tab-info'>
-        <tf-graph-vaadin-tab class='tf-graph-node-info'></tf-graph-vaadin-tab>
+        <tf-graph-vaadin-tab 
+          class='tf-graph-node-info'
+          graph-hierarchy="[[graphHierarchy]]"
+          render-hierarchy="[[renderHierarchy]]"
+          graph="[[graph]]"
+          selected-node="{{selectedNode}}"
+          tooltips="[[tooltips]]"
+        >
+        </tf-graph-vaadin-tab>
       </div>
       <div id="info">
         <tf-graph-info

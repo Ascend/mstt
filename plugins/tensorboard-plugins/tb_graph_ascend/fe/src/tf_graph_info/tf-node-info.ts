@@ -15,7 +15,7 @@ limitations under the License.
 
 import { computed, customElement, observe, property } from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
-import * as _ from 'lodash';
+
 import '../polymer/irons_and_papers';
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import '../tf_wbr_string/tf-wbr-string';
@@ -519,9 +519,6 @@ class TfNodeInfo extends LegacyElementMixin(PolymerElement) {
   }
   @computed('_node', 'tooltips')
   get _inputsData(): Array<{ key: string; value: any }> {
-    console.log('this._node',this._node);
-    console.log('this.tooltips',this.tooltips);
-    console.log('this.matchStorage',matchStorage);
     const node = this._node;
     let nodeName = '';
     if (!node || !node.inputData) {
