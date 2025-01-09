@@ -101,23 +101,25 @@ class TfGraphNodeInfo extends PolymerElement {
   @property({ type: Array })
   inputDataset: any[] = [];
 
+  override ready() {
+    super.ready();
+    this.set('subTable', this.shadowRoot?.querySelector('#sub-table'));
+    this.set('mainTable', this.shadowRoot?.querySelector('#main-table'));
+  }
+
   @observe('_node')
   _updateInputsData() {
-    const node = this._node;
-    let nodeName = '';
-    if (!node || !node.inputData) {
+    if (!this._node || !this._node.inputData) {
       this.set('inputDataset', []);
       return;
     }
-    if (this._node.name.startsWith('N___') || this._node.name.startsWith('B___')) {
-      nodeName = this._node.name.slice(4);
-    } else {
-      nodeName = this._node.name;
-    }
-    const inputDataCopy = _.cloneDeep(node.inputData);   // 深拷贝 node.inputData，以免直接修改原始数据
-    const foundMatchItem = matchStorage.find(
-      (item) => Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
+    const isSlice = this._node.name.startsWith('N___') || this._node.name.startsWith('B___');
+    const nodeName = isSlice ? this._node.name.slice(4) : this._node.name;
+    const inputDataCopy = _.cloneDeep(this._node.inputData);   // 深拷贝 node.inputData，以免直接修改原始数据
+    const foundMatchItem = matchStorage.find((item) =>
+      Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
     );
+
     if (foundMatchItem) {
       let counter = 0;
       for (let key of Object.keys(inputDataCopy)) {
@@ -135,22 +137,16 @@ class TfGraphNodeInfo extends PolymerElement {
         }
       }
     }
-    // 使用 inputDataCopy 生成输出，而不影响原始的 node.outputData
-    const inputDataset = Object.keys(inputDataCopy).map((key, _index) => {
-      const uniqueKey = `${key.replace(`${nodeName}.`, '')}`;
+
+    const inputDataset = Object.keys(inputDataCopy).map((key) => {
       return {
-        name: uniqueKey,
+        name: `${key.replace(`${nodeName}.`, '')}`,
         ...inputDataCopy[key]
       };
     });
     this.set('inputDataset', inputDataset);
   }
 
-  override ready() {
-    super.ready();
-    this.set('subTable', this.shadowRoot?.querySelector('#sub-table'));
-    this.set('mainTable', this.shadowRoot?.querySelector('#main-table'));
-  }
 
   _getNode(selectedNode) {
     return this.graphHierarchy?.node(selectedNode);
@@ -177,7 +173,4 @@ class TfGraphNodeInfo extends PolymerElement {
 
 }
 
-function override(target: TfGraphNodeInfo, propertyKey: 'ready', descriptor: TypedPropertyDescriptor<() => void>): void | TypedPropertyDescriptor<() => void> {
-  throw new Error('Function not implemented.');
-}
 
