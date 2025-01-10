@@ -19,9 +19,8 @@
 
 import json
 import os
-import re
-
 from werkzeug import wrappers, Response, exceptions
+
 from tensorboard import errors
 from tensorboard.backend import http_util
 from tensorboard.plugins import base_plugin
@@ -287,8 +286,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
     @wrappers.Request.application
     def get_match(self, request):
-        NPU_node = result = re.sub(r'^N___', '', request.args.get("NPU"))
-        Bench_node = re.sub(r'^B___', '', request.args.get("Bench"))
+        NPU_node = request.args.get("NPU")[4:]
+        Bench_node = request.args.get("Bench")[4:]
         run = request.args.get('run')
         tag = request.args.get('tag')
         file_path = os.path.join(run, f"{tag}.vis")
@@ -303,7 +302,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
         input_min_length, output_min_length = self.calculate_min_length(
             NPU_input_data, Bench_input_data, NPU_output_data, Bench_output_data
         )
-        precision_index, max_precision_index = -1, -1
+        precision_index, max_precision_index, result = -1, -1, 0
+        input, output = [], []
         if input_min_length > 0:
             npu_input_keys, bench_input_keys = self.get_keys(NPU_input_data, Bench_input_data)
             # 处理输入数据
@@ -317,8 +317,10 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 'precision_index': precision_index,
                 'file_path': file_path,
             }
-            input, max_precision_index = self.process_input_data(data_set, NPU_node)
-            precision_index = max(precision_index, max_precision_index)
+            max_precision_index = self.process_input_data(input, data_set, NPU_node)
+            if max_precision_index > precision_index:
+                precision_index = max_precision_index
+
         if output_min_length > 0:
             npu_output_keys, bench_output_keys = self.get_keys(NPU_output_data, Bench_output_data)
             # 处理输出数据
@@ -332,39 +334,31 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 'precision_index': precision_index,
                 'file_path': file_path,
             }
-            output, max_precision_index = self.process_output_data(data_set, NPU_node)
-            precision_index = max(precision_index, max_precision_index)
+            max_precision_index = self.process_output_data(output, data_set, NPU_node)
+            if max_precision_index > precision_index:
+                precision_index = max_precision_index
+
+        result = [request.args.get("NPU"), precision_index, input, output]
 
         if not input and not output and precision_index == -1:
-            result = {"success": False, "error": "input and output are empty", "data": {}}
+            return http_util.Respond(request, [], "application/json")
+
+        # 添加匹配的节点链接
+        matched_result = self.add_matched_node_link(NPU_node, Bench_node)
+        if not matched_result:
+            result = {"error": f"Unable to link matched nodes for NPU_node: {NPU_node} and Bench_node: {Bench_node}"}
             return http_util.Respond(request, result, "application/json", status_code=400)
 
-        if not self.add_matched_node_link(NPU_node, Bench_node):
+        precision_result = self.add_precision_index(NPU_node, precision_index)
+        if not precision_result:
             result = {
-                "success": False,
-                "error": f"Unable to link matched nodes for NPU_node: {NPU_node} and Bench_node: {Bench_node}",
-                "data": {},
+                "error": f"Unable to add precision index for NPU_node: {NPU_node} with precision_index: {precision_index}"
             }
             return http_util.Respond(request, result, "application/json", status_code=400)
 
-        if not self.add_precision_index(NPU_node, precision_index):
-            result = {
-                "success": False,
-                "error": f"Unable to add precision index for NPU_node: {NPU_node} with precision_index: {precision_index}",
-                "data": {},
-            }
-            return http_util.Respond(request, result, "application/json", status_code=400)
-
+        # 保存修改后的内容
         self.save_results(file_path)
-        result = {
-            'success': True,
-            "data": {
-                "NPU_node_name": request.args.get("NPU"),
-                "precision_index": precision_index,
-                "input": input,
-                "output": output,
-            },
-        }
+
         return http_util.Respond(request, result, "application/json")
 
     def get_input_output_data(self, NPU_node_data, Bench_node_data):
@@ -423,7 +417,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
         return results
 
-    def process_data(self, data_set, NPU_node):
+    def process_data(self, data, data_set, NPU_node):
         """处理数据的公共逻辑"""
         for npu_key, bench_key in zip(data_set['npu_keys'], data_set['bench_keys']):
             if data_set['input_data'].get(npu_key) not in ['None', None] and data_set['output_data'].get(
@@ -456,16 +450,16 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 norm_relative_err = results['Norm_relative_err']
 
                 # 创建数据条目
-                data_entry = {
-                    'Max diff': NPU_max - Bench_max,
-                    'Min diff': NPU_min - Bench_min,
-                    'Mean diff': NPU_mean - Bench_mean,
-                    'L2norm diff': NPU_norm - Bench_norm,
-                    'MaxRelativeErr': max_relative_err,
-                    'MinRelativeErr': min_relative_err,
-                    'MeanRelativeErr': mean_relative_err,
-                    'NormRelativeErr': norm_relative_err,
-                }
+                data_entry = [
+                    ['Max diff', NPU_max - Bench_max],
+                    ['Min diff', NPU_min - Bench_min],
+                    ['Mean diff', NPU_mean - Bench_mean],
+                    ['L2norm diff', NPU_norm - Bench_norm],
+                    ['MaxRelativeErr', max_relative_err],
+                    ['MinRelativeErr', min_relative_err],
+                    ['MeanRelativeErr', mean_relative_err],
+                    ['NormRelativeErr', norm_relative_err],
+                ]
 
                 # 更新最大差异
                 Max_value = max(
@@ -478,19 +472,20 @@ class GraphsPlugin(base_plugin.TBPlugin):
                     data_set['precision_index'] = Max_value
 
                 # 将数据添加到列表中
+                data.append(data_entry)
 
                 # 保存数据到文件
                 self.save_data(data_set['file_path'], NPU_node, npu_key, data_entry, data_set['data_type'])
 
-        return data_entry, data_set['precision_index']
+        return data_set['precision_index']
 
-    def process_input_data(self, data_set, NPU_node):
+    def process_input_data(self, input, data_set, NPU_node):
         """处理输入数据"""
-        return self.process_data(data_set, NPU_node)
+        return self.process_data(input, data_set, NPU_node)
 
-    def process_output_data(self, data_set, NPU_node):
+    def process_output_data(self, output, data_set, NPU_node):
         """处理输出数据"""
-        return self.process_data(data_set, NPU_node)
+        return self.process_data(output, data_set, NPU_node)
 
     def save_data(self, file_path, NPU_node, npu_key, data, data_type):
         """保存数据到文件"""
