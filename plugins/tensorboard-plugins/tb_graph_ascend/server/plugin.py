@@ -302,7 +302,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
         input_min_length, output_min_length = self.calculate_min_length(
             NPU_input_data, Bench_input_data, NPU_output_data, Bench_output_data
         )
-        precision_index, max_precision_index, result = -1, -1, 0
+        max_precision_index = -1
         input, output = [], []
         if input_min_length > 0:
             npu_input_keys, bench_input_keys = self.get_keys(NPU_input_data, Bench_input_data)
@@ -314,12 +314,11 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 'npu_keys': npu_input_keys,
                 'bench_keys': bench_input_keys,
                 'data_type': data_type,
-                'precision_index': precision_index,
+                'precision_index': -1,  # 初始值
                 'file_path': file_path,
             }
-            max_precision_index = self.process_input_data(input, data_set, NPU_node)
-            if max_precision_index > precision_index:
-                precision_index = max_precision_index
+            max_input_precision_index = self.process_input_data(input, data_set, NPU_node)
+            max_precision_index = max(max_precision_index, max_input_precision_index)
 
         if output_min_length > 0:
             npu_output_keys, bench_output_keys = self.get_keys(NPU_output_data, Bench_output_data)
@@ -331,33 +330,37 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 'npu_keys': npu_output_keys,
                 'bench_keys': bench_output_keys,
                 'data_type': data_type,
-                'precision_index': precision_index,
+                'precision_index': -1,  # 初始值
                 'file_path': file_path,
             }
-            max_precision_index = self.process_output_data(output, data_set, NPU_node)
-            if max_precision_index > precision_index:
-                precision_index = max_precision_index
+            max_output_precision_index = self.process_output_data(output, data_set, NPU_node)
+            max_precision_index = max(max_precision_index, max_output_precision_index)
 
-        result = [request.args.get("NPU"), precision_index, input, output]
+        if not input and not output and max_precision_index == -1:
+            result = {"success": False, "error": "input and output are empty"}
+            return http_util.Respond(request, result, "application/json")
 
-        if not input and not output and precision_index == -1:
-            return http_util.Respond(request, [], "application/json")
-
-        # 添加匹配的节点链接
-        matched_result = self.add_matched_node_link(NPU_node, Bench_node)
-        if not matched_result:
-            result = {"error": f"Unable to link matched nodes for NPU_node: {NPU_node} and Bench_node: {Bench_node}"}
-            return http_util.Respond(request, result, "application/json", status_code=400)
-
-        precision_result = self.add_precision_index(NPU_node, precision_index)
-        if not precision_result:
+        if not self.add_matched_node_link(NPU_node, Bench_node):
             result = {
-                "error": f"Unable to add precision index for NPU_node: {NPU_node} with precision_index: {precision_index}"
+                "success": False,
+                "error": f"Unable to link matched nodes for NPU_node: {NPU_node} and Bench_node: {Bench_node}",
             }
-            return http_util.Respond(request, result, "application/json", status_code=400)
+            return http_util.Respond(request, result, "application/json")
+
+        if not self.add_precision_index(NPU_node, max_precision_index):
+            result = {
+                "success": False,
+                "error": f"Unable to add precision index for NPU_node: {NPU_node} with precision_index: {max_precision_index}",
+            }
+            return http_util.Respond(request, result, "application/json")
 
         # 保存修改后的内容
         self.save_results(file_path)
+
+        result = {
+            "success": True,
+            "data": [request.args.get("NPU"), max_precision_index, input, output],
+        }
 
         return http_util.Respond(request, result, "application/json")
 
