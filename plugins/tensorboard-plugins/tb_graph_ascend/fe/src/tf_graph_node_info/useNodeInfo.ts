@@ -39,27 +39,33 @@ const useNodeInfo = () => {
    *    Mean diff: number,
    * }]
    */
-  const converMatchArrayToObject = (resArray: Array<any>): MactchResult['result'] => {
-    if (resArray.length == 0) return undefined;
-    const matchObject = {};
+  const converMatchArrayToObject = (resArray: Array<any>): Array<MactchResult['result']> => {
+    if (resArray.length == 0) return [];
+
     const covertIo = (arrayData: Array<any>) => {
       if (isEmpty(arrayData)) return undefined;
-      const result = {};
+      const inputItems = {};
       arrayData.forEach((inputArray: any) => {
+
         const inputKey = inputArray[0];
-        const inputobject = {};
-        inputArray.slice(1).forEach((inputValue: any) => {
-          inputobject[inputValue[0]] = inputValue[1];
+        const inputValue = {};
+        inputArray.slice(1).map((item: any) => {
+          inputValue[inputValue[0]] = inputValue[1];
         })
-        result[inputKey] = inputobject;
+        inputItems[inputKey] = inputValue;
       })
-      return result;
+      return inputItems;
     }
-    matchObject['NPU_node_name'] = resArray?.[0];;
-    matchObject['max_precision_error'] = resArray?.[1];
-    matchObject['input'] = covertIo(resArray?.[2]);
-    matchObject['output'] = covertIo(resArray?.[3]);
-    return matchObject as MactchResult['result'];
+    const matchedeDataset = resArray.map((item) => {
+      return {
+        'NPU_node_name': resArray?.[0],
+        'max_precision_error': resArray?.[1],
+        'input': covertIo(resArray?.[2]),
+        'output': covertIo(resArray?.[3])
+      }
+    });
+
+    return matchedeDataset as Array<MactchResult['result']>;
   }
   return {
     converMatchArrayToObject

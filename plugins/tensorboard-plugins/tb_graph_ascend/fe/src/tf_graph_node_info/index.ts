@@ -9,6 +9,7 @@ import './components/tf_vaadin_table/index';
 import * as tf_graph_node_common from '../tf_graph_common/node';
 import useNodeInfo from './useNodeInfo';
 import type { useNodeInfoType } from './useNodeInfo';
+import { MactchResult } from "../types/service";
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
 
@@ -125,37 +126,21 @@ class TfGraphNodeInfo extends PolymerElement {
     this.set('matchStorage', matchStorage); //主动获取已匹配节点
     this.set('unMatchStorage', tf_graph_node_common.getUnMatched()); // 被动获取未匹配节点
     console.log(this.matchStorage)
-    const isSlice = this._node.name.startsWith('N___') || this._node.name.startsWith('B___');
-    const nodeName = isSlice ? this._node.name.slice(4) : this._node.name;
+    const isNeedSlice = this._node.name.startsWith('N___') || this._node.name.startsWith('B___');
+    const nodeName = isNeedSlice ? this._node.name.slice(4) : this._node.name;
     const inputDataCopy = _.cloneDeep(this._node.inputData);   // 深拷贝 node.inputData，以免直接修改原始数据
-    const foundMatchItem = this.matchStorage.find((item) =>
-      Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
+    const matchItem: MactchResult['result'] = this.matchStorage.find((matchedItem) =>
+      matchedItem?.NPU_node_name === this._node.name
     );
-
-    if (foundMatchItem) {
-      let counter = 0;
-      for (let key of Object.keys(inputDataCopy)) {
-        if (this._node.name.startsWith('N___')) {
-          const item = inputDataCopy[key];
-          if (item.hasOwnProperty('Norm') && this.matchStorage.length !== 0 && foundMatchItem[2].length !== 0) {
-            for (let [_key, value] of foundMatchItem[2][counter].entries()) {
-              item[value[0]] = value[1];
-            }
-          }
-        }
-        counter++;
-        if (counter === foundMatchItem[2].length) {
-          break;
-        }
-      }
-    }
 
     const inputDataset = Object.keys(inputDataCopy).map((key) => {
       return {
         name: `${key.replace(`${nodeName}.`, '')}`,
-        ...inputDataCopy[key]
+        ...inputDataCopy[key],
+        ...matchItem?.input[key]
       };
     });
+    console.log(inputDataset)
     this.set('inputDataset', inputDataset);
   }
 
