@@ -1405,9 +1405,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           this.unMatchednodeset = [...this.unMatchednodeset.slice(0, has), ...this.unMatchednodeset.slice(has + 1)];
         }
       }
-      tf_graph_node.getMatched(this.matchednodeset);
-      tf_node_info.getMatched(this.matchednodeset);
-
+      tf_graph_node.setMatched(this.matchednodeset); //节点上色
       const index_N = this.NPU_unmatched.indexOf(this.selectedNPUNode.slice(4));
       if (index_N !== -1) {
         this.splice('NPU_unmatched', index_N, 1);
@@ -1486,10 +1484,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     const precisionStr = await tf_graph_parser.fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
-    tf_graph_node.getMatched(this.matchednodeset);
-    tf_node_info.getMatched(this.matchednodeset);
-    tf_graph_node.getUnMatched(this.unMatchednodeset);
-    tf_node_info.getUnMatched(this.unMatchednodeset);
+    tf_graph_node.setMatched(this.matchednodeset);
+    tf_graph_node.setUnMatched(this.unMatchednodeset);
     this.set('selectedNode', '');
     this.showDynamicDialog('已取消匹配');
   }

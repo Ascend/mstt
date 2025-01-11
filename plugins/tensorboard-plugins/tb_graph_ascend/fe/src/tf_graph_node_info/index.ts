@@ -1,14 +1,13 @@
 import { PolymerElement, html } from '@polymer/polymer';
-import { observe, customElement, property, query } from '@polymer/decorators';
-import './components/tf_vaadin_table/index';
+import { observe, customElement, property } from '@polymer/decorators';
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
 import * as _ from 'lodash';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
-import { Grid } from '@vaadin/grid';
 
-let matchStorage: [string, number, any[], any[]][] = [];
-let unMatchStorage: [] = [];
+import './components/tf_vaadin_table/index';
+import * as tf_graph_node_common from '../tf_graph_common/node';
+
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
 
@@ -101,10 +100,21 @@ class TfGraphNodeInfo extends PolymerElement {
   @property({ type: Array })
   inputDataset: any[] = [];
 
+  @property({ type: Object })
+  matchStorage: any[] = [];
+
+  @property({ type: Object })
+  unMatchStorage: any[] = [];
+
   override ready() {
     super.ready();
     this.set('subTable', this.shadowRoot?.querySelector('#sub-table'));
     this.set('mainTable', this.shadowRoot?.querySelector('#main-table'));
+  }
+
+  @observe('selectedNode')
+  _resetState() {
+    this._updateInputsData();
   }
 
   @observe('_node')
@@ -113,10 +123,12 @@ class TfGraphNodeInfo extends PolymerElement {
       this.set('inputDataset', []);
       return;
     }
+    this.set('matchStorage', tf_graph_node_common.getMatched()); //主动获取已匹配节点
+    this.set('unMatchStorage', tf_graph_node_common.getUnMatched()); // 被动获取未匹配节点
     const isSlice = this._node.name.startsWith('N___') || this._node.name.startsWith('B___');
     const nodeName = isSlice ? this._node.name.slice(4) : this._node.name;
     const inputDataCopy = _.cloneDeep(this._node.inputData);   // 深拷贝 node.inputData，以免直接修改原始数据
-    const foundMatchItem = matchStorage.find((item) =>
+    const foundMatchItem = this.matchStorage.find((item) =>
       Array.isArray(item) && item.length > 0 && item[0] === this._node.name,
     );
 
@@ -125,7 +137,7 @@ class TfGraphNodeInfo extends PolymerElement {
       for (let key of Object.keys(inputDataCopy)) {
         if (this._node.name.startsWith('N___')) {
           const item = inputDataCopy[key];
-          if (item.hasOwnProperty('Norm') && matchStorage.length !== 0 && foundMatchItem[2].length !== 0) {
+          if (item.hasOwnProperty('Norm') && this.matchStorage.length !== 0 && foundMatchItem[2].length !== 0) {
             for (let [_key, value] of foundMatchItem[2][counter].entries()) {
               item[value[0]] = value[1];
             }
