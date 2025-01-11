@@ -15,7 +15,7 @@ limitations under the License.
 
 import { computed, customElement, observe, property } from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
-
+import * as _ from 'lodash';
 import '../polymer/irons_and_papers';
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import '../tf_wbr_string/tf-wbr-string';

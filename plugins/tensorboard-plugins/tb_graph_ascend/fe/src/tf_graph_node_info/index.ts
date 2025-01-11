@@ -7,7 +7,8 @@ import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
 import './components/tf_vaadin_table/index';
 import * as tf_graph_node_common from '../tf_graph_common/node';
-
+import useNodeInfo from './useNodeInfo';
+import type { useNodeInfoType } from './useNodeInfo';
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
 
@@ -106,15 +107,12 @@ class TfGraphNodeInfo extends PolymerElement {
   @property({ type: Object })
   unMatchStorage: any[] = [];
 
+  useNodeInfo: useNodeInfoType = useNodeInfo();
+
   override ready() {
     super.ready();
     this.set('subTable', this.shadowRoot?.querySelector('#sub-table'));
     this.set('mainTable', this.shadowRoot?.querySelector('#main-table'));
-  }
-
-  @observe('selectedNode')
-  _resetState() {
-    this._updateInputsData();
   }
 
   @observe('_node')
@@ -123,8 +121,10 @@ class TfGraphNodeInfo extends PolymerElement {
       this.set('inputDataset', []);
       return;
     }
-    this.set('matchStorage', tf_graph_node_common.getMatched()); //主动获取已匹配节点
+    const matchStorage = this.useNodeInfo.converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
+    this.set('matchStorage', matchStorage); //主动获取已匹配节点
     this.set('unMatchStorage', tf_graph_node_common.getUnMatched()); // 被动获取未匹配节点
+    console.log(this.matchStorage)
     const isSlice = this._node.name.startsWith('N___') || this._node.name.startsWith('B___');
     const nodeName = isSlice ? this._node.name.slice(4) : this._node.name;
     const inputDataCopy = _.cloneDeep(this._node.inputData);   // 深拷贝 node.inputData，以免直接修改原始数据

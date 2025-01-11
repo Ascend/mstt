@@ -454,6 +454,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
                 # 创建数据条目
                 data_entry = [
+                    ['input', npu_key],
                     ['Max diff', NPU_max - Bench_max],
                     ['Min diff', NPU_min - Bench_min],
                     ['Mean diff', NPU_mean - Bench_mean],

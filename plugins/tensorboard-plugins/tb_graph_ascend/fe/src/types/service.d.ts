@@ -11,7 +11,7 @@ export type MactchResult = {
     data?: [],
     result?: {
         "NPU_node_name": string,
-        "precision_index": string,
+        "max_precision_error": string,
         "input": {
             'Max diff': number,
             'Min diff': number,
