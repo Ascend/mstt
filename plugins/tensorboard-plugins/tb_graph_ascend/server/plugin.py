@@ -454,7 +454,6 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
                 # 创建数据条目
                 data_entry = [
-                    ['input', npu_key],
                     ['Max diff', NPU_max - Bench_max],
                     ['Min diff', NPU_min - Bench_min],
                     ['Mean diff', NPU_mean - Bench_mean],
@@ -476,7 +475,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
                     data_set['precision_index'] = Max_value
 
                 # 将数据添加到列表中
-                data.append(data_entry)
+                data.append([npu_key, *data_entry])
 
                 # 保存数据到文件
                 self.save_data(data_set['file_path'], NPU_node, npu_key, data_entry, data_set['data_type'])

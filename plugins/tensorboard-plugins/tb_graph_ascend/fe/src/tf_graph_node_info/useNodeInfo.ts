@@ -1,3 +1,4 @@
+import { isEmpty } from "lodash";
 import { MactchResult } from "../types/service";
 
 const useNodeInfo = () => {
@@ -42,9 +43,10 @@ const useNodeInfo = () => {
     if (resArray.length == 0) return undefined;
     const matchObject = {};
     const covertIo = (arrayData: Array<any>) => {
+      if (isEmpty(arrayData)) return undefined;
       const result = {};
       arrayData.forEach((inputArray: any) => {
-        const inputKey = inputArray[0][1];
+        const inputKey = inputArray[0];
         const inputobject = {};
         inputArray.slice(1).forEach((inputValue: any) => {
           inputobject[inputValue[0]] = inputValue[1];
