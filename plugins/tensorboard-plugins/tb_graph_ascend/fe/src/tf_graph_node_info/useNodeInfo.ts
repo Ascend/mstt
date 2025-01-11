@@ -41,8 +41,8 @@ const useNodeInfo = () => {
    */
   const converMatchArrayToObject = (resArray: Array<any>): Array<MactchResult['result']> => {
     if (resArray.length == 0) return [];
-
-    const covertIo = (arrayData: Array<any>) => {
+    //内部函数，将二维数组转换为对象
+    const _covertIo = (arrayData: Array<any>) => {
       if (isEmpty(arrayData)) return undefined;
       const inputItems = {};
       arrayData.forEach((inputArray: any) => {
@@ -50,23 +50,28 @@ const useNodeInfo = () => {
         const inputKey = inputArray[0];
         const inputValue = {};
         inputArray.slice(1).map((item: any) => {
-          inputValue[inputValue[0]] = inputValue[1];
+          inputValue[item[0]] = item[1];
         })
         inputItems[inputKey] = inputValue;
       })
       return inputItems;
     }
+
+    //将数组转换为对象
     const matchedeDataset = resArray.map((item) => {
       return {
-        'NPU_node_name': resArray?.[0],
-        'max_precision_error': resArray?.[1],
-        'input': covertIo(resArray?.[2]),
-        'output': covertIo(resArray?.[3])
+        'NPU_node_name': item?.[0],
+        'max_precision_error': item?.[1],
+        'input': _covertIo(item?.[2]),
+        'output': _covertIo(item?.[3])
       }
     });
 
     return matchedeDataset as Array<MactchResult['result']>;
   }
+
+
+
   return {
     converMatchArrayToObject
   }
