@@ -291,7 +291,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
             // not be used to indicate an actual click on the graph).
             var dragDistance = Math.sqrt(
               Math.pow(this._zoomStartCoords.x - this._zoomTransform.x, 2) +
-                Math.pow(this._zoomStartCoords.y - this._zoomTransform.y, 2),
+              Math.pow(this._zoomStartCoords.y - this._zoomTransform.y, 2),
             );
             if (dragDistance < this._maxZoomDistanceForClick) {
               this._fireEnableClick();
@@ -603,12 +603,12 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
       var libraryFunctionNodeName = tf_graph.FUNCTION_LIBRARY_NODE_PREFIX + (node.node as any).associatedFunction;
       var functionGroup = d3.select(
         '.' +
-          tf_graph_scene.Class.Scene.GROUP +
-          '>.' +
-          tf_graph_scene.Class.Scene.FUNCTION_LIBRARY +
-          ' g[data-name="' +
-          libraryFunctionNodeName +
-          '"]',
+        tf_graph_scene.Class.Scene.GROUP +
+        '>.' +
+        tf_graph_scene.Class.Scene.FUNCTION_LIBRARY +
+        ' g[data-name="' +
+        libraryFunctionNodeName +
+        '"]',
       );
       tf_graph_scene_node.stylize(functionGroup, node, this as any);
     }

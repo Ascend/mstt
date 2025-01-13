@@ -1,15 +1,17 @@
-import { PolymerElement, html } from '@polymer/polymer';
-import { observe, customElement, property } from '@polymer/decorators';
+
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
-import * as _ from 'lodash';
-import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
+import { isEmpty, cloneDeep } from 'lodash';
+import { PolymerElement, html } from '@polymer/polymer';
+import { observe, customElement, property } from '@polymer/decorators';
 
-import './components/tf_vaadin_table/index';
-import * as tf_graph_node_common from '../tf_graph_common/node';
 import useNodeInfo from './useNodeInfo';
+import './components/tf_vaadin_table/index';
+import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
+import * as tf_graph_node_common from '../tf_graph_common/node';
+
 import type { useNodeInfoType } from './useNodeInfo';
-import { MactchResult } from "../types/service";
+import type { MactchResult } from "../types/service";
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
 
@@ -51,40 +53,32 @@ class TfGraphNodeInfo extends PolymerElement {
       </vaadin-tabs>
     
       <div tab="io-tab" class='vaadin-tab-content'>
-        <div class='tab-content-wrapper'>
           <div class='table-wrapper'>
             <tf-vaadin-table 
               id='main-table' 
               class='io-vaadin-table' 
-              sync-grid='[[subTable]]'
               input-dataset="[[inputDataset]]"
               handle-cell-click="[[handleGridCellClick]]"
             >
             <tf-vaadin-table/>
           </div>
-          <div class='vertical-line'></div>
-          <div class='table-wrapper'>
-            <tf-vaadin-table 
-              id='sub-table' 
-              class='io-vaadin-table' 
-              input-dataset="[[inputDataset]]"
-              sync-grid='[[mainTable]]'
-              handle-cell-click="[[handleGridCellClick]]"
-            >  
-            <tf-vaadin-table/>
-          </div>
-        </div>
       </div>
       <div tab="stack-info-tab" class='vaadin-tab-content'>This is the Payment tab content</div>
     </vaadin-tabsheet>
   `;
   }
 
-  @property({ type: Object })
-  subTable!: HTMLElement;
+  @property({
+    type: Object,
+    computed: '_getNode(selectedNode)',
+  })
+  _node: any;
 
-  @property({ type: Object })
-  mainTable!: HTMLElement;
+  @property({
+    type: Object,
+    computed: '_getMatchedNodeLink(selectedNode)',
+  })
+  _matchedNode: any;
 
   @property({ type: Object })
   selectedNode: any;
@@ -92,80 +86,70 @@ class TfGraphNodeInfo extends PolymerElement {
   @property({ type: Object })
   graphHierarchy?: tf_graph_hierarchy.Hierarchy;
 
-  @property({
-    type: Object,
-    computed: '_getNode(selectedNode)',
-    observer: '_resetState',
-  })
-  _node: any;
-
   @property({ type: Array })
   inputDataset: any[] = [];
-
-  @property({ type: Object })
-  matchStorage: any[] = [];
-
-  @property({ type: Object })
-  unMatchStorage: any[] = [];
 
   useNodeInfo: useNodeInfoType = useNodeInfo();
 
   override ready() {
     super.ready();
-    this.set('subTable', this.shadowRoot?.querySelector('#sub-table'));
-    this.set('mainTable', this.shadowRoot?.querySelector('#main-table'));
   }
 
   @observe('_node')
   _updateInputsData() {
-    if (!this._node || !this._node.inputData) {
-      this.set('inputDataset', []);
-      return;
-    }
-    const matchStorage = this.useNodeInfo.converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
-    this.set('matchStorage', matchStorage); //主动获取已匹配节点
-    this.set('unMatchStorage', tf_graph_node_common.getUnMatched()); // 被动获取未匹配节点
-    console.log(this.matchStorage)
+    if (!this._node?.inputData) { this.set('inputDataset', []); return; }
     const isNeedSlice = this._node.name.startsWith('N___') || this._node.name.startsWith('B___');
     const nodeName = isNeedSlice ? this._node.name.slice(4) : this._node.name;
-    const inputDataCopy = _.cloneDeep(this._node.inputData);   // 深拷贝 node.inputData，以免直接修改原始数据
-    const matchItem: MactchResult['result'] = this.matchStorage.find((matchedItem) =>
-      matchedItem?.NPU_node_name === this._node.name
-    );
-
-    const inputDataset = Object.keys(inputDataCopy).map((key) => {
-      return {
-        name: `${key.replace(`${nodeName}.`, '')}`,
-        ...inputDataCopy[key],
-        ...matchItem?.input[key]
-      };
-    });
-    console.log(inputDataset)
+    const npuInputData = this._node.inputData;    // 获取当前节点的输入数据
+    const beachInputData = this._matchedNode?.inputData;    // 获取匹配节点的输入数据
+    const matchStorage = this.useNodeInfo.converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
+    const matchItem: MactchResult['result'] = matchStorage.find((matchedItem) =>
+      matchedItem?.NPU_node_name === this._node.name);    // 获取两个节点数据的不同
+    const inputDataset: Array<{}> = []; // 初始化输入数据集
+    Object.keys(npuInputData).forEach((inputName) => {
+      const npuInputDataRow = {
+        name: inputName.replace(`${nodeName}.`, ''),
+        ...npuInputData[inputName],
+        ...matchItem?.input?.[inputName]
+      }
+      inputDataset.push(npuInputDataRow)
+      const beachInputDataRow = {
+        name: inputName.replace(`${nodeName}.`, ''),
+        ...beachInputData?.[inputName],
+      }
+      inputDataset.push(beachInputDataRow)
+    })
     this.set('inputDataset', inputDataset);
   }
+
 
 
   _getNode(selectedNode) {
     return this.graphHierarchy?.node(selectedNode);
   }
+  _getMatchedNodeLink(selectedNode) {
+    console.log('selectedNode', selectedNode);
+    //@ts-ignore 
+    const matchedNodes: Array<string> = this.graphHierarchy?.node(selectedNode)?.matchedNodeLink;
+    if (isEmpty(matchedNodes)) return null;
+    const matchNodeName = matchedNodes[matchedNodes.length - 1]; // 取出最后一个匹配节点
+    console.log('matchNodeName', matchNodeName);
+    const matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
+    console.log('matchNode', matchNode)
+    return matchNode; // 返回匹配节点
+  }
 
+
+  // 点击单元格高亮
   handleGridCellClick(e: MouseEvent, syncGrid: HTMLElement) {
     const target = e.composedPath()[0] as HTMLElement; // 获取点击的目标元素
     const slotValue = target.getAttribute('slot');  // 提取 slot 属性
     if (!slotValue || !slotValue.startsWith('vaadin-grid-cell-content-')) return;
-
     const cellIndex = parseInt(slotValue.split('-').pop() || '0', 10);
-    if (cellIndex <= 8) return; // 前8个元素是表头不可选中，
-
+    if (cellIndex <= 8) return; // 前8个元素是表头不可选中，所以跳过
     const highlightedCells = this.shadowRoot?.querySelectorAll('.highlight-cell');
     highlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));// 清除所有高亮样式
     target.classList.add('highlight-cell');  // 添加高亮样式到当前单元格
-
-    const subGripdhighlightedCells = syncGrid.shadowRoot?.querySelectorAll('.highlight-cell');
-    subGripdhighlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));  // 清除第标杆表格的高亮样式
-
-    const subTargetCell = syncGrid.shadowRoot?.querySelector(`vaadin-grid-cell-content[slot="${slotValue}"]`) as unknown as HTMLElement; // 查找标杆表格中的目标单元格
-    subTargetCell.classList.add('highlight-cell');  // 添加高亮样式到当前单元格
   }
 
 }
