@@ -11,6 +11,7 @@ from profiler.precheck.runner.runners import CollectorRunner, AdvisorRunner
 from profiler.precheck.manager.distribute_manager import DistributeManager
 from profiler.prof_common.path_manager import PathManager
 
+logging.basicConfig(level=Constant.LOGGING_LEVEL)
 logger = create_logger("profiler.precheck", Constant.LOGGING_LEVEL, use_memory_handler=True)
 
 
