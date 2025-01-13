@@ -23,20 +23,15 @@ class AdvisorRunner:
         logger.info('%s init, args: %s, kwargs: %s', self.__class__.__name__, args, kwargs)
         self.archive_extract_dir = os.path.join(self.dest_dir, 'prof_unzipped')
 
-    def run(self):
-        if self.config.node_rank == 0 and self.config.local_rank == 0:
-            analysis_dir = self._prepare_analysis_dir()
-            self.run_analyzer(analysis_dir)
-
-    def _prepare_analysis_dir(self):
+    def prepare_analysis_dir(self):
         """Prepare directory for analysis, either by extracting archives or using source directly"""
         if self.is_shared_storage:
             logger.info("Using shared storage directory directly: %s", self.src_dir)
             return self.src_dir
-        
+
         logger.info("Preparing analysis directory by extracting archives")
         PathManager.make_dir_safety(self.archive_extract_dir)
-        
+
         archives_found = False
         for root, _, files in os.walk(self.src_dir):
             for file in files:
@@ -45,22 +40,28 @@ class AdvisorRunner:
                     archive_path = os.path.join(root, file)
                     logger.info("Extracting archive: %s", archive_path)
                     extract_archive(archive_path, self.archive_extract_dir)
-        
+
         if not archives_found:
             logger.info("No archives found in %s, using source directory directly", self.src_dir)
             return self.src_dir
-            
+
         return self.archive_extract_dir
+
+    def run(self):
+        if self.config.node_rank == 0 and self.config.local_rank == 0:
+            analysis_dir = self.prepare_analysis_dir()
+            self.run_analyzer(analysis_dir)
 
     def run_analyzer(self, analysis_dir):
         """Find and process ascend_pt files in the analysis directory"""
+
         def call_analyzer(input_profiling_path, output_path):
             from profiler.precheck.manager.task_manager import TaskManager
             all_analyzer = TaskManager.all_analyzer
             for analyzer in all_analyzer:
-                TaskManager.get_result(analyzer_name=analyzer, 
-                                     input_path=input_profiling_path, 
-                                     output=output_path)
+                TaskManager.get_result(analyzer_name=analyzer,
+                                       input_path=input_profiling_path,
+                                       output=output_path)
 
         ascend_pt_dirs = glob.glob(os.path.join(analysis_dir, "*_ascend_pt"), recursive=False)
 
