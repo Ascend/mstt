@@ -23,30 +23,69 @@ class TfVaadinTable extends PolymerElement {
       </style>
       <vaadin-grid
         on-click="handleGridClick" 
-        items="[[inputDataset]]" 
+        items="[[ioDataset]]" 
         class="vaadin-grid"
         theme="force-outline no-border row-stripes"
       >
-        <vaadin-grid-column path="name" header="name" resizable></vaadin-grid-column>
-        <vaadin-grid-column path="type" header="type" resizable></vaadin-grid-column>
-        <vaadin-grid-column path="dtype" header="dtype" resizable></vaadin-grid-column>
-        <vaadin-grid-column path="shape" header="shape" resizable></vaadin-grid-column>
-        <vaadin-grid-column path="Max" header="Max" resizable></vaadin-grid-column>
-        <vaadin-grid-column path="Min" header="Min" resizable></vaadin-grid-column>
-        <vaadin-grid-column path="Mean" header="Mean" resizable></vaadin-grid-column>
-        <vaadin-grid-column path="Norm" header="Norm" resizable></vaadin-grid-column>
+          <!-- 动态生成列 -->
+          <template is="dom-repeat" items="[[headers]]"  as="header">
+            <vaadin-grid-column path="[[header]]" header="[[header]]" resizable  renderer="[[renderDefaultValue]]">
+              <template>
+                [[item[header]]]
+              </template>
+            </vaadin-grid-column>
+          </template>
       </vaadin-grid>
     `;
   }
+
+
+  renderDefaultValue!: (root: HTMLElement, column: any, rowData: any) => void;
 
   @property({ type: Object })
   syncGrid!: HTMLElement; // 点击高亮需要同步的表格元素
 
   @property({ type: Object })
   handleCellClick!: (e: MouseEvent, syncGrid: HTMLElement) => void;
-  
+
+  @property({
+    type: Array,
+    computed: '_computeHeaders(ioDataset)'
+  })
+  headers!: any[];
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.renderDefaultValue = this._renderDefaultValue.bind(this);
+  }
+  /**
+   * 计算表头（所有唯一的键）
+   * @param {Array<Object>} data 数据源
+   * @return {Array<string>} 表头数组
+   */
+  _computeHeaders(data) {
+    if (!Array.isArray(data) || data.length === 0) {
+      return [];
+    }
+    const headers = Array.from(
+      data.slice(0, 5).reduce((keys, item) => { // 只取前5个数据项，避免性能问题
+        Object.keys(item).forEach(key => {
+          if (key !== 'data_name')
+            keys.add(key)
+        });
+        return keys;
+      }, new Set())
+    );
+    return headers;
+  }
+
+  _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
+    const value = rowData.item[column.path];
+    root.textContent = value || 'null';
+  }
+
   handleGridClick(e: MouseEvent) {
-    this.handleCellClick(e,this.syncGrid) // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
+    this.handleCellClick(e, this.syncGrid) // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
   }
 
 }

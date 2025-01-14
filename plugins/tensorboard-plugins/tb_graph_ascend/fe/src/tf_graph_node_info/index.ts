@@ -8,10 +8,9 @@ import { observe, customElement, property } from '@polymer/decorators';
 import useNodeInfo from './useNodeInfo';
 import './components/tf_vaadin_table/index';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
-import * as tf_graph_node_common from '../tf_graph_common/node';
 
 import type { useNodeInfoType } from './useNodeInfo';
-import type { MactchResult } from "../types/service";
+
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
 
@@ -57,7 +56,7 @@ class TfGraphNodeInfo extends PolymerElement {
             <tf-vaadin-table 
               id='main-table' 
               class='io-vaadin-table' 
-              input-dataset="[[inputDataset]]"
+              io-dataset="[[ioDataset]]"
               handle-cell-click="[[handleGridCellClick]]"
             >
             <tf-vaadin-table/>
@@ -87,7 +86,7 @@ class TfGraphNodeInfo extends PolymerElement {
   graphHierarchy?: tf_graph_hierarchy.Hierarchy;
 
   @property({ type: Array })
-  inputDataset: any[] = [];
+  ioDataset: any[] = [];
 
   useNodeInfo: useNodeInfoType = useNodeInfo();
 
@@ -97,48 +96,28 @@ class TfGraphNodeInfo extends PolymerElement {
 
   @observe('_node')
   _updateInputsData() {
-    if (!this._node?.inputData) { this.set('inputDataset', []); return; }
-    const isNeedSlice = this._node.name.startsWith('N___') || this._node.name.startsWith('B___');
-    const nodeName = isNeedSlice ? this._node.name.slice(4) : this._node.name;
-    const npuInputData = this._node.inputData;    // 获取当前节点的输入数据
-    const beachInputData = this._matchedNode?.inputData;    // 获取匹配节点的输入数据
-    const matchStorage = this.useNodeInfo.converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
-    const matchItem: MactchResult['result'] = matchStorage.find((matchedItem) =>
-      matchedItem?.NPU_node_name === this._node.name);    // 获取两个节点数据的不同
-    const inputDataset: Array<{}> = []; // 初始化输入数据集
-    Object.keys(npuInputData).forEach((inputName) => {
-      const npuInputDataRow = {
-        name: inputName.replace(`${nodeName}.`, ''),
-        ...npuInputData[inputName],
-        ...matchItem?.input?.[inputName]
-      }
-      inputDataset.push(npuInputDataRow)
-      const beachInputDataRow = {
-        name: inputName.replace(`${nodeName}.`, ''),
-        ...beachInputData?.[inputName],
-      }
-      inputDataset.push(beachInputDataRow)
-    })
-    this.set('inputDataset', inputDataset);
+    if (isEmpty(this._node)) return;
+    // 考虑选中的节点是匹配节点的情况
+    const npuNode = this._node.name.startsWith('N___') ? this._node : this._matchedNode;
+    const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
+
+    const inputDataSet = this.useNodeInfo.getInputDataSet(npuNode, beachNode)
+    const outputDataSet = this.useNodeInfo.getOutputDataSet(npuNode, beachNode)
+    this.set('ioDataset', [...inputDataSet, ...outputDataSet]);
   }
-
-
 
   _getNode(selectedNode) {
     return this.graphHierarchy?.node(selectedNode);
   }
+
   _getMatchedNodeLink(selectedNode) {
-    console.log('selectedNode', selectedNode);
     //@ts-ignore 
     const matchedNodes: Array<string> = this.graphHierarchy?.node(selectedNode)?.matchedNodeLink;
     if (isEmpty(matchedNodes)) return null;
     const matchNodeName = matchedNodes[matchedNodes.length - 1]; // 取出最后一个匹配节点
-    console.log('matchNodeName', matchNodeName);
     const matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
-    console.log('matchNode', matchNode)
     return matchNode; // 返回匹配节点
   }
-
 
   // 点击单元格高亮
   handleGridCellClick(e: MouseEvent, syncGrid: HTMLElement) {

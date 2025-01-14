@@ -1,6 +1,6 @@
 import { isEmpty } from "lodash";
 import { MactchResult } from "../types/service";
-
+import * as tf_graph_node_common from '../tf_graph_common/node';
 const useNodeInfo = () => {
 
   /**
@@ -70,9 +70,84 @@ const useNodeInfo = () => {
     return matchedeDataset as Array<MactchResult['result']>;
   }
 
+  /**
+   * 
+   * 获取输入参数数据集
+   * @param npuNode NPU节点
+   * @param beachNode 匹配节点
+   * @returns 
+   */
+  const getInputDataSet = (npuNode: any, beachNode: any): Array<{}> => {
+    if (!npuNode?.inputData) { return [] }
+    const inputDataset: Array<{}> = []; // 初始化输入数据集
+    const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
+    const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
+    const npuInputData = npuNode.inputData;    // 获取当前节点的输入数据
+    const beachInputData = beachNode?.inputData;    // 获取匹配节点的输入数据
+    const matchStorage = converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
+    const matchItem: MactchResult['result'] = matchStorage.find((matchedItem) =>
+      matchedItem?.NPU_node_name === npuNode.name);    // 获取两个节点数据的不同
+
+    Object.keys(npuInputData).forEach((inputName) => {
+      const npuInputDataRow = {
+        name: inputName.replace(`${nodeName}.`, ''),
+        ...npuInputData[inputName],
+        ...matchItem?.input?.[inputName]
+      }
+      inputDataset.push(npuInputDataRow)
+      if (!isEmpty(beachInputData?.[inputName])) {
+        const beachInputDataRow = {
+          name: "**" + inputName?.replace(`${beachNodeName}.`, ''),
+          ...beachInputData?.[inputName],
+        }
+        inputDataset.push(beachInputDataRow)
+      }
+    })
+    return inputDataset
+  }
+  /**
+   * 获取输出参数数据集
+   * @param npuNode NPU节点
+   * @param beachNode 匹配节点
+   * @returns 
+   */
+  const getOutputDataSet = (npuNode: any, beachNode: any): Array<{}> => {
+    if (!npuNode?.outputData) { return [] }
+    const outputDataset: Array<{}> = []; // 初始化输入数据集
+    const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
+    const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
+    const npuInputData = npuNode.outputData;    // 获取当前节点的输入数据
+    const beachInputData = beachNode?.outputData;    // 获取匹配节点的输入数据
+    const matchStorage = converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
+    const matchItem: MactchResult['result'] = matchStorage.find((matchedItem) =>
+      matchedItem?.NPU_node_name === npuNode.name);    // 获取两个节点数据的不同
+
+    Object.keys(npuInputData).forEach((name) => {
+      const npuInputDataRow = {
+        name: name.replace(`${nodeName}.`, ''),
+        ...npuInputData[name],
+        ...matchItem?.input?.[name]
+      }
+      outputDataset.push(npuInputDataRow)
+      if (!isEmpty(beachInputData?.[name])) {
+        const beachInputDataRow = {
+          name: "**" + name?.replace(`${beachNodeName}.`, ''),
+          ...beachInputData?.[name],
+        }
+        outputDataset.push(beachInputDataRow)
+      }
+    })
+    return outputDataset
+  }
+
+
+
+
 
 
   return {
+    getInputDataSet,
+    getOutputDataSet,
     converMatchArrayToObject
   }
 }
