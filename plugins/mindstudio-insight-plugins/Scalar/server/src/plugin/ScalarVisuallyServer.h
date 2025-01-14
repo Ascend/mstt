@@ -59,7 +59,7 @@ public:
     // Parse file func
     bool AddParseTask(const std::string &projectName, std::vector<std::string> fileList);
 
-    bool parseWatcher();
+    bool ParseWatcher();
 
     std::tuple<std::string, bool, uint32_t> GetProjectParseStatus(const std::string &projectName);
 
@@ -99,10 +99,11 @@ private:
             return;
         }
         fileWatcher_->Init();
+        constexpr uint32_t maxThreadWorker = 64;
         threadPool_ = std::make_shared<ThreadExecutor>(
-                std::min(std::thread::hardware_concurrency(), static_cast<unsigned >(16)));
+                std::min(std::thread::hardware_concurrency(), static_cast<unsigned >(maxThreadWorker)));
 
-        threadPool_->Submit([this] { return parseWatcher(); });
+        threadPool_->Submit([this] { return ParseWatcher(); });
     };
 
     Scalar::FileInfo::FileInfoManager fileManager_{};
@@ -115,6 +116,7 @@ private:
     std::mutex parseMutex_{};
     std::mutex graphMutext_{};
     std::set<std::string> importedPaths_{};
+    bool stop_ = false;
 };
 }
 

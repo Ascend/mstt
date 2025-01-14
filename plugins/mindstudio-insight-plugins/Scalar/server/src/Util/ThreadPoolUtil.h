@@ -21,7 +21,7 @@ public:
     {
         for (size_t i = 0; i < workerCount_; i++) {
             workers_.emplace_back([this]() {
-                for (;;) {
+                while (!stop_) {
                     std::function<void()> task;
                     // get lock
                     {

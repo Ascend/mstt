@@ -2,8 +2,9 @@
  * Copyright (c) , Huawei Technologies Co., Ltd. 2024-2024 .All rights reserved.
  */
 #include "ScalarVisuallyGetParseState.h"
-#include "ScalarVisuallyServer.h"
 #include <algorithm>
+#include "ScalarVisuallyServer.h"
+
 
 using namespace Insight::Scalar;
 using namespace Insight::Scalar::Protocol;
@@ -67,9 +68,13 @@ void ScalarVisuallyGetParseState::SetResponse(std::vector<ParseState> &response,
     json_t stateList(rapidjson::kArrayType);
     std::for_each(response.begin(), response.end(), [&stateList, & allocator](const ParseState &state) {
         json_t stateJson(rapidjson::kObjectType);
-        AddJsonMember(stateJson, "projectName", std::get<0>(state), allocator);
-        AddJsonMember(stateJson, "finish", std::get<1>(state), allocator);
-        AddJsonMember(stateJson, "percent", std::get<2>(state), allocator);
+        std::string projectName;
+        bool finish;
+        uint32_t percent;
+        std::tie(projectName, finish, percent) = state;
+        AddJsonMember(stateJson, "projectName", projectName, allocator);
+        AddJsonMember(stateJson, "finish", finish, allocator);
+        AddJsonMember(stateJson, "percent", percent, allocator);
         stateList.PushBack(stateJson, allocator);
     });
     AddJsonMember(doc["body"], "stateList", stateList, allocator);

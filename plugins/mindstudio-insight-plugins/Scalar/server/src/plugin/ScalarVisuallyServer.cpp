@@ -150,9 +150,11 @@ bool ScalarVisuallyServer::AddParseTask(const std::string &projectName, std::vec
     return true;
 }
 
-bool ScalarVisuallyServer::parseWatcher()
+bool ScalarVisuallyServer::ParseWatcher()
 {
-    for (;;) {
+    constexpr uint32_t successPercent = 100;
+    constexpr uint32_t checkInternal = 500;
+    while (!stop_) {
         // lock here, in case other thread delete parseState while use iter list
         {
             std::unique_lock lock(parseMutex_);
@@ -166,7 +168,7 @@ bool ScalarVisuallyServer::parseWatcher()
                     return it.second.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
                 })) {
                     state.finish_ = true;
-                    state.percent_ = 100;
+                    state.percent_ = successPercent;
                     continue;
                 }
                 // update percent
@@ -177,11 +179,11 @@ bool ScalarVisuallyServer::parseWatcher()
                               });
                 long double percent =
                         static_cast<long double>(parsedDataSize) / static_cast<long double>(state.dataSize_) * 100.0;
-                state.percent_ = std::min(static_cast<uint32_t >(100), static_cast<uint32_t>(percent));
+                state.percent_ = std::min(static_cast<uint32_t >(successPercent), static_cast<uint32_t>(percent));
 
             }
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        std::this_thread::sleep_for(std::chrono::milliseconds(checkInternal));
     }
     return true;
 }
