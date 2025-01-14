@@ -98,6 +98,7 @@ const useNodeInfo = () => {
       if (!isEmpty(beachInputData?.[inputName])) {
         const beachInputDataRow = {
           name: "**" + inputName?.replace(`${beachNodeName}.`, ''),
+          isBeach: true,
           ...beachInputData?.[inputName],
         }
         inputDataset.push(beachInputDataRow)
@@ -132,6 +133,7 @@ const useNodeInfo = () => {
       if (!isEmpty(beachInputData?.[name])) {
         const beachInputDataRow = {
           name: "**" + name?.replace(`${beachNodeName}.`, ''),
+          isBeach: true,
           ...beachInputData?.[name],
         }
         outputDataset.push(beachInputDataRow)

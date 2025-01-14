@@ -22,10 +22,11 @@ class TfVaadinTable extends PolymerElement {
         }
       </style>
       <vaadin-grid
+        id='grid'
         on-click="handleGridClick" 
         items="[[ioDataset]]" 
         class="vaadin-grid"
-        theme="force-outline no-border row-stripes"
+        theme="force-outline no-border"
       >
           <!-- 动态生成列 -->
           <template is="dom-repeat" items="[[headers]]"  as="header">
@@ -67,11 +68,13 @@ class TfVaadinTable extends PolymerElement {
     if (!Array.isArray(data) || data.length === 0) {
       return [];
     }
+    const ignoreDataIndex = ['data_name', 'isBeach'];
     const headers = Array.from(
       data.slice(0, 5).reduce((keys, item) => { // 只取前5个数据项，避免性能问题
         Object.keys(item).forEach(key => {
-          if (key !== 'data_name')
+          if (!ignoreDataIndex.includes(key)) {
             keys.add(key)
+          }
         });
         return keys;
       }, new Set())
@@ -80,8 +83,8 @@ class TfVaadinTable extends PolymerElement {
   }
 
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
-    const value = rowData.item[column.path];
-    root.textContent = value || 'null';
+    if (rowData.item['isBeach']) root.style.backgroundColor = 'yellow';
+    root.textContent = rowData.item[column.path] || 'null';
   }
 
   handleGridClick(e: MouseEvent) {
