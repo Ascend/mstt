@@ -249,9 +249,10 @@ def train(node_prof_save_dir):
 ```
 
 2. **创建启动脚本**
+
+run.sh示例如下：
 ```bash
 #!/bin/bash
-# run.sh
 
 # 设置性能数据保存目录
 NODE_PROF_SAVE_DIR=${NODE_PROF_SAVE_DIR:-"./output/prof_data"}
@@ -286,7 +287,7 @@ msprof-analyze precheck start_all \
     --nnodes 2 \
     --nproc_per_node 8 \
     --task_name custom_test \
-    --profiling_cmd "/path/to/run.sh"
+    --profiling_cmd "/path/to/run.sh  --extra-args value"
 ```
 
 #### 3.2.3 使用注意事项
