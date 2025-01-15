@@ -53,14 +53,14 @@ class TfGraphNodeInfo extends PolymerElement {
     
       <div tab="io-tab" class='vaadin-tab-content'>
           <div class='table-wrapper'>
-            <tf-vaadin-table 
-              id='main-table' 
-              class='io-vaadin-table' 
-              io-dataset="[[ioDataset]]"
-              handle-cell-click="[[handleGridCellClick]]"
-            >
-            <tf-vaadin-table/>
-          </div>
+              <tf-vaadin-table 
+                id='main-table' 
+                class='io-vaadin-table' 
+                io-dataset="[[ioDataset]]"
+                handle-cell-click="[[handleGridCellClick]]"
+              >
+              <tf-vaadin-table/>
+           </div>
       </div>
       <div tab="stack-info-tab" class='vaadin-tab-content'>This is the Payment tab content</div>
     </vaadin-tabsheet>
