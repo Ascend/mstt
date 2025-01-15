@@ -20,12 +20,14 @@
 import json
 import os
 from werkzeug import wrappers, Response, exceptions
-
 from tensorboard import errors
 from tensorboard.backend import http_util
 from tensorboard.plugins import base_plugin
 from tensorboard.util import tb_logging
+
 from . import constants
+from .app.views.graph_views import GraphView
+from .app.utils.global_state import set_global_value
 
 logger = tb_logging.get_logger()
 
@@ -45,6 +47,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
         super().__init__(context)
         self._data_provider = context.data_provider
         self.logdir = os.path.abspath(context.logdir.rstrip('/'))
+        # 将logdir赋值给global_state中的logdir属性,方便其他模块使用
+        set_global_value('logdir', os.path.abspath(context.logdir.rstrip('/')))
         self._current_file_path = None  # Store the path of the currently loaded file
         self._current_file_data = None  # Store the data of the currently loaded file
         self._current_tag = None  # Store the tag of the currently loaded file
@@ -68,6 +72,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
             "/parent": self.get_parent_node,
             "/rank": self.get_rank,
             "/subgraph": self.subgraph_route,
+            '/getNodeInfo': GraphView.get_node_info,
         }
 
     def is_active(self):

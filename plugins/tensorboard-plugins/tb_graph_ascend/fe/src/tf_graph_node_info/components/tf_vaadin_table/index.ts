@@ -102,8 +102,6 @@ class TfVaadinTable extends PolymerElement {
   }
 
   _isEmptyGrid(data) {
-    console.log('_isEmptyGrid', data);
-    console.log('_isEmptyGrid', !Array.isArray(data) || data.length === 0);
     return !Array.isArray(data) || data.length === 0;
   }
 

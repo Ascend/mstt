@@ -1,8 +1,23 @@
 import { isEmpty } from "lodash";
 import { MactchResult } from "../types/service";
+import useNodeInfoDomain from "./domain/useNodeInfoDomain";
 import * as tf_graph_node_common from '../tf_graph_common/node';
-const useNodeInfo = () => {
 
+
+const useNodeInfo = () => {
+  const useNodeInfoService = useNodeInfoDomain();
+
+  /**
+   * 获取节点信息
+   * @param node_name 
+   * @param graph_name 
+   * @param run_name 
+   * @returns 
+   */
+  const getNodeInfo = async (nodeName: any, metaData: any) => {
+    const mactchResult = await useNodeInfoService.getMatchNodeInfo(nodeName, metaData);
+    return mactchResult;
+  }
   /**
    * 将匹配结果数组转换为对象
    * @param resArray 
@@ -79,6 +94,8 @@ const useNodeInfo = () => {
    */
   const getInputDataSet = (npuNode: any, beachNode: any): Array<{}> => {
     if (!npuNode?.inputData) { return [] }
+    console.log('npuNode', npuNode)
+    console.log('beachNode', beachNode)
     const inputDataset: Array<{}> = []; // 初始化输入数据集
     const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
     const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
@@ -141,13 +158,8 @@ const useNodeInfo = () => {
     })
     return outputDataset
   }
-
-
-
-
-
-
   return {
+    getNodeInfo,
     getInputDataSet,
     getOutputDataSet,
     converMatchArrayToObject

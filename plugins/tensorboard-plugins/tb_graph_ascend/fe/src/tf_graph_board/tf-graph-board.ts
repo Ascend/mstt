@@ -190,6 +190,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
           graph="[[graph]]"
           selected-node="{{selectedNode}}"
           tooltips="[[tooltips]]"
+          selection="[[selection]]"
         >
         </tf-graph-vaadin-tab>
       </div>

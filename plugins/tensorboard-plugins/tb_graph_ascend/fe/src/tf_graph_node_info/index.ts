@@ -6,6 +6,7 @@ import { PolymerElement, html } from '@polymer/polymer';
 import { observe, customElement, property } from '@polymer/decorators';
 
 import useNodeInfo from './useNodeInfo';
+
 import './components/tf_vaadin_table/index';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
@@ -75,12 +76,14 @@ class TfGraphNodeInfo extends PolymerElement {
 
   @property({
     type: Object,
-    computed: '_getMatchedNodeLink(selectedNode)',
   })
   _matchedNode: any;
 
   @property({ type: Object })
   selectedNode: any;
+
+  @property({ type: Object })
+  selection: any;
 
   @property({ type: Object })
   graphHierarchy?: tf_graph_hierarchy.Hierarchy;
@@ -90,17 +93,14 @@ class TfGraphNodeInfo extends PolymerElement {
 
   useNodeInfo: useNodeInfoType = useNodeInfo();
 
-  override ready() {
-    super.ready();
-  }
-
   @observe('_node')
   _updateInputsData() {
+
     if (isEmpty(this._node)) return;
     // 考虑选中的节点是匹配节点的情况
+    console.log('this._matchedNode', this._matchedNode)
     const npuNode = this._node.name.startsWith('N___') ? this._node : this._matchedNode;
     const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
-
     const inputDataSet = this.useNodeInfo.getInputDataSet(npuNode, beachNode)
     const outputDataSet = this.useNodeInfo.getOutputDataSet(npuNode, beachNode)
     this.set('ioDataset', [...inputDataSet, ...outputDataSet]);
@@ -110,12 +110,27 @@ class TfGraphNodeInfo extends PolymerElement {
     return this.graphHierarchy?.node(selectedNode);
   }
 
-  _getMatchedNodeLink(selectedNode) {
+  @observe('selectedNode')
+  async _getMatchedNodeLink(selectedNode) {
     //@ts-ignore 
     const matchedNodes: Array<string> = this.graphHierarchy?.node(selectedNode)?.matchedNodeLink;
     if (isEmpty(matchedNodes)) return null;
-    const matchNodeName = matchedNodes[matchedNodes.length - 1]; // 取出最后一个匹配节点
-    const matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
+    const matchNodeName = matchedNodes[matchedNodes.length - 1];
+    const nodeInfo = {
+      nodeName: matchNodeName?.replace(/^(N___|B___)/, ''), // 去掉前缀
+      nodeType: this._node.name.startsWith('N___') ? 'NPU' : 'Beach',
+    }
+    let matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
+    if (isEmpty(matchNode)) {
+      const { success, data, error } = await this.useNodeInfo.getNodeInfo(nodeInfo, this.selection)
+      if (success) {
+        matchNode = data
+      } else {
+        console.log(error)
+      }
+    }
+    console.log('matchNode_getMatchedNodeLinkmatchResult', matchNode)
+    this.set('_matchedNode', matchNode)
     return matchNode; // 返回匹配节点
   }
 
