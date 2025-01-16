@@ -63,6 +63,7 @@
     "@polymer/paper-tooltip": "^3.0.1",
     "@polymer/polymer": "^3.5.1",
     "@types/lodash": "^4.17.1",
+    "@vaadin/notification": "^23.5.11",
     "@vaadin/tabs": "^23.5.11",
     "@vaadin/tabsheet": "^23.5.11",
     "@vaadin/tooltip": "^23.5.11",

@@ -2,11 +2,11 @@ import { isEmpty } from "lodash";
 import { MactchResult } from "../types/service";
 import useNodeInfoDomain from "./domain/useNodeInfoDomain";
 import * as tf_graph_node_common from '../tf_graph_common/node';
-
+import { MatchNodeInfo } from "./type";
 
 const useNodeInfo = () => {
   const useNodeInfoService = useNodeInfoDomain();
-
+  const nodeInfoCache = new Map<string, MatchNodeInfo>();
   /**
    * 获取节点信息
    * @param node_name 
@@ -14,10 +14,29 @@ const useNodeInfo = () => {
    * @param run_name 
    * @returns 
    */
-  const getNodeInfo = async (nodeName: any, metaData: any) => {
-    const mactchResult = await useNodeInfoService.getMatchNodeInfo(nodeName, metaData);
+  const getNodeInfo = async (nodeInfo: { nodeName: string, nodeType: string }, metaData: any): Promise<MatchNodeInfo> => {
+    if (nodeInfoCache.has(nodeInfo.nodeName)) { //缓存中存在
+      return nodeInfoCache.get(nodeInfo.nodeName) as MatchNodeInfo;
+    }
+    const mactchResult = await useNodeInfoService.getMatchNodeInfo(nodeInfo, metaData);
+    mactchResult.data = convertNodeInfo(mactchResult.data);//提取有效数据，统一命名
+    nodeInfoCache.set(nodeInfo.nodeName, mactchResult); //缓存
     return mactchResult;
   }
+
+  const convertNodeInfo = (nodeInfo: any): MatchNodeInfo['data'] => {
+    if (isEmpty(nodeInfo)) {
+      return {};
+    }
+    return {
+      name: nodeInfo.id,
+      inputData: nodeInfo.input_data,
+      outputData: nodeInfo.output_data,
+      stackData: nodeInfo.stack_data,
+      suggestions: nodeInfo.suggestions,
+    }
+  }
+
   /**
    * 将匹配结果数组转换为对象
    * @param resArray 
@@ -165,6 +184,7 @@ const useNodeInfo = () => {
     converMatchArrayToObject
   }
 }
+
 export default useNodeInfo
 
 export type useNodeInfoType = ReturnType<typeof useNodeInfo>;
