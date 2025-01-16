@@ -18,7 +18,7 @@ import stat
 
 class Constant(object):
     COLLECTION_PATH = "collection_path"
-    ANALYSIS_MODE = "analysis_mode"
+    ANALYSIS_MODE = "mode"
     CONTEXT_SETTINGS = dict(help_option_names=['-H', '-h', '--help'])
 
     MAX_FILE_SIZE_5_GB = 1024 * 1024 * 1024 * 5
@@ -128,7 +128,7 @@ class Constant(object):
     # data config key
     CONFIG = "config"
     EXPER_CONFIG = "experimental_config"
-    EXPORT_TYPE = "_export_type"
+    EXPER_EXPORT_TYPE = "_export_type"
 
     # metadata key
     DISTRIBUTED_ARGS = "distributed_args"
@@ -415,7 +415,11 @@ class Constant(object):
     RECIPE_NAME = "recipe_name"
     RECIPE_CLASS = "recipe_class"
     PARALLEL_MODE = "parallel_mode"
-    CLUSTER_CUSTOM_ANALYSE_PATH = os.path.abspath(os.path.dirname(__file__))
-    ANALYSIS_PATH = os.path.join(CLUSTER_CUSTOM_ANALYSE_PATH, 'analysis')
+    MSPROF_ANALYZE_PATH = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
+    RECIPES_PATH = os.path.join(MSPROF_ANALYZE_PATH, 'cluster_analyse', 'recipes')
 
     CONCURRENT_MODE = "concurrent"
+    PROFILER_DB_PATH = "profiler_db_path"
+    RANK_LIST = "rank_list"
+    EXPORT_TYPE = "export_type"
+    EXTRA_ARGS = "args"
