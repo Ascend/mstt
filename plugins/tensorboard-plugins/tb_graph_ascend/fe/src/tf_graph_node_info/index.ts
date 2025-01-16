@@ -9,6 +9,7 @@ import { observe, customElement, property } from '@polymer/decorators';
 import useNodeInfo from './useNodeInfo';
 
 import './components/tf_vaadin_table/index';
+import './components/tf_vaddin_text_table/index'
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
 import type { useNodeInfoType } from './useNodeInfo';
@@ -64,7 +65,17 @@ class TfGraphNodeInfo extends PolymerElement {
               <tf-vaadin-table/>
            </div>
       </div>
-      <div tab="stack-info-tab" class='vaadin-tab-content'>This is the Payment tab content</div>
+      <div tab="stack-info-tab" class='vaadin-tab-content'>
+          <div class='table-wrapper'>
+              <tf-vaadin-text-table
+                id='main-table' 
+                class='io-vaadin-table' 
+                dataset="[[detailData]]"
+                handle-cell-click="[[handleGridCellClick]]"
+              >
+              <tf-vaadin-text-table/>
+           </div>
+      </div>
     </vaadin-tabsheet>
   `;
   }
@@ -92,19 +103,27 @@ class TfGraphNodeInfo extends PolymerElement {
   @property({ type: Array })
   ioDataset: any[] = [];
 
+  @property({ type: Array })
+  detailData: any[] = [];
+
   useNodeInfo: useNodeInfoType = useNodeInfo();
 
   @observe('_node')
   async _updateInputsData() {
 
     if (isEmpty(this._node)) return;
-    // 考虑选中的节点是匹配节点的情况
     await this._getMatchedNodeLink(this.selectedNode);
-    const npuNode = this._node.name.startsWith('N___') ? this._node : this._matchedNode;
-    const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
+    // 考虑选中的节点是匹配节点的情况
+    // const npuNode = this._node.name.startsWith('N___') ? this._node : this._matchedNode;
+    // const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
+    const npuNode = this._node;
+    const beachNode = this._matchedNode;
     const inputDataSet = this.useNodeInfo.getInputDataSet(npuNode, beachNode)
     const outputDataSet = this.useNodeInfo.getOutputDataSet(npuNode, beachNode)
     this.set('ioDataset', [...inputDataSet, ...outputDataSet]);
+    const stackInfo = this.useNodeInfo.getStackInfo(npuNode, beachNode)
+    const suggestion = this.useNodeInfo.getSuggestion(npuNode, beachNode)
+    this.set('detailData', [stackInfo, suggestion]);
   }
 
   _getNode(selectedNode) {
@@ -114,7 +133,11 @@ class TfGraphNodeInfo extends PolymerElement {
   async _getMatchedNodeLink(selectedNode) {
     //@ts-ignore 
     const matchedNodes: Array<string> = this.graphHierarchy?.node(selectedNode)?.matchedNodeLink;
-    if (isEmpty(matchedNodes)) return null;
+    console.log(matchedNodes)
+    if (isEmpty(matchedNodes)) {
+      this.set('_matchedNode', null)
+      return null;
+    }
     const matchNodeName = matchedNodes[matchedNodes.length - 1];
     let matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
     if (isEmpty(matchNode)) {

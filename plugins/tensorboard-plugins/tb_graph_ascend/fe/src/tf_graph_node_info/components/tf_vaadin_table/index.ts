@@ -107,6 +107,7 @@ class TfVaadinTable extends PolymerElement {
 
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
     if (rowData.item['isBeach']) root.style.backgroundColor = 'yellow';
+    else root.style.backgroundColor = 'white';
     root.textContent = rowData.item[column.path] || 'null';
   }
 

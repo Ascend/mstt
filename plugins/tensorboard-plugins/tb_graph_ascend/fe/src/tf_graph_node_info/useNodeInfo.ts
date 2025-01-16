@@ -1,4 +1,4 @@
-import { isEmpty } from "lodash";
+import { isEmpty, cloneDeep } from "lodash";
 import { MactchResult } from "../types/service";
 import useNodeInfoDomain from "./domain/useNodeInfoDomain";
 import * as tf_graph_node_common from '../tf_graph_common/node';
@@ -177,8 +177,39 @@ const useNodeInfo = () => {
     })
     return outputDataset
   }
+
+  const getStackInfo = (npuNode: any, beachNode: any): {} => {
+    if (!npuNode?.stackData) { return {} }
+    const stackInfo: {} = {} // 初始化输入数据集
+    const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
+    const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
+    const npustackInfo = npuNode.stackData;    // 获取当前节点的输入数据
+    const beachstackInfo = beachNode?.stackData;    // 获取匹配节点的输入数据
+    stackInfo['name'] = 'stackInfo'
+    stackInfo[nodeName] = npustackInfo
+    if (beachNodeName && beachstackInfo) stackInfo[`**${beachNodeName}`] = beachstackInfo
+    return stackInfo
+  }
+
+  const getSuggestion = (npuNode: any, beachNode: any): {} => {
+    if (!npuNode?.suggestions) { return {} }
+    const suggestion: {} = {} // 初始化输入数据集
+    const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
+    const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
+    const npusuggestion = npuNode.suggestions;    // 获取当前节点的输入数据
+    const beachsuggestion = beachNode?.suggestions;    // 获取匹配节点的输入数据
+    suggestion['name'] = 'suggestions'
+    suggestion[nodeName] = npusuggestion
+    if (beachNodeName) suggestion[`**${beachNodeName}`] = beachsuggestion
+
+    return suggestion
+  }
+
+
   return {
     getNodeInfo,
+    getStackInfo,
+    getSuggestion,
     getInputDataSet,
     getOutputDataSet,
     converMatchArrayToObject
