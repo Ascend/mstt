@@ -30,19 +30,14 @@ import { Smoothing } from './Smoothing';
 import { TFunction } from 'i18next';
 import eventBus from '@/eventBus';
 import { DataNode } from 'antd/es/tree';
+interface MaxMin {
+    max: number;
+    min: number;
+}
 interface ChartDataLenInfo {
-    [key: string]: {
-        max: number;
-        min: number;
-    };
-    dataLen: {
-        max: number;
-        min: number;
-    };
-    smoothingDataLen: {
-        max: number;
-        min: number;
-    };
+    [key: string]: MaxMin;
+    dataLen: MaxMin;
+    smoothingDataLen: MaxMin;
 };
 interface TreeItem {
     title: string;
@@ -52,10 +47,20 @@ interface TreeItem {
     children?: TreeItem[];
 
 }
-const creatDataChart = (columns: string[] = [], dataSource: Array<{ [key: string]: string | number | null }> = [],
-    dataSourceourceSmoothing: Array<{ [key: string]: string | number | null }> = [], smoothingColumns: string[] = [], dateConfig: { [key: string]: { coord: [string, string], value: string }[] }, lineCallback: (name: string) => string, colorCallback: (key: string, blur: string) => string): ECBasicOption => {
-    const source = dataSource.map((item, index) => {
-        return { ...dataSourceourceSmoothing[index], ...item };
+interface ChartParam {
+    columns: string[];
+    tableDataSource: Array<{ [key: string]: string | number | null }>;
+    tableDataSourceSmoothing: Array<{ [key: string]: string | number | null }>;
+    smoothingColumns: string[];
+    dateConfig: { [key: string]: { coord: [string, string], value: string }[] };
+    lineCallback: (name: string) => string;
+    colorCallback: (key: string, blur: string) => string;
+}
+const creatDataChart = (chartParam: ChartParam) => {
+    const { columns, tableDataSource, tableDataSourceSmoothing, smoothingColumns, dateConfig, lineCallback, colorCallback } = chartParam;
+
+    const source = tableDataSource.map((item, index) => {
+        return { ...tableDataSourceSmoothing[index], ...item };
     });
 
     const dimensions: string[] = [];
@@ -323,8 +328,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         } else {
             index = lineConfig.findIndex(item => item.key === key);
             const rgbArr = (lineConfig[index]?.color.match(/\d+/g) ?? [9, 146, 237]).map(Number);
-            const rgba = `rgba(${rgbArr[0]},${rgbArr[1]},${rgbArr[2]},${blur})`;
-            return rgba;
+            return `rgba(${rgbArr[0]},${rgbArr[1]},${rgbArr[2]},${blur})`;
         }
     };
     const getColumns = (data: string[], tokenEnable: boolean) => {
@@ -357,9 +361,9 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         const { data, columns, smoothingData, smoothingColumns, tokenEnable, dateConfig } = lossShowInfo.getDataByTag(tag);
         const { tableDataSource, len: dataLen } = getTableData(data);
         const { tableDataSource: tableDataSourceSmoothing, len: smoothingDataLen } = getTableData(smoothingData);
-
         if (forceRefresh || isRefreshChart(columns, { dataLen, smoothingDataLen }, tableDataSourceSmoothing.slice(0, 50), tokenEnable)) {
-            setChartOption(creatDataChart(columns, tableDataSource, tableDataSourceSmoothing, smoothingColumns, dateConfig, lineCallback, colorCallback));
+            const chartParam: ChartParam = { columns, tableDataSource, tableDataSourceSmoothing, smoothingColumns, dateConfig, lineCallback, colorCallback };
+            setChartOption(creatDataChart(chartParam));
             setDataNum({ dataLen, smoothingDataLen });
             setSmoothingData(tableDataSourceSmoothing.slice(0, 50));
             setColumns(getColumns(columns, tokenEnable));
@@ -607,7 +611,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                 showFileList.length > 0 && <>
                     <Table pagination={pagination} columns={columns} dataSource={tableData}
                         size="small" scroll={{ y: isExpand && columns?.length !== 3 ? 780 : 310 }} />
-                    {tableData?.length ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(tag)}>
+                    {(tableData?.length ?? 0 > 0) ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(tag)}>
                         {t('exportFile')}
                     </Button> : <></>}
                 </>
@@ -619,10 +623,6 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
 const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossShowInfo; tag: string | string[] }): JSX.Element => {
     const { t } = useTranslation('lossShow');
     const [chartOption, setChartOption] = useState({});
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const [dataNum, setDataNum] = useState(-1);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const [showFileList, setShowFileList] = useState<string[]>([]);
     const [columns, setColumns] = useState<TableProps<object>['columns']>([]);
     const [tableData, setTableData] = useState<Array<{ [key: string]: string | number | null }>>();
     const [dataInfo, setDataInfo] = useState({} as { baseLine: string; comparison: string; });
@@ -700,12 +700,10 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
 
     const init = () => {
         const { data, columns } = lossShowInfo.getDataByTag(tag);
-        const { dataSource, len } = getData(columns, data);
-        setShowFileList(columns);
+        const { dataSource } = getData(columns, data);
         setTableData(dataSource);
         setColumns(getColumns());
         setDataInfo({ baseLine: columns[0], comparison: columns[1] });
-        setDataNum(len);
         setChartOption(creatComparisonChart(dataSource, t));
     };
 
@@ -744,7 +742,7 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
             <div className="table">
                 <Table pagination={pagination} columns={columns} dataSource={tableData}
                     size="small" scroll={{ y: 310 }} />
-                {tableData?.length ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(tag)}>
+                {(tableData?.length ?? 0 > 0) ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(tag)}>
                     {t('exportFile')}
                 </Button> : <></>}
             </div>
@@ -921,10 +919,7 @@ export const ChartsContainerTagAggregation = observer(({ lossShowInfo }: { lossS
     const tags = lossShowInfo.showTagList;
     const isShowComparisonChart = (): boolean => {
         const { columns } = lossShowInfo.getDataByTag(tags);
-        if (columns.length !== 2) {
-            return false;
-        }
-        return true;
+        return columns.length === 2;
     };
     return <>
         {
