@@ -3,6 +3,7 @@ import { MactchResult } from "../types/service";
 import useNodeInfoDomain from "./domain/useNodeInfoDomain";
 import * as tf_graph_node_common from '../tf_graph_common/node';
 import { MatchNodeInfo } from "./type";
+import { json } from "d3";
 
 const useNodeInfo = () => {
   const useNodeInfoService = useNodeInfoDomain();
@@ -179,30 +180,35 @@ const useNodeInfo = () => {
   }
 
   const getStackInfo = (npuNode: any, beachNode: any): {} => {
-    if (!npuNode?.stackData) { return {} }
+    if (isEmpty(npuNode?.stackData)) { return {} }
     const stackInfo: {} = {} // 初始化输入数据集
     const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
     const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
     const npustackInfo = npuNode.stackData;    // 获取当前节点的输入数据
     const beachstackInfo = beachNode?.stackData;    // 获取匹配节点的输入数据
-    stackInfo['name'] = 'stackInfo'
-    stackInfo[nodeName] = npustackInfo
-    if (beachNodeName && beachstackInfo) stackInfo[`**${beachNodeName}`] = beachstackInfo
+    stackInfo['title'] = 'stackInfo'
+    stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n')
+    if (!isEmpty(beachstackInfo)) stackInfo[`**${beachNodeName}`] = JSON.parse(beachstackInfo.replace(/'/g, '"'))
     return stackInfo
   }
 
   const getSuggestion = (npuNode: any, beachNode: any): {} => {
-    if (!npuNode?.suggestions) { return {} }
+    if (isEmpty(npuNode?.suggestions)) { return {} }
     const suggestion: {} = {} // 初始化输入数据集
     const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
     const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
     const npusuggestion = npuNode.suggestions;    // 获取当前节点的输入数据
     const beachsuggestion = beachNode?.suggestions;    // 获取匹配节点的输入数据
-    suggestion['name'] = 'suggestions'
-    suggestion[nodeName] = npusuggestion
-    if (beachNodeName) suggestion[`**${beachNodeName}`] = beachsuggestion
-
+    suggestion['title'] = 'suggestions'
+    suggestion[nodeName] = converObjectToString(npusuggestion)
+    if (!isEmpty(beachsuggestion)) suggestion[`**${beachNodeName}`] = converObjectToString(beachsuggestion)
     return suggestion
+  }
+
+  const converObjectToString = (obj: any) => {
+    return Object.entries(obj)
+      .map(([key, value]) => `${key}: ${value}`)
+      .join('\n');
   }
 
 

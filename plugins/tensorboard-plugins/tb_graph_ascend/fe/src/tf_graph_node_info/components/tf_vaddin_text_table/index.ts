@@ -3,53 +3,88 @@ import { customElement, property, query } from '@polymer/decorators';
 import '@vaadin/grid'; // 引入新的 Vaadin Grid 组件
 import '@vaadin/tooltip';
 import type { GridEventContext } from '@vaadin/grid';
+import { Notification } from '@vaadin/notification';
 @customElement('tf-vaadin-text-table')
 class TfVaadinTable extends PolymerElement {
 
     static get template() {
         return html`
-      <style>
-        :host {
-          display: block;
-        }
+            <style>
+                :host {
+                display: block;
+                }
 
-        .vaadin-grid {
-          height: 100%;
-          font-size: 14px;
-        }
+                .vaadin-grid {
+                height: 100%;
+                font-size: 14px;
+                }
+                .no-data {
+                font-size: 14px;
+                color: #999;
+                }
+                .copyable-input {
+                gap: 8px;
+                width: 100%;
+                height:120px;
+                font-family: Roboto, sans-serif;
+                font-weight: 400;
+                }
 
-        .highlight-cell {
-          border: 1px solid #005fdb;
-          border-radius: 4px;
-        }
-        .no-data {
-          font-size: 14px;
-          color: #999;
-        }
-      </style>
-      <template is="dom-if" if="[[!isEmptyGrid]]">
-        <vaadin-grid
-          id='grid'
-          on-click="handleGridClick" 
-          items="[[dataset]]" 
-          class="vaadin-grid"
-          theme="force-outline no-border"
-        >
-            <!-- 动态生成列 -->
-            <template is="dom-repeat" items="[[headers]]"  as="header">
-              <vaadin-grid-column path="[[header]]" header="[[header]]" resizable  renderer="[[renderDefaultValue]]">
-                <template>
-                  [[item[header]]]
-                </template>
-              </vaadin-grid-column>
+                .copyable-input textarea {
+                flex-grow: 1;
+                width: 100%;
+                height: 80%;
+                font-family: Roboto, sans-serif;
+                box-sizing: border-box;
+                resize: none;
+                padding: 8px;
+                font-size: 14px;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                background: #f9f9f9;
+                overflow-wrap: break-word; /* 自动换行 */
+                white-space: pre-wrap;    /* 保留换行符 */
+                }
+
+                .copy-button {
+                padding: 4px 8px;
+                font-size: 12px;
+                background:rgb(117, 122, 128);
+                color: white;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                position: relative;
+                right: 58px;
+                bottom: 76px;
+                }
+
+                .copy-button:hover {
+                background: #0056b3;
+                }
+            </style>
+            <template is="dom-if" if="[[!isEmptyGrid]]">
+                <vaadin-grid
+                id='grid'
+                items="[[dataset]]" 
+                class="vaadin-grid"
+                theme="force-outline no-border"
+                >
+                    <!-- 动态生成列 -->
+                    <template is="dom-repeat" items="[[headers]]"  as="header">
+                    <vaadin-grid-column path="[[header]]" header="[[header]]" resizable  renderer="[[renderDefaultValue]]">
+                        <template>
+                        [[item[header]]]
+                        </template>
+                    </vaadin-grid-column>
+                    </template>
+                    <vaadin-tooltip slot="tooltip" generator="[[tooltipGenerator]]"></vaadin-tooltip>
+                </vaadin-grid>
             </template>
-            <vaadin-tooltip slot="tooltip" generator="[[tooltipGenerator]]"></vaadin-tooltip>
-        </vaadin-grid>
-      </template>
-      <template is="dom-if" if="[[isEmptyGrid]]">
-        <p class='no-data'>当前节点暂无数据</p>
-      </template>
-    `;
+            <template is="dom-if" if="[[isEmptyGrid]]">
+                <p class='no-data'>当前节点暂无数据</p>
+            </template>
+        `;
     }
 
 
@@ -88,7 +123,7 @@ class TfVaadinTable extends PolymerElement {
         if (!Array.isArray(data) || data.length === 0) {
             return [];
         }
-        const ignoreDataIndex = ['data_name', 'isBeach'];
+        const ignoreDataIndex = ['title'];
         const headers = Array.from(
             data.slice(0, 5).reduce((keys, item) => { // 只取前5个数据项，避免性能问题
                 Object.keys(item).forEach(key => {
@@ -107,8 +142,44 @@ class TfVaadinTable extends PolymerElement {
     }
 
     _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
-        if (rowData.item['isBeach']) root.style.backgroundColor = 'yellow';
-        root.textContent = rowData.item[column.path] || 'null';
+        const property = column.path;
+        //  root.textContent = rowData.item[column.path] || 'null';
+        if (!root.firstElementChild) {
+            const container = document.createElement('div');
+            container.className = 'copyable-input';
+
+            const title = document.createElement('div');
+            title.className = 'copyable-input-title';
+            title.style.fontWeight = 'bold';
+            title.textContent = rowData.item['title'] + ':';
+            container.appendChild(title);
+
+            const textarea = document.createElement('textarea');
+            textarea.readOnly = true;
+            textarea.value = rowData.item[property];
+            container.appendChild(textarea);
+
+            const button = document.createElement('button');
+            button.className = 'copy-button';
+            button.textContent = '复制';
+            button.addEventListener('click', () => {
+                textarea.select();
+                document.execCommand('copy');
+                Notification.show("复制成功", {
+                    position: 'middle',
+                    duration: 1000,
+                    theme: 'success',
+                });
+            });
+            container.appendChild(button);
+
+            root.appendChild(container);
+        } else {
+            const title = root.querySelector('.copyable-input-title');
+            if (title) title.textContent = rowData.item['title'] + ':';
+            const textarea = root.querySelector('textarea');
+            if (textarea) textarea.value = rowData.item[property];
+        }
     }
 
     _tooltipGenerator = (context: GridEventContext<{}>): string => {

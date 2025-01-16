@@ -2,7 +2,7 @@
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
 import { Notification } from '@vaadin/notification';
-import { isEmpty, cloneDeep } from 'lodash';
+import { isEmpty } from 'lodash';
 import { PolymerElement, html } from '@polymer/polymer';
 import { observe, customElement, property } from '@polymer/decorators';
 
@@ -121,9 +121,14 @@ class TfGraphNodeInfo extends PolymerElement {
     const inputDataSet = this.useNodeInfo.getInputDataSet(npuNode, beachNode)
     const outputDataSet = this.useNodeInfo.getOutputDataSet(npuNode, beachNode)
     this.set('ioDataset', [...inputDataSet, ...outputDataSet]);
+    const detailData: Array<{}> = [];
     const stackInfo = this.useNodeInfo.getStackInfo(npuNode, beachNode)
+    if (!isEmpty(stackInfo)) detailData.push(stackInfo)
     const suggestion = this.useNodeInfo.getSuggestion(npuNode, beachNode)
-    this.set('detailData', [stackInfo, suggestion]);
+    if (!isEmpty(suggestion)) detailData.push(suggestion)
+    console.log(detailData)
+    this.set('detailData', detailData);
+
   }
 
   _getNode(selectedNode) {
@@ -153,7 +158,7 @@ class TfGraphNodeInfo extends PolymerElement {
         Notification.show(`获取匹配节点失败：${error}`, {
           position: 'middle',
           duration: 3000,
-          theme: 'success',
+          theme: 'error',
         });
       }
     }
