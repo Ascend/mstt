@@ -36,7 +36,7 @@ const useNodeInfo = () => {
       name: nodeInfo.id,
       inputData: nodeInfo.input_data,
       outputData: nodeInfo.output_data,
-      stackData: nodeInfo.stack_info,
+      stackData: JSON.stringify(nodeInfo.stack_info),
       suggestions: nodeInfo.suggestions,
     };
   };
@@ -139,8 +139,8 @@ const useNodeInfo = () => {
     const matchedDataset: Array<{}> = []; // 初始化输入数据集
     const unMatchedBeachDataset: Array<{}> = [];
     const unMatchedNpuDataset: Array<{}> = [];
-    const npuKeys = Object.keys(npuData);
-    const beachKeys = Object.keys(beachData);
+    const npuKeys = Object.keys(npuData || {});
+    const beachKeys = Object.keys(beachData || {});
     const minLength = Math.min(npuKeys.length, beachKeys.length);
     for (let i = 0; i < minLength; i++) {
       const npuKey = npuKeys[i];
@@ -158,13 +158,13 @@ const useNodeInfo = () => {
       delete npuData[npuKey];
       delete beachData[beachKey];
     }
-    Object.keys(npuData).forEach((key) => {
+    Object.keys(npuData || {}).forEach((key) => {
       unMatchedNpuDataset.push({
         name: '[X]' + key.replace(`${npuNodeName}.`, ''),
         ...npuData[key],
       });
     });
-    Object.keys(beachData).forEach((key) => {
+    Object.keys(beachData || {}).forEach((key) => {
       unMatchedBeachDataset.push({
         name: '[X]' + key.replace(`${beachNodeName}.`, ''),
         isBeach: true,
@@ -181,7 +181,7 @@ const useNodeInfo = () => {
     const stackInfo: {} = {}; // 初始化输入数据集
     const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
     const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
-    const npustackInfo = npuNode.stackData; // 获取当前节点的输入数据
+    const npustackInfo = npuNode?.stackData; // 获取当前节点的输入数据
     const beachstackInfo = beachNode?.stackData; // 获取匹配节点的输入数据
     stackInfo['title'] = 'stackInfo';
     stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n');

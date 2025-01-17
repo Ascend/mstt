@@ -35,7 +35,6 @@ class TfVaadinTable extends PolymerElement {
           height: 80%;
           font-family: Roboto, sans-serif;
           box-sizing: border-box;
-          resize: none;
           padding: 8px;
           font-size: 14px;
           border: 1px solid #ddd;
@@ -55,7 +54,7 @@ class TfVaadinTable extends PolymerElement {
           cursor: pointer;
           position: relative;
           right: 58px;
-          bottom: 76px;
+          bottom: 106px;
         }
 
         .copy-button:hover {

@@ -63,8 +63,8 @@ class TfGraphNodeInfo extends PolymerElement {
   
     <vaadin-tabsheet>
       <vaadin-tabs slot="tabs">
-        <vaadin-tab id="io-tab" class='vaadin-tab' >I/O</vaadin-tab>
-        <vaadin-tab id="stack-info-tab" class='vaadin-tab'>StackInfo</vaadin-tab>
+        <vaadin-tab id="io-tab" class='vaadin-tab' >比对详情</vaadin-tab>
+        <vaadin-tab id="stack-info-tab" class='vaadin-tab'>节点信息</vaadin-tab>
       </vaadin-tabs>
     
       <div tab="io-tab" class='vaadin-tab-content'>
@@ -154,7 +154,6 @@ class TfGraphNodeInfo extends PolymerElement {
     if (!isEmpty(stackInfo)) detailData.push(stackInfo);
     const suggestion = this.useNodeInfo.getSuggestion(npuNode, beachNode);
     if (!isEmpty(suggestion)) detailData.push(suggestion);
-    console.log(detailData);
     this.set('detailData', detailData);
   }
 
