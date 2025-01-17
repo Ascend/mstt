@@ -19,7 +19,7 @@ class TfGraphNodeInfo extends PolymerElement {
     return html`
     <style>
       .vaadin-tab-content{
-        height: 260px;
+        height: 300px;
   
       }
       .tab-content-wrapper{
@@ -37,14 +37,30 @@ class TfGraphNodeInfo extends PolymerElement {
       .table-wrapper{
         height: 100%;
         width: 100%;
+        display: flex;
+        flex-direction: column;
       }
       .vertical-line{
         width:2px;
         height:100%;
         background-color: #e0e0e0;
       }
+      .node-info{
+        font-family: Roboto, sans-serif;
+        display: flex;
+        justify-content: flex-start;
+        font-weight: 400;
+        font-size: 14px;
+      }
+      .match-node{
+        background-color: yellow;
+      }
+      .node-info-item{
+        margin-right: 20px;
+      }
 
     </style>
+  
     <vaadin-tabsheet>
       <vaadin-tabs slot="tabs">
         <vaadin-tab id="io-tab" class='vaadin-tab' >I/O</vaadin-tab>
@@ -53,6 +69,14 @@ class TfGraphNodeInfo extends PolymerElement {
     
       <div tab="io-tab" class='vaadin-tab-content'>
           <div class='table-wrapper'>
+            <div class='node-info'>
+              <p class='node-info-item selected-node'>选中节点：[[_node.name]]</p>
+              <template is="dom-if" if="[[_matchedNode.name]]">
+                <p class='node-info-item match-node' >匹配节点：[[_matchedNode.name]]</p>
+                <p class='node-info-item'>匹配数据：[Y]</p>
+                <p class='node-info-item'>未匹配数据：[X]</p>
+              </template>
+            </div>
               <tf-vaadin-table 
                 id='main-table' 
                 class='io-vaadin-table' 
@@ -60,7 +84,7 @@ class TfGraphNodeInfo extends PolymerElement {
                 handle-cell-click="[[handleGridCellClick]]"
               >
               <tf-vaadin-table/>
-           </div>
+          </div>
       </div>
       <div tab="stack-info-tab" class='vaadin-tab-content'>
           <div class='table-wrapper'>

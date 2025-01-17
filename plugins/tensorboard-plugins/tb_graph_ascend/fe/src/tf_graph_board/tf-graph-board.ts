@@ -98,7 +98,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
       }
 
       #tab-info {
-        height: 30%;
+        /* height: 30%; */
         background-color: #ffffff;
         border-top: 2px solidrgb(153, 152, 152);
       }
