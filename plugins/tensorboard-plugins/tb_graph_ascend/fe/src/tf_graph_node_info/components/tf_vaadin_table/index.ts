@@ -2,9 +2,9 @@ import { PolymerElement, html } from '@polymer/polymer';
 import { customElement, property, query } from '@polymer/decorators';
 import '@vaadin/grid'; // 引入新的 Vaadin Grid 组件
 import '@vaadin/tooltip';
-import type { GridEventContext } from '@vaadin/grid'; @customElement('tf-vaadin-table')
+import type { GridEventContext } from '@vaadin/grid';
+@customElement('tf-vaadin-table')
 class TfVaadinTable extends PolymerElement {
-
   static get template() {
     return html`
       <style>
@@ -28,29 +28,26 @@ class TfVaadinTable extends PolymerElement {
       </style>
       <template is="dom-if" if="[[!isEmptyGrid]]">
         <vaadin-grid
-          id='grid'
-          on-click="handleGridClick" 
-          items="[[ioDataset]]" 
+          id="grid"
+          on-click="handleGridClick"
+          items="[[ioDataset]]"
           class="vaadin-grid"
           theme="force-outline no-border"
         >
-            <!-- 动态生成列 -->
-            <template is="dom-repeat" items="[[headers]]"  as="header">
-              <vaadin-grid-column path="[[header]]" header="[[header]]" resizable  renderer="[[renderDefaultValue]]">
-                <template>
-                  [[item[header]]]
-                </template>
-              </vaadin-grid-column>
-            </template>
-            <vaadin-tooltip slot="tooltip" generator="[[tooltipGenerator]]"></vaadin-tooltip>
+          <!-- 动态生成列 -->
+          <template is="dom-repeat" items="[[headers]]" as="header">
+            <vaadin-grid-column path="[[header]]" header="[[header]]" resizable renderer="[[renderDefaultValue]]">
+              <template> [[item[header]]] </template>
+            </vaadin-grid-column>
+          </template>
+          <vaadin-tooltip slot="tooltip" generator="[[tooltipGenerator]]"></vaadin-tooltip>
         </vaadin-grid>
       </template>
       <template is="dom-if" if="[[isEmptyGrid]]">
-        <p class='no-data'>当前节点暂无IO数据</p>
+        <p class="no-data">当前节点暂无IO数据</p>
       </template>
     `;
   }
-
 
   renderDefaultValue!: (root: HTMLElement, column: any, rowData: any) => void;
   tooltipGenerator!: (context: GridEventContext<{}>) => string;
@@ -63,15 +60,15 @@ class TfVaadinTable extends PolymerElement {
 
   @property({
     type: Array,
-    computed: '_computeHeaders(ioDataset)'
+    computed: '_computeHeaders(ioDataset)',
   })
   headers!: any[];
 
   @property({
     type: Boolean,
-    computed: '_isEmptyGrid(ioDataset)'
+    computed: '_isEmptyGrid(ioDataset)',
   })
-  isEmptyGrid!: false
+  isEmptyGrid!: false;
 
   override connectedCallback() {
     super.connectedCallback();
@@ -89,14 +86,15 @@ class TfVaadinTable extends PolymerElement {
     }
     const ignoreDataIndex = ['data_name', 'isBeach'];
     const headers = Array.from(
-      data.slice(0, 5).reduce((keys, item) => { // 只取前5个数据项，避免性能问题
-        Object.keys(item).forEach(key => {
+      data.slice(0, 5).reduce((keys, item) => {
+        // 只取前5个数据项，避免性能问题
+        Object.keys(item).forEach((key) => {
           if (!ignoreDataIndex.includes(key)) {
-            keys.add(key)
+            keys.add(key);
           }
         });
         return keys;
-      }, new Set())
+      }, new Set()),
     );
     return headers;
   }
@@ -107,6 +105,7 @@ class TfVaadinTable extends PolymerElement {
 
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
     if (rowData.item['isBeach']) root.style.backgroundColor = 'yellow';
+    else root.style.backgroundColor = 'white';
     root.textContent = rowData.item[column.path] || 'null';
   }
 
@@ -116,7 +115,6 @@ class TfVaadinTable extends PolymerElement {
   };
 
   handleGridClick(e: MouseEvent) {
-    this.handleCellClick(e, this.syncGrid) // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
+    this.handleCellClick(e, this.syncGrid); // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
   }
-
 }

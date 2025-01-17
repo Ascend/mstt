@@ -6,36 +6,36 @@
  * @property {Object} data 匹配成功的数据
  */
 export type MactchResult = {
-    success: boolean,
-    error?: string,
-    data?: [],
-    result?: {
-        "NPU_node_name": string,
-        "max_precision_error": string,
-        "input": {
-            [key: string]: {
-                'Max diff': number,
-                'Min diff': number,
-                'Mean diff': number,
-                'L2norm diff': number,
-                'MaxRelativeErr': number,
-                'MinRelativeErr': number,
-                'MeanRelativeErr': number,
-                'NormRelativeErr': number,
-            }
-        },
-        "output": {
-            [key: string]: {
-                'Max diff': number,
-                'Min diff': number,
-                'Mean diff': number,
-                'L2norm diff': number,
-                'MaxRelativeErr': number,
-                'MinRelativeErr': number,
-                'MeanRelativeErr': number,
-                'NormRelativeErr': number,
-            }
-        },
-        "result_array": [],
-    }
-}
+  success: boolean;
+  error?: string;
+  data?: [];
+  result?: {
+    NPU_node_name: string;
+    max_precision_error: string;
+    input: {
+      [key: string]: {
+        'Max diff': number;
+        'Min diff': number;
+        'Mean diff': number;
+        'L2norm diff': number;
+        MaxRelativeErr: number;
+        MinRelativeErr: number;
+        MeanRelativeErr: number;
+        NormRelativeErr: number;
+      };
+    };
+    output: {
+      [key: string]: {
+        'Max diff': number;
+        'Min diff': number;
+        'Mean diff': number;
+        'L2norm diff': number;
+        MaxRelativeErr: number;
+        MinRelativeErr: number;
+        MeanRelativeErr: number;
+        NormRelativeErr: number;
+      };
+    };
+    result_array: [];
+  };
+};
