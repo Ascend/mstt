@@ -35,6 +35,7 @@ class TfVaadinTable extends PolymerElement {
           height: 80%;
           font-family: Roboto, sans-serif;
           box-sizing: border-box;
+          resize: none;
           padding: 8px;
           font-size: 14px;
           border: 1px solid #ddd;
