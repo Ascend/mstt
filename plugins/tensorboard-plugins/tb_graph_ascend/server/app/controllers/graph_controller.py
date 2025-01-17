@@ -2,6 +2,7 @@ from ..utils.graph_utils import GraphUtils
 
 
 class GraphController:
+
     def get_node_info(node_info, meta_data):
         run = meta_data.get('run')
         tag = meta_data.get('tag')
@@ -12,10 +13,5 @@ class GraphController:
             graph_data, error_message = GraphUtils.get_jsondata(run, tag)
             if error_message is not None:
                 return {'success': False, 'error': error_message}
-        print(nodeType)
-        print(graph_data.get(nodeType))
-        print(graph_data.get(nodeType).get('node'))
-        print(nodeName)
-        print(graph_data.get(nodeType).get('node').get(nodeName))
         node_details = graph_data.get(nodeType).get('node').get(nodeName)
         return {'success': True, 'data': node_details}

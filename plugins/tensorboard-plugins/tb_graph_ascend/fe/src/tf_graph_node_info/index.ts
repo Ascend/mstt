@@ -1,4 +1,3 @@
-
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
 import { Notification } from '@vaadin/notification';
@@ -9,15 +8,13 @@ import { observe, customElement, property } from '@polymer/decorators';
 import useNodeInfo from './useNodeInfo';
 
 import './components/tf_vaadin_table/index';
-import './components/tf_vaddin_text_table/index'
+import './components/tf_vaddin_text_table/index';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
 import type { useNodeInfoType } from './useNodeInfo';
 
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
-
-
   static get template() {
     return html`
     <style>
@@ -110,7 +107,6 @@ class TfGraphNodeInfo extends PolymerElement {
 
   @observe('_node')
   async _updateInputsData() {
-
     if (isEmpty(this._node)) return;
     await this._getMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
@@ -118,17 +114,24 @@ class TfGraphNodeInfo extends PolymerElement {
     // const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
     const npuNode = this._node;
     const beachNode = this._matchedNode;
-    const inputDataSet = this.useNodeInfo.getInputDataSet(npuNode, beachNode)
-    const outputDataSet = this.useNodeInfo.getOutputDataSet(npuNode, beachNode)
-    this.set('ioDataset', [...inputDataSet, ...outputDataSet]);
+    const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, beachNode, 'inputData');
+    const outputDataSet = this.useNodeInfo.getIoDataSet(npuNode, beachNode, 'outputData');
+    const ioDataset = [
+      ...inputDataset.matchedDataset,
+      ...outputDataSet.matchedDataset,
+      ...inputDataset.unMatchedNpuDataset,
+      ...outputDataSet.unMatchedNpuDataset,
+      ...inputDataset.unMatchedBeachDataset,
+      ...outputDataSet.unMatchedBeachDataset,
+    ];
+    this.set('ioDataset', ioDataset);
     const detailData: Array<{}> = [];
-    const stackInfo = this.useNodeInfo.getStackInfo(npuNode, beachNode)
-    if (!isEmpty(stackInfo)) detailData.push(stackInfo)
-    const suggestion = this.useNodeInfo.getSuggestion(npuNode, beachNode)
-    if (!isEmpty(suggestion)) detailData.push(suggestion)
-    console.log(detailData)
+    const stackInfo = this.useNodeInfo.getStackInfo(npuNode, beachNode);
+    if (!isEmpty(stackInfo)) detailData.push(stackInfo);
+    const suggestion = this.useNodeInfo.getSuggestion(npuNode, beachNode);
+    if (!isEmpty(suggestion)) detailData.push(suggestion);
+    console.log(detailData);
     this.set('detailData', detailData);
-
   }
 
   _getNode(selectedNode) {
@@ -136,11 +139,10 @@ class TfGraphNodeInfo extends PolymerElement {
   }
 
   async _getMatchedNodeLink(selectedNode) {
-    //@ts-ignore 
+    //@ts-ignore
     const matchedNodes: Array<string> = this.graphHierarchy?.node(selectedNode)?.matchedNodeLink;
-    console.log(matchedNodes)
     if (isEmpty(matchedNodes)) {
-      this.set('_matchedNode', null)
+      this.set('_matchedNode', null);
       return null;
     }
     const matchNodeName = matchedNodes[matchedNodes.length - 1];
@@ -149,11 +151,11 @@ class TfGraphNodeInfo extends PolymerElement {
       const nodeInfo = {
         nodeName: matchNodeName?.replace(/^(N___|B___)/, ''), // 去掉前缀
         nodeType: this._node.name.startsWith('N___') ? 'Bench' : 'NPU',
-      }
-      const { success, data, error } = await this.useNodeInfo.getNodeInfo(nodeInfo, this.selection)
+      };
+      const { success, data, error } = await this.useNodeInfo.getNodeInfo(nodeInfo, this.selection);
       if (success) {
         //@ts-ignore
-        matchNode = data
+        matchNode = data;
       } else {
         Notification.show(`获取匹配节点失败：${error}`, {
           position: 'middle',
@@ -162,22 +164,19 @@ class TfGraphNodeInfo extends PolymerElement {
         });
       }
     }
-    this.set('_matchedNode', matchNode)
+    this.set('_matchedNode', matchNode);
     return matchNode; // 返回匹配节点
   }
 
   // 点击单元格高亮
   handleGridCellClick(e: MouseEvent, syncGrid: HTMLElement) {
     const target = e.composedPath()[0] as HTMLElement; // 获取点击的目标元素
-    const slotValue = target.getAttribute('slot');  // 提取 slot 属性
+    const slotValue = target.getAttribute('slot'); // 提取 slot 属性
     if (!slotValue || !slotValue.startsWith('vaadin-grid-cell-content-')) return;
     const cellIndex = parseInt(slotValue.split('-').pop() || '0', 10);
     if (cellIndex <= 8) return; // 前8个元素是表头不可选中，所以跳过
     const highlightedCells = this.shadowRoot?.querySelectorAll('.highlight-cell');
-    highlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell'));// 清除所有高亮样式
-    target.classList.add('highlight-cell');  // 添加高亮样式到当前单元格
+    highlightedCells?.forEach((cell) => cell.classList.remove('highlight-cell')); // 清除所有高亮样式
+    target.classList.add('highlight-cell'); // 添加高亮样式到当前单元格
   }
-
 }
-
-
