@@ -530,7 +530,9 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         const res: Array<JSX.Element> = [];
         lineConfig.forEach((item, index) => {
             const tagIndex = item.key.indexOf(':');
-            const nameIndex = item.key.lastIndexOf('/');
+            //根据操作系统的不同使用不同的分隔符
+            const isWindow = /Windows NT/.test(navigator.userAgent);
+            const nameIndex = item.key.lastIndexOf(isWindow ? '\\' : '/');
             const tag = item.key.slice(0, tagIndex);
             const filePath = item.key.slice(tagIndex + 1);
             const name = item.key.slice(nameIndex + 1);
