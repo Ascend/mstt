@@ -9,6 +9,7 @@ import useNodeInfo from './useNodeInfo';
 
 import './components/tf_vaadin_table/index';
 import './components/tf_vaddin_text_table/index';
+import './components/tf_resize_height/index'
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
 import type { useNodeInfoType } from './useNodeInfo';
@@ -19,7 +20,7 @@ class TfGraphNodeInfo extends PolymerElement {
     return html`
     <style>
       .vaadin-tab-content{
-        height: 300px;
+  
   
       }
       .tab-content-wrapper{
@@ -66,8 +67,9 @@ class TfGraphNodeInfo extends PolymerElement {
         <vaadin-tab id="io-tab" class='vaadin-tab' >比对详情</vaadin-tab>
         <vaadin-tab id="stack-info-tab" class='vaadin-tab'>节点信息</vaadin-tab>
       </vaadin-tabs>
-    
+     
       <div tab="io-tab" class='vaadin-tab-content'>
+        <tf-resize-height>   
           <div class='table-wrapper'>
             <div class='node-info'>
               <p class='node-info-item selected-node'>选中节点：[[_node.name]]</p>
@@ -85,17 +87,21 @@ class TfGraphNodeInfo extends PolymerElement {
               >
               <tf-vaadin-table/>
           </div>
+        </tf-resize-height>
       </div>
+    
       <div tab="stack-info-tab" class='vaadin-tab-content'>
+        <tf-resize-height>   
           <div class='table-wrapper'>
-              <tf-vaadin-text-table
-                id='main-table' 
-                class='io-vaadin-table' 
-                dataset="[[detailData]]"
-                handle-cell-click="[[handleGridCellClick]]"
-              >
-              <tf-vaadin-text-table/>
-           </div>
+            <tf-vaadin-text-table
+              id='main-table' 
+              class='io-vaadin-table' 
+              dataset="[[detailData]]"
+              handle-cell-click="[[handleGridCellClick]]"
+            >
+            <tf-vaadin-text-table/>
+          </div>
+        </tf-resize-height>
       </div>
     </vaadin-tabsheet>
   `;
