@@ -15,21 +15,23 @@ class ResizableTabsheet extends PolymerElement {
           width: 100%;
           height: var(--tabsheet-height, 300px); /* 默认高度 */
           background-color:rgb(255, 255, 255);
-          position: relative;
           overflow: hidden;
           transition: height 0.1s;
         }
 
         .resize-handle {
-          height: 10px;
+          height: 6px;
           width: 100%;
           background-color: #ddd;
           cursor: ns-resize;
           z-index: 999;
+          position: relative;
+          bottom:10px;
+          background-color: transparent;
         }
 
         .resize-handle:hover {
-          background-color: #ccc;
+          background-color: hsl(214, 100%, 43%);
         }
       </style>
 
@@ -42,6 +44,7 @@ class ResizableTabsheet extends PolymerElement {
 
     @property({
         type: Number,
+        notify: true
     })
     height: number = 300;
 
@@ -77,7 +80,7 @@ class ResizableTabsheet extends PolymerElement {
         this._resize = (event) => {
             if (!isResizing) return;
             const deltaY = startY - event.clientY; // 向上拖拽为正
-            this.height = Math.max(100, startHeight + deltaY); // 限制最小高度为 100px
+            this.set('height', Math.max(50, startHeight + deltaY)); // 更新高度
         };
 
         // 停止拖拽

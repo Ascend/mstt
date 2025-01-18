@@ -61,7 +61,6 @@ class TfGraphNodeInfo extends PolymerElement {
       }
 
     </style>
-  
     <vaadin-tabsheet>
       <vaadin-tabs slot="tabs">
         <vaadin-tab id="io-tab" class='vaadin-tab' >比对详情</vaadin-tab>
@@ -69,7 +68,7 @@ class TfGraphNodeInfo extends PolymerElement {
       </vaadin-tabs>
      
       <div tab="io-tab" class='vaadin-tab-content'>
-        <tf-resize-height>   
+        <tf-resize-height height="{{height}}">   
           <div class='table-wrapper'>
             <div class='node-info'>
               <p class='node-info-item selected-node'>选中节点：[[_node.name]]</p>
@@ -91,7 +90,7 @@ class TfGraphNodeInfo extends PolymerElement {
       </div>
     
       <div tab="stack-info-tab" class='vaadin-tab-content'>
-        <tf-resize-height>   
+        <tf-resize-height height="{{height}}">   
           <div class='table-wrapper'>
             <tf-vaadin-text-table
               id='main-table' 
