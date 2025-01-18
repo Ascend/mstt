@@ -104,8 +104,10 @@ class TfVaadinTable extends PolymerElement {
   }
 
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
-    if (rowData.item['isBeach']) root.style.backgroundColor = 'yellow';
-    else root.style.backgroundColor = 'white';
+    const selectedColor = this._getCssVariable('--selected-color');
+    const matchedColor = this._getCssVariable('--matched-color');
+    if (rowData.item['isBeach']) root.style.backgroundColor = matchedColor;
+    else root.style.backgroundColor = selectedColor;
     root.textContent = rowData.item[column.path] || 'null';
   }
 
@@ -116,5 +118,9 @@ class TfVaadinTable extends PolymerElement {
 
   handleGridClick(e: MouseEvent) {
     this.handleCellClick(e, this.syncGrid); // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
+  }
+  _getCssVariable(variableName) {
+    const computedStyle = getComputedStyle(this);
+    return computedStyle.getPropertyValue(variableName).trim(); // 去掉多余的空格
   }
 }

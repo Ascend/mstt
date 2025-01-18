@@ -6,8 +6,8 @@ import type { GridEventContext } from '@vaadin/grid';
 import { Notification } from '@vaadin/notification';
 @customElement('tf-vaadin-text-table')
 class TfVaadinTable extends PolymerElement {
-    static get template() {
-        return html`
+  static get template() {
+    return html`
       <style>
         :host {
           display: block;
@@ -77,109 +77,109 @@ class TfVaadinTable extends PolymerElement {
         <p class="no-data">当前节点暂无数据</p>
       </template>
     `;
+  }
+
+  renderDefaultValue!: (root: HTMLElement, column: any, rowData: any) => void;
+  tooltipGenerator!: (context: GridEventContext<{}>) => string;
+
+  @property({ type: Object })
+  syncGrid!: HTMLElement; // 点击高亮需要同步的表格元素
+
+  @property({ type: Object })
+  handleCellClick!: (e: MouseEvent, syncGrid: HTMLElement) => void;
+
+  @property({
+    type: Array,
+    computed: '_computeHeaders(dataset)',
+  })
+  headers!: any[];
+
+  @property({
+    type: Boolean,
+    computed: '_isEmptyGrid(dataset)',
+  })
+  isEmptyGrid!: false;
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.renderDefaultValue = this._renderDefaultValue.bind(this);
+    // this.tooltipGenerator = this._tooltipGenerator.bind(this);
+  }
+  /**
+   * 计算表头（所有唯一的键）
+   * @param {Array<Object>} data 数据源
+   * @return {Array<string>} 表头数组
+   */
+  _computeHeaders(data) {
+    if (!Array.isArray(data) || data.length === 0) {
+      return [];
     }
+    const ignoreDataIndex = ['title'];
+    const headers = Array.from(
+      data.slice(0, 5).reduce((keys, item) => {
+        // 只取前5个数据项，避免性能问题
+        Object.keys(item).forEach((key) => {
+          if (!ignoreDataIndex.includes(key)) {
+            keys.add(key);
+          }
+        });
+        return keys;
+      }, new Set()),
+    );
+    return headers;
+  }
 
-    renderDefaultValue!: (root: HTMLElement, column: any, rowData: any) => void;
-    tooltipGenerator!: (context: GridEventContext<{}>) => string;
+  _isEmptyGrid(data) {
+    return !Array.isArray(data) || data.length === 0;
+  }
 
-    @property({ type: Object })
-    syncGrid!: HTMLElement; // 点击高亮需要同步的表格元素
+  _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
+    const property = column.path;
+    //  root.textContent = rowData.item[column.path] || 'null';
+    if (!root.firstElementChild) {
+      const container = document.createElement('div');
+      container.className = 'copyable-input';
 
-    @property({ type: Object })
-    handleCellClick!: (e: MouseEvent, syncGrid: HTMLElement) => void;
+      const title = document.createElement('div');
+      title.className = 'copyable-input-title';
+      title.style.fontWeight = 'bold';
+      title.textContent = rowData.item['title'] + ':';
+      container.appendChild(title);
 
-    @property({
-        type: Array,
-        computed: '_computeHeaders(dataset)',
-    })
-    headers!: any[];
+      const textarea = document.createElement('textarea');
+      textarea.readOnly = true;
+      textarea.value = rowData.item[property];
+      container.appendChild(textarea);
 
-    @property({
-        type: Boolean,
-        computed: '_isEmptyGrid(dataset)',
-    })
-    isEmptyGrid!: false;
+      const button = document.createElement('button');
+      button.className = 'copy-button';
+      button.textContent = '复制';
+      button.addEventListener('click', () => {
+        textarea.select();
+        document.execCommand('copy');
+        Notification.show('复制成功', {
+          position: 'middle',
+          duration: 1000,
+          theme: 'success',
+        });
+      });
+      container.appendChild(button);
 
-    override connectedCallback() {
-        super.connectedCallback();
-        this.renderDefaultValue = this._renderDefaultValue.bind(this);
-        // this.tooltipGenerator = this._tooltipGenerator.bind(this);
+      root.appendChild(container);
+    } else {
+      const title = root.querySelector('.copyable-input-title');
+      if (title) title.textContent = rowData.item['title'] + ':';
+      const textarea = root.querySelector('textarea');
+      if (textarea) textarea.value = rowData.item[property];
     }
-    /**
-     * 计算表头（所有唯一的键）
-     * @param {Array<Object>} data 数据源
-     * @return {Array<string>} 表头数组
-     */
-    _computeHeaders(data) {
-        if (!Array.isArray(data) || data.length === 0) {
-            return [];
-        }
-        const ignoreDataIndex = ['title'];
-        const headers = Array.from(
-            data.slice(0, 5).reduce((keys, item) => {
-                // 只取前5个数据项，避免性能问题
-                Object.keys(item).forEach((key) => {
-                    if (!ignoreDataIndex.includes(key)) {
-                        keys.add(key);
-                    }
-                });
-                return keys;
-            }, new Set()),
-        );
-        return headers;
-    }
+  }
 
-    _isEmptyGrid(data) {
-        return !Array.isArray(data) || data.length === 0;
-    }
+  _tooltipGenerator = (context: GridEventContext<{}>): string => {
+    const { column, item } = context;
+    return item?.[column?.path || ''] || '';
+  };
 
-    _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
-        const property = column.path;
-        //  root.textContent = rowData.item[column.path] || 'null';
-        if (!root.firstElementChild) {
-            const container = document.createElement('div');
-            container.className = 'copyable-input';
-
-            const title = document.createElement('div');
-            title.className = 'copyable-input-title';
-            title.style.fontWeight = 'bold';
-            title.textContent = rowData.item['title'] + ':';
-            container.appendChild(title);
-
-            const textarea = document.createElement('textarea');
-            textarea.readOnly = true;
-            textarea.value = rowData.item[property];
-            container.appendChild(textarea);
-
-            const button = document.createElement('button');
-            button.className = 'copy-button';
-            button.textContent = '复制';
-            button.addEventListener('click', () => {
-                textarea.select();
-                document.execCommand('copy');
-                Notification.show('复制成功', {
-                    position: 'middle',
-                    duration: 1000,
-                    theme: 'success',
-                });
-            });
-            container.appendChild(button);
-
-            root.appendChild(container);
-        } else {
-            const title = root.querySelector('.copyable-input-title');
-            if (title) title.textContent = rowData.item['title'] + ':';
-            const textarea = root.querySelector('textarea');
-            if (textarea) textarea.value = rowData.item[property];
-        }
-    }
-
-    _tooltipGenerator = (context: GridEventContext<{}>): string => {
-        const { column, item } = context;
-        return item?.[column?.path || ''] || '';
-    };
-
-    handleGridClick(e: MouseEvent) {
-        this.handleCellClick(e, this.syncGrid); // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
-    }
+  handleGridClick(e: MouseEvent) {
+    this.handleCellClick(e, this.syncGrid); // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
+  }
 }

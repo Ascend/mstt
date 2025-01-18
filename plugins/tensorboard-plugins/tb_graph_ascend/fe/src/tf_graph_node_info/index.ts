@@ -9,7 +9,7 @@ import useNodeInfo from './useNodeInfo';
 
 import './components/tf_vaadin_table/index';
 import './components/tf_vaddin_text_table/index';
-import './components/tf_resize_height/index'
+import './components/tf_resize_height/index';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
 import type { useNodeInfoType } from './useNodeInfo';
@@ -19,9 +19,9 @@ class TfGraphNodeInfo extends PolymerElement {
   static get template() {
     return html`
     <style>
-      .vaadin-tab-content{
-  
-  
+      :host {
+        --selected-color: rgb(241, 241, 241); 
+        --matched-color: rgb(255, 198, 46);
       }
       .tab-content-wrapper{
         height: 100%;
@@ -53,13 +53,25 @@ class TfGraphNodeInfo extends PolymerElement {
         font-weight: 400;
         font-size: 14px;
       }
-      .match-node{
-        background-color: yellow;
-      }
       .node-info-item{
         margin-right: 20px;
+        display: flex;
+        align-items: center;
       }
-
+      .legend-selected{
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        background-color: var(--selected-color);
+        margin-right: 5px;
+      }
+      .legend-matched{
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        background-color: var(--matched-color);
+        margin-right: 5px;
+      }
     </style>
     <vaadin-tabsheet>
       <vaadin-tabs slot="tabs">
@@ -71,9 +83,15 @@ class TfGraphNodeInfo extends PolymerElement {
         <tf-resize-height height="{{height}}">   
           <div class='table-wrapper'>
             <div class='node-info'>
-              <p class='node-info-item selected-node'>选中节点：[[_node.name]]</p>
+              <p class='node-info-item selected-node'>
+                <span class='legend-selected'></span>
+                选中节点：[[_node.name]]
+              </p>
               <template is="dom-if" if="[[_matchedNode.name]]">
-                <p class='node-info-item match-node' >匹配节点：[[_matchedNode.name]]</p>
+                <p class='node-info-item match-node' >
+                  <span class='legend-matched'></span>
+                  匹配节点：[[_matchedNode.name]]
+                </p>
                 <p class='node-info-item'>匹配数据：[Y]</p>
                 <p class='node-info-item'>未匹配数据：[X]</p>
               </template>
@@ -187,7 +205,7 @@ class TfGraphNodeInfo extends PolymerElement {
       } else {
         Notification.show(`获取匹配节点失败：${error}`, {
           position: 'middle',
-          duration: 3000,
+          duration: 2000,
           theme: 'error',
         });
       }

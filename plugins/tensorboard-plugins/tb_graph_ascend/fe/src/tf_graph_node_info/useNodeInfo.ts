@@ -146,13 +146,15 @@ const useNodeInfo = () => {
       const npuKey = npuKeys[i];
       const beachKey = beachKeys[i];
       matchedDataset.push({
-        name: '[Y]' + npuKey.replace(`${npuNodeName}.`, ''),
+        name: npuKey.replace(`${npuNodeName}.`, ''),
+        matched: true,
         ...npuData[npuKey],
         ...matchItem?.input?.[npuKey],
       });
       matchedDataset.push({
-        name: '[Y]' + beachKey.replace(`${beachNodeName}.`, ''),
+        name: beachKey.replace(`${beachNodeName}.`, ''),
         isBeach: true,
+        matched: true,
         ...beachData[beachKey],
       });
       delete npuData[npuKey];
@@ -160,13 +162,13 @@ const useNodeInfo = () => {
     }
     Object.keys(npuData || {}).forEach((key) => {
       unMatchedNpuDataset.push({
-        name: '[X]' + key.replace(`${npuNodeName}.`, ''),
+        name: key.replace(`${npuNodeName}.`, ''),
         ...npuData[key],
       });
     });
     Object.keys(beachData || {}).forEach((key) => {
       unMatchedBeachDataset.push({
-        name: '[X]' + key.replace(`${beachNodeName}.`, ''),
+        name: key.replace(`${beachNodeName}.`, ''),
         isBeach: true,
         ...beachData[key],
       });
