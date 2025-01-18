@@ -38,6 +38,8 @@ const useNodeInfo = () => {
       outputData: nodeInfo.output_data,
       stackData: JSON.stringify(nodeInfo.stack_info),
       suggestions: nodeInfo.suggestions,
+      subnodes: nodeInfo.subnodes,
+      include: nodeInfo.subnodes?.length,
     };
   };
 
@@ -176,35 +178,49 @@ const useNodeInfo = () => {
     return { matchedDataset, unMatchedNpuDataset, unMatchedBeachDataset };
   };
 
-  const getStackInfo = (npuNode: any, beachNode: any): {} => {
-    if (isEmpty(npuNode?.stackData)) {
-      return {};
+  const getDetailDataSet = (npuNode: any, beachNode: any): {} => {
+    if (isEmpty(npuNode)) {
+      return [];
     }
-    const stackInfo: {} = {}; // 初始化输入数据集
+    console.log('npuNode', npuNode);
+    console.log('beachNode', beachNode);
     const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
     const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
-    const npustackInfo = npuNode?.stackData; // 获取当前节点的输入数据
-    const beachstackInfo = beachNode?.stackData; // 获取匹配节点的输入数据
-    stackInfo['title'] = 'stackInfo';
-    stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n');
+    const detailData: Array<{}> = [];
+    // 获取子节点数量
+    const subNodeCount: {} = {};
+    const npuSubNodeCount = npuNode?.include;
+    const beachSubNodeCount = beachNode?.include;
+    if (npuSubNodeCount >= 0) {
+      subNodeCount['title'] = 'subNodeCount';
+      subNodeCount[nodeName] = npuSubNodeCount;
+    }
+    if (beachSubNodeCount >= 0) subNodeCount[`**${beachNodeName}`] = beachSubNodeCount;
+    if (!isEmpty(subNodeCount)) detailData.push(subNodeCount);
+    // 获取stackInfo
+    const stackInfo: {} = {};
+    const npustackInfo = npuNode?.stackData;
+    const beachstackInfo = beachNode?.stackData;
+    if (!isEmpty(npustackInfo)) {
+      stackInfo['title'] = 'stackInfo';
+      stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n');
+    }
     if (!isEmpty(beachstackInfo)) stackInfo[`**${beachNodeName}`] = JSON.parse(beachstackInfo.replace(/'/g, '"'));
-    return stackInfo;
+    if (!isEmpty(stackInfo)) detailData.push(stackInfo);
+    // 获取suggestions
+    const suggestion: {} = {};
+    const npusuggestion = npuNode.suggestions;
+    const beachsuggestion = beachNode?.suggestions;
+    if (!isEmpty(npusuggestion)) {
+      suggestion['title'] = 'suggestions';
+      suggestion[nodeName] = converObjectToString(npusuggestion);
+    }
+    if (!isEmpty(beachsuggestion)) suggestion[`**${beachNodeName}`] = converObjectToString(beachsuggestion);
+    if (!isEmpty(suggestion)) detailData.push(suggestion);
+    console.log(detailData);
+    return detailData;
   };
 
-  const getSuggestion = (npuNode: any, beachNode: any): {} => {
-    if (isEmpty(npuNode?.suggestions)) {
-      return {};
-    }
-    const suggestion: {} = {}; // 初始化输入数据集
-    const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
-    const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
-    const npusuggestion = npuNode.suggestions; // 获取当前节点的输入数据
-    const beachsuggestion = beachNode?.suggestions; // 获取匹配节点的输入数据
-    suggestion['title'] = 'suggestions';
-    suggestion[nodeName] = converObjectToString(npusuggestion);
-    if (!isEmpty(beachsuggestion)) suggestion[`**${beachNodeName}`] = converObjectToString(beachsuggestion);
-    return suggestion;
-  };
 
   const converObjectToString = (obj: any) => {
     return Object.entries(obj)
@@ -215,8 +231,7 @@ const useNodeInfo = () => {
   return {
     getNodeInfo,
     getIoDataSet,
-    getStackInfo,
-    getSuggestion,
+    getDetailDataSet,
     converMatchArrayToObject,
   };
 };

@@ -20,7 +20,7 @@ class TfGraphNodeInfo extends PolymerElement {
     return html`
     <style>
       :host {
-        --selected-color: rgb(241, 241, 241); 
+        --selected-color: rgb(255, 255, 255); 
         --matched-color: rgb(255, 198, 46);
       }
       .tab-content-wrapper{
@@ -48,10 +48,12 @@ class TfGraphNodeInfo extends PolymerElement {
       }
       .node-info{
         font-family: Roboto, sans-serif;
+        padding-left: 20px;
         display: flex;
         justify-content: flex-start;
         font-weight: 400;
         font-size: 14px;
+        background-color: #f5f5f5;
       }
       .node-info-item{
         margin-right: 20px;
@@ -92,8 +94,6 @@ class TfGraphNodeInfo extends PolymerElement {
                   <span class='legend-matched'></span>
                   匹配节点：[[_matchedNode.name]]
                 </p>
-                <p class='node-info-item'>匹配数据：[Y]</p>
-                <p class='node-info-item'>未匹配数据：[X]</p>
               </template>
             </div>
               <tf-vaadin-table 
@@ -172,11 +172,7 @@ class TfGraphNodeInfo extends PolymerElement {
       ...outputDataSet.unMatchedBeachDataset,
     ];
     this.set('ioDataset', ioDataset);
-    const detailData: Array<{}> = [];
-    const stackInfo = this.useNodeInfo.getStackInfo(npuNode, beachNode);
-    if (!isEmpty(stackInfo)) detailData.push(stackInfo);
-    const suggestion = this.useNodeInfo.getSuggestion(npuNode, beachNode);
-    if (!isEmpty(suggestion)) detailData.push(suggestion);
+    const detailData = this.useNodeInfo.getDetailDataSet(npuNode, beachNode);
     this.set('detailData', detailData);
   }
 
