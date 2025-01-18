@@ -169,7 +169,11 @@ class TfGraphNodeInfo extends PolymerElement {
     if (!isSingleGraphNode) await this._getMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
     const npuNode = this._node.name.startsWith('N___') || isSingleGraphNode ? this._node : this._matchedNode;
-    const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
+    const beachNode = isSingleGraphNode
+      ? undefined
+      : this._node.name.startsWith('N___')
+        ? this._matchedNode
+        : this._node;
     this.set('npuNodeName', npuNode?.name);
     this.set('beachNodeName', beachNode?.name);
     const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, beachNode, 'inputData');

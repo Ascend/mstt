@@ -211,7 +211,6 @@ const useNodeInfo = () => {
     return detailData;
   };
 
-
   const converObjectToString = (obj: any) => {
     return Object.entries(obj)
       .map(([key, value]) => `${key}: ${value}`)

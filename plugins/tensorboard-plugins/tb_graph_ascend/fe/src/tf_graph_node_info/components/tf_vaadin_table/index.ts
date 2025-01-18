@@ -33,7 +33,7 @@ class TfVaadinTable extends PolymerElement {
           background: #52c41a;
           padding-top: 2px;
           margin-right: 10px;
-          border-radius:50%
+          border-radius: 50%;
         }
         .avater-unmatched:before {
           content: '';
@@ -43,7 +43,7 @@ class TfVaadinTable extends PolymerElement {
           background: #ff4d4f;
           padding-top: 2px;
           margin-right: 5px;
-          border-radius:50%
+          border-radius: 50%;
         }
       </style>
       <template is="dom-if" if="[[!isEmptyGrid]]">
