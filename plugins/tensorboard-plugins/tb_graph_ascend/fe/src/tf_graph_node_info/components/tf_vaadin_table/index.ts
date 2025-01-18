@@ -25,6 +25,26 @@ class TfVaadinTable extends PolymerElement {
           font-size: 14px;
           color: #999;
         }
+        .avater-matched:before {
+          content: '';
+          display: inline-block;
+          width: 10px;
+          height: 8px;
+          background: #52c41a;
+          padding-top: 2px;
+          margin-right: 10px;
+          border-radius:50%
+        }
+        .avater-unmatched:before {
+          content: '';
+          display: inline-block;
+          width: 10px;
+          height: 8px;
+          background: #ff4d4f;
+          padding-top: 2px;
+          margin-right: 5px;
+          border-radius:50%
+        }
       </style>
       <template is="dom-if" if="[[!isEmptyGrid]]">
         <vaadin-grid
@@ -108,6 +128,12 @@ class TfVaadinTable extends PolymerElement {
     const matchedColor = this._getCssVariable('--matched-color');
     if (rowData.item['isBeach']) root.style.backgroundColor = matchedColor;
     else root.style.backgroundColor = selectedColor;
+    if (column.path === 'name') {
+      const className = rowData.item['isMatched'] ? 'avater-matched' : 'avater-unmatched';
+      root.innerHTML = `<span class='${className}'>${rowData.item[column.path]}</span>`;
+      return;
+    }
+
     root.textContent = rowData.item[column.path] || 'null';
   }
 

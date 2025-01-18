@@ -121,7 +121,7 @@ const useNodeInfo = () => {
     beachNode: any,
     type: 'inputData' | 'outputData',
   ): { matchedDataset: Array<{}>; unMatchedNpuDataset: Array<{}>; unMatchedBeachDataset: Array<{}> } => {
-    if (isEmpty(npuNode?.[type])) {
+    if (isEmpty(npuNode?.[type]) && isEmpty(beachNode?.[type])) {
       return {
         matchedDataset: [],
         unMatchedNpuDataset: [],
@@ -136,7 +136,7 @@ const useNodeInfo = () => {
     const beachData = cloneDeep(beachNode?.[type]); // 获取匹配节点的输入数据
     const matchStorage = converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
     const matchItem: MactchResult['result'] = matchStorage.find(
-      (matchedItem) => matchedItem?.NPU_node_name === npuNode.name,
+      (matchedItem) => matchedItem?.NPU_node_name === npuNode?.name,
     ); // 获取两个节点数据的不同
     const matchedDataset: Array<{}> = []; // 初始化输入数据集
     const unMatchedBeachDataset: Array<{}> = [];
@@ -149,14 +149,14 @@ const useNodeInfo = () => {
       const beachKey = beachKeys[i];
       matchedDataset.push({
         name: npuKey.replace(`${npuNodeName}.`, ''),
-        matched: true,
+        isMatched: true,
         ...npuData[npuKey],
         ...matchItem?.input?.[npuKey],
       });
       matchedDataset.push({
         name: beachKey.replace(`${beachNodeName}.`, ''),
         isBeach: true,
-        matched: true,
+        isMatched: true,
         ...beachData[beachKey],
       });
       delete npuData[npuKey];

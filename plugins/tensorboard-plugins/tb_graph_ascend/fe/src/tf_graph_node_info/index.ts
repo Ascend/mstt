@@ -53,7 +53,7 @@ class TfGraphNodeInfo extends PolymerElement {
         justify-content: flex-start;
         font-weight: 400;
         font-size: 14px;
-        background-color: #f5f5f5;
+        background-color:rgb(227 227 227);
       }
       .node-info-item{
         margin-right: 20px;
