@@ -87,12 +87,12 @@ class TfGraphNodeInfo extends PolymerElement {
             <div class='node-info'>
               <p class='node-info-item selected-node'>
                 <span class='legend-selected'></span>
-                选中节点：[[_node.name]]
+                NPU节点：[[npuNodeName]]
               </p>
-              <template is="dom-if" if="[[_matchedNode.name]]">
+              <template is="dom-if" if="[[beachNodeName]]">
                 <p class='node-info-item match-node' >
                   <span class='legend-matched'></span>
-                  匹配节点：[[_matchedNode.name]]
+                  标杆节点：[[beachNodeName]]
                 </p>
               </template>
             </div>
@@ -152,15 +152,26 @@ class TfGraphNodeInfo extends PolymerElement {
 
   useNodeInfo: useNodeInfoType = useNodeInfo();
 
+  @property({ type: String })
+  npuNodeName!: string;
+
+  @property({ type: String })
+  beachNodeName!: string;
+
   @observe('_node')
   async _updateInputsData() {
-    if (isEmpty(this._node)) return;
-    await this._getMatchedNodeLink(this.selectedNode);
+    if (!this._node) {
+      this.set('ioDataset', []);
+      this.set('detailData', []);
+      return;
+    }
+    const isSingleGraphNode = !this._node?.name?.startsWith('N___') && !this._node?.name?.startsWith('B___');
+    if (!isSingleGraphNode) await this._getMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
-    // const npuNode = this._node.name.startsWith('N___') ? this._node : this._matchedNode;
-    // const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
-    const npuNode = this._node;
-    const beachNode = this._matchedNode;
+    const npuNode = this._node.name.startsWith('N___') || isSingleGraphNode ? this._node : this._matchedNode;
+    const beachNode = this._node.name.startsWith('N___') ? this._matchedNode : this._node;
+    this.set('npuNodeName', npuNode?.name);
+    this.set('beachNodeName', beachNode?.name);
     const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, beachNode, 'inputData');
     const outputDataSet = this.useNodeInfo.getIoDataSet(npuNode, beachNode, 'outputData');
     const ioDataset = [
@@ -189,6 +200,7 @@ class TfGraphNodeInfo extends PolymerElement {
     }
     const matchNodeName = matchedNodes[matchedNodes.length - 1];
     let matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
+    // 如果没有匹配节点，则通过接口获取匹配节点的信息
     if (isEmpty(matchNode)) {
       const nodeInfo = {
         nodeName: matchNodeName?.replace(/^(N___|B___)/, ''), // 去掉前缀

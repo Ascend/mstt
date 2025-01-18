@@ -187,16 +187,6 @@ const useNodeInfo = () => {
     const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
     const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
     const detailData: Array<{}> = [];
-    // 获取子节点数量
-    const subNodeCount: {} = {};
-    const npuSubNodeCount = npuNode?.include;
-    const beachSubNodeCount = beachNode?.include;
-    if (npuSubNodeCount >= 0) {
-      subNodeCount['title'] = 'subNodeCount';
-      subNodeCount[nodeName] = npuSubNodeCount;
-    }
-    if (beachSubNodeCount >= 0) subNodeCount[`**${beachNodeName}`] = beachSubNodeCount;
-    if (!isEmpty(subNodeCount)) detailData.push(subNodeCount);
     // 获取stackInfo
     const stackInfo: {} = {};
     const npustackInfo = npuNode?.stackData;

@@ -116,7 +116,6 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
     return this.index;
   }
   node(name: string): GroupNode | OpNode {
-    console.log('hierarchy.ts: node: ', this.index);
     return this.index[name];
   }
   setNode(name: string, node: GroupNode | OpNode): void {
