@@ -12,7 +12,7 @@ export type MactchResult = {
   result?: {
     NPU_node_name: string;
     max_precision_error: string;
-    input: {
+    inputData: {
       [key: string]: {
         'Max diff': number;
         'Min diff': number;
@@ -24,7 +24,7 @@ export type MactchResult = {
         NormRelativeErr: number;
       };
     };
-    output: {
+    outputData: {
       [key: string]: {
         'Max diff': number;
         'Min diff': number;

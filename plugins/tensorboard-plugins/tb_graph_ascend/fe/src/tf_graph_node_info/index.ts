@@ -166,7 +166,7 @@ class TfGraphNodeInfo extends PolymerElement {
       return;
     }
     const isSingleGraphNode = !this._node?.name?.startsWith('N___') && !this._node?.name?.startsWith('B___');
-    if (!isSingleGraphNode) await this._getMatchedNodeLink(this.selectedNode);
+    if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
     const npuNode = this._node.name.startsWith('N___') || isSingleGraphNode ? this._node : this._matchedNode;
     const beachNode = isSingleGraphNode
@@ -195,12 +195,12 @@ class TfGraphNodeInfo extends PolymerElement {
     return this.graphHierarchy?.node(selectedNode);
   }
 
-  async _getMatchedNodeLink(selectedNode) {
+  async _updateMatchedNodeLink(selectedNode) {
     //@ts-ignore
     const matchedNodes: Array<string> = this.graphHierarchy?.node(selectedNode)?.matchedNodeLink;
     if (isEmpty(matchedNodes)) {
       this.set('_matchedNode', null);
-      return null;
+      return;
     }
     const matchNodeName = matchedNodes[matchedNodes.length - 1];
     let matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
@@ -223,7 +223,6 @@ class TfGraphNodeInfo extends PolymerElement {
       }
     }
     this.set('_matchedNode', matchNode);
-    return matchNode; // 返回匹配节点
   }
 
   // 点击单元格高亮

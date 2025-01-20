@@ -33,7 +33,6 @@ class GraphUtils:
         set_global_value('current_tag', tag)
         if json_data is None:
             error_message = f'vis file for tag "{tag}" not found in run "{run}"'
-
         return json_data, error_message
 
     @staticmethod

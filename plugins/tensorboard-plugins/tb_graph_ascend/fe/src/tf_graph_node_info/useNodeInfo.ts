@@ -101,8 +101,8 @@ const useNodeInfo = () => {
       return {
         NPU_node_name: item?.[0],
         max_precision_error: item?.[1],
-        input: _covertIo(item?.[2]),
-        output: _covertIo(item?.[3]),
+        inputData: _covertIo(item?.[2]),
+        outputData: _covertIo(item?.[3]),
       };
     });
 
@@ -128,8 +128,6 @@ const useNodeInfo = () => {
         unMatchedBeachDataset: [],
       };
     }
-    console.log('npuNode', npuNode);
-    console.log('beachNode', beachNode);
     const npuNodeName = npuNode?.name.replace(/^(N___|B___)/, '');
     const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
     const npuData = cloneDeep(npuNode?.[type]); // 获取当前节点的输入数据
@@ -151,7 +149,7 @@ const useNodeInfo = () => {
         name: npuKey.replace(`${npuNodeName}.`, ''),
         isMatched: true,
         ...npuData[npuKey],
-        ...matchItem?.input?.[npuKey],
+        ...matchItem?.[type]?.[npuKey],
       });
       matchedDataset.push({
         name: beachKey.replace(`${beachNodeName}.`, ''),
@@ -179,11 +177,9 @@ const useNodeInfo = () => {
   };
 
   const getDetailDataSet = (npuNode: any, beachNode: any): {} => {
-    if (isEmpty(npuNode)) {
+    if (isEmpty(npuNode && isEmpty(beachNode))) {
       return [];
     }
-    console.log('npuNode', npuNode);
-    console.log('beachNode', beachNode);
     const nodeName = `NPU节点：${npuNode?.name?.replace(/^(N___|B___)/, '')}`;
     const beachNodeName = `标杆节点：${beachNode?.name?.replace(/^(N___|B___)/, '')}`;
     const detailData: Array<{}> = [];
