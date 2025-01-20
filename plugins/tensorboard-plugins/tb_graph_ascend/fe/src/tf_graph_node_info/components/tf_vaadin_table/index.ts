@@ -104,7 +104,7 @@ class TfVaadinTable extends PolymerElement {
     if (!Array.isArray(data) || data.length === 0) {
       return [];
     }
-    const ignoreDataIndex = ['data_name', 'isBeach'];
+    const ignoreDataIndex = ['data_name', 'isBeach', 'isMatched', 'value'];
     const headers = Array.from(
       data.slice(0, 5).reduce((keys, item) => {
         // 只取前5个数据项，避免性能问题
