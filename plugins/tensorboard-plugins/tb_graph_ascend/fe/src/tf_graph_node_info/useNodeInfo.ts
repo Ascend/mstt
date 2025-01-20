@@ -36,7 +36,7 @@ const useNodeInfo = () => {
       name: nodeInfo.id,
       inputData: nodeInfo.input_data,
       outputData: nodeInfo.output_data,
-      stackData: JSON.stringify(nodeInfo.stack_info),
+      stackData: !isEmpty(nodeInfo.stack_info) ? JSON.stringify(nodeInfo.stack_info) : '',
       suggestions: nodeInfo.suggestions,
       subnodes: nodeInfo.subnodes,
       include: nodeInfo.subnodes?.length,
@@ -184,30 +184,29 @@ const useNodeInfo = () => {
     }
     console.log('npuNode', npuNode);
     console.log('beachNode', beachNode);
-    const nodeName = npuNode?.name?.replace(/^(N___|B___)/, '');
-    const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
+    const nodeName = `NPU节点：${npuNode?.name?.replace(/^(N___|B___)/, '')}`;
+    const beachNodeName = `标杆节点：${beachNode?.name?.replace(/^(N___|B___)/, '')}`;
     const detailData: Array<{}> = [];
     // 获取stackInfo
     const stackInfo: {} = {};
     const npustackInfo = npuNode?.stackData;
     const beachstackInfo = beachNode?.stackData;
-    if (!isEmpty(npustackInfo)) {
-      stackInfo['title'] = 'stackInfo';
-      stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n');
-    }
+    if (!isEmpty(npustackInfo)) stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n');
     if (!isEmpty(beachstackInfo)) stackInfo[`**${beachNodeName}`] = JSON.parse(beachstackInfo.replace(/'/g, '"'));
-    if (!isEmpty(stackInfo)) detailData.push(stackInfo);
+    if (!isEmpty(stackInfo)) {
+      stackInfo['title'] = 'stackInfo';
+      detailData.push(stackInfo);
+    }
     // 获取suggestions
     const suggestion: {} = {};
     const npusuggestion = npuNode.suggestions;
     const beachsuggestion = beachNode?.suggestions;
-    if (!isEmpty(npusuggestion)) {
-      suggestion['title'] = 'suggestions';
-      suggestion[nodeName] = converObjectToString(npusuggestion);
-    }
+    if (!isEmpty(npusuggestion)) suggestion[nodeName] = converObjectToString(npusuggestion);
     if (!isEmpty(beachsuggestion)) suggestion[`**${beachNodeName}`] = converObjectToString(beachsuggestion);
-    if (!isEmpty(suggestion)) detailData.push(suggestion);
-    console.log(detailData);
+    if (!isEmpty(suggestion)) {
+      suggestion['title'] = 'suggestions';
+      detailData.push(suggestion);
+    }
     return detailData;
   };
 
