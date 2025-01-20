@@ -18,13 +18,13 @@ const useNodeInfo = () => {
     nodeInfo: { nodeName: string; nodeType: string },
     metaData: any,
   ): Promise<MatchNodeInfo> => {
-    if (nodeInfoCache.has(nodeInfo.nodeName)) {
+    if (sessionStorage.getItem(JSON.stringify(nodeInfo))) {
       //缓存中存在
-      return nodeInfoCache.get(nodeInfo.nodeName) as MatchNodeInfo;
+      return JSON.parse(sessionStorage.getItem(JSON.stringify(nodeInfo)) || '') as MatchNodeInfo;
     }
     const mactchResult = await useNodeInfoService.getMatchNodeInfo(nodeInfo, metaData);
     mactchResult.data = convertNodeInfo(mactchResult.data); //提取有效数据，统一命名
-    nodeInfoCache.set(nodeInfo.nodeName, mactchResult); //缓存
+    sessionStorage.setItem(JSON.stringify(nodeInfo), JSON.stringify(mactchResult)); //缓存
     return mactchResult;
   };
 
