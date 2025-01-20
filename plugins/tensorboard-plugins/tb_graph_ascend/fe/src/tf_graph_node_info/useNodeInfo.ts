@@ -173,13 +173,16 @@ const useNodeInfo = () => {
         ...beachData[key],
       });
     });
+    console.log(matchedDataset, unMatchedNpuDataset, unMatchedBeachDataset);
     return { matchedDataset, unMatchedNpuDataset, unMatchedBeachDataset };
   };
 
   const getDetailDataSet = (npuNode: any, beachNode: any): {} => {
-    if (isEmpty(npuNode && isEmpty(beachNode))) {
+    console.log(npuNode, beachNode);
+    if (isEmpty(npuNode) && isEmpty(beachNode)) {
       return [];
     }
+
     const nodeName = `NPU节点：${npuNode?.name?.replace(/^(N___|B___)/, '')}`;
     const beachNodeName = `标杆节点：${beachNode?.name?.replace(/^(N___|B___)/, '')}`;
     const detailData: Array<{}> = [];
@@ -203,6 +206,7 @@ const useNodeInfo = () => {
       suggestion['title'] = 'suggestions';
       detailData.push(suggestion);
     }
+    console.log(detailData);
     return detailData;
   };
 

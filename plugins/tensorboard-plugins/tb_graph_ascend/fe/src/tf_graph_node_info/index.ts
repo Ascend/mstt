@@ -41,10 +41,10 @@ class TfGraphNodeInfo extends PolymerElement {
         display: flex;
         flex-direction: column;
       }
-      .vertical-line{
-        width:2px;
-        height:100%;
-        background-color: #e0e0e0;
+      .node-info-wrapper{
+        display: flex;
+        justify-content: space-between;
+        background-color:rgb(237 237 237);
       }
       .node-info{
         font-family: Roboto, sans-serif;
@@ -53,10 +53,14 @@ class TfGraphNodeInfo extends PolymerElement {
         justify-content: flex-start;
         font-weight: 400;
         font-size: 14px;
-        background-color:rgb(227 227 227);
+
       }
       .node-info-item{
         margin-right: 20px;
+        display: flex;
+        align-items: center;
+      }
+      .legend-wrapper{
         display: flex;
         align-items: center;
       }
@@ -74,6 +78,24 @@ class TfGraphNodeInfo extends PolymerElement {
         background-color: var(--matched-color);
         margin-right: 5px;
       }
+      .matched-yes {
+          display: inline-block;
+          width: 10px;
+          height: 8px;
+          background: #52c41a;
+          padding-top: 2px;
+          margin-right: 5px;
+          border-radius: 50%;
+        }
+      .matched-no {
+        display: inline-block;
+        width: 10px;
+        height: 8px;
+        background: #ff4d4f;
+        padding-top: 2px;
+        margin-right: 5px;
+        border-radius: 50%;
+      }
     </style>
     <vaadin-tabsheet>
       <vaadin-tabs slot="tabs">
@@ -84,18 +106,31 @@ class TfGraphNodeInfo extends PolymerElement {
       <div tab="io-tab" class='vaadin-tab-content'>
         <tf-resize-height height="{{height}}">   
           <div class='table-wrapper'>
-            <div class='node-info'>
-              <p class='node-info-item selected-node'>
-                <span class='legend-selected'></span>
-                NPU节点：[[npuNodeName]]
-              </p>
-              <template is="dom-if" if="[[beachNodeName]]">
-                <p class='node-info-item match-node' >
-                  <span class='legend-matched'></span>
-                  标杆节点：[[beachNodeName]]
+            <div class='node-info-wrapper'>
+              <div class='node-info'>
+                <p class='node-info-item selected-node'>
+                  <span class='legend-selected'></span>
+                  NPU节点：[[npuNodeName]]
                 </p>
-              </template>
+                <template is="dom-if" if="[[beachNodeName]]">
+                  <p class='node-info-item match-node' >
+                    <span class='legend-matched'></span>
+                    标杆节点：[[beachNodeName]]
+                  </p>
+                </template>
+              </div>
+              <div class='node-info'>
+                <p class='node-info-item '>
+                  <span class='matched-yes'></span>
+                   已匹配
+                </p>
+                <p class='node-info-item match-node' >
+                  <span class='matched-no'></span>
+                  未匹配
+                </p>
+              </div>
             </div>
+
               <tf-vaadin-table 
                 id='main-table' 
                 class='io-vaadin-table' 

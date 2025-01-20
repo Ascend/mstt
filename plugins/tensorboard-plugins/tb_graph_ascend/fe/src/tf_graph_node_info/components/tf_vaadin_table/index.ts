@@ -42,7 +42,7 @@ class TfVaadinTable extends PolymerElement {
           height: 8px;
           background: #ff4d4f;
           padding-top: 2px;
-          margin-right: 5px;
+          margin-right: 10px;
           border-radius: 50%;
         }
       </style>
