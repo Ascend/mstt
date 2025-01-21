@@ -113,18 +113,18 @@ const useNodeInfo = () => {
    * @param npuNode NPU节点信息
    * @param benchNode 匹配的节点信息
    * @param name 'inputData' | 'outputData'
-   * @returns { matchedDataset: Array<{}>, unMatchedNpuDataset: Array<{}>, unMatchedbenchDataset: Array<{}> }
+   * @returns { matchedDataset: Array<{}>, unMatchedNpuDataset: Array<{}>, unMatchedBenchDataset: Array<{}> }
    */
   const getIoDataSet = (
     npuNode: any,
     benchNode: any,
     type: 'inputData' | 'outputData',
-  ): { matchedIoDataset: Array<{}>; unMatchedNpuIoDataset: Array<{}>; unMatchedbenchIoDataset: Array<{}> } => {
+  ): { matchedIoDataset: Array<{}>; unMatchedNpuIoDataset: Array<{}>; unMatchedBenchIoDataset: Array<{}> } => {
     if (isEmpty(npuNode?.[type]) && isEmpty(benchNode?.[type])) {
       return {
         matchedIoDataset: [],
         unMatchedNpuIoDataset: [],
-        unMatchedbenchIoDataset: [],
+        unMatchedBenchIoDataset: [],
       };
     }
     const npuNodeName = npuNode?.name.replace(/^(N___|B___)/, '');
@@ -136,7 +136,7 @@ const useNodeInfo = () => {
       (matchedItem) => matchedItem?.NPU_node_name === npuNode?.name,
     ); // 获取两个节点数据的不同
     const matchedIoDataset: Array<{}> = []; // 初始化输入数据集
-    const unMatchedbenchIoDataset: Array<{}> = [];
+    const unMatchedBenchIoDataset: Array<{}> = [];
     const unMatchedNpuIoDataset: Array<{}> = [];
     const npuKeys = Object.keys(npuData || {});
     const benchKeys = Object.keys(benchData || {});
@@ -152,7 +152,7 @@ const useNodeInfo = () => {
       });
       matchedIoDataset.push({
         name: benchKey.replace(`${benchNodeName}.`, ''),
-        isbench: true,
+        isBench: true,
         isMatched: true,
         ...benchData[benchKey],
       });
@@ -166,13 +166,13 @@ const useNodeInfo = () => {
       });
     });
     Object.keys(benchData || {}).forEach((key) => {
-      unMatchedbenchIoDataset.push({
+      unMatchedBenchIoDataset.push({
         name: key.replace(`${benchNodeName}.`, ''),
-        isbench: true,
+        isBench: true,
         ...benchData[key],
       });
     });
-    return { matchedIoDataset, unMatchedNpuIoDataset, unMatchedbenchIoDataset };
+    return { matchedIoDataset, unMatchedNpuIoDataset, unMatchedBenchIoDataset };
   };
 
   const getDetailDataSet = (npuNode: any, benchNode: any): {} => {
