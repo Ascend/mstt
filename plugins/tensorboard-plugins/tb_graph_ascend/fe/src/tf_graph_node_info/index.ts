@@ -24,7 +24,6 @@ import './components/tf_vaadin_table/index';
 import './components/tf_vaddin_text_table/index';
 import './components/tf_resize_height/index';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
-
 import type { useNodeInfoType } from './useNodeInfo';
 import { Metanode, OpNode } from '../tf_graph_common/graph';
 
@@ -219,7 +218,11 @@ class TfGraphNodeInfo extends PolymerElement {
     if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
     const npuNode = isNodeStartWithN || isSingleGraphNode ? this._node : this._matchedNode;
-    const benchNode = isSingleGraphNode ? undefined : isNodeStartWithN ? this._matchedNode : this._node;
+    const benchNode = isSingleGraphNode
+      ? undefined
+      : isNodeStartWithN
+        ? this._matchedNode
+        : this._node;
     this.set('npuNodeName', npuNode?.name);
     this.set('benchNodeName', benchNode?.name);
     const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'inputData');
