@@ -49,6 +49,7 @@ bool FileParser::ParserData(const std::string &filePath, uint64_t &offset)
     BeforeParse();
     file.seekg(static_cast<int64_t>(offset), std::ios::beg);
     std::string recordStr;
+    // 解析数据是否发生异常,默认为true：无异常
     bool flag = true;
     while (file && ReadRecord(recordStr, file)) {
         std::map<std::string, std::vector<ScalarPoint> > data;
@@ -62,14 +63,13 @@ bool FileParser::ParserData(const std::string &filePath, uint64_t &offset)
         if (data.empty()) {
             continue;
         }
-        flag = false;
         for (auto &[tag, points]: data) {
             if (!UpdateData(filePath, tag, std::move(points))) {
                 return false;
             }
         }
     }
-    UpdateData(filePath, "", {}, true);  // parsed end ,update all data to graph
+    flag = UpdateData(filePath, "", {}, true);  // parsed end ,update all data to graph
     return flag;
 }
 

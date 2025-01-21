@@ -13,7 +13,7 @@
 
 using namespace Insight;
 namespace Insight::Scalar {
-ScalarVisualPlugin::ScalarVisualPlugin() : Dic::Core::BasePlugin("ScalarVisually") {
+ScalarVisualPlugin::ScalarVisualPlugin() : Scalar::Core::BasePlugin("ScalarVisually") {
     handlers_.emplace("ImportFile", std::make_shared<ScalarVisuallyImportFileHandler>());
     handlers_.emplace("GetAllGraph", std::make_shared<ScalarVisuallyGetAllGraphHandler>());
     handlers_.emplace("GetScalarData", std::make_shared<ScalarVisuallyGetScalarDataHandler>());

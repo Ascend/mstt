@@ -1,8 +1,8 @@
 /*
- * Copyright (c) , Huawei Technologies Co., Ltd. 2024-2024 .All rights reserved.
+ * Copyright (c) , Huawei Technologies Co., Ltd. 2025-2025 .All rights reserved.
  */
-#ifndef ATT_SCALARVISUALLYGETPARSESTATE_H
-#define ATT_SCALARVISUALLYGETPARSESTATE_H
+#ifndef MINDSTUDIO_SCALAR_HANDLER_GETPARSESTATE_H
+#define MINDSTUDIO_SCALAR_HANDLER_GETPARSESTATE_H
 
 #include <tuple>
 #include <vector>
@@ -33,4 +33,4 @@ private:
 }
 
 
-#endif //ATT_SCALARVISUALLYGETPARSESTATE_H
+#endif //MINDSTUDIO_SCALAR_HANDLER_GETPARSESTATE_H

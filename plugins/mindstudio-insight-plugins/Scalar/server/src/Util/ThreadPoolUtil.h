@@ -1,8 +1,8 @@
 /*
- * Copyright (c) , Huawei Technologies Co., Ltd. 2024-2024 .All rights reserved.
+ * Copyright (c) , Huawei Technologies Co., Ltd. 2025-2025 .All rights reserved.
  */
-#ifndef MINDSTUDIO_BOARD_THREADPOOLUTIL_H
-#define MINDSTUDIO_BOARD_THREADPOOLUTIL_H
+#ifndef MINDSTUDIO_SCALAR_THREADPOOLUTIL_H
+#define MINDSTUDIO_SCALAR_THREADPOOLUTIL_H
 
 #include <vector>
 #include <queue>
@@ -14,7 +14,7 @@
 #include <functional>
 #include <stdexcept>
 
-namespace Dic::Core {
+namespace Scalar::Core {
 class ThreadExecutor {
 public:
     inline explicit ThreadExecutor(size_t size) : workerCount_(size), stop_(false)
@@ -84,4 +84,4 @@ private:
     std::condition_variable condition_;
 };
 }
-#endif //MINDSTUDIO_BOARD_THREADPOOLUTIL_H
+#endif //MINDSTUDIO_SCALAR_THREADPOOLUTIL_H
