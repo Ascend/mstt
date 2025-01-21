@@ -1,3 +1,18 @@
+/* Copyright 2020 The TensorFlow Authors. All Rights Reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+==============================================================================*/
+
 import { isEmpty, cloneDeep } from 'lodash';
 import { MactchResult } from '../types/service';
 import useNodeInfoDomain from './domain/useNodeInfoDomain';
@@ -6,7 +21,6 @@ import { MatchNodeInfo } from './type';
 
 const useNodeInfo = () => {
   const useNodeInfoService = useNodeInfoDomain();
-  const nodeInfoCache = new Map<string, MatchNodeInfo>();
   /**
    * 获取节点信息
    * @param node_name
@@ -36,7 +50,7 @@ const useNodeInfo = () => {
       name: nodeInfo.id,
       inputData: nodeInfo.input_data,
       outputData: nodeInfo.output_data,
-      stackData: !isEmpty(nodeInfo.stack_info) ? JSON.stringify(nodeInfo.stack_info) : '',
+      stackData: !isEmpty(nodeInfo.stack_info) ? JSON.stringify(nodeInfo.stack_info) : JSON.stringify(''),
       suggestions: nodeInfo.suggestions,
       subnodes: nodeInfo.subnodes,
       include: nodeInfo.subnodes?.length,
@@ -112,86 +126,83 @@ const useNodeInfo = () => {
   /**
    * 获取匹配的输入输出数据
    * @param npuNode NPU节点信息
-   * @param beachNode 匹配的节点信息
+   * @param benchNode 匹配的节点信息
    * @param name 'inputData' | 'outputData'
-   * @returns { matchedDataset: Array<{}>, unMatchedNpuDataset: Array<{}>, unMatchedBeachDataset: Array<{}> }
+   * @returns { matchedDataset: Array<{}>, unMatchedNpuDataset: Array<{}>, unMatchedbenchDataset: Array<{}> }
    */
   const getIoDataSet = (
     npuNode: any,
-    beachNode: any,
+    benchNode: any,
     type: 'inputData' | 'outputData',
-  ): { matchedDataset: Array<{}>; unMatchedNpuDataset: Array<{}>; unMatchedBeachDataset: Array<{}> } => {
-    if (isEmpty(npuNode?.[type]) && isEmpty(beachNode?.[type])) {
+  ): { matchedIoDataset: Array<{}>; unMatchedNpuIoDataset: Array<{}>; unMatchedbenchIoDataset: Array<{}> } => {
+    if (isEmpty(npuNode?.[type]) && isEmpty(benchNode?.[type])) {
       return {
-        matchedDataset: [],
-        unMatchedNpuDataset: [],
-        unMatchedBeachDataset: [],
+        matchedIoDataset: [],
+        unMatchedNpuIoDataset: [],
+        unMatchedbenchIoDataset: [],
       };
     }
     const npuNodeName = npuNode?.name.replace(/^(N___|B___)/, '');
-    const beachNodeName = beachNode?.name?.replace(/^(N___|B___)/, '');
+    const benchNodeName = benchNode?.name?.replace(/^(N___|B___)/, '');
     const npuData = cloneDeep(npuNode?.[type]); // 获取当前节点的输入数据
-    const beachData = cloneDeep(beachNode?.[type]); // 获取匹配节点的输入数据
+    const benchData = cloneDeep(benchNode?.[type]); // 获取匹配节点的输入数据
     const matchStorage = converMatchArrayToObject(tf_graph_node_common.getMatched()); // 将匹配数组转换为对象
     const matchItem: MactchResult['result'] = matchStorage.find(
       (matchedItem) => matchedItem?.NPU_node_name === npuNode?.name,
     ); // 获取两个节点数据的不同
-    const matchedDataset: Array<{}> = []; // 初始化输入数据集
-    const unMatchedBeachDataset: Array<{}> = [];
-    const unMatchedNpuDataset: Array<{}> = [];
+    const matchedIoDataset: Array<{}> = []; // 初始化输入数据集
+    const unMatchedbenchIoDataset: Array<{}> = [];
+    const unMatchedNpuIoDataset: Array<{}> = [];
     const npuKeys = Object.keys(npuData || {});
-    const beachKeys = Object.keys(beachData || {});
-    const minLength = Math.min(npuKeys.length, beachKeys.length);
+    const benchKeys = Object.keys(benchData || {});
+    const minLength = Math.min(npuKeys.length, benchKeys.length);
     for (let i = 0; i < minLength; i++) {
       const npuKey = npuKeys[i];
-      const beachKey = beachKeys[i];
-      matchedDataset.push({
+      const benchKey = benchKeys[i];
+      matchedIoDataset.push({
         name: npuKey.replace(`${npuNodeName}.`, ''),
         isMatched: true,
         ...npuData[npuKey],
         ...matchItem?.[type]?.[npuKey],
       });
-      matchedDataset.push({
-        name: beachKey.replace(`${beachNodeName}.`, ''),
-        isBeach: true,
+      matchedIoDataset.push({
+        name: benchKey.replace(`${benchNodeName}.`, ''),
+        isbench: true,
         isMatched: true,
-        ...beachData[beachKey],
+        ...benchData[benchKey],
       });
       delete npuData[npuKey];
-      delete beachData[beachKey];
+      delete benchData[benchKey];
     }
     Object.keys(npuData || {}).forEach((key) => {
-      unMatchedNpuDataset.push({
+      unMatchedNpuIoDataset.push({
         name: key.replace(`${npuNodeName}.`, ''),
         ...npuData[key],
       });
     });
-    Object.keys(beachData || {}).forEach((key) => {
-      unMatchedBeachDataset.push({
-        name: key.replace(`${beachNodeName}.`, ''),
-        isBeach: true,
-        ...beachData[key],
+    Object.keys(benchData || {}).forEach((key) => {
+      unMatchedbenchIoDataset.push({
+        name: key.replace(`${benchNodeName}.`, ''),
+        isbench: true,
+        ...benchData[key],
       });
     });
-    console.log(matchedDataset, unMatchedNpuDataset, unMatchedBeachDataset);
-    return { matchedDataset, unMatchedNpuDataset, unMatchedBeachDataset };
+    return { matchedIoDataset, unMatchedNpuIoDataset, unMatchedbenchIoDataset };
   };
 
-  const getDetailDataSet = (npuNode: any, beachNode: any): {} => {
-    console.log(npuNode, beachNode);
-    if (isEmpty(npuNode) && isEmpty(beachNode)) {
+  const getDetailDataSet = (npuNode: any, benchNode: any): {} => {
+    if (isEmpty(npuNode) && isEmpty(benchNode)) {
       return [];
     }
-
     const nodeName = `NPU节点：${npuNode?.name?.replace(/^(N___|B___)/, '')}`;
-    const beachNodeName = `标杆节点：${beachNode?.name?.replace(/^(N___|B___)/, '')}`;
+    const benchNodeName = `标杆节点：${benchNode?.name?.replace(/^(N___|B___)/, '')}`;
     const detailData: Array<{}> = [];
     // 获取stackInfo
     const stackInfo: {} = {};
     const npustackInfo = npuNode?.stackData;
-    const beachstackInfo = beachNode?.stackData;
+    const benchstackInfo = benchNode?.stackData;
     if (!isEmpty(npustackInfo)) stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n');
-    if (!isEmpty(beachstackInfo)) stackInfo[beachNodeName] = JSON.parse(beachstackInfo.replace(/'/g, '"'));
+    if (!isEmpty(benchstackInfo)) stackInfo[benchNodeName] = JSON.parse(benchstackInfo.replace(/'/g, '"'));
     if (!isEmpty(stackInfo)) {
       stackInfo['title'] = 'stackInfo';
       detailData.push(stackInfo);
@@ -199,14 +210,13 @@ const useNodeInfo = () => {
     // 获取suggestions
     const suggestion: {} = {};
     const npusuggestion = npuNode.suggestions;
-    const beachsuggestion = beachNode?.suggestions;
+    const benchsuggestion = benchNode?.suggestions;
     if (!isEmpty(npusuggestion)) suggestion[nodeName] = converObjectToString(npusuggestion);
-    if (!isEmpty(beachsuggestion)) suggestion[`**${beachNodeName}`] = converObjectToString(beachsuggestion);
+    if (!isEmpty(benchsuggestion)) suggestion[`**${benchNodeName}`] = converObjectToString(benchsuggestion);
     if (!isEmpty(suggestion)) {
       suggestion['title'] = 'suggestions';
       detailData.push(suggestion);
     }
-    console.log(detailData);
     return detailData;
   };
 

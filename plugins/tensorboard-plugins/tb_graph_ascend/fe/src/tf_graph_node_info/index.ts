@@ -1,3 +1,18 @@
+/* Copyright 2020 The TensorFlow Authors. All Rights Reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+==============================================================================*/
+
 import '@vaadin/tabs';
 import '@vaadin/tabsheet';
 import { Notification } from '@vaadin/notification';
@@ -13,6 +28,7 @@ import './components/tf_resize_height/index';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 
 import type { useNodeInfoType } from './useNodeInfo';
+import { Metanode, OpNode } from '../tf_graph_common/graph';
 
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
@@ -112,10 +128,10 @@ class TfGraphNodeInfo extends PolymerElement {
                   <span class='legend-selected'></span>
                   NPU节点：[[npuNodeName]]
                 </p>
-                <template is="dom-if" if="[[beachNodeName]]">
+                <template is="dom-if" if="[[benchNodeName]]">
                   <p class='node-info-item match-node' >
                     <span class='legend-matched'></span>
-                    标杆节点：[[beachNodeName]]
+                    标杆节点：[[benchNodeName]]
                   </p>
                 </template>
               </div>
@@ -191,38 +207,39 @@ class TfGraphNodeInfo extends PolymerElement {
   npuNodeName!: string;
 
   @property({ type: String })
-  beachNodeName!: string;
+  benchNodeName!: string;
 
   @observe('_node')
-  async _updateInputsData() {
+  async _updateTableData() {
     if (!this._node) {
       this.set('ioDataset', []);
       this.set('detailData', []);
       return;
     }
-    const isSingleGraphNode = !this._node?.name?.startsWith('N___') && !this._node?.name?.startsWith('B___');
+    const isNodeStartWithN = this._node.name.startsWith('N___');
+    const isSingleGraphNode = !isNodeStartWithN && !this._node?.name?.startsWith('B___');
     if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
-    const npuNode = this._node.name.startsWith('N___') || isSingleGraphNode ? this._node : this._matchedNode;
-    const beachNode = isSingleGraphNode
+    const npuNode = isNodeStartWithN || isSingleGraphNode ? this._node : this._matchedNode;
+    const benchNode = isSingleGraphNode
       ? undefined
-      : this._node.name.startsWith('N___')
+      : isNodeStartWithN
         ? this._matchedNode
         : this._node;
     this.set('npuNodeName', npuNode?.name);
-    this.set('beachNodeName', beachNode?.name);
-    const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, beachNode, 'inputData');
-    const outputDataSet = this.useNodeInfo.getIoDataSet(npuNode, beachNode, 'outputData');
+    this.set('benchNodeName', benchNode?.name);
+    const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'inputData');
+    const outputDataSet = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'outputData');
     const ioDataset = [
-      ...inputDataset.matchedDataset,
-      ...outputDataSet.matchedDataset,
-      ...inputDataset.unMatchedNpuDataset,
-      ...outputDataSet.unMatchedNpuDataset,
-      ...inputDataset.unMatchedBeachDataset,
-      ...outputDataSet.unMatchedBeachDataset,
+      ...inputDataset.matchedIoDataset,
+      ...outputDataSet.matchedIoDataset,
+      ...inputDataset.unMatchedNpuIoDataset,
+      ...outputDataSet.unMatchedNpuIoDataset,
+      ...inputDataset.unMatchedbenchIoDataset,
+      ...outputDataSet.unMatchedbenchIoDataset,
     ];
     this.set('ioDataset', ioDataset);
-    const detailData = this.useNodeInfo.getDetailDataSet(npuNode, beachNode);
+    const detailData = this.useNodeInfo.getDetailDataSet(npuNode, benchNode);
     this.set('detailData', detailData);
   }
 
@@ -231,8 +248,7 @@ class TfGraphNodeInfo extends PolymerElement {
   }
 
   async _updateMatchedNodeLink(selectedNode) {
-    //@ts-ignore
-    const matchedNodes: Array<string> = this.graphHierarchy?.node(selectedNode)?.matchedNodeLink;
+    const matchedNodes: Array<string> = (this.graphHierarchy?.node(selectedNode) as Metanode | OpNode)?.matchedNodeLink;
     if (isEmpty(matchedNodes)) {
       this.set('_matchedNode', null);
       return;
@@ -247,8 +263,7 @@ class TfGraphNodeInfo extends PolymerElement {
       };
       const { success, data, error } = await this.useNodeInfo.getNodeInfo(nodeInfo, this.selection);
       if (success) {
-        //@ts-ignore
-        matchNode = data;
+        this.set('_matchedNode', data);
       } else {
         Notification.show(`获取匹配节点失败：${error}`, {
           position: 'middle',
@@ -256,8 +271,9 @@ class TfGraphNodeInfo extends PolymerElement {
           theme: 'error',
         });
       }
+    } else {
+      this.set('_matchedNode', matchNode);
     }
-    this.set('_matchedNode', matchNode);
   }
 
   // 点击单元格高亮
