@@ -191,7 +191,7 @@ const useNodeInfo = () => {
     const npustackInfo = npuNode?.stackData;
     const beachstackInfo = beachNode?.stackData;
     if (!isEmpty(npustackInfo)) stackInfo[nodeName] = JSON.parse(npustackInfo.replace(/'/g, '"')).join('\n');
-    if (!isEmpty(beachstackInfo)) stackInfo[`**${beachNodeName}`] = JSON.parse(beachstackInfo.replace(/'/g, '"'));
+    if (!isEmpty(beachstackInfo)) stackInfo[beachNodeName] = JSON.parse(beachstackInfo.replace(/'/g, '"'));
     if (!isEmpty(stackInfo)) {
       stackInfo['title'] = 'stackInfo';
       detailData.push(stackInfo);
