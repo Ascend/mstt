@@ -78,6 +78,7 @@ Ascend PyTorch Profiler采集结果数据目录结构如下：
     |- * _ascend_pt
         |- ASCEND_PROFILER_OUTPUT
             |- kernel_details.csv
+            |- op_statistic.csv
             |- trace_view.json
         |- FRAMEWORK
         |- PROF_XXX
@@ -98,6 +99,7 @@ MindSpore性能调试工具采集结果数据目录结构如下：
 |- profiler/{rank-*}_{timestamps}_ascend_ms
    |- ASCEND_PROFILER_OUTPUT
       |- kernel_details.csv
+      |- op_statistic.csv
       |- trace_view.json
 ```
 
@@ -120,7 +122,7 @@ MindSpore性能调试工具采集结果数据目录结构如下：
    ```
 
    - --profiling_path或-d（必选）：比对性能数据文件所在路径。可以指定以“ascend_pt”或“ascend_ms”结尾的目录、ASCEND_PROFILER_OUTPUT目录或trace_view.json文件，指定trace_view.json无法显示算子的内存占用。
-   - --benchmark_path或-bp（必选）：基准性能数据文件所在路径。基准性能数据文件若以GPU为基准，指定到以“.pt.trace”结尾的json文件；若以NPU不同版本为基准，指定文件与-d一致。
+   - --benchmark_profiling_path或-bp（必选）：基准性能数据文件所在路径。基准性能数据文件若以GPU为基准，指定到以“.pt.trace”结尾的json文件；若以NPU不同版本为基准，指定文件与-d一致。
    - --output_path或-o（可选）：性能比对结果存放的路径，默认保存在当前目录。
 
 #### 脚本方式
@@ -143,10 +145,10 @@ python performance_compare.py [基准性能数据文件所在路径] [比对性�
 | 参数名                         | 说明                                                         | 是否必选 |
 | ------------------------------ | ------------------------------------------------------------ | -------- |
 | --enable_profiling_compare     | 开启总体性能比对。                                           | 否       |
-| --enable_operator_compare      | 开启算子性能比对。MindSpore场景暂不支持。该开关较耗时，建议只采集一个step的性能数据。 | 否       |
+| --enable_operator_compare      | 开启算子性能比对。MindSpore场景暂不支持。该开关较耗时，建议只采集一个step的性能数据。支持扩展参数请参见“**算子性能比对特有参数说明**”。 | 否       |
 | --enable_communication_compare | 开启通信性能比对。                                           | 否       |
 | --enable_memory_compare        | 开启算子内存比对。MindSpore场景暂不支持。该开关较耗时，建议只采集一个step的性能数据。 | 否       |
-| --enable_kernel_compare        | 开启kernel性能比对。仅针对NPU与NPU比对的场景。需要使用性能数据中的kernel_details.csv文件。 | 否       |
+| --enable_kernel_compare        | 开启kernel性能比对。仅针对NPU与NPU比对的场景。支持扩展参数请参见“**kernel性能比对特有参数说明**”。 | 否       |
 | --enable_api_compare           | 开启API性能比对。MindSpore场景暂不支持。需要使用性能数据中的trace_view.csv文件。 | 否       |
 | --disable_details              | 隐藏明细比对，只进行统计级比对。                             | 否       |
 | --base_step                    | 基准性能数据step ID，配置后使用基准性能数据对应step的数据进行比对。为整数，需配置实际数据存在的step ID，默认未配置，比对所有性能数据，需要与--comparison_step同时配置。配置示例：--base_step=1。 | 否       |
@@ -171,6 +173,8 @@ python performance_compare.py [基准性能数据文件] [比对性能数据文�
 
 MindSpore场景暂不支持。
 
+--enable_operator_compare时支持。
+
 | 参数名            | 说明                                                         | 是否必选 |
 | ----------------- | ------------------------------------------------------------ | -------- |
 | --gpu_flow_cat    | 配置GPU trace中CPU侧算子与device kernel的连线标识，当GPU的Device Duration(us)均为0时设置。使用chrome://tracing打开GPU的json，右上角Flow events找到连线标识，将标识配置进该参数。使用示例：--gpu_flow_cat=async_gpu | 否       |
@@ -178,6 +182,14 @@ MindSpore场景暂不支持。
 | --max_kernel_num  | 设置CPU侧算子下发的最大kernel数量，当超过设定值时工具会自动往下找子算子，直至满足条件。默认仅比对最上层算子，粒度较粗；若想要更细粒度的算子比对，可设置该参数，参数值不得小于4，参数值设置越小，比对粒度越细。使用示例：--max_kernel_num=10 | 否       |
 | --op_name_map     | 设置GPU与NPU等价的算子名称的映射关系，以字典形式存入。使用示例：--op_name_map={'Optimizer.step#SGD.step':'Optimizer.step#NpuFusedSGD.step'} | 否       |
 | --disable_module  | 算子性能比对。当前配置该参数时，无论是否采集module信息，均进行算子级别的比对。 | 否       |
+
+#### kernel性能比对特有参数说明
+
+--enable_kernel_compare时支持。
+
+| 参数名            | 说明                                                         | 是否必选 |
+| ----------------- | ------------------------------------------------------------ | -------- |
+| --use_kernel_type | kernel比对模式，可取值：<br>        true：代表使用op_statistic.csv为比对性能数据进行比对，输出简化的比对结果以及减少比对时间。<br/>        false：代表使用kernel_details.csv为比对性能数据进行比对，输出完整比对结果，默认值。 | 否       |
 
 #### 自定义比对算子
 
@@ -240,38 +252,44 @@ MindSpore场景仅支持**总体性能**、**通信性能**和**kernel性能**�
 | Duration Ratio | 执行耗时占E2E总耗时的比例。 |
 | Number         | 计算算子的数量。            |
 
-Index列字段说明：
+Index列完整字段说明：
 
-| 字段                         |                    |                                     | 说明                                                         |
-| ---------------------------- | :----------------- | ----------------------------------- | ------------------------------------------------------------ |
-| Computing Time               |                    |                                     | 计算流耗时，计算流所有event耗时总和。如果有多条并发计算，计算流耗时对重叠部分只会计算一次。<br>NPU场景下，仅当采集性能数据的Level等级为L1及以上且aic_metrics取值为PipeUtilization时才可拆分出Computing Time的二级字段Flash Attention、Conv等。 |
-|                              | Flash Attention    |                                     | Flash Attention算子。                                        |
-|                              |                    | Flash Attention (Forward) (Cube)    | Flash Attention前向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
-|                              |                    | Flash Attention (Forward) (Vector)  | Flash Attention前向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
-|                              |                    | Flash Attention (Backward) (Cube)   | Flash Attention反向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
-|                              |                    | Flash Attention (Backward) (Vector) | Flash Attention反向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
-|                              | Conv               |                                     | Conv算子。                                                   |
-|                              |                    | Conv (Forward) (Cube)               | Conv前向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
-|                              |                    | Conv (Forward)  (Vector)            | Conv前向Vector算子。Conv前向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
-|                              |                    | Conv (Backward) (Cube)              | Conv反向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
-|                              |                    | Conv (Backward) (Vector)            | Conv反向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
-|                              | Matmul             |                                     | Matmul算子。                                                 |
-|                              |                    | Matmul (Cube)                       | Matmul算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
-|                              |                    | Matmul (Vector)                     | Matmul算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
-|                              | Paged Attention    |                                     | Paged Attention算子。                                        |
-|                              | Vector             |                                     | Vector算子。                                                 |
-|                              |                    | Vector (Trans)                      | 转换类Vector算子，主要包含Cast、TransPose、TransData算子。（仅针对NPU数据） |
-|                              |                    | Vector ( No Trans)                  | 非转换类Vector算子。                                         |
-|                              | Cube               |                                     | 未识别出Flash Attention、Conv和Matmul的Cube算子。            |
-|                              | SDMA (Tensor Move) |                                     | 拷贝类任务。                                                 |
-|                              | Other              |                                     | AI CPU、DSA等其他算子。                                      |
-| Uncovered Communication Time |                    |                                     | 通信未掩盖耗时，包含卡间等待时间。                           |
-|                              | Wait               |                                     | 卡间同步等待耗时。（仅针对NPU数据）                          |
-|                              | Transmit           |                                     | 通信传输耗时。                                               |
-| Free Time                    |                    |                                     | 调度耗时 = E2E耗时 - 算子耗时 - 通信不可掩盖耗时。Free的定义为Device侧既不在通信又不在计算的时间，因此包含拷贝时间（SDMA Time）。 |
-|                              | SDMA               |                                     | NPU为除Tensor Move外的拷贝类任务，GPU为所有拷贝类任务。      |
-|                              | Free               |                                     | 排除SDMA的空闲耗时。                                         |
-| E2E Time                     |                    |                                     | E2E总耗时，计算流端到端耗时。当存在Not minimal profiling时，表示该时间存在性能膨胀，会影响通信和调度耗时。 |
+| 字段                         |                     |                                     | 说明                                                         |
+| ---------------------------- | :------------------ | ----------------------------------- | ------------------------------------------------------------ |
+| Computing Time               |                     |                                     | 计算流耗时，计算流所有event耗时总和。如果有多条并发计算，计算流耗时对重叠部分只会计算一次。<br>NPU场景下，仅当采集性能数据的Level等级为L1及以上且aic_metrics取值为PipeUtilization时才可拆分出Computing Time的二级字段Flash Attention、Conv等。 |
+|                              | AllGatherMatmul     |                                     | AllGatherMatmul算子。MC²算子，仅为示例。                     |
+|                              |                     | Computing                           | AllGatherMatmul算子的计算算子。                              |
+|                              |                     | Communication                       | AllGatherMatmul算子的通信算子。                              |
+|                              | MatmulReduceScatter |                                     | MatmulReduceScatter算子。MC²算子，仅为示例。                 |
+|                              |                     | Computing                           | MatmulReduceScatter算子的计算算子。                          |
+|                              |                     | Communication                       | MatmulReduceScatter算子的通信算子。                          |
+|                              | Flash Attention     |                                     | Flash Attention算子。                                        |
+|                              |                     | Flash Attention (Forward) (Cube)    | Flash Attention前向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
+|                              |                     | Flash Attention (Forward) (Vector)  | Flash Attention前向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
+|                              |                     | Flash Attention (Backward) (Cube)   | Flash Attention反向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
+|                              |                     | Flash Attention (Backward) (Vector) | Flash Attention反向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
+|                              | Conv                |                                     | Conv算子。                                                   |
+|                              |                     | Conv (Forward) (Cube)               | Conv前向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
+|                              |                     | Conv (Forward)  (Vector)            | Conv前向Vector算子。Conv前向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
+|                              |                     | Conv (Backward) (Cube)              | Conv反向算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
+|                              |                     | Conv (Backward) (Vector)            | Conv反向算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
+|                              | Matmul              |                                     | Matmul算子。                                                 |
+|                              |                     | Matmul (Cube)                       | Matmul算子下发的所有Cube类Kernel，一般为执行该算子核心计算的算子。 |
+|                              |                     | Matmul (Vector)                     | Matmul算子下发的所有Vector类Kernel，一般为插入的转换类算子，如TransData。 |
+|                              | Paged Attention     |                                     | Paged Attention算子。                                        |
+|                              | Vector              |                                     | Vector算子。                                                 |
+|                              |                     | Vector (Trans)                      | 转换类Vector算子，主要包含Cast、TransPose、TransData算子。（仅针对NPU数据） |
+|                              |                     | Vector ( No Trans)                  | 非转换类Vector算子。                                         |
+|                              | Cube                |                                     | 未识别出Flash Attention、Conv和Matmul的Cube算子。            |
+|                              | SDMA (Tensor Move)  |                                     | 拷贝类任务。                                                 |
+|                              | Other               |                                     | AI CPU、DSA等其他算子。                                      |
+| Uncovered Communication Time |                     |                                     | 通信未掩盖耗时，包含卡间等待时间。                           |
+|                              | Wait                |                                     | 卡间同步等待耗时。（仅针对NPU数据）                          |
+|                              | Transmit            |                                     | 通信传输耗时。                                               |
+| Free Time                    |                     |                                     | 调度耗时 = E2E耗时 - 算子耗时 - 通信不可掩盖耗时。Free的定义为Device侧既不在通信又不在计算的时间，因此包含拷贝时间（SDMA Time）。 |
+|                              | SDMA                |                                     | NPU为除Tensor Move外的拷贝类任务，GPU为所有拷贝类任务。      |
+|                              | Free                |                                     | 排除SDMA的空闲耗时。                                         |
+| E2E Time                     |                     |                                     | E2E总耗时，计算流端到端耗时。当存在Not minimal profiling时，表示该时间存在性能膨胀，会影响通信和调度耗时。 |
 
 可以采取最简性能数据采集的方式来减少E2E耗时的性能膨胀，示例代码如下：
 
@@ -383,15 +401,25 @@ MindSpore场景暂不支持。
 
 仅针对NPU与NPU比对的场景。
 
-kernel比对结果在performance_comparison_result_*.xlsx中KernelCompare页呈现。
+- 当--use_kernel_type开关为false时，kernel比对结果在performance_comparison_result_*.xlsx中KernelCompare页呈现。
 
-按照Kernel（Kernel类型）和Input Shapes（输入Shape）分组统计，统计信息包括：
+  按照Kernel Type（Kernel类型）和Input Shapes（输入Shape）分组统计，统计信息包括：
 
-- Total Duration(us)：总耗时，单位us。
-- Avg Duration(us)：平均耗时，单位us。
-- Max Duration(us)：最大耗时，单位us。
-- Min Duration(us)：最小耗时，单位us。
-- Calls：调用次数。
+  - Total Duration(us)：总耗时，单位us。
+  - Avg Duration(us)：平均耗时，单位us。
+  - Max Duration(us)：最大耗时，单位us。
+  - Min Duration(us)：最小耗时，单位us。
+  - Calls：调用次数。
+
+- 当--use_kernel_type开关为true时，kernel比对结果在performance_comparison_result_*.xlsx中KernelTypeCompare页呈现。
+
+  按照Kernel Type（Kernel类型）和Core Type（AI核类型）分组统计，统计信息包括：
+
+  - Total Duration(us)：总耗时，单位us。
+  - Avg Duration(us)：平均耗时，单位us。
+  - Max Duration(us)：最大耗时，单位us。
+  - Min Duration(us)：最小耗时，单位us。
+  - Calls：调用次数。
 
 ### API性能
 

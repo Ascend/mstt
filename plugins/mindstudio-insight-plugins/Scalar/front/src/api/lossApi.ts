@@ -16,42 +16,78 @@ interface ImportFileRequestParams {
     pathList: string[];
 };
 interface ImportFileResponseBody {
-    data: FileItem[];
+    projectName: ProjectName
 };
+interface GetParseStateList {
+    percent: number;
+    finish: boolean;
+    projectName: ProjectName
+}
+interface NewFileItem {
+    dir: string;
+    fileList: string[];
+}
+export interface NewFileResponseBody {
+    data: NewFileItem[];
+}
+export interface ProjectName {
+    projectName: string
+}
+export interface GetParseStateResponseBody {
+    stateList: GetParseStateList[]
+}
 export interface FileItem {
     tag: string;
-    fileList: Array<{ name: string; path: string }>;
+    fileList: Array<{ name: string; path: string, dirs: string[] }>;
 };
-export const importFile = async (params: ImportFileRequestParams): Promise<ResponseBase<ImportFileResponseBody>> => {
-    return await request({
-        data: params,
-        url: '/ScalarVisually/ImportFile',
-        method: 'post',
-    });
-};
-
+export interface NormalChart {
+    type: 'normal'
+}
+export interface TokenChart {
+    type: 'token';
+    globalBatchSize: number;
+    seqLength: number;
+}
+export interface SmoothingChart {
+    type: 'smoothing';
+    algorithm: string;
+    weight: number;
+    offset: number;
+}
+export interface DateItem {
+    step: number;
+    value: number;
+    date: string
+}
 export interface ChartsDataRequestParams {
     graphList: Array<{
         tag: string;
         file: string;
         offset: number;
-        sampleOffset: number;
-        sampleAlgorithm: string;
-        sampleWeight: number;
+        graphConfig: [NormalChart, TokenChart, SmoothingChart]
     }>;
 };
 export interface ChartsDataResponseBody {
     data: ChartsDataItem[];
 };
+export interface IncrementalTagResponseBody {
+    data: FileItem[]
+}
+export interface LineItem {
+    name: string;
+    color: string;
+}
 interface ChartsDataItem {
     tag: string;
     file: string;
-    points: DataItem[];
-    sampledPoints?: DataItem[];
+    normal: DataItem[];
+    token: DataItem[];
+    normalSmoothing: DataItem[];
+    tokenSmoothing: DataItem[];
+    dateConfig: DateItem[]
 };
 export interface DataItem {
-    step: number;
-    value: number;
+    [key: string]: { value: number, date: string, wallTime: number }
 };
 
 let controller = new AbortController();
@@ -65,13 +101,12 @@ export const getChartsData = async (params: ChartsDataRequestParams): Promise<Re
         signal: controller.signal,
     });
 };
-
-export interface NewFileResponseBody {
-    data: NewFileItem[];
-};
-interface NewFileItem {
-    dir: string;
-    fileList: string[];
+export const importFile = async (params: ImportFileRequestParams): Promise<ResponseBase<ImportFileResponseBody>> => {
+    return await request({
+        data: params,
+        url: '/ScalarVisually/ImportFile',
+        method: 'post',
+    });
 };
 export const getNewFile = async (): Promise<ResponseBase<NewFileResponseBody>> => {
     return await request({
@@ -79,10 +114,18 @@ export const getNewFile = async (): Promise<ResponseBase<NewFileResponseBody>> =
         method: 'post',
     });
 };
-
-export const getAllGraph = async (): Promise<ResponseBase<ImportFileResponseBody>> => {
+export const getParseState = async (params: any): Promise<ResponseBase<GetParseStateResponseBody>> => {
     return await request({
-        url: '/ScalarVisually/GetAllGraph',
+        url: '/ScalarVisually/GetParseState',
+        method: 'post',
+        data: { projectNameLists: [params] }
+    });
+};
+export const getIncrementalTag = async (): Promise<ResponseBase<IncrementalTagResponseBody>> => {
+    return await request({
+        url: '/ScalarVisually/GetIncrementalTag',
         method: 'post',
     });
 };
+
+

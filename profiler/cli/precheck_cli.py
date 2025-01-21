@@ -1,9 +1,27 @@
+#!/usr/bin/python
+# -*- coding: utf-8 -*-
+# Copyright (c) 2024, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 import sys
 import ipaddress
 import logging
 from functools import wraps
 
 import click
+
+from profiler.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 CONTEXT_SETTINGS = dict(help_option_names=['-H', '-h', '--help'])
@@ -30,11 +48,11 @@ def common_options(f):
                            help='Total number of nodes in the distributed setup')(wrapper)
     wrapper = click.option('--nproc_per_node', type=int, required=True,
                            help='Number of processes to run per node')(wrapper)
-    wrapper = click.option('--node_prof_save_dir', default='',
+    wrapper = click.option('--node_prof_save_dir', default='', callback=PathManager.expanduser_for_cli,
                            help='Directory for saving node profiling data')(wrapper)
-    wrapper = click.option('--master_prof_gather_dir', default='',
+    wrapper = click.option('--master_prof_gather_dir', default='', callback=PathManager.expanduser_for_cli,
                            help='Directory for saving gathered profiling data in master node')(wrapper)
-    wrapper = click.option('--output_dir', default='./output',
+    wrapper = click.option('--output_dir', default='./output', callback=PathManager.expanduser_for_cli,
                            help='Directory to save profiling dump data, logs, and advisor reports')(wrapper)
     wrapper = click.option('--task_name', default='',
                            help='Name of the task or experiment')(wrapper)
@@ -42,6 +60,8 @@ def common_options(f):
                            help='If set, run profiling in static mode')(wrapper)
     wrapper = click.option('--profiling_cmd', default="",
                            help='Command to run the profiler script')(wrapper)
+    wrapper = click.option('--prof_in_shared_storage', is_flag=True,
+                           help='If set, skip data collection as profiling data is in shared storage')(wrapper)
     return wrapper
 
 
@@ -65,9 +85,9 @@ def validate_ip_list(ctx, param, value):
 @click.option('--host_ips',
               callback=validate_ip_list,
               help='Comma-separated list of IP addresses for nodes in distributed training (e.g., "192.168.1.1,192.168.1.2")')
-@click.option('--python_path', default=sys.executable,
+@click.option('--python_path', default=sys.executable, callback=PathManager.expanduser_for_cli,
               help='Path to the Python interpreter')
-@click.option('--host_config_file', default='',
+@click.option('--host_config_file', default='', callback=PathManager.expanduser_for_cli,
               help='Path to the host configuration file (CSV format with node connection details)')
 def precheck_start_all(**kwargs):
     """Run precheck command"""

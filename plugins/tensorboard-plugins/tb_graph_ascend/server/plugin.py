@@ -46,9 +46,9 @@ class GraphsPlugin(base_plugin.TBPlugin):
         """
         super().__init__(context)
         self._data_provider = context.data_provider
-        self.logdir = os.path.abspath(context.logdir.rstrip('/'))
+        self.logdir = os.path.abspath(os.path.expanduser(context.logdir.rstrip('/')))
         # 将logdir赋值给global_state中的logdir属性,方便其他模块使用
-        set_global_value('logdir', os.path.abspath(context.logdir.rstrip('/')))
+        set_global_value('logdir', os.path.abspath(os.path.expanduser(context.logdir.rstrip('/'))))
         self._current_file_path = None  # Store the path of the currently loaded file
         self._current_file_data = None  # Store the data of the currently loaded file
         self._current_tag = None  # Store the tag of the currently loaded file
@@ -222,7 +222,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 precision_set_str = [p for p in precision_set_str if p != '无匹配节点']
                 precision_none = 1
             grouped_screen_set = [
-                list(map(float, precision_set_str[i : i + 2])) for i in range(0, len(precision_set_str), 2)
+                list(map(float, precision_set_str[i: i + 2])) for i in range(0, len(precision_set_str), 2)
             ]
         else:
             grouped_screen_set = screen_set
@@ -271,7 +271,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
     def group_precision_set(self, precision_set):
         if len(precision_set) % 2 != 0:
             raise ValueError('The number of elements in precision_set is not even')
-        grouped_precision_set = [precision_set[i : i + 2] for i in range(0, len(precision_set), 2)]
+        grouped_precision_set = [precision_set[i: i + 2] for i in range(0, len(precision_set), 2)]
         return grouped_precision_set
 
     def get_all_unmatchedNodes(self, allNodeName, request):
@@ -319,7 +319,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 'npu_keys': npu_input_keys,
                 'bench_keys': bench_input_keys,
                 'data_type': data_type,
-                'precision_index': -1,  # 初始值
+                'precision_index':-1,  # 初始值
                 'file_path': file_path,
             }
             max_input_precision_index = self.process_input_data(input, data_set, NPU_node)
@@ -335,7 +335,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 'npu_keys': npu_output_keys,
                 'bench_keys': bench_output_keys,
                 'data_type': data_type,
-                'precision_index': -1,  # 初始值
+                'precision_index':-1,  # 初始值
                 'file_path': file_path,
             }
             max_output_precision_index = self.process_output_data(output, data_set, NPU_node)
