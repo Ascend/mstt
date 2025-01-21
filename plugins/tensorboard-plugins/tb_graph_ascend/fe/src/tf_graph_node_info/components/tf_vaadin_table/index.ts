@@ -110,7 +110,7 @@ class TfVaadinTable extends PolymerElement {
     if (!Array.isArray(data) || data.length === 0) {
       return [];
     }
-    const ignoreDataIndex = ['data_name', 'isBeach', 'isMatched', 'value'];
+    const ignoreDataIndex = ['data_name', 'isBench', 'isMatched', 'value'];
     const headers = Array.from(
       data.slice(0, 5).reduce((keys, item) => {
         // 只取前5个数据项，避免性能问题
@@ -132,7 +132,7 @@ class TfVaadinTable extends PolymerElement {
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
     const selectedColor = this._getCssVariable('--selected-color');
     const matchedColor = this._getCssVariable('--matched-color');
-    if (rowData.item['isBeach']) root.style.backgroundColor = matchedColor;
+    if (rowData.item['isBench']) root.style.backgroundColor = matchedColor;
     else root.style.backgroundColor = selectedColor;
     if (column.path === 'name') {
       const className = rowData.item['isMatched'] ? 'avater-matched' : 'avater-unmatched';
