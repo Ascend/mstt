@@ -35,7 +35,7 @@ const useNodeInfo = () => {
       name: nodeInfo.id,
       inputData: nodeInfo.input_data,
       outputData: nodeInfo.output_data,
-      stackData: !isEmpty(nodeInfo.stack_info) ? JSON.stringify(nodeInfo.stack_info) : JSON.stringify(''),
+      stackData: !isEmpty(nodeInfo.stack_info) ? JSON.stringify(nodeInfo.stack_info) : '',
       suggestions: nodeInfo.suggestions,
       subnodes: nodeInfo.subnodes,
       include: nodeInfo.subnodes?.length,
