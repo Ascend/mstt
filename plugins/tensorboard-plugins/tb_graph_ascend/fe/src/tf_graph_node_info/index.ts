@@ -19,9 +19,7 @@ import { Notification } from '@vaadin/notification';
 import { isEmpty } from 'lodash';
 import { PolymerElement, html } from '@polymer/polymer';
 import { observe, customElement, property } from '@polymer/decorators';
-
 import useNodeInfo from './useNodeInfo';
-
 import './components/tf_vaadin_table/index';
 import './components/tf_vaddin_text_table/index';
 import './components/tf_resize_height/index';
@@ -221,11 +219,7 @@ class TfGraphNodeInfo extends PolymerElement {
     if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
     const npuNode = isNodeStartWithN || isSingleGraphNode ? this._node : this._matchedNode;
-    const benchNode = isSingleGraphNode
-      ? undefined
-      : isNodeStartWithN
-        ? this._matchedNode
-        : this._node;
+    const benchNode = isSingleGraphNode ? undefined : isNodeStartWithN ? this._matchedNode : this._node;
     this.set('npuNodeName', npuNode?.name);
     this.set('benchNodeName', benchNode?.name);
     const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'inputData');
