@@ -17,6 +17,12 @@ class TfVaadinTable extends PolymerElement {
           font-size: 14px;
         }
 
+        vaadin-grid-cell-content{
+          height: 100%;
+          display: flex;
+          align-items: center;
+        }
+
         .highlight-cell {
           border: 1px solid #005fdb;
           border-radius: 4px;
