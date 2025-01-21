@@ -217,8 +217,8 @@ class TfGraphNodeInfo extends PolymerElement {
       ...outputDataSet.matchedIoDataset,
       ...inputDataset.unMatchedNpuIoDataset,
       ...outputDataSet.unMatchedNpuIoDataset,
-      ...inputDataset.unMatchedbenchIoDataset,
-      ...outputDataSet.unMatchedbenchIoDataset,
+      ...inputDataset.unMatchedBenchIoDataset,
+      ...outputDataSet.unMatchedBenchIoDataset,
     ];
     this.set('ioDataset', ioDataset);
     const detailData = this.useNodeInfo.getDetailDataSet(npuNode, benchNode);
