@@ -193,13 +193,22 @@ class TfVaadinTable extends PolymerElement {
     button.className = 'copy-button';
     button.textContent = '复制';
     button.addEventListener('click', () => {
-      textarea.select();
-      document.execCommand('copy');
-      Notification.show('复制成功', {
-        position: 'middle',
-        duration: 1000,
-        theme: 'success',
-      });
+      navigator.clipboard.writeText(textarea.value)
+        .then(() => {
+          Notification.show('复制成功', {
+            position: 'middle',
+            duration: 1000,
+            theme: 'success',
+          });
+        })
+        .catch(err => {
+          Notification.show('复制失败，请重试', {
+            position: 'middle',
+            duration: 1000,
+            theme: 'error',
+          });
+          console.error('Failed to copy text:', err);
+        });
     });
     container.appendChild(button);
 

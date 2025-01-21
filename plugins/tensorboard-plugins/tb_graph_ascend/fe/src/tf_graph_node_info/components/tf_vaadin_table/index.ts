@@ -81,7 +81,6 @@ class TfVaadinTable extends PolymerElement {
               <template> [[item[header]]] </template>
             </vaadin-grid-column>
           </template>
-          <vaadin-tooltip slot="tooltip" generator="[[tooltipGenerator]]"></vaadin-tooltip>
         </vaadin-grid>
       </template>
       <template is="dom-if" if="[[isEmptyGrid]]">
@@ -91,7 +90,6 @@ class TfVaadinTable extends PolymerElement {
   }
 
   renderDefaultValue!: (root: HTMLElement, column: any, rowData: any) => void;
-  tooltipGenerator!: (context: GridEventContext<{}>) => string;
 
   @property({ type: Object })
   syncGrid!: HTMLElement; // 点击高亮需要同步的表格元素
@@ -114,7 +112,6 @@ class TfVaadinTable extends PolymerElement {
   override connectedCallback() {
     super.connectedCallback();
     this.renderDefaultValue = this._renderDefaultValue.bind(this);
-    // this.tooltipGenerator = this._tooltipGenerator.bind(this);
   }
   /**
    * 计算表头（所有唯一的键）
@@ -154,14 +151,9 @@ class TfVaadinTable extends PolymerElement {
       root.innerHTML = `<span class='${className}'>${rowData.item[column.path]}</span>`;
       return;
     }
-
+    root.title = rowData.item[column.path] || 'null';
     root.textContent = rowData.item[column.path] || 'null';
   }
-
-  _tooltipGenerator = (context: GridEventContext<{}>): string => {
-    const { column, item } = context;
-    return item?.[column?.path || ''] || '';
-  };
 
   handleGridClick(e: MouseEvent) {
     this.handleCellClick(e, this.syncGrid); // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
