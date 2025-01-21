@@ -197,7 +197,7 @@ const useNodeInfo = () => {
     const npusuggestion = npuNode.suggestions;
     const benchsuggestion = benchNode?.suggestions;
     if (!isEmpty(npusuggestion)) suggestion[nodeName] = converObjectToString(npusuggestion);
-    if (!isEmpty(benchsuggestion)) suggestion[`**${benchNodeName}`] = converObjectToString(benchsuggestion);
+    if (!isEmpty(benchsuggestion)) suggestion[benchNodeName] = converObjectToString(benchsuggestion);
     if (!isEmpty(suggestion)) {
       suggestion['title'] = 'suggestions';
       detailData.push(suggestion);
