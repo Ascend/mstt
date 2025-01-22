@@ -120,7 +120,7 @@ class TfVaadinTable extends PolymerElement {
    * @return {Array<string>} 表头数组
    */
   _computeHeaders(data) {
-    if (!Array.isArray(data) || data.length === 0) {
+    if (this._isEmptyGrid(data)) {
       return [];
     }
     const ignoreDataIndex = ['data_name', 'isBench', 'isMatched', 'value'];
