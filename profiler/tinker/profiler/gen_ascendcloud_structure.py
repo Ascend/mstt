@@ -22,7 +22,7 @@ import sys
 
 sys.path.append("./")
 from tinker.utils.logger import LOGGER
-from tinker.profiler.script.gen_model_structure import DEL_PARAM_IN_GPT_ARGS
+from tinker.profiler.gen_model_structure import DEL_PARAM_IN_GPT_ARGS
 from tinker.utils.utils import read_file, extract_line, extract_line_ignore_blank, extract_between, del_line, \
     del_content, write_lines
 

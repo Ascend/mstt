@@ -270,12 +270,12 @@ def _hook_pretrain_script(pretrain_script):
         raise
 
     root = project_root()
-    copy_of_pretrain_file = f'{root}/tinker/profiler/script/pretrain_file_{uuid.uuid4()}.sh'
+    copy_of_pretrain_file = f'{root}/tinker/profiler/pretrain_file_{uuid.uuid4()}.sh'
     # 存一份临时的用户脚本
     _dump_modified_content(pretrain_script, copy_of_pretrain_file)
     if not os.path.exists(copy_of_pretrain_file):
         raise RuntimeError(f'failed to store file: {copy_of_pretrain_file}')
-    wrap_file_path = os.path.join(root, 'tinker/profiler/script/wrap_pretrain.sh')
+    wrap_file_path = os.path.join(root, 'tinker/profiler/wrap_pretrain.sh')
     command = ['bash', wrap_file_path, copy_of_pretrain_file]
     try:
         result = subprocess.run(command, capture_output=True, text=True, shell=False)
