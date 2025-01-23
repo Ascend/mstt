@@ -151,7 +151,7 @@ class TfGraphNodeInfo extends PolymerElement {
                 class='io-vaadin-table' 
                 io-dataset="[[ioDataset]]"
                 handle-cell-click="[[handleGridCellClick]]"
-                isSingleGraphNode="[[isSingleGraphNode]]"
+                is-single-graph-node="[[isSingleGraphNode]]"
               >
               <tf-vaadin-table/>
           </div>
