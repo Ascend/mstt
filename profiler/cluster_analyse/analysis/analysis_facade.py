@@ -87,7 +87,6 @@ class AnalysisFacade:
             logger.error(f"Recipe {recipe_class[0]} analysis launched failed, {e}.")
 
     def recipe_analyze(self):
-        HostInfoAnalysis(self.params).run()
-
         recipe_class = get_class_from_name(self.params.get(Constant.ANALYSIS_MODE))
-        self.do_recipe(recipe_class)
+        if recipe_class:
+            self.do_recipe(recipe_class)
