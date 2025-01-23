@@ -207,7 +207,7 @@ const nodeDisplayNameRegex = new RegExp(
  */
 export class RenderGraphInfo {
   hierarchy: Hierarchy;
-  private index: {
+  index: {
     [nodeName: string]: RenderNodeInfo;
   };
   renderedOpNames: string[];

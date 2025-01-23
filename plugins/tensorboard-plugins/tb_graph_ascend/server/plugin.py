@@ -73,6 +73,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
             "/rank": self.get_rank,
             "/subgraph": self.subgraph_route,
             '/getNodeInfo': GraphView.get_node_info,
+            '/setNewColors': self.set_new_colors,
         }
 
     def is_active(self):
@@ -660,7 +661,25 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 json_data[key].insert(0, 'ALL')
             response_data[key] = json_data.get(key, {})
         return http_util.Respond(request, response_data, "application/json")
-
+    
+    # 拿json_data里面所有配置数据的
+    @wrappers.Request.application
+    def set_new_colors(self, request):
+        """Set new colors in jsondata."""
+        colors = json.loads(request.args.get('colors'))
+        for _, _, files in os.walk(self.logdir):
+            for file in files:
+                if file.endswith('.vis'):
+                    tag = file.replace('.vis', '')
+                    break
+        file_path = self._load_json_file(self.logdir, tag)
+        json_data = self._read_json_file(file_path)
+        json_data['Colors'] = colors
+        with open(file_path, "w", encoding="utf-8") as file:
+            json.dump(json_data, file, ensure_ascii=False, indent=4)
+        self._current_file_data = json_data
+        return http_util.Respond(request, {}, "application/json")
+    
     @wrappers.Request.application
     def static_file_route(self, request):
         filename = os.path.basename(request.path)
