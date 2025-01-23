@@ -132,16 +132,18 @@ class TfGraphNodeInfo extends PolymerElement {
                   </p>
                 </template>
               </div>
-              <div class='node-info'>
-                <p class='node-info-item '>
-                  <span class='matched-yes'></span>
-                   已匹配
-                </p>
-                <p class='node-info-item match-node' >
-                  <span class='matched-no'></span>
-                  未匹配
-                </p>
-              </div>
+              <template is="dom-if" if="[[!isSingleGraphNode]]">
+                <div class='node-info'>
+                  <p class='node-info-item '>
+                    <span class='matched-yes'></span>
+                    已匹配
+                  </p>
+                  <p class='node-info-item match-node' >
+                    <span class='matched-no'></span>
+                    未匹配
+                  </p>
+                </div>
+              </template>
             </div>
 
               <tf-vaadin-table 
@@ -149,6 +151,7 @@ class TfGraphNodeInfo extends PolymerElement {
                 class='io-vaadin-table' 
                 io-dataset="[[ioDataset]]"
                 handle-cell-click="[[handleGridCellClick]]"
+                isSingleGraphNode="[[isSingleGraphNode]]"
               >
               <tf-vaadin-table/>
           </div>
@@ -201,10 +204,13 @@ class TfGraphNodeInfo extends PolymerElement {
   useNodeInfo: useNodeInfoType = useNodeInfo();
 
   @property({ type: String })
-  npuNodeName!: string;
+  npuNodeName?: string;
 
   @property({ type: String })
-  benchNodeName!: string;
+  benchNodeName?: string;
+
+  @property({ type: Number })
+  isSingleGraphNode: boolean = false;
 
   @observe('_node')
   async _updateTableData() {
@@ -215,6 +221,7 @@ class TfGraphNodeInfo extends PolymerElement {
     }
     const isNodeStartWithN = this._node.name.startsWith('N___');
     const isSingleGraphNode = !isNodeStartWithN && !this._node?.name?.startsWith('B___');
+    this.set('isSingleGraphNode', isSingleGraphNode);
     if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
     const npuNode = isNodeStartWithN || isSingleGraphNode ? this._node : this._matchedNode;
