@@ -32,8 +32,6 @@ class ResizableTabsheet extends PolymerElement {
           height: var(--tabsheet-height, 300px); /* 默认高度 */
           background-color: rgb(255, 255, 255);
           will-change: transform;
-          /* overflow: hidden; */
-          /* transition: height 0.1s; */
         }
 
         .resize-handle {
