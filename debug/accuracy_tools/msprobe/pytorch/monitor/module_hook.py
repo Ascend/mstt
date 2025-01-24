@@ -43,7 +43,7 @@ from torch.utils.hooks import BackwardHook
 
 from apex.multi_tensor_apply import multi_tensor_applier
 import amp_C
-from megatron.core import mpu
+
 
 try:
     import torch_npu
@@ -159,7 +159,7 @@ class GradContext:
 class TrainerMon:
     tensor_metrics = TensorMetrics()
 
-    def __init__(self, config_file_path, process_group=None, dp_group = [], params_have_main_grad=True, opt_ty=None) -> None:
+    def __init__(self, config_file_path, process_group=None, mpu=None, dp_group = [], params_have_main_grad=True, opt_ty=None) -> None:
         """
         opt_ty: "Megatron_Float16OptimizerWithFloat16Params" or "Megatron_DistributedOptimizer"
         """
@@ -617,9 +617,6 @@ class TrainerMon:
                     self.ratio_heatmap_visualizer[param_name].visualize(
                         get_summary_writer_tag_name(param_name, 'adam_ratio', rank), context.step, self.summary_writer)
 
-            # if context.metric_dict:
-            #     self.write_metrics(self.ops, self.summary_writer, context.metric_dict, context.step, 'other')
-            # context.metric_dict.clear()
             context.step += 1
             if self.anomaly_data_factory:
                 self.anomaly_data_writer.write_detected_json(self.summary_writer.get_anomalies())
