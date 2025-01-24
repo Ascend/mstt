@@ -839,74 +839,88 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       </iron-collapse>
     </div>
     <div class="holder">
-      <button class="legend-toolbar" on-click="_toggleColorsOpen" id="colors-toolbar">
-        <iron-icon icon="[[_getToggleLegendIcon(_colors)]]" class="toggle-legend-button"> </iron-icon>
-        <span class="toggle-legend-text">Colors</span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="6%"
-          height="6%"
-          viewBox="0 0 24 24"
-          style="margin-left: auto"
-          on-click="_clickSetting"
-        >
-          <path
-            d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"
-          ></path>
-        </svg>
-      </button>
-
-      <div class="legend-toolbar hidden" id="colorSetting-toolbar" style="width: auto; cursor: default;">
-        <span class="toggle-legend-text">颜色设置</span>
-        <div style="display: flex; margin-left: auto;">
-          <button on-click="_confirmAction">
-            <span>确认</span>
-          </button>
-          <button on-click="_cancelAction">
-            <span>取消</span>
-          </button>
-        </div>
-      </div>
-
-      <iron-collapse opened="[[_colors]]" class="legend-content" id="colors-content">
-        <!-- Common legend items -->
-        <div>
-          <table id="coloritems">
-            <tbody></tbody>
-          </table>
-        </div>
-      </iron-collapse>
-      <iron-collapse opened="[[_colors]]" class="legend-content hidden" id="colorSetting-content" style="height: 150px">
-        <div style="display: flex; align-items: center">
-          <div>颜色选择</div>
-          <div style="margin-left: 17px">左区间</div>
-          <div style="margin-left: 42px">右区间</div>
-          <button style="margin-left: 40px" on-click="_addOption">增加区间</button>
-        </div>
-        <!-- 动态生成的隐藏选项 -->
-        <template is="dom-repeat" items="[[hiddenSelects]]">
-          <div style="display: flex; align-items: center;">
-            <!-- 颜色选择框 -->
-            <select id="color-select" class="color-box" on-change="_changeColor" style="margin-right: 10px;">
-              <template is="dom-repeat" items="[[colorList]]" as="item">
-                <option style="background-color: [[item]]" value="[[item]]"></option>
-              </template>
-            </select>
-            <div style="display: flex; margin-right: 10px;">
-              <!-- 输入框 左 -->
-              <input
-                id="input-left"
-                on-change="_validateInputs"
-                style="display: inline-block; width: 60px; margin-right: 10px;"
-              />
-              <!-- 输入框 右 -->
-              <input id="input-right" on-change="_validateInputs" style="display: inline-block; width: 60px;" />
-            </div>
-            <!-- 删除按钮 -->
-            <button on-click="_removeOption">-</button>
+      <template is="dom-if" if="[[_colorSetting]]">
+        <button class="legend-toolbar" on-click="_toggleColorsOpen" id="colors-toolbar">
+          <iron-icon icon="[[_getToggleLegendIcon(_colors)]]" class="toggle-legend-button"> </iron-icon>
+          <span class="toggle-legend-text">Colors</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="6%"
+            height="6%"
+            viewBox="0 0 24 24"
+            style="margin-left: auto"
+            on-click="_clickSetting"
+          >
+            <path
+              d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"
+            ></path>
+          </svg>
+        </button>
+        <iron-collapse opened="[[_colors]]" class="legend-content" id="colors-content">
+          <!-- Common legend items -->
+          <div>
+            <table id="coloritems">
+              <tbody></tbody>
+            </table>
           </div>
-        </template>
-      </iron-collapse>
+        </iron-collapse>
+      </template>
+
+      <template is="dom-if" if="[[!_colorSetting]]">
+        <div class="legend-toolbar" id="colorSetting-toolbar" style="width: auto; cursor: default;">
+          <span class="toggle-legend-text">颜色设置</span>
+          <div style="display: flex; margin-left: auto;">
+            <button on-click="_confirmAction" style="margin-right: 7px;">
+              <span>确认</span>
+            </button>
+            <button on-click="_cancelAction">
+              <span>取消</span>
+            </button>
+          </div>
+        </div>
+        <iron-collapse opened="[[_colors]]" class="legend-content" id="colorSetting-content" style="height: 150px; ">
+          <div style="display: flex; align-items: center">
+            <div>颜色选择</div>
+            <div style="margin-left: 17px">左区间</div>
+            <div style="margin-left: 42px">右区间</div>
+            <button style="margin-left: 40px" on-click="_addOption">添加区间</button>
+          </div>
+          <!-- 动态生成的隐藏选项 -->
+          <template is="dom-repeat" items="[[hiddenSelects]]" as="item">
+            <div style="display: flex; align-items: center;">
+              <!-- 颜色选择框 -->
+              <select
+                id="color-select"
+                class="color-box"
+                on-change="_changeColor"
+                style="margin-right: 10px; background-color: [[item.key]];"
+              >
+                <template is="dom-repeat" items="[[colorList]]" as="color">
+                  <option style="background-color: [[color]]" value="[[color]]"></option>
+                </template>
+              </select>
+              <div style="display: flex; margin-right: 10px;">
+                <!-- 输入框 左 -->
+                <input
+                  id="input-left"
+                  on-change="_validateInputs"
+                  style="display: inline-block; width: 60px; margin-right: 10px;"
+                  value="[[item.value.0]]"
+                />
+                <!-- 输入框 右 -->
+                <input
+                  id="input-right"
+                  on-change="_validateInputs"
+                  style="display: inline-block; width: 60px;"
+                  value="[[item.value.1]]"
+                />
+              </div>
+              <!-- 删除按钮 -->
+              <button on-click="_removeOption">-</button>
+            </div>
+          </template>
+        </iron-collapse>
+      </template>
     </div>
     <div class="holder">
       <button class="legend-toolbar" on-click="_toggleOverflowLevelOpen">
@@ -952,7 +966,12 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   })
   standardColorList = ['#FFFCF3', '#FFEDBE', '#FFDC7F', '#FFC62E', '#FF9B3D', '#FF704D', '#FF4118'];
   colorList = ['#FFFCF3', '#FFEDBE', '#FFDC7F', '#FFC62E', '#FF9B3D', '#FF704D', '#FF4118'];
-  hiddenSelects = [0];
+  hiddenSelects = [
+    {
+      key: 'NaN', // 使用颜色值作为 key
+      values: [NaN, NaN],
+    },
+  ];
   @property({
     type: Object,
   })
@@ -1069,6 +1088,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   _legendOpened: boolean = true;
   _colors: boolean = true;
   _overFlowLevel: boolean = true;
+  _colorSetting: boolean = true;
   @property({ type: Object })
   _downloadFilename = 'graph.png';
   menuData: any;
@@ -1743,136 +1763,95 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   _toggleColorsOpen(): void {
     this.set('_colors', !this._colors);
   }
-  getElements() {
-    return {
-      colorSettingToolbar: this.shadowRoot?.getElementById('colorSetting-toolbar'),
-      colorSettingContent: this.shadowRoot?.getElementById('colorSetting-content'),
-      colorsToolbar: this.shadowRoot?.getElementById('colors-toolbar'),
-      colorsContent: this.shadowRoot?.getElementById('colors-content'),
-    };
-  }
-  toggleVisibility(showColorSetting) {
-    const { colorSettingToolbar, colorSettingContent, colorsToolbar, colorsContent } = this.getElements();
 
-    if (colorSettingToolbar && colorSettingContent) {
-      colorSettingToolbar.classList.toggle('hidden', !showColorSetting);
-      colorSettingContent.classList.toggle('hidden', !showColorSetting);
-    }
-    if (colorsToolbar && colorsContent) {
-      colorsToolbar.classList.toggle('hidden', showColorSetting);
-      colorsContent.classList.toggle('hidden', showColorSetting);
-    }
+  toggleVisibility(): void {
+    this.set('_colorSetting', !this._colorSetting);
   }
 
   _clickSetting(event) {
     event.stopPropagation();
     this.set('_colors', true);
-    this.toggleVisibility(true);
+    this.toggleVisibility();
   }
 
   _cancelAction() {
-    this.toggleVisibility(false);
+    this.toggleVisibility();
   }
 
   _confirmAction() {
-    const colorSelectElements = this.shadowRoot?.querySelectorAll('[id^="color-select"]');
-    const leftInputSet = this.shadowRoot?.querySelectorAll('[id^="input-left"]');
-    const rightInputSet = this.shadowRoot?.querySelectorAll('[id^="input-right"]');
-    if (![colorSelectElements, leftInputSet, rightInputSet].every((e) => e && e.length > 0)) {
+    const newColorsList = {};
+    const len = this.hiddenSelects.length;
+    if (len === 0) {
       this.showDynamicDialog('配置失败，请添加配置项。');
       return;
     }
-    // 检查每个组中的所有输入框是否都有值
-    const allColorValuesPresent = colorSelectElements ? this.checkValuesExist(colorSelectElements) : false;
-    const allLeftValuesPresent = leftInputSet ? this.checkValuesExist(leftInputSet) : false;
-    const allRightValuesPresent = rightInputSet ? this.checkValuesExist(rightInputSet) : false;
-    if (!allColorValuesPresent || !allRightValuesPresent || !allLeftValuesPresent) {
-      this.showDynamicDialog('配置失败，存在未配置项。');
-      return;
+
+    // 遍历每一项，动态生成 newColorsList 对象
+    for (let i = 0; i < len; i++) {
+      const color = this.hiddenSelects[i].key;
+      const leftValue = this.hiddenSelects[i].values[0];
+      const rightValue = this.hiddenSelects[i].values[1];
+      // 检查每个组中的所有输入框是否都有值
+      if (isNaN(leftValue) || isNaN(rightValue)) {
+        this.showDynamicDialog('配置失败，存在未配置项。');
+        return;
+      }
+      // 将每个 color 和其对应的 leftValue 和 rightValue 作为 value 数组，设置到 colors 对象中
+      newColorsList[color] = {
+        value: [leftValue, rightValue],
+        description:
+          '此节点所有输入输出的统计量相对误差，值越大代表测量值与标杆值的偏差越大，相对误差计算方式：|(测量值-标杆值)/标杆值|',
+      };
     }
-    // 都有值后进行配置
-    if (colorSelectElements && leftInputSet && rightInputSet) {
-      const newColorsList = {};
-      const len = Math.min(colorSelectElements?.length || 0, leftInputSet?.length || 0, rightInputSet?.length || 0);
-
-      // 遍历每一项，动态生成 newColorsList 对象
-      for (let i = 0; i < len; i++) {
-        const color = this.rgbToHex(window.getComputedStyle(colorSelectElements[i]).backgroundColor);
-        const leftValue = parseFloat((leftInputSet[i] as HTMLInputElement).value);
-        const rightValue = parseFloat((rightInputSet[i] as HTMLInputElement).value);
-
-        // 将每个 color 和其对应的 leftValue 和 rightValue 作为 value 数组，设置到 colors 对象中
-        newColorsList[color] = {
-          value: [leftValue, rightValue],
-          description:
-            '此节点所有输入输出的统计量相对误差，值越大代表测量值与标杆值的偏差越大，相对误差计算方式：|(测量值-标杆值)/标杆值|',
-        };
-      }
-      // 更新颜色列表
-      this.set('colors', newColorsList);
-      const params = new URLSearchParams();
-      params.set('colors', JSON.stringify(newColorsList));
-      const compomentsPath = getRouter().pluginRouteForSrc('graph_ascend', '/setNewColors', params);
-      tf_graph_parser.fetchPbTxt(compomentsPath);
-      //  根据颜色列表重绘
-      let nodeDataSet = Object.entries(this.renderHierarchy.index);
-      tf_graph_node.getColors(this.colors);
-      for (let [_key, value] of Object.entries(nodeDataSet)) {
-        const renderInfo = value[1];
-        const getElementBySelectors = (element, selectors) => {
-          let currentElement = element;
-          for (const selector of selectors) {
-            currentElement = currentElement?.shadowRoot?.querySelector(selector);
-            if (!currentElement) return null;
-          }
-          return currentElement;
-        };
-        const graph = document.querySelector('graph-app');
-        const svgRoot = getElementBySelectors(graph, ['tf-graph-board', 'tf-graph', 'tf-graph-scene', 'svg']);
-        const sceneElement = getElementBySelectors(graph, ['tf-graph-board', 'tf-graph', 'tf-graph-scene']);
-        const nodeGroup = d3.select(svgRoot).select(`.node[data-name="${renderInfo.node.name}"]`);
-        tf_graph_node.stylize(nodeGroup, renderInfo, sceneElement);
-      }
+    console.log('this.newColorsList', newColorsList);
+    // 更新颜色列表
+    this.set('colors', newColorsList);
+    const params = new URLSearchParams();
+    params.set('colors', JSON.stringify(newColorsList));
+    const compomentsPath = getRouter().pluginRouteForSrc('graph_ascend', '/setNewColors', params);
+    tf_graph_parser.fetchPbTxt(compomentsPath);
+    //  根据颜色列表重绘
+    let nodeDataSet = Object.entries(this.renderHierarchy.index);
+    tf_graph_node.getColors(this.colors);
+    for (let [_key, value] of Object.entries(nodeDataSet)) {
+      const renderInfo = value[1];
+      const getElementBySelectors = (element, selectors) => {
+        let currentElement = element;
+        for (const selector of selectors) {
+          currentElement = currentElement?.shadowRoot?.querySelector(selector);
+          if (!currentElement) return null;
+        }
+        return currentElement;
+      };
+      const graph = document.querySelector('graph-app');
+      const svgRoot = getElementBySelectors(graph, ['tf-graph-board', 'tf-graph', 'tf-graph-scene', 'svg']);
+      const sceneElement = getElementBySelectors(graph, ['tf-graph-board', 'tf-graph', 'tf-graph-scene']);
+      const nodeGroup = d3.select(svgRoot).select(`.node[data-name="${renderInfo.node.name}"]`);
+      tf_graph_node.stylize(nodeGroup, renderInfo, sceneElement);
     }
-  }
-
-  checkValuesExist(elements: NodeListOf<Element>) {
-    let allValuesPresent = true;
-    elements.forEach((element) => {
-      // 判断元素是 input 还是 select
-      if (element.tagName === 'INPUT') {
-        const inputElement = element as HTMLInputElement;
-        // // 判断 input 是否有输入
-        if (inputElement.value === '') {
-          allValuesPresent = false; // 如果输入框没有值，返回 false
-        }
-      } else if (element.tagName === 'SELECT') {
-        const selectElement = element as HTMLSelectElement;
-        // 判断 select 是否有选中项
-        if (!selectElement.style.backgroundColor) {
-          allValuesPresent = false; // 如果没有选中项，则返回 false
-        }
-      }
-    });
-    return allValuesPresent;
   }
 
   _changeColor(event) {
     const selectedColor = event.target.value;
-    // 设置 color-box 背景色
-    event.target.style.backgroundColor = selectedColor;
+    const index = event.model.index;
+    this.set(`hiddenSelects.${index}.key`, selectedColor);
+    this.notifyPath('hiddenSelects');
     this._setColorList();
   }
 
   _validateInputs(event) {
-    const closestDiv = event.target.closest('div');
-    const rightInputSet = this.shadowRoot?.querySelectorAll('[id^="input-right"]');
-    const leftInputSet = this.shadowRoot?.querySelectorAll('[id^="input-left"]');
-    const seenValues = new Set<number>(); // 用于存储已遇到的值
+    const index = event.model.index;
+    const leftInputSet = this.hiddenSelects.map((item) => item.values[0]);
+    const rightInputSet = this.hiddenSelects.map((item) => item.values[1]);
     let value = parseFloat(event.target.value);
     // 输入值验证 NaN值防护
     if (isNaN(value)) {
       event.target.value = ''; // 非数字值清空
+      if (event.target.id === 'input-left') {
+        this.set(`hiddenSelects.${index}.values.0`, value);
+      } else {
+        this.set(`hiddenSelects.${index}.values.1`, value);
+      }
       return;
     }
     // 限制输入范围
@@ -1885,79 +1864,83 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     }
     // 当左侧输入时
     if (event.target.id === 'input-left') {
-      const otherSide = closestDiv.querySelector('#input-right') as HTMLInputElement;
+      const otherSide = this.hiddenSelects[index].values[1];
       let left = value;
-      let right = parseFloat(otherSide.value);
+      let right = otherSide;
       if (left > right) {
         event.target.value = '';
+        return;
       }
-      // 检查左侧输入框的重复值
-      leftInputSet?.forEach((element) => {
-        const inputElement = element as HTMLInputElement;
-        const leftInput = parseFloat(inputElement.value);
-        const rightInput = parseFloat(
-          (element.closest('div')?.querySelector('#input-right') as HTMLInputElement).value,
-        );
+      // 检查左侧输入框值
+      for (let i = 0; i < this.hiddenSelects?.length; i++) {
+        const item = this.hiddenSelects[i];
+        const leftInput = item.values[0];
+        const rightInput = item.values[1];
         // 判断条件1：左值不匹配，且在区间内
         if (left !== leftInput && left >= leftInput && left < rightInput) {
           event.target.value = '';
-          return;
+          break;
         }
-        // 判断条件2：值已出现过
-        if (seenValues.has(leftInput)) {
-          event.target.value = ''; // 如果已经出现过这个值，清空输入
-          return;
-        }
-        // 如果是新的有效值，添加到集合中
-        if (isNaN(leftInput)) {
-          if (left < rightInput && rightInput < right) {
+        if (isNaN(right)) {
+          if (leftInput < left && left < rightInput) {
             event.target.value = '';
-            return;
+            break;
           }
         } else {
-          seenValues.add(leftInput);
+          if ((left < leftInput && leftInput < right) || (left < rightInput && rightInput < right)) {
+            event.target.value = '';
+            break;
+          }
         }
-      });
+        // 判断条件2：值已出现过
+        if (leftInputSet.includes(left)) {
+          event.target.value = '';
+          break;
+        }
+        this.set(`hiddenSelects.${index}.values.0`, value);
+      }
     } else {
-      // 当右侧输入时
-      const otherSide = closestDiv.querySelector('#input-left') as HTMLInputElement;
-      let left = parseFloat(otherSide.value);
+      const otherSide = this.hiddenSelects[index].values[0];
+      let left = otherSide;
       let right = value;
       if (right < left) {
         event.target.value = '';
+        return;
       }
-      rightInputSet?.forEach((element) => {
-        const inputElement = element as HTMLInputElement;
-        const leftInput = parseFloat((element.closest('div')?.querySelector('#input-left') as HTMLInputElement).value);
-        const rightInput = parseFloat(inputElement.value);
+      for (let i = 0; i < this.hiddenSelects?.length; i++) {
+        const item = this.hiddenSelects[i];
+        const leftInput = item.values[0];
+        const rightInput = item.values[1];
         // 判断条件1：右值不匹配，且在区间内
-        if (right !== rightInput && right > leftInput && right <= rightInput) {
-          event.target.value = '';
-          return;
-        }
-        // 判断条件2：值已出现过
-        if (seenValues.has(rightInput)) {
-          event.target.value = ''; // 如果已经出现过这个值，清空输入
-          return;
-        }
-        // 如果是新的有效值，添加到集合中
-        if (isNaN(rightInput)) {
-          if (left < leftInput && leftInput < right) {
+        if (isNaN(left)) {
+          if (leftInput < right && right < rightInput) {
             event.target.value = '';
-            return;
+            break;
           }
         } else {
-          seenValues.add(rightInput);
+          if ((left < leftInput && leftInput < right) || (left < rightInput && rightInput < right)) {
+            event.target.value = '';
+            break;
+          }
         }
-      });
+        // 判断条件2：值已出现过
+        if (rightInputSet.includes(right)) {
+          event.target.value = '';
+          break;
+        }
+        this.set(`hiddenSelects.${index}.values.1`, value);
+      }
     }
+    console.log('this.hiddenSelects', this.hiddenSelects);
   }
 
   _addOption() {
-    let colorSelectElements = this.shadowRoot?.querySelectorAll('[id^="color-select"]');
-    let count = colorSelectElements ? colorSelectElements.length : 0; // 确保 count 不是 undefined
-    if (count < 5) {
-      this.push('hiddenSelects', 0);
+    if (this.hiddenSelects.length < 5) {
+      const obj = {
+        key: 'NaN',
+        values: [NaN, NaN],
+      };
+      this.push('hiddenSelects', obj);
     }
     // 确保它在当前同步操作this.push()之后才执行.
     this.async(() => {
@@ -1966,9 +1949,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
 
   _removeOption(event) {
-    const divToRemove = event.target.closest('div');
-    divToRemove.remove();
-    this._setColorList();
+    this.splice('hiddenSelects', event.model.index, 1);
+    this.notifyPath('hiddenSelects');
   }
 
   _setColorList() {
