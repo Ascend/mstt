@@ -70,7 +70,7 @@ class CommMatrixAnalysis(BaseAnalysis):
         self.combine_link_info(step_dict)
 
     def merge_same_links(self, step_dict: dict):
-        def process_link_key():
+        def process_link_key(op_name, rank_id, rank_dict):
             for link_key in rank_dict:
                 if '-' not in link_key:
                     logger.warning("%s has an invalid link key %s!", str(op_name), str(link_key))
@@ -110,7 +110,7 @@ class CommMatrixAnalysis(BaseAnalysis):
         for op_name, op_dict in step_dict.items():
             link_info = defaultdict(lambda:default_value.copy())
             for rank_id, rank_dict in op_dict.items():
-                process_link_key()
+                process_link_key(op_name, rank_id, rank_dict)
             step_dict[op_name] = convert_local_to_global_rank()
 
     def combine_link_info(self, step_dict: dict):

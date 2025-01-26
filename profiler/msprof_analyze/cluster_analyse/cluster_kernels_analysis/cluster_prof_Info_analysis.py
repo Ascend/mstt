@@ -51,7 +51,8 @@ class FormDataProcessor:
         node_id = re.search(r'node(\d+)', dir_path).group(1)
         return int(node_id)
 
-    def get_files_with_prefix_recursive(self, csv_path, match_str):
+    @staticmethod
+    def get_files_with_prefix_recursive(csv_path, match_str):
         matched_ir_files = list(Path(csv_path).rglob(match_str))
         if not matched_ir_files:
             msg = f"Didn't find any file in folder {csv_path} that matches {match_str}"

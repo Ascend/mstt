@@ -47,8 +47,10 @@ class SpecialHelpOrder(click.Group):
         reorder the list of commands when listing the help
         """
         commands = super(SpecialHelpOrder, self).list_commands(ctx)
-        return [item[1] for item in sorted((COMMAND_PRIORITY.get(command, float('INF')),
-                                            command) for command in commands)]
+        priority_items = []
+        for command in commands:
+            priority_items.append((COMMAND_PRIORITY.get(command, float('INF')), command))
+        return [item[1] for item in sorted(priority_items)]
 
     def get_help(self, ctx):
         self.list_commands = self.list_commands_for_help

@@ -16,22 +16,6 @@ class TestFrequencyAdvice(unittest.TestCase):
     interface = None
     err_interface = None
 
-    def tearDown(self):
-        if os.path.exists(TestFrequencyAdvice.TMP_DIR):
-            shutil.rmtree(TestFrequencyAdvice.TMP_DIR)
-        self.clear_htmls()
-
-    def setUp(self):
-        if os.path.exists(TestFrequencyAdvice.TMP_DIR):
-            shutil.rmtree(TestFrequencyAdvice.TMP_DIR)
-        if not os.path.exists(TestFrequencyAdvice.TMP_DIR):
-            os.makedirs(TestFrequencyAdvice.TMP_DIR)
-        if not os.path.exists(TestFrequencyAdvice.OUTPUT_DIR):
-            os.makedirs(TestFrequencyAdvice.OUTPUT_DIR)
-        if not os.path.exists(TestFrequencyAdvice.DEVICE_DIR):
-            os.makedirs(TestFrequencyAdvice.DEVICE_DIR)
-        self.clear_htmls()
-
     @classmethod
     def clear_htmls(cls):
         current_path = os.path.dirname(os.path.abspath(__file__))
@@ -91,7 +75,7 @@ class TestFrequencyAdvice(unittest.TestCase):
             fp.write(json.dumps(info))
 
     @classmethod
-    def create_non_910B_trace_view(cls):
+    def create_non_910A2_trace_view(cls):
         basic_info = cls.get_basic_trace_view()
 
         # python ops
@@ -108,7 +92,7 @@ class TestFrequencyAdvice(unittest.TestCase):
             fp.write(json.dumps(raw_data))
 
     @classmethod
-    def create_910B_trace_view(cls):
+    def create_910A2_trace_view(cls):
         basic_info = cls.get_basic_trace_view()
 
         # python ops
@@ -124,9 +108,25 @@ class TestFrequencyAdvice(unittest.TestCase):
                                os.O_WRONLY | os.O_CREAT, stat.S_IWUSR | stat.S_IRUSR), 'w') as fp:
             fp.write(json.dumps(raw_data))
 
+    def setUp(self):
+        if os.path.exists(TestFrequencyAdvice.TMP_DIR):
+            shutil.rmtree(TestFrequencyAdvice.TMP_DIR)
+        if not os.path.exists(TestFrequencyAdvice.TMP_DIR):
+            os.makedirs(TestFrequencyAdvice.TMP_DIR)
+        if not os.path.exists(TestFrequencyAdvice.OUTPUT_DIR):
+            os.makedirs(TestFrequencyAdvice.OUTPUT_DIR)
+        if not os.path.exists(TestFrequencyAdvice.DEVICE_DIR):
+            os.makedirs(TestFrequencyAdvice.DEVICE_DIR)
+        self.clear_htmls()
+
+    def tearDown(self):
+        if os.path.exists(TestFrequencyAdvice.TMP_DIR):
+            shutil.rmtree(TestFrequencyAdvice.TMP_DIR)
+        self.clear_htmls()
+
     def test_run_should_run_success_when_msprof_not_contain_frequency_data(self):
         self.create_info_json()
-        self.create_non_910B_trace_view()
+        self.create_non_910A2_trace_view()
         interface = Interface(profiling_path=self.TMP_DIR)
         dimension = "computation"
         scope = SupportedScopes.FREQ_ANALYSIS
@@ -137,7 +137,7 @@ class TestFrequencyAdvice(unittest.TestCase):
 
     def test_run_should_run_success_when_trace_view_contain_frequency_data(self):
         self.create_info_json()
-        self.create_910B_trace_view()
+        self.create_910A2_trace_view()
         interface = Interface(profiling_path=self.TMP_DIR)
         dimension = "computation"
         scope = SupportedScopes.FREQ_ANALYSIS

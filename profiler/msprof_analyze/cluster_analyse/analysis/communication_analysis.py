@@ -111,7 +111,7 @@ class CommunicationAnalysis(BaseAnalysis):
                 if bandwidth_msg in add_list:
                     total_bandwidth_info_dict[transport_type][bandwidth_msg] += value
                 if bandwidth_msg in dict_list:
-                    self.combine_size_distribution(value, total_bandwidth_info_dict[transport_type][bandwidth_msg])
+                    self.combine_size_distribution(value, total_bandwidth_info_dict[transport_type].get(bandwidth_msg))
 
     def compute_time_ratio(self, total_time_info_dict: dict):
         total_time_info_dict[Constant.WAIT_TIME_RATIO] = \
