@@ -14,7 +14,7 @@
 # limitations under the License.
 import copy
 from common_func.table_constant import TableConstant
-from profiler.prof_common.constant import Constant
+from msprof_analyze.prof_common.constant import Constant
 
 
 class DataTransferAdapter(object):

@@ -23,10 +23,10 @@ from analysis.analysis_facade import AnalysisFacade
 from cluster_data_preprocess.pytorch_data_preprocessor import PytorchDataPreprocessor
 from cluster_data_preprocess.mindspore_data_preprocessor import MindsporeDataPreprocessor
 from communication_group.communication_group_generator import CommunicationGroupGenerator
-from profiler.prof_common.additional_args_manager import AdditionalArgsManager
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.file_manager import FileManager
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.prof_common.additional_args_manager import AdditionalArgsManager
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.file_manager import FileManager
+from msprof_analyze.prof_common.path_manager import PathManager
 
 COMM_FEATURE_LIST = ['all', 'communication_time', 'communication_matrix']
 

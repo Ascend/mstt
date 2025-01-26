@@ -16,10 +16,10 @@ import logging
 import os.path
 from datetime import datetime
 
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.file_reader import FileReader
-from profiler.prof_common.path_manager import PathManager
-from profiler.module_visualization.graph_build.prof_graph_builder import ProfGraphBuilder
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.file_reader import FileReader
+from msprof_analyze.prof_common.path_manager import PathManager
+from msprof_analyze.module_visualization.graph_build.prof_graph_builder import ProfGraphBuilder
 
 
 class ProfGraphExport:

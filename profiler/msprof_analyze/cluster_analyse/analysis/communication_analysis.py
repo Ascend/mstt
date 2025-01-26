@@ -23,7 +23,7 @@ from common_func.db_manager import DBManager
 from common_func.utils import increase_shared_value
 from prof_bean.communication_bandwidth_bean import CommunicationBandwidthBean
 from prof_bean.communication_time_bean import CommunicationTimeBean
-from profiler.prof_common.constant import Constant
+from msprof_analyze.prof_common.constant import Constant
 
 logger = logging.getLogger("cluster")
 

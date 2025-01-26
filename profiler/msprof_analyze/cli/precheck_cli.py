@@ -21,7 +21,7 @@ from functools import wraps
 
 import click
 
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 CONTEXT_SETTINGS = dict(help_option_names=['-H', '-h', '--help'])
@@ -98,8 +98,8 @@ def precheck_start_all(**kwargs):
     if kwargs.get('host_ips') and kwargs.get('host_config_file'):
         raise click.UsageError('Cannot specify both --host_ips and --host_config_file')
 
-    from profiler.precheck.manager.args_manager import PrecheckArgsManager
-    from profiler.precheck.__main__ import main as precheck_main
+    from msprof_analyze.precheck.manager.args_manager import PrecheckArgsManager
+    from msprof_analyze.precheck.__main__ import main as precheck_main
 
     args = PrecheckArgsManager(type('Args', (), kwargs))
     click.echo(args)
@@ -114,8 +114,8 @@ def precheck_start_all(**kwargs):
               help='Rank of the current node')
 def precheck_start_node(**kwargs):
     """Run precheck runner command"""
-    from profiler.precheck.manager.args_manager import PrecheckRunnerArgsManager
-    from profiler.precheck.runner.__main__ import main as runner_main
+    from msprof_analyze.precheck.manager.args_manager import PrecheckRunnerArgsManager
+    from msprof_analyze.precheck.runner.__main__ import main as runner_main
 
     args = PrecheckRunnerArgsManager(type('Args', (), kwargs))
     click.echo(args)

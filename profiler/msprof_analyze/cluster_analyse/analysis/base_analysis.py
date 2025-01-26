@@ -16,8 +16,8 @@
 import logging
 from abc import abstractmethod
 
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.file_manager import FileManager
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.file_manager import FileManager
 from cluster_utils.data_transfer_adapter import DataTransferAdapter
 
 logger = logging.getLogger()

@@ -3,16 +3,16 @@ import sys
 import os
 import logging
 
-from profiler.precheck.common.constant import Constant
-from profiler.precheck.common.logger import add_file_handler, create_logger
-from profiler.precheck.common.utils import check_file_owner_and_permission, cn_now
-from profiler.precheck.manager.args_manager import PrecheckRunnerArgsManager
-from profiler.precheck.runner.runners import CollectorRunner, AdvisorRunner
-from profiler.precheck.manager.distribute_manager import DistributeManager
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.precheck.common.constant import Constant
+from msprof_analyze.precheck.common.logger import add_file_handler, create_logger
+from msprof_analyze.precheck.common.utils import check_file_owner_and_permission, cn_now
+from msprof_analyze.precheck.manager.args_manager import PrecheckRunnerArgsManager
+from msprof_analyze.precheck.runner.runners import CollectorRunner, AdvisorRunner
+from msprof_analyze.precheck.manager.distribute_manager import DistributeManager
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logging.basicConfig(level=Constant.LOGGING_LEVEL)
-logger = create_logger("profiler.precheck", Constant.LOGGING_LEVEL, use_memory_handler=True)
+logger = create_logger("msprof_analyze.precheck", Constant.LOGGING_LEVEL, use_memory_handler=True)
 
 
 def get_conda_envs_info(python_path=sys.executable):

@@ -15,10 +15,10 @@
 import logging
 import os
 
-from profiler.prof_common.file_reader import FileReader
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.kernel_bean import KernelBean
-from profiler.prof_common.trace_event_bean import TraceEventBean
+from msprof_analyze.prof_common.file_reader import FileReader
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.kernel_bean import KernelBean
+from msprof_analyze.prof_common.trace_event_bean import TraceEventBean
 
 
 class ProfDataPreProcess:

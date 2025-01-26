@@ -70,9 +70,9 @@ try:
 except ImportError:
     dp = None
 
-from profiler.precheck.examples.profiler.models import ExampleRegistry
-from profiler.precheck.examples.profiler.dynamic_prof import get_dynamic_prof_config_path
-from profiler.precheck.common.constant import Constant
+from msprof_analyze.precheck.examples.profiler.models import ExampleRegistry
+from msprof_analyze.precheck.examples.profiler.dynamic_prof import get_dynamic_prof_config_path
+from msprof_analyze.precheck.common.constant import Constant
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +93,7 @@ class ProfilerCallback:
             dp.init(self.dynamic_prof_path)
             dist.barrier()
             if dist.get_rank() == 0:
-                from profiler.precheck.examples.profiler.dynamic_prof import start_dynamic_profiler
+                from msprof_analyze.precheck.examples.profiler.dynamic_prof import start_dynamic_profiler
                 start_dynamic_profiler(self.dynamic_prof_path,
                                        self.prof_save_dir)
             self.profiler = dp

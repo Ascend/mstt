@@ -6,9 +6,9 @@ from pathlib import Path
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), "compare_tools"))
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), "cluster_analyse"))
 
-from profiler.advisor.analyzer.analyzer_controller import AnalyzerController
-from profiler.advisor.interface.interface import Interface
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.advisor.analyzer.analyzer_controller import AnalyzerController
+from msprof_analyze.advisor.interface.interface import Interface
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 

@@ -21,8 +21,8 @@ from common_func.utils import increase_shared_value
 from cluster_utils.parallel_strategy_calculator import ParallelStrategyCalculator
 from prof_bean.step_trace_time_bean import StepTraceTimeBean
 
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.file_manager import FileManager
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.file_manager import FileManager
 
 logger = logging.getLogger("cluster")
 

@@ -184,11 +184,11 @@ Successfully installed msprof-analyze-{version}
 3. 编译whl包。
 
    ```bash
-   cd mstt/profiler
+   cd mstt/profiler/msprof_analyze
    pip3 install -r requirements.txt && python3 setup.py bdist_wheel
    ```
 
-   以上命令执行完成后在mstt/profiler/dist目录下生成性能工具whl安装包`msprof_analyze-{version}-py3-none-any.whl`。
+   以上命令执行完成后在mstt/profiler/msprof_analyze/dist目录下生成性能工具whl安装包`msprof_analyze-{version}-py3-none-any.whl`。
 
 4. 安装。
 

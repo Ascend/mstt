@@ -2,17 +2,17 @@ import os
 from copy import deepcopy
 import logging
 
-from profiler.precheck.common.constant import Constant
-from profiler.precheck.common.logger import add_file_handler, create_logger
-from profiler.precheck.common.utils import cn_now
-from profiler.precheck.manager.args_manager import PrecheckArgsManager
-from profiler.precheck.tools.ssh_utils import run_remote_command
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.precheck.common.constant import Constant
+from msprof_analyze.precheck.common.logger import add_file_handler, create_logger
+from msprof_analyze.precheck.common.utils import cn_now
+from msprof_analyze.precheck.manager.args_manager import PrecheckArgsManager
+from msprof_analyze.precheck.tools.ssh_utils import run_remote_command
+from msprof_analyze.prof_common.path_manager import PathManager
 
 
 def get_command_tpl():
     cwd = os.getcwd()
-    from profiler.precheck.runner.__main__ import get_conda_envs_info
+    from msprof_analyze.precheck.runner.__main__ import get_conda_envs_info
     _, conda_activate_cmd = get_conda_envs_info()
 
     EXECUTOR = f'source ~/.bashrc && {conda_activate_cmd} && cd {cwd} && {Constant.MS_PROF_PRECHECK_CMD} start_node'

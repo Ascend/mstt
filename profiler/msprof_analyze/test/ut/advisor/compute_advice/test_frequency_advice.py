@@ -4,9 +4,9 @@ import stat
 import json
 
 import unittest
-from profiler.advisor.interface.interface import Interface
-from profiler.advisor.common.analyzer_scopes import SupportedScopes
-from profiler.advisor.dataset.timeline_event_dataset import ComputationAnalysisDataset
+from msprof_analyze.advisor.interface.interface import Interface
+from msprof_analyze.advisor.common.analyzer_scopes import SupportedScopes
+from msprof_analyze.advisor.dataset.timeline_event_dataset import ComputationAnalysisDataset
 
 
 class TestFrequencyAdvice(unittest.TestCase):

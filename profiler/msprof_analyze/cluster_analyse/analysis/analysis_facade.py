@@ -20,7 +20,7 @@ from analysis.comm_matrix_analysis import CommMatrixAnalysis
 from analysis.comm_matrix_analysis import CommMatrixAnalysisOptimized
 from analysis.step_trace_time_analysis import StepTraceTimeAnalysis
 from analysis.host_info_analysis import HostInfoAnalysis
-from profiler.prof_common.constant import Constant
+from msprof_analyze.prof_common.constant import Constant
 
 
 class AnalysisFacade:

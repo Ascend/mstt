@@ -16,14 +16,14 @@ import torch.distributed as dist
 import numpy as np
 import torch.multiprocessing as mp
 
-from profiler.prof_common.path_manager import PathManager
-from profiler.precheck.manager.group_manager import GroupManager, EnvGroup, SubGroup
-from profiler.precheck.common.constant import Constant
-from profiler.precheck.common.time_stat import TimeStat
-from profiler.precheck.common.utils import create_npu_event, event_elaspe_second, parition_sub_group_ranks, \
+from msprof_analyze.prof_common.path_manager import PathManager
+from msprof_analyze.precheck.manager.group_manager import GroupManager, EnvGroup, SubGroup
+from msprof_analyze.precheck.common.constant import Constant
+from msprof_analyze.precheck.common.time_stat import TimeStat
+from msprof_analyze.precheck.common.utils import create_npu_event, event_elaspe_second, parition_sub_group_ranks, \
     get_master_rank_collect_dir, get_slave_rank_collect_dir, cat_files, is_equal_file_hash, get_quick_hash, \
     compress_directory
-from profiler.precheck.manager.disk_manager import DiskManager
+from msprof_analyze.precheck.manager.disk_manager import DiskManager
 
 
 class Collector:

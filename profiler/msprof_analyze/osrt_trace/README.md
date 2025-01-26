@@ -5,7 +5,7 @@ OSRT（OS runtime libraries trace）是根据Linux操作系统运行时库采集
 ## 使用方法
 
 1. 约束条件：仅支持Linux系统，拥有g++编译环境和glibc、pthread等标准库。
-2. 将mstt代码仓下载到本地，进入到profiler/osrt_trace目录，执行`bash build.sh`，生成`libmsosrt_trace.so`。
+2. 将mstt代码仓下载到本地，进入到profiler/msprof_analyze/osrt_trace目录，执行`bash build.sh`，生成`libmsosrt_trace.so`。
 3. 执行`export LD_PRELOAD=./libmsosrt_trace.so:$LD_PRELOAD`，将`libmsosrt_trace.so`加入到LD_PRELOAD环境变量中。
 4. 设置检测阈值和导出目录的环境变量：
 

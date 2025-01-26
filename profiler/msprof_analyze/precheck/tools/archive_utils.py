@@ -8,8 +8,8 @@ import fnmatch
 from dataclasses import dataclass
 from typing import List, Optional
 
-from profiler.precheck.common.constant import Constant
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.precheck.common.constant import Constant
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 
@@ -253,8 +253,8 @@ if __name__ == '__main__':
 
     # Example usage with fnmatch whitelist, blacklist
     config = ArchiveConfig(
-        src_dir="profiler/precheck/runner",
-        output_path="profiler/precheck/runner.zip",
+        src_dir="profiler/msprof_analyze/precheck/runner",
+        output_path="profiler/msprof_analyze/precheck/runner.zip",
         whitelist=[r"tools/*", r"profiler/*", r"tests/*"],  # Only include files in these directories
         blacklist=[r"*.pyc"],  # Exclude .pyc files
         use_regex=False,
@@ -264,8 +264,8 @@ if __name__ == '__main__':
 
     # Example usage with regex whitelist, blacklist
     config = ArchiveConfig(
-        src_dir="profiler/precheck/runner",
-        output_path="profiler/precheck/runner_regex.zip",
+        src_dir="profiler/msprof_analyze/precheck/runner",
+        output_path="profiler/msprof_analyze/precheck/runner_regex.zip",
         whitelist=[r"tools/.*", r"profiler/.*", r"tests/.*"],
         blacklist=[r".*\.pyc$"],
         use_regex=True,

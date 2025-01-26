@@ -4,11 +4,11 @@ import zipfile
 import glob
 import logging
 
-from profiler.precheck.common.constant import Constant
-from profiler.precheck.manager.distribute_manager import DistributeManager
-from profiler.precheck.tools.archive_utils import create_archive, extract_archive, ArchiveConfig, \
+from msprof_analyze.precheck.common.constant import Constant
+from msprof_analyze.precheck.manager.distribute_manager import DistributeManager
+from msprof_analyze.precheck.tools.archive_utils import create_archive, extract_archive, ArchiveConfig, \
     compare_directory_with_archive
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,7 @@ class AdvisorRunner:
         """Find and process ascend_pt files in the analysis directory"""
 
         def call_analyzer(input_profiling_path, output_path):
-            from profiler.precheck.manager.task_manager import TaskManager
+            from msprof_analyze.precheck.manager.task_manager import TaskManager
             all_analyzer = TaskManager.all_analyzer
             for analyzer in all_analyzer:
                 TaskManager.get_result(analyzer_name=analyzer,
@@ -136,7 +136,7 @@ class CollectorRunner:
                 "log_file": None
             }
 
-            from profiler.precheck.collect.collector import Collector
+            from msprof_analyze.precheck.collect.collector import Collector
             Collector().run(args_dict)
 
         run_collector(zip_file, self.des_dir, self.config)

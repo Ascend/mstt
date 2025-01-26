@@ -18,10 +18,10 @@ import click
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
-from profiler.prof_common.path_manager import PathManager
-from profiler.prof_common.constant import Constant
-from profiler.cluster_analyse.cluster_analysis import COMM_FEATURE_LIST
-from profiler.cluster_analyse.cluster_analysis import cluster_analysis_main
+from msprof_analyze.prof_common.path_manager import PathManager
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.cluster_analyse.cluster_analysis import COMM_FEATURE_LIST
+from msprof_analyze.cluster_analyse.cluster_analysis import cluster_analysis_main
 
 
 context_settings = dict(Constant.CONTEXT_SETTINGS)

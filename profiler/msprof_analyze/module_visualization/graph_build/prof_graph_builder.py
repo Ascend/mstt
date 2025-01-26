@@ -14,12 +14,12 @@
 # limitations under the License.
 from decimal import Decimal
 
-from profiler.module_visualization.graph.prof_node import ProfNode
-from profiler.module_visualization.graph_build.fwd_module_node import FwdModuleNode
-from profiler.prof_common.tree_builder import TreeBuilder
-from profiler.prof_common.trace_event_bean import TraceEventBean
-from profiler.prof_common.constant import Constant
-from profiler.module_visualization.prof_parse.prof_data_pre_process import ProfDataPreProcess
+from msprof_analyze.module_visualization.graph.prof_node import ProfNode
+from msprof_analyze.module_visualization.graph_build.fwd_module_node import FwdModuleNode
+from msprof_analyze.prof_common.tree_builder import TreeBuilder
+from msprof_analyze.prof_common.trace_event_bean import TraceEventBean
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.module_visualization.prof_parse.prof_data_pre_process import ProfDataPreProcess
 
 
 class ProfGraphBuilder:

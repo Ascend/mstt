@@ -18,10 +18,10 @@ import csv
 import json
 
 import yaml
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.logger import get_logger
-from profiler.prof_common.path_manager import PathManager
-from profiler.prof_common.additional_args_manager import AdditionalArgsManager
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.logger import get_logger
+from msprof_analyze.prof_common.path_manager import PathManager
+from msprof_analyze.prof_common.additional_args_manager import AdditionalArgsManager
 
 logger = get_logger()
 

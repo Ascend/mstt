@@ -14,9 +14,9 @@
 # limitations under the License.
 from decimal import Decimal
 
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.utils import convert_to_decimal
-from profiler.prof_common.analyze_dict import AnalyzeDict
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.utils import convert_to_decimal
+from msprof_analyze.prof_common.analyze_dict import AnalyzeDict
 
 
 class TraceEventBean(AnalyzeDict):

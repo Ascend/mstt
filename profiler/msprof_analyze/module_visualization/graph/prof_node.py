@@ -12,9 +12,9 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.base_node import BaseNode
-from profiler.prof_common.trace_event_bean import TraceEventBean
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.base_node import BaseNode
+from msprof_analyze.prof_common.trace_event_bean import TraceEventBean
 
 
 class ProfNode(BaseNode):

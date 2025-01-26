@@ -2,7 +2,7 @@ import math
 import os
 import torch.distributed as dist
 
-from profiler.advisor.utils.utils import singleton
+from msprof_analyze.advisor.utils.utils import singleton
 
 
 class EnvGroup:

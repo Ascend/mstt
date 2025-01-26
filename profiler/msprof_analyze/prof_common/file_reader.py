@@ -17,8 +17,8 @@ import json
 import logging
 import os
 
-from profiler.prof_common.path_manager import PathManager
-from profiler.prof_common.constant import Constant
+from msprof_analyze.prof_common.path_manager import PathManager
+from msprof_analyze.prof_common.constant import Constant
 
 
 class FileReader:

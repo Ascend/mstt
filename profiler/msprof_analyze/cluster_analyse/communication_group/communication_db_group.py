@@ -18,7 +18,7 @@ import logging
 
 from common_func.db_manager import DBManager
 from communication_group.base_communication_group import BaseCommunicationGroup
-from profiler.prof_common.constant import Constant
+from msprof_analyze.prof_common.constant import Constant
 
 logger = logging.getLogger()
 

@@ -6,8 +6,8 @@ import logging
 from datetime import datetime
 
 import torch_npu
-from profiler.precheck.common.constant import TimeConstant
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.precheck.common.constant import TimeConstant
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 

@@ -9,9 +9,9 @@ import logging
 from typing import List, Union
 from collections import OrderedDict
 
-from profiler.precheck.common.constant import Constant
-from profiler.precheck.common.utils import cn_now
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.precheck.common.constant import Constant
+from msprof_analyze.precheck.common.utils import cn_now
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 

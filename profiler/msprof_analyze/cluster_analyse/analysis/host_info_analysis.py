@@ -20,8 +20,8 @@ from analysis.base_analysis import BaseAnalysis
 from common_func.db_manager import DBManager
 from common_func.utils import increase_shared_value
 
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.utils import PrintUtils
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.utils import PrintUtils
 
 logger = logging.getLogger("cluster")
 

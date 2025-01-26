@@ -2,8 +2,8 @@ import os
 import logging
 import argparse
 
-from profiler.precheck.analyze.advisor_adaptor import advisor_adaptor
-from profiler.prof_common.path_manager import PathManager
+from msprof_analyze.precheck.analyze.advisor_adaptor import advisor_adaptor
+from msprof_analyze.prof_common.path_manager import PathManager
 
 logger = logging.getLogger(__name__)
 

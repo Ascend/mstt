@@ -17,8 +17,8 @@ from queue import Queue
 
 from decimal import Decimal
 
-from profiler.prof_common.constant import Constant
-from profiler.prof_common.trace_event_bean import TraceEventBean
+from msprof_analyze.prof_common.constant import Constant
+from msprof_analyze.prof_common.trace_event_bean import TraceEventBean
 
 
 class BaseNode:
