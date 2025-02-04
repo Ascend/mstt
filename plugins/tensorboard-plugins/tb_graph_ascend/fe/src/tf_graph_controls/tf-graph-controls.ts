@@ -905,14 +905,14 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
                   id="input-left"
                   on-change="_validateInputs"
                   style="display: inline-block; width: 60px; margin-right: 10px;"
-                  value="[[item.value.0]]"
+                  value="[[_formatValue(item.values.0)]]"
                 />
                 <!-- 输入框 右 -->
                 <input
                   id="input-right"
                   on-change="_validateInputs"
                   style="display: inline-block; width: 60px;"
-                  value="[[item.value.1]]"
+                  value="[[_formatValue(item.values.1)]]"
                 />
               </div>
               <!-- 删除按钮 -->
@@ -1792,7 +1792,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       const leftValue = this.hiddenSelects[i].values[0];
       const rightValue = this.hiddenSelects[i].values[1];
       // 检查每个组中的所有输入框是否都有值
-      if (isNaN(leftValue) || isNaN(rightValue)) {
+      if (isNaN(leftValue) || isNaN(rightValue)|| color == 'NaN') {
         this.showDynamicDialog('配置失败，存在未配置项。');
         return;
       }
@@ -1803,7 +1803,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           '此节点所有输入输出的统计量相对误差，值越大代表测量值与标杆值的偏差越大，相对误差计算方式：|(测量值-标杆值)/标杆值|',
       };
     }
-    console.log('this.newColorsList', newColorsList);
     // 更新颜色列表
     this.set('colors', newColorsList);
     const params = new URLSearchParams();
@@ -1829,6 +1828,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       const nodeGroup = d3.select(svgRoot).select(`.node[data-name="${renderInfo.node.name}"]`);
       tf_graph_node.stylize(nodeGroup, renderInfo, sceneElement);
     }
+    this.toggleVisibility();
   }
 
   _changeColor(event) {
@@ -1839,101 +1839,70 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     this._setColorList();
   }
 
-  _validateInputs(event) {
-    const index = event.model.index;
-    const leftInputSet = this.hiddenSelects.map((item) => item.values[0]);
-    const rightInputSet = this.hiddenSelects.map((item) => item.values[1]);
-    let value = parseFloat(event.target.value);
-    // 输入值验证 NaN值防护
-    if (isNaN(value)) {
-      event.target.value = ''; // 非数字值清空
-      if (event.target.id === 'input-left') {
-        this.set(`hiddenSelects.${index}.values.0`, value);
-      } else {
-        this.set(`hiddenSelects.${index}.values.1`, value);
-      }
-      return;
-    }
-    // 限制输入范围
-    if (value < 0) {
-      event.target.value = ''; // 小于最小值，设置为最小值
-      return;
-    } else if (value > 1) {
-      event.target.value = ''; // 大于最大值，设置为最大值
-      return;
-    }
-    // 当左侧输入时
-    if (event.target.id === 'input-left') {
-      const otherSide = this.hiddenSelects[index].values[1];
-      let left = value;
-      let right = otherSide;
-      if (left > right) {
-        event.target.value = '';
-        return;
-      }
-      // 检查左侧输入框值
-      for (let i = 0; i < this.hiddenSelects?.length; i++) {
-        const item = this.hiddenSelects[i];
-        const leftInput = item.values[0];
-        const rightInput = item.values[1];
-        // 判断条件1：左值不匹配，且在区间内
-        if (left !== leftInput && left >= leftInput && left < rightInput) {
-          event.target.value = '';
-          break;
-        }
-        if (isNaN(right)) {
-          if (leftInput < left && left < rightInput) {
-            event.target.value = '';
-            break;
-          }
-        } else {
-          if ((left < leftInput && leftInput < right) || (left < rightInput && rightInput < right)) {
-            event.target.value = '';
-            break;
-          }
-        }
-        // 判断条件2：值已出现过
-        if (leftInputSet.includes(left)) {
-          event.target.value = '';
-          break;
-        }
-        this.set(`hiddenSelects.${index}.values.0`, value);
-      }
-    } else {
-      const otherSide = this.hiddenSelects[index].values[0];
-      let left = otherSide;
-      let right = value;
-      if (right < left) {
-        event.target.value = '';
-        return;
-      }
-      for (let i = 0; i < this.hiddenSelects?.length; i++) {
-        const item = this.hiddenSelects[i];
-        const leftInput = item.values[0];
-        const rightInput = item.values[1];
-        // 判断条件1：右值不匹配，且在区间内
-        if (isNaN(left)) {
-          if (leftInput < right && right < rightInput) {
-            event.target.value = '';
-            break;
-          }
-        } else {
-          if ((left < leftInput && leftInput < right) || (left < rightInput && rightInput < right)) {
-            event.target.value = '';
-            break;
-          }
-        }
-        // 判断条件2：值已出现过
-        if (rightInputSet.includes(right)) {
-          event.target.value = '';
-          break;
-        }
-        this.set(`hiddenSelects.${index}.values.1`, value);
-      }
-    }
-    console.log('this.hiddenSelects', this.hiddenSelects);
+  // 不显示NaN 而显示空
+  _formatValue(value) {
+    return isNaN(value) ? '' : value;
   }
 
+  _validateInputs(event: any) {
+    const index = event.model.index;
+    const { values } = this.hiddenSelects[index];
+
+    // 显式定义 leftInputSet 和 rightInputSet 的类型为 number[]
+    const [leftInputSet, rightInputSet] = this.hiddenSelects.reduce<[number[], number[]]>(
+        (acc, item) => {
+            acc[0].push(item.values[0]);
+            acc[1].push(item.values[1]);
+            return acc;
+        },
+        [[], []] // 初始值为两个空数组
+    );
+
+    let value = parseFloat(event.target.value);
+    // 输入值验证 NaN值防护 限制输入范围
+    if (isNaN(value) || value < 0 || value > 1) {
+        this._clearInput(event, index);
+        return;
+    }
+
+    const isLeftInput = event.target.id === 'input-left';
+    const otherSide = isLeftInput ? values[1] : values[0];
+    const [left, right] = isLeftInput ? [value, otherSide] : [otherSide, value];
+
+    // 检查输入值是否有效
+    if ((isLeftInput && left > right) || (!isLeftInput && right < left)) {
+        this._clearInput(event, index);
+        return;
+    }
+
+    // 检查输入值是否与其他区间冲突
+    const isConflict = this.hiddenSelects.some((item, i) => {
+        // 排除当前输入框
+        if (i === index) return false;
+
+        const [leftInput, rightInput] = item.values;
+        return (
+            (isLeftInput && left !== leftInput && left >= leftInput && left < rightInput) ||
+            (!isLeftInput && right !== rightInput && right > leftInput && right <= rightInput) ||
+            (isLeftInput && leftInputSet.includes(left)) ||
+            (!isLeftInput && rightInputSet.includes(right))
+        );
+    });
+
+    if (isConflict) {
+      this._clearInput(event, index);
+      return;
+    }
+
+    // 更新值
+    this.set(`hiddenSelects.${index}.values.${isLeftInput ? 0 : 1}`, value);
+  }
+
+  _clearInput(event: any, index: number) {
+    event.target.value = ''; // 清空输入框
+    this.set(`hiddenSelects.${index}.values.${event.target.id === 'input-left' ? 0 : 1}`, NaN); // 更新 hiddenSelects
+  }
+  
   _addOption() {
     if (this.hiddenSelects.length < 5) {
       const obj = {
@@ -1949,16 +1918,26 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
 
   _removeOption(event) {
-    this.splice('hiddenSelects', event.model.index, 1);
-    this.notifyPath('hiddenSelects');
+    const index = event.model.index;
+  
+    // 删除项
+    this.splice('hiddenSelects', index, 1);
+  
+    // 恢复其他输入框的值
+    this.hiddenSelects.forEach((item, i) => {
+      if (i >= index) {
+        this.set(`hiddenSelects.${i}.values`, item.values);
+      }
+    });
+    this._setColorList();
   }
 
   _setColorList() {
     let colorSelectElements = this.shadowRoot?.querySelectorAll('[id^="color-select"]');
     let backgroundColors: string[] = [];
-    colorSelectElements?.forEach((element) => {
+    this.hiddenSelects.forEach((item) => {
       // 获取计算后的背景色
-      const backgroundColor = this.rgbToHex(window.getComputedStyle(element).backgroundColor);
+      const backgroundColor = item.key;
       backgroundColors.push(backgroundColor);
     });
     this.set(
@@ -1973,18 +1952,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         }
       });
     }, 0);
-  }
-
-  rgbToHex(rgb) {
-    const rgbArray = rgb
-      .slice(4, -1)
-      .split(',')
-      .map((num) => parseInt(num.trim()));
-    const toHex = (x) => {
-      const hex = x.toString(16);
-      return hex.length === 1 ? '0' + hex : hex;
-    };
-    return `#${toHex(rgbArray[0])}${toHex(rgbArray[1])}${toHex(rgbArray[2])}`.toUpperCase();
   }
 
   _toggleOverflowLevelOpen(): void {
