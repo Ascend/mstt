@@ -1810,7 +1810,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     const compomentsPath = getRouter().pluginRouteForSrc('graph_ascend', '/setNewColors', params);
     tf_graph_parser.fetchPbTxt(compomentsPath);
     //  根据颜色列表重绘
-    let nodeDataSet = Object.entries(this.renderHierarchy.index);
+    let nodeDataSet = Object.entries(this.renderHierarchy.getIndex());
     tf_graph_node.getColors(this.colors);
     for (let [_key, value] of Object.entries(nodeDataSet)) {
       const renderInfo = value[1];
@@ -1940,10 +1940,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       const backgroundColor = item.key;
       backgroundColors.push(backgroundColor);
     });
-    this.set(
-      'colorList',
-      this.standardColorList.filter((color) => !backgroundColors.includes(color)),
-    );
+    let newColorList = this.standardColorList.filter((color) => !backgroundColors.includes(color))
+    this.set('colorList', newColorList);
     // 清除选中，否则再次选中不同列表的同一顺位的值的时候不会触发on-change
     this.async(() => {
       colorSelectElements?.forEach((element) => {

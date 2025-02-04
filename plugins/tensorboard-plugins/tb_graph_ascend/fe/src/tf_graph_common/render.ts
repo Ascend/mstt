@@ -207,7 +207,7 @@ const nodeDisplayNameRegex = new RegExp(
  */
 export class RenderGraphInfo {
   hierarchy: Hierarchy;
-  index: {
+  private index: {
     [nodeName: string]: RenderNodeInfo;
   };
   renderedOpNames: string[];
@@ -248,6 +248,10 @@ export class RenderGraphInfo {
     this.traceInputs = false;
     this.edgeWidthSizedBasedScale = tf_graph_common.EDGE_WIDTH_SIZE_BASED_SCALE;
   }
+  /**
+   * Get index.
+   */
+  getIndex() { return this.index; }
   /**
    * Get a previously created RenderNodeInfo by its node name.
    */
