@@ -671,11 +671,6 @@ class GraphsPlugin(base_plugin.TBPlugin):
         """Set new colors in jsondata."""
         try:
             colors = json.loads(request.args.get('colors'))
-            for _, _, files in os.walk(self.logdir):
-                for file in files:
-                    if file.endswith('.vis'):
-                        tag = file.replace('.vis', '')
-                        break
             file_path = self._get_first_visFilePath()
             json_data = self._read_json_file(file_path)
             json_data['Colors'] = colors
