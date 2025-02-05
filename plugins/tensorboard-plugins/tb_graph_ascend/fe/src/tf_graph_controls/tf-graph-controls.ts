@@ -965,7 +965,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     type: Array,
   })
   standardColorList = ['#FFFCF3', '#FFEDBE', '#FFDC7F', '#FFC62E', '#FF9B3D', '#FF704D', '#FF4118'];
-  colorList = ['#FFFCF3', '#FFEDBE', '#FFDC7F', '#FFC62E', '#FF9B3D', '#FF704D', '#FF4118'];
+  colorList = _.cloneDeep(this.standardColorList)
   hiddenSelects = [
     {
       key: 'NaN', // 使用颜色值作为 key
