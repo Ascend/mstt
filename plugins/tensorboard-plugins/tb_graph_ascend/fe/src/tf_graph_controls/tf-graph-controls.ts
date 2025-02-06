@@ -875,7 +875,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
                   <p> 精度区间左闭右开</p>
                   <p> 精度区间至多5个档位</p>
                   <p> 区间内输入至多可保留小数点后5位</p>
-                  <p> 不合规输入会被清空</p>
+                  <p> 不符合输入会被清空</p>
                 </div>
               </paper-tooltip>
             </div>
