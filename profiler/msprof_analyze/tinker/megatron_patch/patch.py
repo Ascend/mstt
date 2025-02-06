@@ -38,8 +38,8 @@ _patch_func_model_config = [
     # patch init function for megatron and modellink
     (IS_WRAPPER, ["megatron.arguments", "megatron.training.arguments"], "parse_args", profile_args_wrapper),
     (IS_WRAPPER, ["megatron.initialize", "megatron.training.initialize"], "parse_args", profile_args_wrapper),
-    (IS_WRAPPER, ["megatron.global_vars", "modellink.initialize"], "set_global_variables",
-     partial_build_tokenizer),
+    (IS_WRAPPER, ["megatron.global_vars", "modellink.initialize", "modellink.training.initialize"],
+     "set_global_variables", partial_build_tokenizer),
     (IS_WRAPPER, ["megatron.arguments", "megatron.training.arguments"], "parse_args", parse_args_decorator),
     (IS_WRAPPER, ["megatron.initialize", "megatron.training.initialize"], "parse_args", parse_args_decorator),
 
