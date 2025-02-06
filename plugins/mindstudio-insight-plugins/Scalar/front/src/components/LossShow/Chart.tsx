@@ -822,16 +822,16 @@ const FileTreeList = ({ lossShowInfo, tag, setConfigChange }:
         } else {
             newCheckedKeys = checked;
         }
-        //新增勾选标签后，及时更新数据
-        if (checkedKeys.length < newCheckedKeys.length) {
-            eventBus.emit('updataChartData');
-        }
-        setCheckedKeys(newCheckedKeys);
         if (typeof tag === 'string') {
             lossShowInfo.modifyCheck({ tag, fileList: newCheckedKeys.slice(-2) as string[] });
         } else {
             handleAggCheckParam(newCheckedKeys as string[], -2);
         }
+        //新增勾选标签后，及时更新数据
+        if (checkedKeys.length < newCheckedKeys.length) {
+            eventBus.emit('updataChartData');
+        }
+        setCheckedKeys(newCheckedKeys);
     };
     /**
      * @description: 处理聚合时传递给lossShowInfo.modifyCheck的参数
