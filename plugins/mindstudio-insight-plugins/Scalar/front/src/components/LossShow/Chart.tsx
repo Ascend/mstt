@@ -65,7 +65,7 @@ interface ChartParam {
     tableDataSourceSmoothing: Array<{ [key: string]: string | number | null }>;
     smoothingColumns: string[];
     dateConfig: { [key: string]: { coord: [string, string], value: string }[] };
-    lineCallback: (name: string) => string;
+    lineCallback: (name: string) => { fullName: string, abbName: string };
     colorCallback: (key: string, blur: string) => string;
 }
 const creatDataChart = (chartParam: ChartParam) => {
@@ -149,8 +149,18 @@ const creatDataChart = (chartParam: ChartParam) => {
                 color: 'rgb(141, 152, 170)',
             },
             data: [...columns],
-            formatter: (name: string) => lineCallback(name),
-            ellipsis: true
+            formatter: (name: string) => {
+                const { abbName } = lineCallback(name);
+                return abbName;
+            },
+            ellipsis: true,
+            tooltip: {
+                show: true,
+                formatter: (params: { name: string }) => {
+                    const { fullName } = lineCallback(params.name);
+                    return fullName;
+                }
+            }
         },
     };
 };
@@ -159,24 +169,28 @@ const chartTooltipFormat = (seriesList: any[], dimensions: string[]) => {
     if (seriesList.length < 1) {
         return;
     }
+    const addNum = (seriesList.length === 2 && dimensions.length === 4) ? 1 : 2; //不展示smoothing的图例，只展示原始图例，最多两条曲线
     const div = document.createElement('div');
     div.className = 'tooltip';
     div.append(`Step: ${seriesList[0].data.step}`);
     const tooltipItem = document.createElement('div');
     tooltipItem.className = 'tooltipItem';
-
-    for (let i = 0; i < seriesList.length; i += 2) {
+    for (let i = 0; i < seriesList.length; i += addNum) {
         const seriesItem = seriesList[i];
         const circle = document.createElement('div');
         circle.className = 'circle';
-        circle.setAttribute('style', `background-color:${seriesList[i + 1].color};`);
+        circle.setAttribute('style', `background-color:${seriesList[seriesList.length % 2 ? i : (dimensions.length === 4 ? i : i + 1)].color};`);
         const keyDom = document.createElement('div');
-        keyDom.className = 'value';
-        keyDom.append(`value: ${seriesItem.data[dimensions[i]]}`);
         const valueDom = document.createElement('div');
+        keyDom.className = 'value';
         valueDom.className = 'smoothing';
-        valueDom.append(`smoothing: ${seriesItem.data[dimensions[i + 1]]}`);
-
+        if (seriesList.length === 2 && dimensions.length === 4) {
+            keyDom.append(`value: ${seriesItem.data[dimensions[i === 0 ? i : i + 1]]}`);
+            valueDom.append(`smoothing: ${seriesItem.data[dimensions[i === 0 ? i + 1 : i + 2]]}`);
+        } else {
+            keyDom.append(`value: ${seriesItem.data[dimensions[i]]}`);
+            valueDom.append(`smoothing: ${seriesItem.data[dimensions[i + 1]]}`);
+        }
         tooltipItem.appendChild(circle);
         tooltipItem.appendChild(keyDom);
         tooltipItem.appendChild(valueDom);
@@ -327,13 +341,13 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
      */
     const lineCallback = (key: string) => {
         const index = lineConfig.findIndex(item => item.key === key);
-        const name = lineConfig[index]?.name;
+        const fullName = lineConfig[index]?.name;
+        let abbName = fullName;
         //判断名称长度，超过限制就隐藏多余部分
-        if (name?.length > 28) {
-            return name.substring(0, 28) + '...';
-        } else {
-            return name;
+        if (fullName?.length > 28) {
+            abbName = fullName.substring(0, 28) + '...';
         }
+        return { fullName, abbName };
     };
     /**
      * @description: 修改颜色的回调
@@ -536,7 +550,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
             setShowLineModal(true);
         } else {
             setShowModal(true);
-            setOriginToken(JSON.parse(JSON.stringify(tokenOption)));  
+            setOriginToken(JSON.parse(JSON.stringify(tokenOption)));
         }
     };
     /**
