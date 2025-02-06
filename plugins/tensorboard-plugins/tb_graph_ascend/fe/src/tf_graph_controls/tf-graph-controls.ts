@@ -506,9 +506,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
     <div class="tabs">
       <button class="tab-button" on-tap="_showNodeControls">设置</button>
-      <button class="tab-button" on-tap="_showDirectoryStructure">目录</button>
       <button class="tab-button" on-tap="_showSearchStructure">搜索</button>
-      <button class="tab-button" on-tap="_showMatch">匹配</button>
+      <button class="tab-button" on-tap="_showDirectoryStructure">目录</button>
     </div>
     <div id="nodes-content" class="tab-content">
       <div class="allcontrols">
@@ -714,72 +713,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         <button data-action="previous" on-click="_handleUnmatchSearch">搜索上一个</button>
         <button data-action="next" on-click="_handleUnmatchSearch">搜索下一个</button>
       </div>
-    </div>
-    <div id="match-content" class="tab-content hidden">
-      <div class="title">未匹配节点:</div>
-      <template is="dom-if" if="{{NPU_unmatched || NPU_unmatched === ''}}">
-        <div class="container" style="display: flex; align-items: center;">
-          <div class="title">NPU <span class="counter">([[NPU_unmatched.length]])</span></div>
-          <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
-            <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedNpuMatchMenu}}">
-              <template is="dom-repeat" items="[[NPU_unmatched]]">
-                <paper-item on-click="_observeNPUUnMatchedNode">[[item]]</paper-item>
-              </template>
-            </paper-listbox>
-          </paper-dropdown-menu>
-        </div>
-      </template>
-      <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
-        <div class="container" style="display: flex; align-items: center;">
-          <div class="title">标杆 <span class="counter">([[Bench_unmatched.length]])</span></div>
-          <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
-            <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedBenchMatchMenu}}">
-              <template is="dom-repeat" items="[[Bench_unmatched]]">
-                <paper-item on-click="_observeBenchUnMatchedNode">[[item]]</paper-item>
-              </template>
-            </paper-listbox>
-          </paper-dropdown-menu>
-        </div>
-      </template>
-      <div><button on-click="_handleMatchedNodesClick">匹配节点</button></div>
-      <div class="title" style="padding-top: 30px">已匹配节点:</div>
-      <template is="dom-if" if="{{matched || matched === ''}}">
-        <div class="container" style="display: flex; align-items: center;">
-          <div class="title">匹配列表 <span class="counter">([[matched.length]])</span></div>
-          <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
-            <paper-listbox class="dropdown-content" slot="dropdown-content">
-              <template is="dom-repeat" items="[[matched]]">
-                <paper-item>[[item]]</paper-item>
-              </template>
-            </paper-listbox>
-          </paper-dropdown-menu>
-        </div>
-      </template>
-      <template is="dom-if" if="{{NPU_matched || NPU_matched === ''}}">
-        <div class="container" style="display: flex; align-items: center;">
-          <div class="title">NPU <span class="counter">([[NPU_matched.length]])</span></div>
-          <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
-            <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedUnMatchMenu}}">
-              <template is="dom-repeat" items="[[NPU_matched]]">
-                <paper-item on-click="_observeNPUMatchedNode">[[item]]</paper-item>
-              </template>
-            </paper-listbox>
-          </paper-dropdown-menu>
-        </div>
-      </template>
-      <template is="dom-if" if="{{Bench_matched || Bench_matched === ''}}">
-        <div class="container" style="display: flex; align-items: center;">
-          <div class="title">标杆 <span class="counter">([[Bench_matched.length]])</span></div>
-          <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
-            <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedUnMatchMenu}}">
-              <template is="dom-repeat" items="[[Bench_matched]]">
-                <paper-item on-click="_observeBenchMatchedNode">[[item]]</paper-item>
-              </template>
-            </paper-listbox>
-          </paper-dropdown-menu>
-        </div>
-      </template>
-      <div><button on-click="_handleUnMatchedNodesClick">取消匹配</button></div>
     </div>
     <div class="holder">
       <button class="legend-toolbar" on-click="_toggleLegendOpen">
@@ -1168,10 +1101,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
   _showSearchStructure() {
     this._showTabContent('搜索', 'search-content');
-  }
-
-  _showMatch() {
-    this._showTabContent('匹配', 'match-content');
   }
 
   _onGraphTypeChangedByUserGesture() {
@@ -1792,7 +1721,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       const leftValue = this.hiddenSelects[i].values[0];
       const rightValue = this.hiddenSelects[i].values[1];
       // 检查每个组中的所有输入框是否都有值
-      if (isNaN(leftValue) || isNaN(rightValue)|| color == 'NaN') {
+      if (isNaN(leftValue) || isNaN(rightValue) || color == 'NaN') {
         this.showDynamicDialog('配置失败，存在未配置项。');
         return;
       }
@@ -1850,19 +1779,19 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
     // 显式定义 leftInputSet 和 rightInputSet 的类型为 number[]
     const [leftInputSet, rightInputSet] = this.hiddenSelects.reduce<[number[], number[]]>(
-        (acc, item) => {
-            acc[0].push(item.values[0]);
-            acc[1].push(item.values[1]);
-            return acc;
-        },
-        [[], []] // 初始值为两个空数组
+      (acc, item) => {
+        acc[0].push(item.values[0]);
+        acc[1].push(item.values[1]);
+        return acc;
+      },
+      [[], []] // 初始值为两个空数组
     );
 
     let value = parseFloat(event.target.value);
     // 输入值验证 NaN值防护 限制输入范围
     if (isNaN(value) || value < 0 || value > 1) {
-        this._clearInput(event, index);
-        return;
+      this._clearInput(event, index);
+      return;
     }
 
     const isLeftInput = event.target.id === 'input-left';
@@ -1871,22 +1800,22 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
     // 检查输入值是否有效
     if ((isLeftInput && left > right) || (!isLeftInput && right < left)) {
-        this._clearInput(event, index);
-        return;
+      this._clearInput(event, index);
+      return;
     }
 
     // 检查输入值是否与其他区间冲突
     const isConflict = this.hiddenSelects.some((item, i) => {
-        // 排除当前输入框
-        if (i === index) return false;
+      // 排除当前输入框
+      if (i === index) return false;
 
-        const [leftInput, rightInput] = item.values;
-        return (
-            (isLeftInput && left !== leftInput && left >= leftInput && left < rightInput) ||
-            (!isLeftInput && right !== rightInput && right > leftInput && right <= rightInput) ||
-            (isLeftInput && leftInputSet.includes(left)) ||
-            (!isLeftInput && rightInputSet.includes(right))
-        );
+      const [leftInput, rightInput] = item.values;
+      return (
+        (isLeftInput && left !== leftInput && left >= leftInput && left < rightInput) ||
+        (!isLeftInput && right !== rightInput && right > leftInput && right <= rightInput) ||
+        (isLeftInput && leftInputSet.includes(left)) ||
+        (!isLeftInput && rightInputSet.includes(right))
+      );
     });
 
     if (isConflict) {
@@ -1902,7 +1831,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     event.target.value = ''; // 清空输入框
     this.set(`hiddenSelects.${index}.values.${event.target.id === 'input-left' ? 0 : 1}`, NaN); // 更新 hiddenSelects
   }
-  
+
   _addOption() {
     if (this.hiddenSelects.length < 5) {
       const obj = {
@@ -1919,10 +1848,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
   _removeOption(event) {
     const index = event.model.index;
-  
+
     // 删除项
     this.splice('hiddenSelects', index, 1);
-  
+
     // 恢复其他输入框的值
     this.hiddenSelects.forEach((item, i) => {
       if (i >= index) {
