@@ -33,10 +33,8 @@ import { fetchPbTxt, parseGraphPbTxt } from '../tf_graph_common/parser';
 import '../tf_graph_loader/tf-graph-dashboard-loader';
 import * as tf_graph_parser from '../tf_graph_common/parser';
 import * as tf_graph_node from '../tf_graph_common/node';
-import * as tf_node_info from '../tf_graph_info/tf-node-info';
 
 import type { MactchResult } from '../types/service';
-import { format } from 'path';
 
 export interface Selection {
   run: string;
