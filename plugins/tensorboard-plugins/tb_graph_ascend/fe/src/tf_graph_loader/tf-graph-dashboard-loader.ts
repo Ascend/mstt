@@ -21,7 +21,6 @@ import * as tf_graph_common from '../tf_graph_common/common';
 import * as tf_graph from '../tf_graph_common/graph';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 import * as tf_graph_loader from '../tf_graph_common/loader';
-import * as tf_graph_op from '../tf_graph_common/op';
 import * as tf_graph_parser from '../tf_graph_common/parser';
 import * as tf_graph_util from '../tf_graph_common/util';
 import * as tf_graph_node from '../tf_graph_common/node';
@@ -238,12 +237,12 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           !this._graphRunTag || this._graphRunTag.run !== run || this._graphRunTag.tag !== requiredOpGraphTag;
         const maybeFetchGraphPromise = shouldFetchGraph
           ? this._load({
-              run,
-              tag: requiredOpGraphTag,
-              type: tf_graph_common.SelectionType.OP_GRAPH,
-              batch,
-              step,
-            })
+            run,
+            tag: requiredOpGraphTag,
+            type: tf_graph_common.SelectionType.OP_GRAPH,
+            batch,
+            step,
+          })
           : Promise.resolve();
         const params = new URLSearchParams();
         params.set('tag', tag!);
