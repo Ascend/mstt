@@ -1,12 +1,4 @@
 /*
- * @Author: Maaaax majixi1@h-partners.com
- * @Date: 2024-12-30 10:25:14
- * @LastEditors: Maaaax majixi1@h-partners.com
- * @LastEditTime: 2025-02-06 14:15:04
- * @FilePath: \front\src\components\common\Resizer.tsx
- * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
- */
-/*
  * Copyright (c) Huawei Technologies Co., Ltd. 2024-2024. All rights reserved.
  */
 
