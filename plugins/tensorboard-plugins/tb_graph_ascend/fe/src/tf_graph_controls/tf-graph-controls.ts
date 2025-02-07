@@ -12,7 +12,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
-
+import '@vaadin/icon';
+import '@vaadin/icons';
 import * as d3 from 'd3';
 import { customElement, property, observe } from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
@@ -119,11 +120,24 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
 
       .allcontrols {
-        padding: 0 20px 20px;
         flex-grow: 1;
         overflow-y: auto;
       }
 
+      .search-arrow{
+        margin-left: 8px;
+        font-size: 8px;
+        cursor: pointer;
+        color:rgb(88, 85, 85);
+      }
+      .search-arrow:hover{
+        color:rgb(54, 18, 212);
+      }
+      .container-search{
+        display: flex;
+        align-items: center;
+        padding-right: 8px;
+      }
       .holder {
         background: #fff;
         box-sizing: border-box;
@@ -225,7 +239,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
       .title {
         font-size: var(--tb-graph-controls-title-font-size);
-        margin: 8px 5px 8px 0;
+        margin: 24px 5px 0px 0;
         color: var(--tb-graph-controls-title-color);
       }
       .title small {
@@ -595,7 +609,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           menu="[[menu]]"
           selected-side="{{selectedSide}}"
         ></tf-graph-node-search>
-        <paper-dropdown-menu id="searchOption" label="请选择" style="margin-left: 20px; width: 75px;">
+        <paper-dropdown-menu id="searchOption" style="margin-left: 20px; width: 75px;">
           <paper-listbox slot="dropdown-content" id="dropdown">
             <paper-item value="NPU" on-click="_searchNpu">NPU</paper-item>
             <paper-item value="标杆" on-click="_searchBench">Bench</paper-item>
@@ -619,8 +633,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         </div>
       </template>
       <template is="dom-if" if="{{precisionmenu || precisionmenu === ''}}">
-        <div class="container" style="display: flex; align-items: center; padding-top: 10px;">
-          <div class="title">按精度筛选 <span class="counter">([[precisionmenu.length]])</span></div>
+        <div class="container-search">
           <paper-dropdown-menu
             no-label-float
             no-animations
@@ -628,6 +641,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             horizontal-align="left"
             class="run-dropdown"
             data-id="npu-dropdown"
+            label="Select nodes"
           >
             <paper-listbox class="dropdown-content" slot="dropdown-content">
               <template is="dom-repeat" items="[[precisionmenu]]">
@@ -635,12 +649,12 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
               </template>
             </paper-listbox>
           </paper-dropdown-menu>
+          <span class="counter">共 [[precisionmenu.length]] 项</span>
+          <vaadin-icon data-action="previous" icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
+          <vaadin-icon data-action="next" icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
         </div>
       </template>
-      <div>
-        <button data-action="previous" on-click="_handlePrecisonSearch">搜索上一个</button>
-        <button data-action="next" on-click="_handlePrecisonSearch">搜索下一个</button>
-      </div>
+
       <template is="dom-if" if="{{overFlowSet.length}}">
         <div class="container" style="display: flex; flex-direction: column;">
           <div class="title">溢出筛选 <span class="counter">([[overFlowSet.length]])</span></div>
@@ -658,8 +672,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         </div>
       </template>
       <template is="dom-if" if="{{overflowmenu || overflowmenu === ''}}">
-        <div class="container" style="display: flex; align-items: center; padding-top: 10px;">
-          <div class="title">按溢出等级筛选 <span class="counter">([[overflowmenu.length]])</span></div>
+        <div class="container-search">
           <paper-dropdown-menu
             no-label-float
             no-animations
@@ -667,6 +680,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             horizontal-align="left"
             class="run-dropdown"
             data-id="bench-dropdown"
+            label="Select nodes"
           >
             <paper-listbox class="dropdown-content" slot="dropdown-content">
               <template is="dom-repeat" items="[[overflowmenu]]">
@@ -674,15 +688,14 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
               </template>
             </paper-listbox>
           </paper-dropdown-menu>
+          <span class="counter">共 [[overflowmenu.length]] 项</span>
+          <vaadin-icon data-action="previous" icon="vaadin:arrow-up" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
+          <vaadin-icon data-action="next" icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
         </div>
       </template>
-      <div>
-        <button data-action="previous" on-click="_handleOverflowSearch">搜索上一个</button>
-        <button data-action="next" on-click="_handleOverflowSearch">搜索下一个</button>
-      </div>
       <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
-        <div class="container" style="display: flex; align-items: center; padding-top: 10px;">
-          <div class="title">标杆侧未匹配节点 <span class="counter">([[Bench_unmatched.length]])</span></div>
+      <div class="title">标杆侧未匹配节点 <span class="counter">([[Bench_unmatched.length]])</span></div>
+        <div class="container-search">
           <paper-dropdown-menu
             no-label-float
             no-animations
@@ -690,6 +703,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             horizontal-align="left"
             class="run-dropdown"
             data-id="bench-dropdown"
+            label="Select nodes"
           >
             <paper-listbox class="dropdown-content" slot="dropdown-content">
               <template is="dom-repeat" items="[[Bench_unmatched]]">
@@ -697,12 +711,13 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
               </template>
             </paper-listbox>
           </paper-dropdown-menu>
+          <span class="counter">共 [[Bench_unmatched.length]] 项</span>
+          <vaadin-icon data-action="previous" icon="vaadin:arrow-up" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
+          <vaadin-icon data-action="next" icon="vaadin:arrow-down" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
+    
         </div>
       </template>
-      <div>
-        <button data-action="previous" on-click="_handleUnmatchSearch">搜索上一个</button>
-        <button data-action="next" on-click="_handleUnmatchSearch">搜索下一个</button>
-      </div>
+
     </div>
     </div>
     <div id="directory-content" class="tab-content hidden">
