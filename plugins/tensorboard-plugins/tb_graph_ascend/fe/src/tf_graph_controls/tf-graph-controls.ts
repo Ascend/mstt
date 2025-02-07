@@ -125,7 +125,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
 
       .holder {
-        background: var(--secondary-background-color);
+        background: #fff;
         box-sizing: border-box;
         color: var(--tb-graph-controls-text-color);
         width: 100%;
@@ -380,7 +380,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       .tab-button {
         flex: 1;
         padding: 10px;
-        background: #f1f1f1;
+        background:rgb(255, 255, 255);
         border: none;
         cursor: pointer;
         border-bottom: 3px solid transparent; /* 初始状态下的底部线条透明 */
@@ -392,7 +392,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
 
       .tab-content {
-        background: #fffcf3;
+        background:rgb(255, 255, 255);
         padding-left: 20px;
         flex-grow: 1;
         overflow-y: auto;
@@ -505,7 +505,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
     <div class="tabs">
       <button class="tab-button" on-tap="_showNodeControls">设置</button>
-      <button class="tab-button" on-tap="_showSearchStructure">搜索</button>
       <button class="tab-button" on-tap="_showDirectoryStructure">目录</button>
     </div>
     <div id="nodes-content" class="tab-content">
@@ -587,15 +586,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           </template>
         </div>
       </div>
-    </div>
-    <div id="directory-content" class="tab-content hidden">
-      <div id="menubox" style="padding-top: 10px">
-        <details>
-          <summary id="root" on-click="_getdata">目录</summary>
-        </details>
-      </div>
-    </div>
-    <div id="search-content" class="tab-content hidden">
+      <div id="search-content">
       <div class="control-holder" style="display: flex; align-items: center;">
         <tf-graph-node-search
           selected-node="{{selectedNode}}"
@@ -713,62 +704,13 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         <button data-action="next" on-click="_handleUnmatchSearch">搜索下一个</button>
       </div>
     </div>
-    <div class="holder">
-      <button class="legend-toolbar" on-click="_toggleLegendOpen">
-        <span class="toggle-legend-text">Legend</span>
-        <iron-icon icon="[[_getToggleLegendIcon(_legendOpened)]]" class="toggle-legend-button"> </iron-icon>
-      </button>
-      <iron-collapse opened="[[_legendOpened]]" class="legend-content">
-        <!-- Color-mode-specific legend items -->
-        <div class="color-text">
-          <div class="color-legend-row">
-            <tf-graph-icon type="META" height="16" fill-override="#eee" stroke-override="#a6a6a6"></tf-graph-icon>
-            <span class="color-legend-value">Module or Operators</span>
-          </div>
-        </div>
-
-        <!-- Common legend items -->
-        <div>
-          <table>
-            <tbody>
-              <tr>
-                <td>
-                  <tf-graph-icon type="OP" height="16"></tf-graph-icon>
-                </td>
-                <td>
-                  Unexpanded Module or Operators
-                  <div class="legend-clarifier">
-                    <paper-tooltip animation-delay="0" position="right" offset="0">
-                      <div class="custom-tooltip">
-                        Unexpandable Node: It can be an Api, operator or module. It cannot be expanded because it has no
-                        subnodes
-                      </div>
-                    </paper-tooltip>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <tf-graph-icon type="API_LIST" height="16"></tf-graph-icon>
-                </td>
-                <td>
-                  Api List
-                  <div class="legend-clarifier">
-                    <paper-tooltip animation-delay="0" position="right" offset="0">
-                      <div class="custom-tooltip">Apis between modules</div>
-                    </paper-tooltip>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <svg class="icon"></svg>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </iron-collapse>
+    </div>
+    <div id="directory-content" class="tab-content hidden">
+      <div id="menubox" style="padding-top: 10px">
+        <details>
+          <summary id="root" on-click="_getdata">目录</summary>
+        </details>
+      </div>
     </div>
     <div class="holder">
       <template is="dom-if" if="[[_colorSetting]]">
@@ -867,32 +809,56 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       </template>
     </div>
     <div class="holder">
-      <button class="legend-toolbar" on-click="_toggleOverflowLevelOpen">
-        <span class="toggle-legend-text">Overflow_level</span>
-        <iron-icon icon="[[_getToggleLegendIcon(_overFlowLevel)]]" class="toggle-legend-button"> </iron-icon>
+      <button class="legend-toolbar" on-click="_toggleLegendOpen">
+        <span class="toggle-legend-text">Legend</span>
+        <iron-icon icon="[[_getToggleLegendIcon(_legendOpened)]]" class="toggle-legend-button"> </iron-icon>
       </button>
-      <iron-collapse opened="[[_overFlowLevel]]" class="legend-content">
+      <iron-collapse opened="[[_legendOpened]]" class="legend-content">
+        <!-- Color-mode-specific legend items -->
+        <div class="color-text">
+          <div class="color-legend-row">
+            <tf-graph-icon type="META" height="16" fill-override="#eee" stroke-override="#a6a6a6"></tf-graph-icon>
+            <span class="color-legend-value">Module or Operators</span>
+          </div>
+        </div>
+
         <!-- Common legend items -->
         <div>
-          <table id="coloritems">
+          <table>
             <tbody>
               <tr>
                 <td>
-                  <div class="rectangle" style="background-color: rgb(182,199,252);"></div>
+                  <tf-graph-icon type="OP" height="16"></tf-graph-icon>
                 </td>
-                <td>MEDIUM</td>
+                <td>
+                  Unexpanded Module or Operators
+                  <div class="legend-clarifier">
+                    <paper-tooltip animation-delay="0" position="right" offset="0">
+                      <div class="custom-tooltip">
+                        Unexpandable Node: It can be an Api, operator or module. It cannot be expanded because it has no
+                        subnodes
+                      </div>
+                    </paper-tooltip>
+                  </div>
+                </td>
               </tr>
               <tr>
                 <td>
-                  <div class="rectangle" style="background-color: rgb(126,150,240);"></div>
+                  <tf-graph-icon type="API_LIST" height="16"></tf-graph-icon>
                 </td>
-                <td>HIGH</td>
+                <td>
+                  Api List
+                  <div class="legend-clarifier">
+                    <paper-tooltip animation-delay="0" position="right" offset="0">
+                      <div class="custom-tooltip">Apis between modules</div>
+                    </paper-tooltip>
+                  </div>
+                </td>
               </tr>
               <tr>
                 <td>
-                  <div class="rectangle" style="background-color: rgb(70,104,184);"></div>
+                  <svg class="icon"></svg>
                 </td>
-                <td>CRITICAL</td>
               </tr>
             </tbody>
           </table>
@@ -1819,8 +1785,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
     // 如果存在小数点且小数部分长度超过最大限制
     if (hasDecimal && parts[1].length > 5) {
-        // 使用 toFixed 保留最多5位小数
-        value = parseFloat(value.toFixed(5));
+      // 使用 toFixed 保留最多5位小数
+      value = parseFloat(value.toFixed(5));
     }
 
     const isLeftInput = event.target.id === 'input-left';
@@ -1851,7 +1817,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       this._clearInput(event, index);
       return;
     }
-    
+
     // 0！@#￥ 也可以被float转换为0，阻止这种情况发生
     event.target.value = value;
     // 更新值
