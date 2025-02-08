@@ -146,7 +146,6 @@ const useNodeInfo = () => {
     const npuData = cloneDeep(npuNode?.[type]); // 获取当前节点的输入数据
     const benchData = cloneDeep(benchNode?.[type]); // 获取匹配节点的输入数据
 
-
     const matchedIoDataset: Array<{}> = []; // 初始化输入数据集
     const unMatchedBenchIoDataset: Array<{}> = [];
     const unMatchedNpuIoDataset: Array<{}> = [];

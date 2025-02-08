@@ -237,12 +237,12 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           !this._graphRunTag || this._graphRunTag.run !== run || this._graphRunTag.tag !== requiredOpGraphTag;
         const maybeFetchGraphPromise = shouldFetchGraph
           ? this._load({
-            run,
-            tag: requiredOpGraphTag,
-            type: tf_graph_common.SelectionType.OP_GRAPH,
-            batch,
-            step,
-          })
+              run,
+              tag: requiredOpGraphTag,
+              type: tf_graph_common.SelectionType.OP_GRAPH,
+              batch,
+              step,
+            })
           : Promise.resolve();
         const params = new URLSearchParams();
         params.set('tag', tag!);

@@ -901,7 +901,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     type: Array,
   })
   standardColorList = ['#FFFCF3', '#FFEDBE', '#FFDC7F', '#FFC62E', '#FF9B3D', '#FF704D', '#FF4118'];
-  colorList = _.cloneDeep(this.standardColorList)
+  colorList = _.cloneDeep(this.standardColorList);
   hiddenSelects = [
     {
       key: 'NaN', // 使用颜色值作为 key
@@ -1739,8 +1739,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     // 无匹配节点图例一定存在
     newColorsList['#C7C7C7'] = {
       value: [],
-      description:
-        '对比过程中节点未匹配上',
+      description: '对比过程中节点未匹配上',
     };
     // 更新颜色列表
     this.set('colors', newColorsList);
@@ -1794,7 +1793,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         acc[1].push(item.values[1]);
         return acc;
       },
-      [[], []] // 初始值为两个空数组
+      [[], []], // 初始值为两个空数组
     );
 
     let value = parseFloat(event.target.value);
@@ -1807,7 +1806,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     const valueStr = value.toString();
 
     // 检查是否存在小数点
-    const parts = valueStr.split(".");
+    const parts = valueStr.split('.');
     const hasDecimal = parts.indexOf('.') !== -1;
 
     // 如果存在小数点且小数部分长度超过最大限制
@@ -1893,7 +1892,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       const backgroundColor = item.key;
       backgroundColors.push(backgroundColor);
     });
-    let newColorList = this.standardColorList.filter((color) => !backgroundColors.includes(color))
+    let newColorList = this.standardColorList.filter((color) => !backgroundColors.includes(color));
     this.set('colorList', newColorList);
     // 清除选中，否则再次选中不同列表的同一顺位的值的时候不会触发on-change
     this.async(() => {
