@@ -15,11 +15,7 @@
 
 import torch
 from torch.autograd.functional import jacobian
-<<<<<<<< HEAD:debug/accuracy_tools/monitor/monitor/features.py
-from monitor.utils import print_info_log
-========
 from msprobe.pytorch.common.log import logger
->>>>>>>> refs/heads/master:debug/accuracy_tools/msprobe/pytorch/monitor/features.py
 
 
 @torch.no_grad()
