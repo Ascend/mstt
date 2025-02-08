@@ -458,6 +458,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         cursor: pointer;
         background: #fffcf3;
         white-space: nowrap; /* 防止内容换行 */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding:8px 4px;
+        font-size: 14px;
       }
 
       .no-arrow::before {
@@ -2113,6 +2117,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       let nodeNameWithoutPrefix;
       detail.id = node.name;
       summary.id = node.name;
+      summary.title = node.name;
       if (!this.shadowRoot?.getElementById(node.name)) {
         if (nodeName == 'root' && node.name.substring(0, 4) == 'N___') {
           nodeNameWithoutPrefix = node.name.substring(4) + '(对比)';
