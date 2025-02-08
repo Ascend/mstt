@@ -70,7 +70,7 @@ class TfDashboardLayout extends DarkModeMixin(PolymerElement) {
         display: flex;
         justify-content: center;
         align-items: center;
-        background-color: rgb(255, 255, 255);
+        background-color: rgb(246, 246, 246);
         border-right: 1px solid #ddd;
       }
       #sidebar-toggle{
