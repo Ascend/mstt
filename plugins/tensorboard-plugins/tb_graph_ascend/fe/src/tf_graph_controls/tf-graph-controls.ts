@@ -140,7 +140,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         padding-right: 8px;
       }
       .holder {
-        background: #fff;
+        background: rgb(246,246,246);
         box-sizing: border-box;
         color: var(--tb-graph-controls-text-color);
         width: 100%;
@@ -398,19 +398,19 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       .tab-button {
         flex: 1;
         padding: 10px;
-        background:rgb(255, 255, 255);
+        background:rgb(236, 236, 236);
         border: none;
         cursor: pointer;
         border-bottom: 3px solid transparent; /* 初始状态下的底部线条透明 */
       }
 
       .tab-button.active {
-        background: #fff;
+        /* background: #fff; */
         border-bottom: 3px solid orange; /* 聚焦时显示橙色线条 */
       }
 
       .tab-content {
-        background:rgb(255, 255, 255);
+        background:rgb(246,246,246);
         padding:0 20px;
         flex-grow: 1;
         overflow-y: auto;
