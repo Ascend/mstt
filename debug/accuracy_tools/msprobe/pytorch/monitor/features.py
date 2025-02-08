@@ -37,6 +37,7 @@ def get_mean(x: torch.tensor):
 def get_mean(x: torch.tensor):
     return torch.mean(x)
 
+
 @torch.no_grad()
 def get_norm(x: torch.tensor):
     return torch.norm(x.to(torch.float64), p=2)
