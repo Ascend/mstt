@@ -53,6 +53,7 @@ class TfGraphNodeInfo extends PolymerElement {
         width: 100%;
         display: flex;
         flex-direction: column;
+        overflow: hidden;
       }
       .node-info-wrapper{
         display: flex;
@@ -112,7 +113,14 @@ class TfGraphNodeInfo extends PolymerElement {
     </style>
     <vaadin-tabsheet>
       <vaadin-tabs slot="tabs">
-        <vaadin-tab id="io-tab" class='vaadin-tab' >比对详情</vaadin-tab>
+        <vaadin-tab id="io-tab" class='vaadin-tab' >
+          <template is="dom-if" if="[[!isSingleGraphNode]]">
+            比对详情
+          </template>
+          <template is="dom-if" if="[[isSingleGraphNode]]">
+            节点详情
+          </template>
+        </vaadin-tab>
         <vaadin-tab id="stack-info-tab" class='vaadin-tab'>节点信息</vaadin-tab>
       </vaadin-tabs>
      
@@ -123,7 +131,7 @@ class TfGraphNodeInfo extends PolymerElement {
               <div class='node-info'>
                 <p class='node-info-item selected-node'>
                   <span class='legend-selected'></span>
-                  NPU节点：[[npuNodeName]]
+                  目标节点：[[npuNodeName]]
                 </p>
                 <template is="dom-if" if="[[benchNodeName]]">
                   <p class='node-info-item match-node' >
@@ -217,6 +225,8 @@ class TfGraphNodeInfo extends PolymerElement {
     if (!this._node) {
       this.set('ioDataset', []);
       this.set('detailData', []);
+      this.set('npuNodeName', '');
+      this.set('benchNodeName', '');
       return;
     }
     const isNodeStartWithN = this._node.name.startsWith('N___');
@@ -225,11 +235,7 @@ class TfGraphNodeInfo extends PolymerElement {
     if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
     const npuNode = isNodeStartWithN || isSingleGraphNode ? this._node : this._matchedNode;
-    const benchNode = isSingleGraphNode
-      ? undefined
-      : isNodeStartWithN
-        ? this._matchedNode
-        : this._node;
+    const benchNode = isSingleGraphNode ? undefined : isNodeStartWithN ? this._matchedNode : this._node;
     this.set('npuNodeName', npuNode?.name);
     this.set('benchNodeName', benchNode?.name);
     const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'inputData');
