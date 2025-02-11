@@ -85,9 +85,7 @@ class ModelLinkAdapter11(ModelLinkAdapter):
 
     def initialize(self):
         from modellink.initialize import initialize_megatron
-        from megatron.training.global_vars import _build_tokenizer
         initialize_megatron()
-        _build_tokenizer(self.get_args())
 
     def wrap_block(self, block):
         """
@@ -193,9 +191,7 @@ class ModelLinkAdapter100(ModelLinkAdapter11):
     """
     def initialize(self):
         from modellink.training.initialize import initialize_megatron
-        from megatron.training.global_vars import _build_tokenizer
         initialize_megatron()
-        _build_tokenizer(self.get_args())
 
 
 version_map: Dict[str, Tuple[Type[ModelLinkAdapter], str]] = {
