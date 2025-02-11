@@ -28,7 +28,6 @@ import * as tf_graph_util from '../tf_graph_common/util';
 import * as tf_graph_layout from '../tf_graph_common/layout';
 import './tf-graph-scene';
 import { Selection } from '../tf_graph_controls/tf-graph-controls';
-import { getRouter } from '../tf_backend/router';
 import { fetchPbTxt, parseGraphPbTxt } from '../tf_graph_common/parser';
 import * as tf_hierarchy from '../tf_graph_common/hierarchy';
 import * as tf_graph_parser from '../tf_graph_common/parser';

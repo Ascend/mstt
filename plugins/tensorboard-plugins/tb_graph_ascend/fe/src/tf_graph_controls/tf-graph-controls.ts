@@ -28,7 +28,6 @@ import * as tf_graph_render from '../tf_graph_common/render';
 import '../tf_graph_common/tf-graph-icon';
 import * as tf_graph_util from '../tf_graph_common/util';
 import '../tf_graph_node_search/tf-graph-node-search';
-import { getRouter } from '../tf_backend/router';
 import { fetchPbTxt, parseGraphPbTxt } from '../tf_graph_common/parser';
 import '../tf_graph_loader/tf-graph-dashboard-loader';
 import * as tf_graph_parser from '../tf_graph_common/parser';

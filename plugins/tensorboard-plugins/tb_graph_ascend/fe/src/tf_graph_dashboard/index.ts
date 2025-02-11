@@ -19,7 +19,6 @@ import '../polymer/irons_and_papers';
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import { Canceller } from '../tf_backend/canceller';
 import { RequestManager } from '../tf_backend/requestManager';
-import { getRouter } from '../tf_backend/router';
 import '../tf_dashboard_common/tf-dashboard-layout';
 import * as tf_storage from '../tf_storage';
 import * as vz_sorting from '../vz_sorting/sorting';

@@ -14,7 +14,6 @@ limitations under the License.
 ==============================================================================*/
 import * as d3 from 'd3';
 import { TfGraphScene } from './tf-graph-scene';
-import { getRouter } from '../tf_backend/router';
 import * as tf_graph_parser from '../tf_graph_common/parser';
 import { getColorByPrecisionIndex } from './node';
 import { setRankJump } from '../tf_graph/tf-graph';
