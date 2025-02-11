@@ -176,9 +176,9 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         if (tag) params.set('tag', tag);
         params.set('batch', String(batch === -1 ? -1 : batch - 1));
         params.set('step', String(step === -1 ? -1 : step - 1));
-        const compomentsPath = getRouter().pluginRouteForSrc('graph_ascend', '/compoments', params);
+        const compomentsPath = 'compoments?' + String(params);
         params.set('node', 'root');
-        const graphPath = getRouter().pluginRouteForSrc('graph_ascend', '/subgraph', params);
+        const graphPath = 'subgraph?' + String(params);
         tf_graph_parser.fetchPbTxt(compomentsPath).then(
           function (compomentsStr: BufferSource | undefined) {
             let compoments: Compoments = {
@@ -248,7 +248,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const params = new URLSearchParams();
         params.set('tag', tag!);
         params.set('run', run);
-        const metadataPath = getRouter().pluginRouteForSrc('graph_ascend', '/run_metadata', params);
+        const metadataPath = 'run_metadata?' + String(params);
         return maybeFetchGraphPromise.then(() => this._readAndParseMetadata(metadataPath));
       }
       default:

@@ -110,7 +110,7 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     params.set('node', nodeName);
 
     // 获取侧路径并解析
-    const sidePath = getRouter().pluginRouteForSrc('graph_ascend', '/rank', params);
+    const sidePath = 'rank?' + String(params);
     const sideStr = await tf_graph_parser.fetchPbTxt(sidePath);
     const decodedStr = new TextDecoder().decode(sideStr);
     const decodedObj = JSON.parse(decodedStr);

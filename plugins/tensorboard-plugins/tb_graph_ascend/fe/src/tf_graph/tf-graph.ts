@@ -311,7 +311,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('node', this.selectedNode);
       const nodeMap = this.renderHierarchy.hierarchy.getNodeMap();
-      const expandnodesPath = getRouter().pluginRouteForSrc('graph_ascend', '/expandnodes', params);
+      const expandnodesPath = 'expandnodes?' + String(params);
       let nodeName = '';
       try {
         const compomentsStr = await tf_graph_parser.fetchPbTxt(expandnodesPath);
@@ -441,7 +441,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('batch', String(this.selection.batch === -1 ? -1 : this.selection.batch - 1));
       params.set('step', String(this.selection.step === -1 ? -1 : this.selection.step - 1));
-      const graphPath = getRouter().pluginRouteForSrc('graph_ascend', '/parent', params);
+      const graphPath = 'parent?' + String(params);
       const compomentsStr = await tf_graph_parser.fetchPbTxt(graphPath);
       const compoments = new TextDecoder().decode(compomentsStr).replace(/'/g, '"');
       this.set('selectedNode', compoments);
@@ -477,7 +477,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('batch', String(this.selection.batch === -1 ? -1 : this.selection.batch - 1));
       params.set('step', String(this.selection.step === -1 ? -1 : this.selection.step - 1));
-      const graphPath = getRouter().pluginRouteForSrc('graph_ascend', '/subgraph', params);
+      const graphPath = 'subgraph?' + String(params);
       const arrayBuffer = await fetchPbTxt(graphPath); // 等待 fetchPbTxt 完成
       const graphDef = await parseGraphPbTxt(arrayBuffer); // 等待 parseGraphPbTxt 完成
       const slimGraph = await tf_graph.build(graphDef, tf_graph.DefaultBuildParams, undefined); // 等待 tf_graph.build 完成

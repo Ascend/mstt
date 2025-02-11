@@ -1640,7 +1640,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         return;
       }
       params.set('precision_index', this.selectColor.join(','));
-      const screenPath = getRouter().pluginRouteForSrc('graph_ascend', '/screen', params);
+      const screenPath = 'screen?' + String(params);
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
         this.precisionmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
@@ -1663,7 +1663,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         return;
       }
       params.set('overflow_level', this.overflowLevel.join(','));
-      const screenPath = getRouter().pluginRouteForSrc('graph_ascend', '/screen', params);
+      const screenPath = 'screen?' + String(params);
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
         this.overflowmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
@@ -1824,7 +1824,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     this.set('colors', newColorsList);
     const params = new URLSearchParams();
     params.set('colors', JSON.stringify(newColorsList));
-    const compomentsPath = getRouter().pluginRouteForSrc('graph_ascend', '/setNewColors', params);
+    const compomentsPath = 'setNewColors?' + String(params);
     tf_graph_parser.fetchPbTxt(compomentsPath);
     //  根据颜色列表重绘
     let nodeDataSet = Object.entries(this.renderHierarchy.getIndex());
@@ -2049,7 +2049,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     params.set('node', nodeName);
     params.set('batch', String(batch === -1 ? -1 : batch - 1));
     params.set('step', String(step === -1 ? -1 : step - 1));
-    const subnode_list = getRouter().pluginRouteForSrc('graph_ascend', '/subgraph', params);
+    const subnode_list = 'subgraph?' + String(params);
     fetchPbTxt(subnode_list).then((arrayBuffer: ArrayBuffer) => {
       parseGraphPbTxt(arrayBuffer).then((graphDef) => {
         this.updateGraphData(graphDef, nodeName);

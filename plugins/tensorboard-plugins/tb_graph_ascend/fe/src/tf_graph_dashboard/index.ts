@@ -216,7 +216,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     type: Number,
   })
   _selectedDataset: number = 0;
-  @property({ type: Object, observer: '_renderHierarchyChanged' })
+  @property({ type: Object })
   _renderHierarchy: tf_graph_render.RenderGraphInfo;
   @property({
     type: Object,
@@ -279,25 +279,6 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
   ready() {
     super.ready();
   }
-  reload() {
-    if (!this._debuggerDataEnabled) {
-      // Check if the debugger plugin is enabled now.
-      this._requestManager.request(getRouter().pluginsListing()).then(
-        this._canceller.cancellable<string, void>((result) => {
-          if (result.cancelled) {
-            return;
-          }
-          if (result.value['debugger']) {
-            // The debugger plugin is enabled. Request debugger-related
-            // data. Perhaps the debugger plugin had been disabled
-            // beforehand because no bad values (NaN, -/+ Inf) had been
-            // found and muted_if_healthy had been on.
-            this.set('_debuggerDataEnabled', true);
-          }
-        }),
-      );
-    }
-  }
   _fit() {
     (this.$$('#graphboard') as any).fit();
   }
@@ -314,7 +295,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     useLocalStorage: false,
   });
   _fetchDataset() {
-    return this._requestManager.request(getRouter().pluginRouteForSrc('graph_ascend', '/info'));
+    return this._requestManager.request('info');
   }
   _fetchDebuggerNumericsAlerts() {
     return this._requestManager.request(getRouter().pluginRouteForSrc('debugger', '/numerics_alert_report'));
@@ -387,10 +368,5 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     if (!datasetsFetched) return state === 'NOT_LOADED';
     if (!datasets || !datasets.length) return state === 'EMPTY';
     return state === 'PRESENT';
-  }
-  _renderHierarchyChanged(renderHierarchy) {
-    // Reload any data on the graph when the render hierarchy (which determines which nodes are
-    // rendered) changes.
-    this.reload();
   }
 }
