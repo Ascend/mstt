@@ -1744,8 +1744,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     this.set('colors', newColorsList);
     const params = new URLSearchParams();
     params.set('colors', JSON.stringify(newColorsList));
-    const compomentsPath = 'setNewColors?' + String(params);
-    tf_graph_parser.fetchPbTxt(compomentsPath);
+    const colorsPath = 'setNewColors?' + String(params);
+    tf_graph_parser.fetchPbTxt(colorsPath);
     //  根据颜色列表重绘
     let nodeDataSet = Object.entries(this.renderHierarchy.getIndex());
     tf_graph_node.getColors(this.colors);

@@ -64,7 +64,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
             '/index.js': self.static_file_route,
             '/index.html': self.static_file_route,
             "/info": self.info_route,
-            "/compoments": self.get_all_data,
+            "/components": self.get_all_data,
             "/expandnodes": self.get_all_upnodes,
             "/screen": self.get_all_screenNodes,
             "/unmatch": self.get_unmatch,
