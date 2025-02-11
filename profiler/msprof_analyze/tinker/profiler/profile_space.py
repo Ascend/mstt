@@ -206,7 +206,7 @@ class TinkerScripter:
     def __init__(self, model, model_size, suffix, save_path, version, model_args):
         self.model = model
         self.model_size = model_size
-        self.profiler_script = f'./tinker/profiler/profile.sh'
+        self.profiler_script = f"{os.environ['TINKER_PATH']}/profiler/profile.sh"
         self.suffix = suffix
         self.save_path = save_path
         self.version = version
@@ -327,7 +327,7 @@ def profile_inter_block(save_path):
     if os.path.isfile(csv_path):
         shutil.copy(csv_path, save_path)
     else:
-        profile_cmd = ['bash', './tinker/profiler/localhost_profile_intra_node_p2p.sh', save_path]
+        profile_cmd = ['bash', f"{os.environ['TINKER_PATH']}/profiler/localhost_profile_intra_node_p2p.sh", save_path]
         subprocess.run(profile_cmd)
         csv_path = os.path.join(save_path, file_name)
         shutil.copy(csv_path, parent_dir)

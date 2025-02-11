@@ -62,4 +62,4 @@ NNODES=1 \
 GPUS_PER_NODE=2 \
 NODE_RANK=$NODE_RANK \
 FILE_NAME=$FILE_NAME \
-python3 ./tinker/profiler/p2p_band_profiler.py 2>&1 | tee $LOG_PATH/profiler_$DATE.log
+python3 $TINKER_PATH/profiler/p2p_band_profiler.py 2>&1 | tee $LOG_PATH/profiler_$DATE.log

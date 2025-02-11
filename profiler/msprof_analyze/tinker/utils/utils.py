@@ -280,3 +280,44 @@ def extract_arg_names_from_json(mode: str, json_path: str) -> List[str]:
     res: List[str] = []
     extract_fields(data, res)
     return res
+
+
+def check_path_exist(path: str):
+    """校验路径存在"""
+    if not os.path.exists(path):
+        logger.error(f'The file path {path} does not exist.')
+        raise Exception
+
+
+def check_path_type(path: str, path_type: str):
+    """校验路径类型,文件or目录"""
+    if type == 'file':
+        if not os.path.isfile(path):
+            logger.error(f'The {path} should be a file!')
+            raise Exception
+    if type == 'dir':
+        if not os.path.isdir(path):
+            logger.error(f'The {path} should be a directory!')
+            raise Exception
+
+
+def check_file_suffix(path: str, suffix: str):
+    """校验文件类型"""
+    if suffix:
+        if not path.endswith(suffix):
+            logger.error('The {path} should be a {suffix} file!')
+            raise Exception
+
+
+def check_path_before_create(path: str):
+    """创建目录/文件前的路径校验"""
+    parent_dir = os.path.dirname(path)
+    check_path_exist(parent_dir)
+    check_path_type(parent_dir, 'dir')
+
+
+def check_files_in_dir(path: str):
+    """校验目录下存在文件"""
+    if os.path.isdir(path) and len(os.listdir(path)) == 0:
+        logger.error(f'No files in {path}')
+        raise Exception

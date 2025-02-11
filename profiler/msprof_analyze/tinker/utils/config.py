@@ -17,7 +17,9 @@
 import os
 import argparse
 from typing import List
-from tinker.utils.utils import extract_arg_value_from_json, extract_arg_names_from_json
+
+from tinker.utils.utils import extract_arg_value_from_json, extract_arg_names_from_json, \
+    check_path_exist, check_path_before_create, check_files_in_dir, check_file_suffix
 
 script_dir = os.path.dirname(os.path.dirname(__file__))
 config_path = os.path.join(script_dir, 'parameter_config.json')
@@ -137,8 +139,29 @@ def check_args(args: argparse.Namespace) -> argparse.Namespace:
             # 未指定参数, 采用配置文件json中的默认值
             setattr(args, arg, dafault_value)
 
+    # 检验路径参数是否有效
+    def check_path_valid(mode: str)
+        """检查路径参数是否有效"""
+        if args.mode == 'profile':
+            check_path_exist(args.pretrain_script_path)
+            check_file_suffix(args.pretrain_script_path, 'sh')
+            check_path_before_create(args.save_path)
+        elif args.mode == 'simulate':
+            check_path_exist(args.profiled_data_path)
+            check_files_in_dir(args.profiled_data_path)
+        elif args.mode == 'search':
+            check_path_exist(args.profiled_data_path)
+            check_files_in_dir(args.profiled_data_path)
+            check_path_before_create(args.output_dir)
+        else:
+            check_path_exist(args.pretrain_script_path)
+            check_file_suffix(args.pretrain_script_path, 'sh')
+            check_path_before_create(args.save_path)
+            check_path_before_create(args.output_dir)
+
     error_args = []
     arg_list = extract_arg_names_from_json(args.mode, args.config_path)
     check_args_none(arg_list)
+    check_path_valid(args.mode)
 
     return args
