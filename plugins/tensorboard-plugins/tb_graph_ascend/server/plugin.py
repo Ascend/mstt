@@ -653,21 +653,17 @@ class GraphsPlugin(base_plugin.TBPlugin):
         response_data['Menu'] = allNodeName
         response_data['UnMatchedNode'] = self.get_all_unmatchedNodes(allNodeName, request)
         self._current_tag = tag
-        
         for field in ['MicroSteps', 'StepList', 'match', 'ToolTip']:
             if json_data.get(field, {}):
                 keys.append(field)
-        
         for key in keys:
             if key == 'StepList' and 'ALL' not in json_data.get('StepList', {}):
                 json_data[key].insert(0, 'ALL')
             response_data[key] = json_data.get(key, {})
-        
         file_path = self._get_first_visFilePath()
         json_data = self._read_json_file(file_path)
         if json_data.get('Colors', {}):
             response_data['Colors'] = json_data.get('Colors', {})
-        
         return http_util.Respond(request, response_data, "application/json")
     
     # 设置新的精度误差颜色
