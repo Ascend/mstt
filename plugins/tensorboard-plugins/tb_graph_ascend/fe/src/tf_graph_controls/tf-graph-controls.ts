@@ -1489,7 +1489,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     params.set('NPU', this.selectedNPUNode);
     params.set('Bench', this.selectedBenchNode);
     // 接口请求
-    const precisionPath = getRouter().pluginRouteForSrc('graph_ascend', '/match', params);
+    const precisionPath = 'match?' + String(params);
     const precisionStr = await tf_graph_parser.fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
@@ -1580,7 +1580,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     if (tag) params.set('tag', tag);
     params.set('NPU', this.selectedMatchedNPUNode);
     params.set('Bench', this.selectedMatchedBenchNode);
-    const precisionPath = getRouter().pluginRouteForSrc('graph_ascend', '/unmatch', params);
+    const precisionPath = 'unmatch?' + String(params);
     const precisionStr = await tf_graph_parser.fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串

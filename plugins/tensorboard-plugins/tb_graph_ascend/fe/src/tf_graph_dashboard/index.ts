@@ -297,9 +297,6 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
   _fetchDataset() {
     return this._requestManager.request('info');
   }
-  _fetchDebuggerNumericsAlerts() {
-    return this._requestManager.request(getRouter().pluginRouteForSrc('debugger', '/numerics_alert_report'));
-  }
   @observe('_isAttached')
   _maybeInitializeDashboard() {
     var isAttached = this._isAttached;
