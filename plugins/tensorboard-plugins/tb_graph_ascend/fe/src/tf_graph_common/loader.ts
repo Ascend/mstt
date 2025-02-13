@@ -41,9 +41,9 @@ export function fetchAndConstructHierarchicalGraph(
         if (!graph.node) {
           throw new Error(
             'The graph is empty. This can happen when ' +
-              'TensorFlow could not trace any graph. Please refer to ' +
-              'https://github.com/tensorflow/tensorboard/issues/1961 for more ' +
-              'information.',
+            'TensorFlow could not trace any graph. Please refer to ' +
+            'https://github.com/tensorflow/tensorboard/issues/1961 for more ' +
+            'information.',
           );
         }
         return tf_graph.build(graph, tf_graph.DefaultBuildParams, graphTracker);
@@ -51,9 +51,9 @@ export function fetchAndConstructHierarchicalGraph(
       () => {
         throw new Error(
           'Malformed GraphDef. This can sometimes be caused by ' +
-            'a bad network connection or difficulty reconciling multiple ' +
-            'GraphDefs; for the latter case, please refer to ' +
-            'https://github.com/tensorflow/tensorboard/issues/1929.',
+          'a bad network connection or difficulty reconciling multiple ' +
+          'GraphDefs; for the latter case, please refer to ' +
+          'https://github.com/tensorflow/tensorboard/issues/1929.',
         );
       },
     )

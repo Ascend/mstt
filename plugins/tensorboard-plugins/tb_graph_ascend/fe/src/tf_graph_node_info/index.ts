@@ -165,7 +165,6 @@ class TfGraphNodeInfo extends PolymerElement {
           </div>
         </tf-resize-height>
       </div>
-    
       <div tab="stack-info-tab" class='vaadin-tab-content'>
         <tf-resize-height height="{{height}}">   
           <div class='table-wrapper'>
@@ -201,6 +200,10 @@ class TfGraphNodeInfo extends PolymerElement {
   selection: any;
 
   @property({ type: Object })
+  tooltips: any;
+
+
+  @property({ type: Object })
   graphHierarchy?: tf_graph_hierarchy.Hierarchy;
 
   @property({ type: Array })
@@ -220,6 +223,8 @@ class TfGraphNodeInfo extends PolymerElement {
   @property({ type: Number })
   isSingleGraphNode: boolean = false;
 
+
+
   @observe('_node')
   async _updateTableData() {
     if (!this._node) {
@@ -236,8 +241,8 @@ class TfGraphNodeInfo extends PolymerElement {
     // 考虑选中的节点是匹配节点的情况
     const npuNode = isNodeStartWithN || isSingleGraphNode ? this._node : this._matchedNode;
     const benchNode = isSingleGraphNode ? undefined : isNodeStartWithN ? this._matchedNode : this._node;
-    this.set('npuNodeName', npuNode?.name);
-    this.set('benchNodeName', benchNode?.name);
+    this.set('npuNodeName', npuNode?.name?.replace('N___', ''));
+    this.set('benchNodeName', benchNode?.name?.replace('B___', ''));
     const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'inputData');
     const outputDataSet = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'outputData');
     const ioDataset = [
