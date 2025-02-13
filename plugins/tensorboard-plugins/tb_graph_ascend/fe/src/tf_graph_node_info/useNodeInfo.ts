@@ -204,7 +204,7 @@ const useNodeInfo = () => {
     }
     // 获取suggestions
     const suggestion: {} = {};
-    const npusuggestion = npuNode.suggestions;
+    const npusuggestion = npuNode?.suggestions;
     const benchsuggestion = benchNode?.suggestions;
     if (!isEmpty(npusuggestion)) suggestion[nodeName] = converObjectToString(npusuggestion);
     if (!isEmpty(benchsuggestion)) suggestion[benchNodeName] = converObjectToString(benchsuggestion);
