@@ -158,6 +158,7 @@ class TfGraphNodeInfo extends PolymerElement {
                 id='main-table' 
                 class='io-vaadin-table' 
                 io-dataset="[[ioDataset]]"
+                tooltips="[[tooltips]]"
                 handle-cell-click="[[handleGridCellClick]]"
                 is-single-graph-node="[[isSingleGraphNode]]"
               >
@@ -200,10 +201,6 @@ class TfGraphNodeInfo extends PolymerElement {
   selection: any;
 
   @property({ type: Object })
-  tooltips: any;
-
-
-  @property({ type: Object })
   graphHierarchy?: tf_graph_hierarchy.Hierarchy;
 
   @property({ type: Array })
@@ -222,8 +219,6 @@ class TfGraphNodeInfo extends PolymerElement {
 
   @property({ type: Number })
   isSingleGraphNode: boolean = false;
-
-
 
   @observe('_node')
   async _updateTableData() {

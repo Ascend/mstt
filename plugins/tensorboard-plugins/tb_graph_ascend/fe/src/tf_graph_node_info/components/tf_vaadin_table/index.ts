@@ -78,9 +78,7 @@ class TfVaadinTable extends PolymerElement {
         >
           <!-- 动态生成列 -->
           <template is="dom-repeat" items="[[headers]]" as="header">
-            <vaadin-grid-column path="[[header]]" header="[[header]]" resizable renderer="[[renderDefaultValue]]">
-              <template> [[item[header]]] </template>
-            </vaadin-grid-column>
+            <vaadin-grid-column path="[[header]]" header="[[header]]" resizable renderer="[[renderDefaultValue]]"></vaadin-grid-column>
           </template>
         </vaadin-grid>
       </template>
@@ -97,6 +95,10 @@ class TfVaadinTable extends PolymerElement {
 
   @property({ type: Boolean })
   isSingleGraphNode = false; // 是否是单节点图
+
+
+  @property({ type: Object })
+  tooltips: any;
 
   @property({ type: Object })
   handleCellClick!: (e: MouseEvent, syncGrid: HTMLElement) => void;
@@ -132,7 +134,7 @@ class TfVaadinTable extends PolymerElement {
         // 只取前5个数据项，避免性能问题
         Object.keys(item).forEach((key) => {
           if (!ignoreDataIndex.includes(key)) {
-            keys.add(key);
+            keys.add(key + '');
           }
         });
         return keys;
@@ -155,7 +157,12 @@ class TfVaadinTable extends PolymerElement {
       root.innerHTML = `<span class='${className}'>${rowData.item[column.path]}</span>`;
       return;
     }
-    root.title = rowData.item[column.path] || 'null';
+    let tooltip = rowData.item[column.path] || null;
+    console.log('rowData.item[column.path]', column.path, this.tooltips,)
+    if (this.tooltips && this.tooltips[column.path]) {
+      tooltip = this.tooltips[column.path] + ':\n' + tooltip;
+    }
+    root.title = tooltip;
     root.textContent = rowData.item[column.path] || 'null';
   }
 

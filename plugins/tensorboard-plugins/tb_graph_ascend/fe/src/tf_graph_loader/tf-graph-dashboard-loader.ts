@@ -33,7 +33,7 @@ interface GraphRunTag {
 
 interface Compoments {
   Menu: object;
-  ToolTip: object;
+  ToolTip: '';
   Colors: object;
   MicroSteps: number;
   StepList: [];
@@ -182,7 +182,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           function (compomentsStr: BufferSource | undefined) {
             let compoments: Compoments = {
               Menu: [],
-              ToolTip: {},
+              ToolTip: '',
               Colors: {},
               MicroSteps: 0,
               StepList: [],
@@ -194,8 +194,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             } catch (e) {
               console.error('Parse tooltips failed, please check the format of tooltips in the input vis file');
             }
-            const entries = Object.entries(compoments.ToolTip);
-            const toolTipObject = Object.fromEntries(entries);
+            const toolTipObject = JSON.parse(compoments.ToolTip);
             this._setMenu(compoments.Menu);
             this._setTooltips(toolTipObject); // equals to set('tooltips', tooltips)
             this._setColors(compoments.Colors);
@@ -237,12 +236,12 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           !this._graphRunTag || this._graphRunTag.run !== run || this._graphRunTag.tag !== requiredOpGraphTag;
         const maybeFetchGraphPromise = shouldFetchGraph
           ? this._load({
-              run,
-              tag: requiredOpGraphTag,
-              type: tf_graph_common.SelectionType.OP_GRAPH,
-              batch,
-              step,
-            })
+            run,
+            tag: requiredOpGraphTag,
+            type: tf_graph_common.SelectionType.OP_GRAPH,
+            batch,
+            step,
+          })
           : Promise.resolve();
         const params = new URLSearchParams();
         params.set('tag', tag!);
