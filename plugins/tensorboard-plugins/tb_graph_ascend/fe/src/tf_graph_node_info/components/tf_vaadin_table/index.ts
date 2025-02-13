@@ -158,7 +158,6 @@ class TfVaadinTable extends PolymerElement {
       return;
     }
     let tooltip = rowData.item[column.path] || null;
-    console.log('rowData.item[column.path]', column.path, this.tooltips,)
     if (this.tooltips && this.tooltips[column.path]) {
       tooltip = this.tooltips[column.path] + ':\n' + tooltip;
     }
