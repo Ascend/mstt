@@ -16,7 +16,7 @@
 import os
 import sys
 
-from tinker.utils.logger import LOGGER
+from tinker.utils.logger import logger
 
 
 def modellink_import():
@@ -26,12 +26,16 @@ def modellink_import():
     try:
         if modellink_version == "1.0":
             from ascendspeed import megatron_adaptor
-        import modellink
+        if modellink_version == "1.0.0":
+            import mindspeed_llm
+            sys.modules['modellink'] = sys.modules['mindspeed_llm']
+        else:
+            import modellink
         import megatron
     except ModuleNotFoundError as e:
         raise RuntimeError("ML_PATH is not available. Please make sure it !") from e
     from tinker.megatron_patch.patch import patch
     if modellink_path is None or not os.path.exists(modellink_path):
         raise RuntimeError("ML_PATH is not set")
-    LOGGER.info(f'modellink path {modellink_path}')
+    logger.info(f'modellink path {modellink_path}')
     patch()

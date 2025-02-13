@@ -19,13 +19,13 @@ import os
 import re
 from typing import List
 
-from tinker.utils.logger import LOGGER
+from tinker.utils.logger import logger
 from tinker.version import optimizer_version
 
 
 def project_root():
     """
-    获取项目路径
+    获取tinker父目录
     Returns:
     """
     # 一般不会动，写死
@@ -178,14 +178,14 @@ def print_result(user_args, config_result_pair):
     if not strategy.is_moe:
         del value_dict['ep']
     info_text += ', '.join([f'{k}={v}' for k, v in value_dict.items()])
-    LOGGER.info(info_text)
+    logger.info(info_text)
 
 
 def load_infos(args):
     """读取前序流程保存的模型结构等信息，并保存到全局变量args中"""
     model_info = find_files(args.profiled_data_path, 'model_info*.json')
     if not model_info:
-        LOGGER.info('model_info未找到，seq_length取4096')
+        logger.info('model_info未找到，seq_length取4096')
         args.seq_length = 4096
     else:
         with open(model_info, 'r') as file:
