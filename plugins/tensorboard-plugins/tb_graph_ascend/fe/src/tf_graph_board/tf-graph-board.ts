@@ -22,6 +22,7 @@ import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 import * as tf_graph_render from '../tf_graph_common/render';
 import '../tf_graph_node_info/index';
 import * as _ from 'lodash';
+import { BENCH_PREFIX } from '../tf_graph_common/common';
 
 /**
  * Element for putting tf-graph and tf-graph-info side by side.
@@ -164,7 +165,6 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
           id="graph"
           selection="[[selection]]"
           graph-hierarchy="{{graphHierarchy}}"
-          basic-graph="[[graph]]"
           hierarchy-params="[[hierarchyParams]]"
           render-hierarchy="{{renderHierarchy}}"
           selected-node="{{selectedNode}}"
@@ -184,8 +184,8 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
       <div id="tab-info">
         <tf-graph-vaadin-tab
           class="tf-graph-node-info"
-          graph-hierarchy="[[graphHierarchy]]"
-          render-hierarchy="[[renderHierarchy]]"
+          graph-hierarchy="[[_getInfoGraphHierarchy(selectedNode)]]"
+          render-hierarchy="[[_getInfoRenderHierarchy(selectedNode)]]"
           graph="[[graph]]"
           selected-node="{{selectedNode}}"
           tooltips="[[tooltips]]"
@@ -196,9 +196,9 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
     </div>
   `;
   @property({ type: Object })
-  graphHierarchy: tf_graph_hierarchy.Hierarchy;
+  graphHierarchy: tf_graph_hierarchy.MergedHierarchy;
   @property({ type: Object })
-  graph: tf_graph.SlimGraph;
+  graph: tf_graph.MergedSlimGraph;
   // TODO(psybuzz): ideally, this would be a required property and the component
   // that owns <tf-graph-board> and the graph loader should create these params.
   @property({ type: Object })
@@ -218,7 +218,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
     type: Object,
     notify: true,
   })
-  renderHierarchy: tf_graph_render.RenderGraphInfo;
+  renderHierarchy: tf_graph_render.MergedRenderGraphInfo;
   // Whether debugger data is enabled for this instance of Tensorboard.
   @property({ type: Boolean })
   debuggerDataEnabled: boolean;
@@ -256,9 +256,6 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
   // thickness of a given edge.
   @property({ type: Object })
   edgeWidthFunction: object;
-  // The enum value of the include property of the selected node.
-  @property({ type: Number })
-  _selectedNodeInclude: number;
   @property({ type: String })
   _highlightedNode: string;
   // An optional function that takes a node selected event (whose `detail`
@@ -311,12 +308,16 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
   _onNodeInclusionToggled(event) {
     (this.$.graph as any).nodeToggleExtract(event.detail.name);
   }
-  _onNodeSeriesGroupToggled(event) {
-    (this.$.graph as any).nodeToggleSeriesGroup(event.detail.name);
+  _getInfoGraphHierarchy(nodeName: string) {
+    if (!this.graphHierarchy || !nodeName) {
+      return undefined;
+    }
+    return nodeName.startsWith(BENCH_PREFIX) ? this.graphHierarchy.bench : this.graphHierarchy.npu;
   }
-  @observe('selectedNode', 'renderHierarchy')
-  _updateNodeInclude() {
-    const node = !this.renderHierarchy ? null : this.renderHierarchy.getNodeByName(this.selectedNode);
-    this._selectedNodeInclude = node ? node.include : tf_graph.InclusionType.UNSPECIFIED;
+  _getInfoRenderHierarchy(nodeName: string) {
+    if (!this.renderHierarchy || !nodeName) {
+      return undefined;
+    }
+    return nodeName.startsWith(BENCH_PREFIX) ? this.renderHierarchy.bench : this.renderHierarchy.npu;
   }
 }

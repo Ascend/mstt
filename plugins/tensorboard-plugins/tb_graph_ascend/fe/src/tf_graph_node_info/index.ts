@@ -26,6 +26,7 @@ import './components/tf_resize_height/index';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
 import type { useNodeInfoType } from './useNodeInfo';
 import { Metanode, OpNode } from '../tf_graph_common/graph';
+import { BENCH_PREFIX, NPU_PREFIX } from '../tf_graph_common/common';
 
 @customElement('tf-graph-vaadin-tab')
 class TfGraphNodeInfo extends PolymerElement {
@@ -229,8 +230,8 @@ class TfGraphNodeInfo extends PolymerElement {
       this.set('benchNodeName', '');
       return;
     }
-    const isNodeStartWithN = this._node.name.startsWith('N___');
-    const isSingleGraphNode = !isNodeStartWithN && !this._node?.name?.startsWith('B___');
+    const isNodeStartWithN = this._node.name.startsWith(NPU_PREFIX);
+    const isSingleGraphNode = !isNodeStartWithN && !this._node?.name?.startsWith(BENCH_PREFIX);
     this.set('isSingleGraphNode', isSingleGraphNode);
     if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
@@ -269,7 +270,7 @@ class TfGraphNodeInfo extends PolymerElement {
     if (isEmpty(matchNode)) {
       const nodeInfo = {
         nodeName: matchNodeName?.replace(/^(N___|B___)/, ''), // 去掉前缀
-        nodeType: this._node.name.startsWith('N___') ? 'Bench' : 'NPU',
+        nodeType: this._node.name.startsWith(NPU_PREFIX) ? 'Bench' : 'NPU',
       };
       const { success, data, error } = await this.useNodeInfo.getNodeInfo(nodeInfo, this.selection);
       if (success) {
