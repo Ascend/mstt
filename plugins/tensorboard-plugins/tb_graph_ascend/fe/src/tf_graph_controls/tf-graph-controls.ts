@@ -128,7 +128,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         font-size: 10px;
         margin-left: 8px;
         cursor: pointer;
-        background:rgb(238, 238, 238);
         color:rgb(56, 56, 56);
       }
       .search-arrow:hover{
@@ -319,6 +318,15 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         font-size: var(--tb-graph-controls-subtitle-font-size);
         color: gray;
         margin-left: 4px;
+      }
+      .counter-total {
+        font-size: var(--tb-graph-controls-subtitle-font-size);
+        color: gray;
+        margin-left: 4px;
+        width: 60px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .runs-row .title,
@@ -657,7 +665,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
                 </template>
               </paper-listbox>
             </paper-dropdown-menu>
-            <span class="counter">共 [[precisionmenu.length]] 项</span>
+            <span class="counter-total" title='共 [[precisionmenu.length]] 项'>共 [[precisionmenu.length]] 项</span>
             <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
             <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
           </div>
@@ -697,7 +705,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
               </template>
             </paper-listbox>
           </paper-dropdown-menu>
-          <span class="counter">共 [[overflowmenu.length]] 项</span>
+          <span class="counter-total" title='共 [[overflowmenu.length]] 项'>共 [[overflowmenu.length]] 项</span>
           <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
           <vaadin-icon data-action="next"  title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
         </div>
@@ -722,7 +730,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
               </template>
             </paper-listbox>
           </paper-dropdown-menu>
-          <span class="counter">共 [[Bench_unmatched.length]] 项</span>
+          <span class="counter-total" title='共 [[Bench_unmatched.length]] 项'>共 [[Bench_unmatched.length]] 项</span>
           <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
           <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
     
