@@ -184,9 +184,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
       <div id="tab-info">
         <tf-graph-vaadin-tab
           class="tf-graph-node-info"
-          graph-hierarchy="[[_getInfoGraphHierarchy(selectedNode)]]"
-          render-hierarchy="[[_getInfoRenderHierarchy(selectedNode)]]"
-          graph="[[graph]]"
+          graph-hierarchy="[[graphHierarchy]]"
           selected-node="{{selectedNode}}"
           tooltips="[[tooltips]]"
           selection="[[selection]]"
@@ -307,17 +305,5 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
   }
   _onNodeInclusionToggled(event) {
     (this.$.graph as any).nodeToggleExtract(event.detail.name);
-  }
-  _getInfoGraphHierarchy(nodeName: string) {
-    if (!this.graphHierarchy || !nodeName) {
-      return undefined;
-    }
-    return nodeName.startsWith(BENCH_PREFIX) ? this.graphHierarchy.bench : this.graphHierarchy.npu;
-  }
-  _getInfoRenderHierarchy(nodeName: string) {
-    if (!this.renderHierarchy || !nodeName) {
-      return undefined;
-    }
-    return nodeName.startsWith(BENCH_PREFIX) ? this.renderHierarchy.bench : this.renderHierarchy.npu;
   }
 }

@@ -195,14 +195,14 @@ class TfGraphNodeInfo extends PolymerElement {
   })
   _matchedNode: any;
 
-  @property({ type: Object })
-  selectedNode: any;
+  @property({ type: String })
+  selectedNode: string;
 
   @property({ type: Object })
   selection: any;
 
   @property({ type: Object })
-  graphHierarchy?: tf_graph_hierarchy.Hierarchy;
+  graphHierarchy?: tf_graph_hierarchy.MergedHierarchy;
 
   @property({ type: Array })
   ioDataset: any[] = [];
@@ -255,21 +255,29 @@ class TfGraphNodeInfo extends PolymerElement {
   }
 
   _getNode(selectedNode) {
-    return this.graphHierarchy?.node(selectedNode);
+    if (!selectedNode) {
+      return null;
+    }
+    const isBench = selectedNode.startsWith(BENCH_PREFIX);
+    return isBench ? this.graphHierarchy?.bench?.node(selectedNode) : this.graphHierarchy?.npu.node(selectedNode);
   }
 
-  async _updateMatchedNodeLink(selectedNode) {
-    const matchedNodes: Array<string> = (this.graphHierarchy?.node(selectedNode) as Metanode | OpNode)?.matchedNodeLink;
+  async _updateMatchedNodeLink(selectedNode: string) {
+    const isBench = selectedNode.startsWith(BENCH_PREFIX);
+    const [selectedHierarchy, matchedHierarchy] = isBench
+      ? [this.graphHierarchy?.bench, this.graphHierarchy?.npu]
+      : [this.graphHierarchy?.npu, this.graphHierarchy?.bench];
+    const matchedNodes: Array<string> = (selectedHierarchy?.node(selectedNode) as Metanode | OpNode)?.matchedNodeLink;
     if (isEmpty(matchedNodes)) {
       this.set('_matchedNode', null);
       return;
     }
     const matchNodeName = matchedNodes[matchedNodes.length - 1];
-    let matchNode = matchNodeName ? this.graphHierarchy?.node(matchNodeName) : null;
+    let matchNode = matchNodeName ? matchedHierarchy?.node(matchNodeName) : null;
     // 如果没有匹配节点，则通过接口获取匹配节点的信息
     if (isEmpty(matchNode)) {
       const nodeInfo = {
-        nodeName: matchNodeName?.replace(/^(N___|B___)/, ''), // 去掉前缀
+        nodeName: matchNodeName?.replace(new RegExp(`^(${NPU_PREFIX}|${BENCH_PREFIX})`), ''), // 去掉前缀
         nodeType: this._node.name.startsWith(NPU_PREFIX) ? 'Bench' : 'NPU',
       };
       const { success, data, error } = await this.useNodeInfo.getNodeInfo(nodeInfo, this.selection);

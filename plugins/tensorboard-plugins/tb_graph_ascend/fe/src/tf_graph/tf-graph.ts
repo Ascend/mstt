@@ -49,7 +49,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
         background: white;
         box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
         display: flex;
-        flex-direction: row;
       }
 
       .vertical {
@@ -246,7 +245,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   }
   _buildRenderHierarchy(graphHierarchy: tf_graph_hierarchy.MergedHierarchy) {
     if (
-      graphHierarchy.npu.root.type !== tf_graph.NodeType.META ||
+      graphHierarchy.npu.root.type !== tf_graph.NodeType.META &&
       graphHierarchy.bench?.root.type !== tf_graph.NodeType.META
     ) {
       // root must be metanode but sometimes Polymer's dom-if has not
@@ -278,7 +277,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
         _isRankJump = '';
       }
     }, tf_graph_layout.PARAMS.animation.duration);
-
     anyThis._setRenderHierarchy(renderGraph);
   }
   _getVisible(name: string, isNpu: boolean) {
