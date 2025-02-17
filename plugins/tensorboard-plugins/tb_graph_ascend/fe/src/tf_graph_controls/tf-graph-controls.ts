@@ -14,6 +14,8 @@ limitations under the License.
 ==============================================================================*/
 import '@vaadin/icon';
 import '@vaadin/icons';
+import '@vaadin/vaadin-combo-box';
+import '@vaadin/vaadin-select'
 import * as d3 from 'd3';
 import { customElement, property, observe } from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
@@ -94,6 +96,16 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         --paper-item-min-height: 30px;
       }
 
+      vaadin-combo-box {
+        width: 180px;
+        --vaadin-combo-box-overlay-width: 400px
+      }
+
+      vaadin-select {
+        width: 100px;
+        padding-left: 15px;
+      }
+
       paper-button[raised].keyboard-focus {
         font-weight: normal;
       }
@@ -126,6 +138,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       .search-arrow{
         font-size: 10px;
         margin-left: 8px;
+        margin-top: 30px;
         cursor: pointer;
         background:rgb(238, 238, 238);
         color:rgb(56, 56, 56);
@@ -608,62 +621,50 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         </div>
       </div>
      <div class="control-holder" style="display: flex; align-items: center;">
-          <tf-graph-node-search
-            selected-node="{{selectedNode}}"
-            expand-node="{{expandNode}}"
-            render-hierarchy="[[renderHierarchy]]"
-            menu="[[menu]]"
-            selected-side="{{selectedSide}}"
-          ></tf-graph-node-search>
-          <paper-dropdown-menu id="searchOption" style="margin-left: 20px; width: 75px;">
-            <paper-listbox slot="dropdown-content" id="dropdown">
-              <paper-item value="NPU" on-click="_searchNpu">NPU</paper-item>
-              <paper-item value="标杆" on-click="_searchBench">Bench</paper-item>
-            </paper-listbox>
-          </paper-dropdown-menu>
+        <vaadin-combo-box
+          label="节点搜索([[menuItem.length]])"
+          items="[[menuItem]]"
+          value="{{selectedMenuNode}}"
+          on-change="_observeMenuNode"
+        ></vaadin-combo-box>
+        <vaadin-select
+          label="数据侧"
+          items="[[menuSideItem]]"
+          value="{{selectedSide}}"
+          on-change="_observeMenuSideItem"
+        ></vaadin-select>
+      </div>
+     <div class='container-wrapper'>
+      <template is="dom-if" if="{{colorSetChanged.length}}">
+        <div class="container" style="display: flex; flex-direction: column;">
+          <div class="title">精度筛选 <span class="counter">([[colorSetChanged.length]])</span></div>
+          <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
+            <template is="dom-repeat" items="[[colorSetChanged]]">
+              <div class="color-option" style="display: flex; align-items: center;">
+                <paper-checkbox id="checkbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
+                <div
+                  style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
+                ></div>
+                [[item.1.value]]
+              </div>
+            </template>
+          </div>
         </div>
-     <div class='container-wrapper'>
-        <template is="dom-if" if="{{colorSetChanged.length}}">
-          <div class="container" style="display: flex; flex-direction: column;">
-            <div class="title">精度筛选 <span class="counter">([[colorSetChanged.length]])</span></div>
-            <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
-              <template is="dom-repeat" items="[[colorSetChanged]]">
-                <div class="color-option" style="display: flex; align-items: center;">
-                  <paper-checkbox id="checkbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
-                  <div
-                    style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
-                  ></div>
-                  [[item.1.value]]
-                </div>
-              </template>
-            </div>
-          </div>
-        </template>
-        <template is="dom-if" if="{{precisionmenu || precisionmenu === ''}}">
-          <div class="container-search">
-            <paper-dropdown-menu
-              no-label-float
-              no-animations
-              noink
-              horizontal-align="left"
-              class="run-dropdown"
-              data-id="npu-dropdown"
-              label="Select nodes"
-            >
-              <paper-listbox class="dropdown-content" slot="dropdown-content">
-                <template is="dom-repeat" items="[[precisionmenu]]">
-                  <paper-item on-click="_observePrecsionNode">[[item]]</paper-item>
-                </template>
-              </paper-listbox>
-            </paper-dropdown-menu>
-            <span class="counter">共 [[precisionmenu.length]] 项</span>
-            <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
-            <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
-          </div>
-        </template>
-     </div>
-     <div class='container-wrapper'>
-       <template is="dom-if" if="{{overFlowSet.length}}">
+      </template>
+      <div class="container-search">
+        <vaadin-combo-box
+          label="符合精度误差节点([[precisionmenu.length]])"
+          items="[[precisionmenu]]"
+          value="{{selectedPrecisionNode}}"
+          on-change="_observePrecsionNode"
+        ></vaadin-combo-box>
+        <span class="counter" style="padding-top: 30px;">共 [[precisionmenu.length]] 项</span>
+        <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
+        <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
+      </div>
+    </div>
+    <div class='container-wrapper'>
+      <template is="dom-if" if="{{overFlowSet.length}}">
         <div class="container" style="display: flex; flex-direction: column;">
           <div class="title">溢出筛选 <span class="counter">([[overFlowSet.length]])</span></div>
           <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
@@ -679,52 +680,30 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           </div>
         </div>
       </template>
-       <template is="dom-if" if="{{overflowmenu || overflowmenu === ''}}">
-        <div class="container-search">
-          <paper-dropdown-menu
-            no-label-float
-            no-animations
-            noink
-            horizontal-align="left"
-            class="run-dropdown"
-            data-id="bench-dropdown"
-            label="Select nodes"
-          >
-            <paper-listbox class="dropdown-content" slot="dropdown-content">
-              <template is="dom-repeat" items="[[overflowmenu]]">
-                <paper-item on-click="_observePrecsionNode">[[item]]</paper-item>
-              </template>
-            </paper-listbox>
-          </paper-dropdown-menu>
-          <span class="counter">共 [[overflowmenu.length]] 项</span>
-          <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
-          <vaadin-icon data-action="next"  title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
-        </div>
-      </template>
-     </div>
+      <div class="container-search">
+        <vaadin-combo-box
+          label="溢出筛选节点([[overflowmenu.length]])"
+          items="[[overflowmenu]]"
+          value="{{selectedOverflowNode}}"
+          on-change="_observePrecsionNode"
+        ></vaadin-combo-box>
+        <span class="counter" style="padding-top: 30px;">共 [[overflowmenu.length]] 项</span>
+        <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
+        <vaadin-icon data-action="next"  title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
+      </div>
+    </div>
      <div class='container-wrapper'>
       <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
-      <div class="title">标杆侧未匹配节点 <span class="counter">([[Bench_unmatched.length]])</span></div>
         <div class="container-search">
-          <paper-dropdown-menu
-            no-label-float
-            no-animations
-            noink
-            horizontal-align="left"
-            class="run-dropdown"
-            data-id="bench-dropdown"
-            label="Select nodes"
-          >
-            <paper-listbox class="dropdown-content" slot="dropdown-content">
-              <template is="dom-repeat" items="[[Bench_unmatched]]">
-                <paper-item on-click="_observeBenchUnMatchedNode">[[item]]</paper-item>
-              </template>
-            </paper-listbox>
-          </paper-dropdown-menu>
-          <span class="counter">共 [[Bench_unmatched.length]] 项</span>
+          <vaadin-combo-box
+            label="标杆侧未匹配节点([[Bench_unmatched.length]])"
+            items="[[Bench_unmatched]]"
+            value="{{selectedBenchUnmatched}}"
+            on-change="_observeBenchUnMatchedNode"
+          ></vaadin-combo-box>
+          <span class="counter" style="padding-top: 30px;">共 [[Bench_unmatched.length]] 项</span>
           <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
           <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
-    
         </div>
       </template>
      </div>
@@ -1006,6 +985,14 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   selectedMatchedNPUNode: string = '';
   selectedMatchedBenchNode: string = '';
   @property({
+    type: String,
+    notify: true,
+  })
+  selectedMenuNode: string = '';
+  selectedBenchUnmatched: string = '';
+  selectedPrecisionNode: string = '';
+  selectedOverflowNode: string = '';
+  @property({
     type: Boolean,
   })
   showSessionRunsDropdown: boolean = true;
@@ -1037,6 +1024,11 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   nodeName: any;
   @property({ type: Object })
   menu: any;
+  menuItem: any;
+  menuSideItem = [
+    { label: '待调试侧', value: '0' },
+    { label: '标杆侧', value: '1' },
+  ];
   @property({ type: Object })
   unmatched: any = [];
   NPU_unmatched: any = [];
@@ -1046,7 +1038,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   matched: any = [];
   matchedlist: any = [];
   @property({ type: Object })
-  precisionmenu: any = [];
+  precisionmenu: any = ['111','222'];
   overflowmenu: any = [];
   @property({ type: Number })
   selectedSide: number = 0;
@@ -1160,13 +1152,25 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       this.set('matched', this.matched);
     }
   }
-  _observePrecsionNode(event) {
+  _observeMenuNode() {
+    let prefix = '';
+    const hasBNode = this.renderHierarchy.renderedOpNames.some((name: string) => name.startsWith('B___'));
+    if (hasBNode) {
+      prefix = this.selectedSide === 0 ? 'N___' : 'B___';
+    }
+    const node = prefix + this.selectedMenuNode;
+    this.set('selectedNode', node);
+  }
+  _observeMenuSideItem() {
+    this.set('selectedMenuNode', '');
+  }
+  _observePrecsionNode() {
     let prefix = '';
     const hasBNode = this.renderHierarchy.renderedOpNames.some((name: string) => name.startsWith('B___'));
     if (hasBNode) {
       prefix = 'N___';
     }
-    const node = prefix + event.model.item;
+    const node = prefix + this.selectedPrecisionNode;
     this.set('selectedNode', node);
   }
   _observeNPUUnMatchedNode(event) {
@@ -1179,13 +1183,13 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     this.set('selectedNPUNode', node);
     this.set('selectedNode', node);
   }
-  _observeBenchUnMatchedNode(event) {
+  _observeBenchUnMatchedNode() {
     let prefix = '';
     const hasBNode = this.renderHierarchy.renderedOpNames.some((name: string) => name.startsWith('B___'));
     if (hasBNode) {
       prefix = 'B___';
     }
-    const node = prefix + event.model.item;
+    const node = prefix + this.selectedBenchUnmatched;
     this.set('selectedBenchNode', node);
     this.set('selectedNode', node);
   }
@@ -1234,11 +1238,11 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     // 如果没找到 node
     return null; // 返回 null 或其他指示未找到的值
   }
-  _searchNpu() {
-    this.selectedSide = 0;
-  }
-  _searchBench() {
-    this.selectedSide = 1;
+  @observe('menu', 'selectedSide')
+  _getMenuItem() {
+    if (this.menu) {
+      this.set('menuItem', this.menu[this.selectedSide])
+    }
   }
   showDynamicDialog(message) {
     // 检查是否已经有显示的对话框，避免重复添加
@@ -1292,8 +1296,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
     }
     const prefix = isUnmatched ? 'B___' : 'N___';
-    const hasBNode =
-      !isUnmatched && this.renderHierarchy.renderedOpNames.some((name: string) => name.startsWith('B___'));
+    const hasBNode = this.renderHierarchy.renderedOpNames.some((name: string) => name.startsWith('B___'));
     const showDialog = (message: string) => {
       this.showDynamicDialog(message);
     };
@@ -1513,9 +1516,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   // 写一个如果切换数据清除所有checkbox和所有this.selectColor
   @observe('selection')
   _clearAllToggleCheckbox() {
-    this._searchNpu();
-    const dropdown = this.$.dropdown as any;
-    dropdown.selected = 0;
+    this.set('selectedSide', 0)
     const allCheckboxes = this.shadowRoot?.querySelectorAll('paper-checkbox');
     if (allCheckboxes) {
       allCheckboxes.forEach((checkbox) => {
@@ -1564,7 +1565,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       const screenPath = 'screen?' + String(params);
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
-        this.precisionmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
+        const precisionmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
+        this.set('precisionmenu', precisionmenu)
       } catch (e) {
         console.error('Parse tooltips failed, please check the format of tooltips in the input vis file');
       }
