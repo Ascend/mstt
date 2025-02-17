@@ -369,25 +369,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         pointer-events: auto !important;
       }
 
-      .legend-clarifier {
-        color: #266236;
-        cursor: pointer;
-        height: 16px;
-        width: 16px;
-        margin-left: 4px;
-        display: inline-block;
-        text-decoration: underline;
-        background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDIwMDAgMjAwMCI+PHBhdGggZmlsbD0iIzc5Nzk3OSIgZD0iTTk3MSAxMzY4cTE4IDAgMzEgMTIgMTIgMTMgMTIgMzF2MTQzcTAgMTgtMTIgMzEtMTMgMTItMzEgMTJIODI3cS0xNyAwLTMwLTEyLTEzLTEzLTEzLTMxdi0xNDNxMC0xOCAxMy0zMSAxMy0xMiAzMC0xMmgxNDR6bTEyMi03NDJxODYgNDMgMTM4IDExNSA1MiA3MSA1MiAxNjEgMCA5Ny01NyAxNjUtMzYgNDAtMTE5IDg3LTQzIDI1LTU3IDM5LTI1IDE4LTI1IDQzdjU5SDc3NHYtNzBxMC04MiA1Ny0xNDAgMzItMzIgMTA4LTc1bDctNHE1NC0zMiA3NS01MCAyNS0yNSAyNS01NyAwLTQzLTQ0LTcyLTQ1LTI5LTEwMS0yOXQtOTUgMjVxLTMyIDIyLTc5IDgzLTExIDExLTI3IDE0LTE2IDQtMzAtN2wtMTAxLTc1cS0xNC0xMS0xNi0yOXQ1LTMycTY4LTk3IDE1NS0xNDYgODYtNDggMjA4LTQ4IDg2IDAgMTcyIDQzem01NzYgMjlxMTIxIDIwNCAxMjEgNDQ1IDAgMjQwLTEyMSA0NDUtMTIwIDIwNC0zMjUgMzI1LTIwNCAxMjAtNDQ1IDEyMC0yNDAgMC00NDUtMTIwLTIwNC0xMjEtMzI1LTMyNVE5IDEzNDAgOSAxMTAwcTAtMjQxIDEyMC00NDUgMTIxLTIwNSAzMjUtMzI1IDIwNS0xMjEgNDQ1LTEyMSAyNDEgMCA0NDUgMTIxIDIwNSAxMjAgMzI1IDMyNXptLTE0OSA4MDRxOTctMTY1IDk3LTM1OXQtOTctMzU5cS05Ny0xNjUtMjYyLTI2MnQtMzU5LTk3cS0xOTQgMC0zNTkgOTdUMjc4IDc0MXEtOTcgMTY1LTk3IDM1OXQ5NyAzNTlxOTcgMTY1IDI2MiAyNjJ0MzU5IDk3cTE5NCAwIDM1OS05N3QyNjItMjYyeiIvPjwvc3ZnPg==');
-      }
-
-      .legend-clarifier paper-tooltip {
-        width: 150px;
-      }
-
-      .custom-tooltip {
-        font-size: 12px;
-      }
-
       /** Otherwise, polymer UI controls appear atop node search. */
       tf-graph-node-search {
         z-index: 1;
@@ -397,9 +378,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       paper-dropdown-menu {
         flex-grow: 1;
       }
-
       
-
       .tabs {
         display: flex;
         border-bottom: 1px solid #ccc;
@@ -930,63 +909,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           </template>
         </iron-collapse>
       </template>
-    </div>
-    <div class="holder">
-      <button class="legend-toolbar" on-click="_toggleLegendOpen">
-        <span class="toggle-legend-text">Legend</span>
-        <iron-icon icon="[[_getToggleLegendIcon(_legendOpened)]]" class="toggle-legend-button"> </iron-icon>
-      </button>
-      <iron-collapse opened="[[_legendOpened]]" class="legend-content">
-        <!-- Color-mode-specific legend items -->
-        <div class="color-text">
-          <div class="color-legend-row">
-            <tf-graph-icon type="META" height="16" fill-override="#eee" stroke-override="#a6a6a6"></tf-graph-icon>
-            <span class="color-legend-value">Module or Operators</span>
-          </div>
-        </div>
-
-        <!-- Common legend items -->
-        <div>
-          <table>
-            <tbody>
-              <tr>
-                <td>
-                  <tf-graph-icon type="OP" height="16"></tf-graph-icon>
-                </td>
-                <td>
-                  Unexpanded Module or Operators
-                  <div class="legend-clarifier">
-                    <paper-tooltip animation-delay="0" position="right" offset="0">
-                      <div class="custom-tooltip">
-                        Unexpandable Node: It can be an Api, operator or module. It cannot be expanded because it has no
-                        subnodes
-                      </div>
-                    </paper-tooltip>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <tf-graph-icon type="API_LIST" height="16"></tf-graph-icon>
-                </td>
-                <td>
-                  Api List
-                  <div class="legend-clarifier">
-                    <paper-tooltip animation-delay="0" position="right" offset="0">
-                      <div class="custom-tooltip">Apis between modules</div>
-                    </paper-tooltip>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <svg class="icon"></svg>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </iron-collapse>
     </div>
   `;
   @property({
