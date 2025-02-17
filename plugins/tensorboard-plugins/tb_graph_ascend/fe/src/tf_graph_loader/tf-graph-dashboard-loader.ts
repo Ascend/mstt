@@ -193,17 +193,17 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             } catch (e) {
               console.error('Parse tooltips failed, please check the format of tooltips in the input vis file');
             }
-            if (typeof compoments.Menu === 'string') {
-              const toolTipObject = JSON.parse(compoments.ToolTip);
+            if (typeof components.Menu === 'string') {
+              const toolTipObject = JSON.parse(components.ToolTip);
               this._setTooltips(toolTipObject); // equals to set('tooltips', tooltips)
             }
-            this._setMenu(compoments.Menu);
-            this._setColors(compoments.Colors);
-            this._setColorset(Object.entries(compoments.Colors));
-            this._setUnmatched(compoments.UnMatchedNode);
-            this._setMatchedlist(compoments.match);
-            tf_graph_node.getColors(compoments.Colors);
-            const microstepsCount = Number(compoments.MicroSteps);
+            this._setMenu(components.Menu);
+            this._setColors(components.Colors);
+            this._setColorset(Object.entries(components.Colors));
+            this._setUnmatched(components.UnMatchedNode);
+            this._setMatchedlist(components.match);
+            tf_graph_node.getColors(components.Colors);
+            const microstepsCount = Number(components.MicroSteps);
             if (microstepsCount) {
               const microstepsArray = ['ALL', ...Array.from({ length: microstepsCount }, (_, index) => index)];
               this._setMicrosteps(microstepsArray);

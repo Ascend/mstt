@@ -396,6 +396,15 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       paper-dropdown-menu {
         flex-grow: 1;
       }
+      .unmatched-node{
+        margin-top: 20px; 
+        padding-top:10px;
+        border-top:1px dashed #ccc;
+      }
+      .matched-node{
+        margin-top: 20px; 
+      }
+      
 
       .tabs {
         display: flex;
@@ -472,7 +481,12 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
 
       .no-arrow::before {
-        content: none; // 不显示三角形
+        content: none; 
+      }
+
+      .directory-list{
+        margin-top:20px;
+        border-top:1px dashed #ccc;
       }
 
       summary::before {
@@ -527,6 +541,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         margin-right: 5px;
       }
 
+
       paper-checkbox {
         --paper-checkbox-unchecked-color: gray; /* 选中时的颜色 */
       }
@@ -534,7 +549,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
     <div class="tabs">
       <button class="tab-button" on-tap="_showNodeControls">设置</button>
-      <button class="tab-button" on-tap="_showDirectoryStructure">目录</button>
+      <button class="tab-button" on-tap="_showMatch">匹配</button>
     </div>
     <div id="nodes-content" class="tab-content">
       <div class="allcontrols">
@@ -615,7 +630,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           </template>
         </div>
       </div>
-     <div class="control-holder" style="display: flex; align-items: center;">
+      <div class="control-holder" style="display: flex; align-items: center;">
           <tf-graph-node-search
             selected-node="{{selectedNode}}"
             expand-node="{{expandNode}}"
@@ -629,7 +644,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
               <paper-item value="标杆" on-click="_searchBench">Bench</paper-item>
             </paper-listbox>
           </paper-dropdown-menu>
-        </div>
+       </div>
      <div class='container-wrapper'>
         <template is="dom-if" if="{{colorSetChanged.length}}">
           <div class="container" style="display: flex; flex-direction: column;">
@@ -732,14 +747,83 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           <span class="counter-total" title='共 [[Bench_unmatched.length]] 项'>共 [[Bench_unmatched.length]] 项</span>
           <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
           <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
-    
         </div>
       </template>
      </div>
     </div>
-    </div>
     <div id="directory-content" class="tab-content hidden">
-      <div id="menubox" style="padding-top: 10px">
+    
+    </div>
+    <div id="match-content" class="tab-content hidden">
+      <div class='matched-node'>
+        <div class="title">未匹配节点:</div>
+        <template is="dom-if" if="{{NPU_unmatched || NPU_unmatched === ''}}">
+          <div class="container" style="display: flex; align-items: center;">
+            <div class="title">NPU <span class="counter">([[NPU_unmatched.length]])</span></div>
+            <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
+              <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedNpuMatchMenu}}">
+                <template is="dom-repeat" items="[[NPU_unmatched]]">
+                  <paper-item on-click="_observeNPUUnMatchedNode">[[item]]</paper-item>
+                </template>
+              </paper-listbox>
+            </paper-dropdown-menu>
+          </div>
+        </template>
+        <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
+          <div class="container" style="display: flex; align-items: center;">
+            <div class="title">标杆 <span class="counter">([[Bench_unmatched.length]])</span></div>
+            <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
+              <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedBenchMatchMenu}}">
+                <template is="dom-repeat" items="[[Bench_unmatched]]">
+                  <paper-item on-click="_observeBenchUnMatchedNode">[[item]]</paper-item>
+                </template>
+              </paper-listbox>
+            </paper-dropdown-menu>
+          </div>
+      </template>
+        <div><button on-click="_handleMatchedNodesClick">匹配节点</button></div>
+      </div>
+      <div class='unmatched-node'>
+        <div class="title">已匹配节点:</div>
+        <template is="dom-if" if="{{matched || matched === ''}}">
+          <div class="container" style="display: flex; align-items: center;">
+            <div class="title">匹配列表 <span class="counter">([[matched.length]])</span></div>
+            <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
+              <paper-listbox class="dropdown-content" slot="dropdown-content">
+                <template is="dom-repeat" items="[[matched]]">
+                  <paper-item>[[item]]</paper-item>
+                </template>
+              </paper-listbox>
+            </paper-dropdown-menu>
+          </div>
+        </template>
+        <template is="dom-if" if="{{NPU_matched || NPU_matched === ''}}">
+          <div class="container" style="display: flex; align-items: center;">
+            <div class="title">NPU <span class="counter">([[NPU_matched.length]])</span></div>
+            <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
+              <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedUnMatchMenu}}">
+                <template is="dom-repeat" items="[[NPU_matched]]">
+                  <paper-item on-click="_observeNPUMatchedNode">[[item]]</paper-item>
+                </template>
+              </paper-listbox>
+            </paper-dropdown-menu>
+          </div>
+        </template>
+        <template is="dom-if" if="{{Bench_matched || Bench_matched === ''}}">
+          <div class="container" style="display: flex; align-items: center;">
+            <div class="title">标杆 <span class="counter">([[Bench_matched.length]])</span></div>
+            <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
+              <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedUnMatchMenu}}">
+                <template is="dom-repeat" items="[[Bench_matched]]">
+                  <paper-item on-click="_observeBenchMatchedNode">[[item]]</paper-item>
+                </template>
+              </paper-listbox>
+            </paper-dropdown-menu>
+          </div>
+        </template>
+        <div><button on-click="_handleUnMatchedNodesClick">取消匹配</button></div>
+      </div>
+      <div id="menubox" class='directory-list' style="padding-top: 10px">
         <details>
           <summary id="root" on-click="_getdata">目录</summary>
         </details>
@@ -1112,6 +1196,9 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
   _showSearchStructure() {
     this._showTabContent('搜索', 'search-content');
+  }
+  _showMatch() {
+    this._showTabContent('匹配', 'match-content');
   }
 
   _onGraphTypeChangedByUserGesture() {
