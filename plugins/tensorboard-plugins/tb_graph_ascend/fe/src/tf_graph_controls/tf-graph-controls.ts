@@ -14,6 +14,7 @@ limitations under the License.
 ==============================================================================*/
 import '@vaadin/icon';
 import '@vaadin/icons';
+import '@vaadin/details';
 import * as d3 from 'd3';
 import { customElement, property, observe } from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
@@ -396,14 +397,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       paper-dropdown-menu {
         flex-grow: 1;
       }
-      .unmatched-node{
-        margin-top: 20px; 
-        padding-top:10px;
-        border-top:1px dashed #ccc;
-      }
-      .matched-node{
-        margin-top: 20px; 
-      }
+
       
 
       .tabs {
@@ -425,6 +419,15 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         border-bottom: 3px solid orange; /* 聚焦时显示橙色线条 */
       }
 
+      .matched-button{
+        display:flex;
+        justify-content: end;
+        margin-top: 10px;
+      }
+      .matched-button button{
+        border: 1px solid #ccc;
+        cursor: pointer;
+      }
       .tab-content {
         background:rgb(255,255,255);
         padding:0 20px;
@@ -448,6 +451,11 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         max-height: 20px;
         max-width: 20px;
         padding: 0;
+      }
+
+      .vaadin-details-matched vaadin-details-summary{
+        font-size: 14px;
+        color:black;
       }
 
       details {
@@ -484,10 +492,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         content: none; 
       }
 
-      .directory-list{
-        margin-top:20px;
-        border-top:1px dashed #ccc;
-      }
 
       summary::before {
         content: '';
@@ -756,20 +760,20 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     </div>
     <div id="match-content" class="tab-content hidden">
       <div class='matched-node'>
-        <div class="title">未匹配节点:</div>
-        <template is="dom-if" if="{{NPU_unmatched || NPU_unmatched === ''}}">
-          <div class="container" style="display: flex; align-items: center;">
-            <div class="title">NPU <span class="counter">([[NPU_unmatched.length]])</span></div>
-            <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
-              <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedNpuMatchMenu}}">
-                <template is="dom-repeat" items="[[NPU_unmatched]]">
-                  <paper-item on-click="_observeNPUUnMatchedNode">[[item]]</paper-item>
-                </template>
-              </paper-listbox>
-            </paper-dropdown-menu>
-          </div>
-        </template>
-        <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
+        <vaadin-details class='vaadin-details-matched' summary="未匹配节点" opened>
+          <template is="dom-if" if="{{NPU_unmatched || NPU_unmatched === ''}}">
+            <div class="container" style="display: flex; align-items: center;">
+              <div class="title">NPU <span class="counter">([[NPU_unmatched.length]])</span></div>
+              <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
+                <paper-listbox class="dropdown-content" slot="dropdown-content" selected="{{_selectedNpuMatchMenu}}">
+                  <template is="dom-repeat" items="[[NPU_unmatched]]">
+                    <paper-item on-click="_observeNPUUnMatchedNode">[[item]]</paper-item>
+                  </template>
+                </paper-listbox>
+              </paper-dropdown-menu>
+            </div>
+          </template>
+          <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
           <div class="container" style="display: flex; align-items: center;">
             <div class="title">标杆 <span class="counter">([[Bench_unmatched.length]])</span></div>
             <paper-dropdown-menu no-label-float no-animations noink horizontal-align="left" class="run-dropdown">
@@ -781,10 +785,11 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             </paper-dropdown-menu>
           </div>
       </template>
-        <div><button on-click="_handleMatchedNodesClick">匹配节点</button></div>
-      </div>
+          <div class='matched-button'><button on-click="_handleMatchedNodesClick">匹配节点</button></div>
+        </vaadin-details>
+        </div>
       <div class='unmatched-node'>
-        <div class="title">已匹配节点:</div>
+        <vaadin-details class='vaadin-details-matched' summary="已匹配节点" opened>
         <template is="dom-if" if="{{matched || matched === ''}}">
           <div class="container" style="display: flex; align-items: center;">
             <div class="title">匹配列表 <span class="counter">([[matched.length]])</span></div>
@@ -821,9 +826,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             </paper-dropdown-menu>
           </div>
         </template>
-        <div><button on-click="_handleUnMatchedNodesClick">取消匹配</button></div>
+        <div class='matched-button'><button on-click="_handleUnMatchedNodesClick">取消匹配</button></div>
+        </vaadin-details>
       </div>
-      <div id="menubox" class='directory-list' style="padding-top: 10px">
+      <div id="menubox" class='directory-list'>
         <details>
           <summary id="root" on-click="_getdata">目录</summary>
         </details>
