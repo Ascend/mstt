@@ -157,12 +157,12 @@ class TfVaadinTable extends PolymerElement {
       root.innerHTML = `<span class='${className}'>${rowData.item[column.path]}</span>`;
       return;
     }
-    let tooltip = rowData.item[column.path] || null;
+    let tooltip = rowData.item[column.path] || '-';
     if (this.tooltips && this.tooltips[column.path]) {
       tooltip = this.tooltips[column.path] + ':\n' + tooltip;
     }
     root.title = tooltip;
-    root.textContent = rowData.item[column.path] || 'null';
+    root.textContent = rowData.item[column.path] || '-';
   }
 
   handleGridClick(e: MouseEvent) {

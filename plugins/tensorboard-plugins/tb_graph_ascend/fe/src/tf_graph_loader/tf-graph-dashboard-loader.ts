@@ -194,9 +194,11 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             } catch (e) {
               console.error('Parse tooltips failed, please check the format of tooltips in the input vis file');
             }
-            const toolTipObject = JSON.parse(compoments.ToolTip);
+            if (typeof compoments.Menu === 'string') {
+              const toolTipObject = JSON.parse(compoments.ToolTip);
+              this._setTooltips(toolTipObject); // equals to set('tooltips', tooltips)
+            }
             this._setMenu(compoments.Menu);
-            this._setTooltips(toolTipObject); // equals to set('tooltips', tooltips)
             this._setColors(compoments.Colors);
             this._setColorset(Object.entries(compoments.Colors));
             this._setUnmatched(compoments.UnMatchedNode);
