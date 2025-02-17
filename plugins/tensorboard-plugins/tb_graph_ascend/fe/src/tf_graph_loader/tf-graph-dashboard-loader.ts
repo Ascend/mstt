@@ -16,7 +16,6 @@ limitations under the License.
 import { customElement, observe, property } from '@polymer/decorators';
 import { PolymerElement } from '@polymer/polymer';
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
-import { getRouter } from '../tf_backend/router';
 import * as tf_graph_common from '../tf_graph_common/common';
 import * as tf_graph from '../tf_graph_common/graph';
 import * as tf_graph_hierarchy from '../tf_graph_common/hierarchy';
@@ -31,7 +30,7 @@ interface GraphRunTag {
   tag: string | null;
 }
 
-interface Compoments {
+interface Components {
   Menu: object;
   ToolTip: '';
   Colors: object;
@@ -175,12 +174,12 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         if (tag) params.set('tag', tag);
         params.set('batch', String(batch === -1 ? -1 : batch - 1));
         params.set('step', String(step === -1 ? -1 : step - 1));
-        const compomentsPath = getRouter().pluginRouteForSrc('graph_ascend', '/compoments', params);
+        const componentsPath = 'components?' + String(params);
         params.set('node', 'root');
-        const graphPath = getRouter().pluginRouteForSrc('graph_ascend', '/subgraph', params);
-        tf_graph_parser.fetchPbTxt(compomentsPath).then(
-          function (compomentsStr: BufferSource | undefined) {
-            let compoments: Compoments = {
+        const graphPath = 'subgraph?' + String(params);
+        tf_graph_parser.fetchPbTxt(componentsPath).then(
+          function (componentsStr: BufferSource | undefined) {
+            let components: Components = {
               Menu: [],
               ToolTip: '',
               Colors: {},
@@ -190,7 +189,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
               match: [],
             };
             try {
-              compoments = JSON.parse(new TextDecoder().decode(compomentsStr).replace(/'/g, '"')) as Compoments;
+              components = JSON.parse(new TextDecoder().decode(componentsStr).replace(/'/g, '"')) as Components;
             } catch (e) {
               console.error('Parse tooltips failed, please check the format of tooltips in the input vis file');
             }
@@ -211,9 +210,9 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             } else {
               this._setMicrosteps([]);
             }
-            const steplistCount = Number(compoments.MicroSteps);
+            const steplistCount = Number(components.MicroSteps);
             if (steplistCount) {
-              this._setSteplist(compoments.StepList);
+              this._setSteplist(components.StepList);
             } else {
               this._setSteplist([]);
             }
@@ -248,7 +247,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const params = new URLSearchParams();
         params.set('tag', tag!);
         params.set('run', run);
-        const metadataPath = getRouter().pluginRouteForSrc('graph_ascend', '/run_metadata', params);
+        const metadataPath = 'run_metadata?' + String(params);
         return maybeFetchGraphPromise.then(() => this._readAndParseMetadata(metadataPath));
       }
       default:
