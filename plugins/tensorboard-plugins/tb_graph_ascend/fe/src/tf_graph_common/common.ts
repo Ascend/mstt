@@ -208,3 +208,5 @@ export let globalTooltips: { [key: string]: string } = {};
 export const NPU_PREFIX = 'N___';
 // 标杆侧模型的节点前缀
 export const BENCH_PREFIX = 'B___';
+// 未匹配节点颜色
+export const UNMATCHED_COLOR = '#C7C7C7'

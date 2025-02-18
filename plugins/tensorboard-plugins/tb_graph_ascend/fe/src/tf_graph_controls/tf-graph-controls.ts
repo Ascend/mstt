@@ -25,7 +25,7 @@ import '../polymer/irons_and_papers';
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import * as tb_debug from '../tb_debug';
 import '../tf_dashboard_common/tensorboard-color';
-import { SelectionType, NPU_PREFIX, BENCH_PREFIX } from '../tf_graph_common/common';
+import { SelectionType, NPU_PREFIX, BENCH_PREFIX, UNMATCHED_COLOR } from '../tf_graph_common/common';
 import * as tf_graph_proto from '../tf_graph_common/proto';
 import * as tf_graph_render from '../tf_graph_common/render';
 import '../tf_graph_common/tf-graph-icon';
@@ -1736,7 +1736,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       };
     }
     // 无匹配节点图例一定存在
-    newColorsList['#C7C7C7'] = {
+    newColorsList[UNMATCHED_COLOR] = {
       value: [],
       description: '对比过程中节点未匹配上',
     };
@@ -1745,10 +1745,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     let newColorSetChanged: any[] = [];
     Object.entries(newColorsList).forEach(([color, details]) => {
       let detailsTyped = details as { value: string };
-      if (color === '#C7C7C7') {
+      if (color === UNMATCHED_COLOR) {
         detailsTyped.value = '无匹配节点';
       }
-      let colorset: any[] = [color, detailsTyped];
+      const colorset: any[] = [color, detailsTyped];
       newColorSetChanged.push(colorset);
     });
     this.set('colorSetChanged', newColorSetChanged);
@@ -2191,7 +2191,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             summary.style.backgroundColor = color;
             break;
           } else {
-            summary.style.backgroundColor = '#C7C7C7';
+            summary.style.backgroundColor = UNMATCHED_COLOR;
           }
         }
         summary.textContent = nodeNameWithoutPrefix;

@@ -158,8 +158,9 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
       .on('mouseover', (d, i, nodes) => {
         if (d.action === 'rank') {
           const parentLi = d3.select(nodes[i]);
-          // 检查是否已经有子菜单，防止重复添加
+          // 第一项是expand，rank一定从第二项开始，所以是i-1
           const id = decodedObj[i - 1]?.communications_type || decodedObj.communications_type;
+          // 检查是否已经有子菜单，防止重复添加
           if (!parentLi.select(`#submenu-${id}`).empty()) return;
           // 动态生成子菜单
           let nodeInfo: Record<string, [number, string]>;
