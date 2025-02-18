@@ -2025,10 +2025,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             paperTooltip.setAttribute('offset', '0');
             divInPaperTooltip.className = 'custom-tooltip';
             divInPaperTooltip.textContent = detailsArray[0].description;
-            if (detailsArray[0].value[0] !== undefined) {
-              td2.textContent = detailsArray[0].value[0] + '-' + detailsArray[0].value[1];
-            } else {
+            if (detailsArray[0].value === '无匹配节点') {
               td2.textContent = '无匹配节点';
+            } else {
+              td2.textContent = detailsArray[0].value[0] + '-' + detailsArray[0].value[1];
             }
             tbody.appendChild(tr);
             tr.appendChild(td);
