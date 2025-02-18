@@ -675,7 +675,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           value="{{selectedPrecisionNode}}"
           on-change="_observePrecsionNode"
         ></vaadin-combo-box>
-        <span class="counter" style="padding-top: 25px;">共 [[precisionmenu.length]] 项</span>
+        <span class="counter" style="padding-top: 25px;"></span>
         <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
         <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
       </div>
@@ -704,7 +704,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           value="{{selectedOverflowNode}}"
           on-change="_observePrecsionNode"
         ></vaadin-combo-box>
-        <span class="counter" style="padding-top: 25px;">共 [[overflowmenu.length]] 项</span>
+        <span class="counter" style="padding-top: 25px;"></span>
         <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
         <vaadin-icon data-action="next"  title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
       </div>
@@ -718,7 +718,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             value="{{selectedBenchUnmatched}}"
             on-change="_observeBenchUnMatchedNode"
           ></vaadin-combo-box>
-          <span class="counter" style="padding-top: 25px;">共 [[Bench_unmatched.length]] 项</span>
+          <span class="counter" style="padding-top: 25px;"></span>
           <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
           <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
         </div>
