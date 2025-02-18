@@ -1116,7 +1116,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
   @observe('colorset')
   _observe() {
-    console.log('colorset', this.colorset);
     if (this.colorset.length !== 0) {
       const colorsets = this.colorset;
       for (const item of colorsets) {
