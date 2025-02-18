@@ -125,12 +125,12 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
         if (type === 'receive') return '数据接收';
         return '数据发送接收';
       };
-    
+
       // 如果 communicationsType 存在，直接处理
       if (communicationsType) {
         const titleText = getTitleText(communicationsType);
         menuOptions.push({ text: titleText, action: 'rank' });
-      } 
+      }
       // 如果 decodedObj 中存在 communications_type，遍历处理
       else if (decodedObj[0].communications_type) {
         decodedObj.forEach((item) => {
@@ -162,9 +162,9 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
           const id = decodedObj[i - 1]?.communications_type || decodedObj.communications_type;
           if (!parentLi.select(`#submenu-${id}`).empty()) return;
           // 动态生成子菜单
-          let nodeInfo: Record<string, [number, string]>
+          let nodeInfo: Record<string, [number, string]>;
           if (decodedObj[0]?.communications_type) {
-            nodeInfo= decodedObj[i - 1]?.nodes_info;
+            nodeInfo = decodedObj[i - 1]?.nodes_info;
           } else {
             nodeInfo = decodedObj.nodes_info;
           }
@@ -195,7 +195,7 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
             ...submenuStyles1,
             top: '54px', // 第二个项
           };
-          
+
           // 创建第三个样式对象，只修改 top 属性
           const submenuStyles3 = {
             ...submenuStyles1,
@@ -216,7 +216,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
           const submenuStyles = [submenuStyles1, submenuStyles2, submenuStyles3];
 
           // 创建子菜单
-          const submenu = parentLi.append('ul')
+          const submenu = parentLi
+            .append('ul')
             .attr('class', 'submenu')
             .attr('id', `submenu-${id}`) // 动态生成唯一的 id
             .call(setStyle, submenuStyles[i - 1]);

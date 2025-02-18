@@ -15,7 +15,7 @@ limitations under the License.
 import '@vaadin/icon';
 import '@vaadin/icons';
 import '@vaadin/vaadin-combo-box';
-import '@vaadin/vaadin-select'
+import '@vaadin/vaadin-select';
 import * as d3 from 'd3';
 import { customElement, property, observe } from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
@@ -907,8 +907,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   })
   selection: object;
   /**
- * @type {SelectionType}
- */
+   * @type {SelectionType}
+   */
   @property({ type: String })
   _selectedGraphType: string = SelectionType.OP_GRAPH;
   @property({ type: Object })
@@ -1035,7 +1035,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   _colorSetting: boolean = true; // 颜色设置按钮
 
   // 上传文件
-  @property({type: Object, notify: true })
+  @property({ type: Object, notify: true })
   selectedFile: object;
   @property({ type: Boolean })
   showUploadButton: boolean = false;
@@ -1116,7 +1116,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
   @observe('colorset')
   _observe() {
-    console.log('colorset', this.colorset)
+    console.log('colorset', this.colorset);
     if (this.colorset.length !== 0) {
       const colorsets = this.colorset;
       for (const item of colorsets) {
@@ -1239,7 +1239,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   @observe('menu', 'selectedSide')
   _getMenuItem() {
     if (this.menu) {
-      this.set('menuItem', this.menu[Number(this.selectedSide)])
+      this.set('menuItem', this.menu[Number(this.selectedSide)]);
     }
   }
   showDynamicDialog(message) {
@@ -1514,7 +1514,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   // 写一个如果切换数据清除所有checkbox和所有this.selectColor
   @observe('selection')
   _clearAllToggleCheckbox() {
-    this.set('selectedSide', '0')
+    this.set('selectedSide', '0');
     const allCheckboxes = this.shadowRoot?.querySelectorAll('paper-checkbox');
     if (allCheckboxes) {
       allCheckboxes.forEach((checkbox) => {
@@ -1564,7 +1564,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
         const precisionmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
-        this.set('precisionmenu', precisionmenu)
+        this.set('precisionmenu', precisionmenu);
       } catch (e) {
         console.error('Parse tooltips failed, please check the format of tooltips in the input vis file');
       }
@@ -1742,16 +1742,16 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     };
     // 更新颜色列表
     this.set('colors', newColorsList);
-    let newColorSetChanged: any[] = []
+    let newColorSetChanged: any[] = [];
     Object.entries(newColorsList).forEach(([color, details]) => {
       let detailsTyped = details as { value: string };
       if (color === '#C7C7C7') {
-        detailsTyped.value = '无匹配节点'
+        detailsTyped.value = '无匹配节点';
       }
-      let colorset: any[] = [color, detailsTyped]
-      newColorSetChanged.push(colorset)
-    })
-    this.set('colorSetChanged', newColorSetChanged)
+      let colorset: any[] = [color, detailsTyped];
+      newColorSetChanged.push(colorset);
+    });
+    this.set('colorSetChanged', newColorSetChanged);
     const params = new URLSearchParams();
     params.set('colors', JSON.stringify(newColorsList));
     const colorsPath = 'setNewColors?' + String(params);
