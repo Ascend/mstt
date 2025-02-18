@@ -253,8 +253,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
             )
             inaccuracy = node_data.get(screen) if node_data is not None else None
             # 如果 inaccuracy 为 None，直接检查是否符合条件
-            if inaccuracy is None:
-                if precision_none == 1 and (node_data is None or not node_data.get('overflow_level', True)) and not matched:
+            if inaccuracy is None and precision_none == 1:
+                if (node_data is None or not node_data.get('overflow_level', True)) and not matched:
                     inaccuracy_node_ids.append(node)
                 continue  # 跳过后续的处理，进入下一个 node
 
