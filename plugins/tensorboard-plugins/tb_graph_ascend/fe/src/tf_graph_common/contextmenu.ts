@@ -161,8 +161,6 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
           // 检查是否已经有子菜单，防止重复添加
           const id = decodedObj[i - 1]?.communications_type || decodedObj.communications_type;
           if (!parentLi.select(`#submenu-${id}`).empty()) return;
-          console.log(parentLi)
-          console.log(parentLi.select(`#submenu-${id}`))
           // 动态生成子菜单
           let nodeInfo: Record<string, [number, string]>
           if (decodedObj[0]?.communications_type) {
@@ -171,8 +169,6 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
             nodeInfo = decodedObj.nodes_info;
           }
           const subMenuOptions: { text: string; action: string; color: string }[] = []; // 定义 subMenuOptions 数组的类型
-          console.log('nodeInfo', nodeInfo)
-          console.log('i', i)
           for (const [key, value] of Object.entries(nodeInfo)) {
             const rank = `rank${key}`;
             const screen = getColorByPrecisionIndex(String(value[0]));
