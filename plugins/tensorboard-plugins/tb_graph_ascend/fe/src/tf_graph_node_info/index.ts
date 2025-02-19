@@ -196,7 +196,7 @@ class TfGraphNodeInfo extends PolymerElement {
   _matchedNode: any;
 
   @property({ type: String })
-  selectedNode: string;
+  selectedNode: string = '';
 
   @property({ type: Object })
   selection: any;

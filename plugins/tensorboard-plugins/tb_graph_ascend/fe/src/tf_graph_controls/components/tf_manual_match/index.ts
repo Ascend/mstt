@@ -17,8 +17,14 @@
 import '@vaadin/button';
 import '@vaadin/details';
 import '@vaadin/combo-box';
+import { isEmpty } from 'lodash';
+import { Notification } from '@vaadin/notification';
 import { PolymerElement, html } from '@polymer/polymer';
-import { customElement, property } from '@polymer/decorators';
+import * as tf_graph_render from '../../../tf_graph_common/render';
+import { customElement, property, observe } from '@polymer/decorators';
+import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common'
+import useMatched from './useMatched';
+import type { useMatchedType } from './useMatched';
 @customElement('tf-manual-match')
 class legend extends PolymerElement {
     // 定义模板
@@ -47,6 +53,7 @@ class legend extends PolymerElement {
                 vaadin-combo-box::part(toggle-button){
                     font-size: 14px;
                 }
+
                 .vaadin-details vaadin-details-summary{
                     font-size: 14px;
                     color: #333333;
@@ -60,21 +67,26 @@ class legend extends PolymerElement {
                     color:rgb(31, 31, 31);
                     font-weight: 500;
                 }
+  
             </style>
             <div class='matched-node'>
                 <vaadin-details class='vaadin-details' summary="未匹配节点" opened>
                     <vaadin-combo-box
                         class='vaadin-details-selected'
-                        label="NPU"
-                        items="[[unMatchedNodes]]"
+                        label="调试侧([[npuUnMatchedNodes.length]])"
+                        items="[[npuUnMatchedNodes]]"
+                        value="{{selectedNpuUnMatchedNode}}"
+                        on-change="_changeNpuUnMatchedNode"
                     ></vaadin-combo-box>
                     <vaadin-combo-box
                         class='vaadin-details-selected'
-                        label="标杆"
-                        items="[[unMatchedNodes]]"
+                        label="标杆侧([[beachUnMatchedNodes.length]])"
+                        items="[[beachUnMatchedNodes]]"
+                        value="{{selectedBeachUnMatchedNode}}"
+                        on-change="_changeBeachUnMatchedNode"
                     ></vaadin-combo-box>
                     <div class='match-button'>
-                        <vaadin-button theme="secondary small">点击匹配</vaadin-button>
+                        <vaadin-button theme="secondary small" on-click="_matchedNodes">点击匹配</vaadin-button>
                     </div>   
                 </vaadin-details>
             </div>
@@ -87,12 +99,12 @@ class legend extends PolymerElement {
                     ></vaadin-combo-box>
                     <vaadin-combo-box
                         class='vaadin-details-selected'
-                        label="NPU"
+                        label="调试侧"
                         items="[[unMatchedNodes]]"
                     ></vaadin-combo-box>
                     <vaadin-combo-box
                         class='vaadin-details-selected'
-                        label="标杆"
+                        label="标杆侧"
                         items="[[unMatchedNodes]]"
                     ></vaadin-combo-box>
                     <div class='match-button'>
@@ -103,13 +115,75 @@ class legend extends PolymerElement {
          `;
     }
 
-    @property({
-        type: Array,
-    })
-    unMatchedNodes: any = ['1', '2', '3', '4', '5'];
+    useMatched: useMatchedType = useMatched();
 
-    @property({
-        type: Array,
-    })
-    matchedNodes: any = ['1', '2', '3', '4', '5'];
+    @property({ type: Object })
+    unmatched: any = [];
+
+    @property({ type: Object, })
+    renderHierarchy: tf_graph_render.MergedRenderGraphInfo = {} as any;
+
+    @property({ type: String, notify: true })
+    selectedNode: string = '';
+
+    @property({ type: Array })
+    npuUnMatchedNodes: Array<string> = [];
+
+    @property({ type: Array })
+    beachUnMatchedNodes: Array<string> = [];
+
+    @property({ type: String })
+    selectedNpuUnMatchedNode: string = '';
+
+    @property({ type: String })
+    selectedBeachUnMatchedNode: string = '';
+
+    @observe('unmatched')
+    _observeUnmatchedNode() {
+        this.set('npuUnMatchedNodes', this.unmatched[0]);
+        this.set('beachUnMatchedNodes', this.unmatched[1]);
+    }
+
+    @observe('selectedNode')
+    _observeSelectedNode() {
+        if (isEmpty(this.selectedNode)) return;
+        if (this.selectedNode.startsWith(NPU_PREFIX)) {
+            this.set('selectedNpuUnMatchedNode', this.selectedNode.replace(NPU_PREFIX, ''));
+        } else if (this.selectedNode.startsWith(BENCH_PREFIX)) {
+            this.set('selectedBeachUnMatchedNode', this.selectedNode.replace(BENCH_PREFIX, ''));
+        }
+    }
+
+
+    _changeNpuUnMatchedNode() {
+        const isCompareGraph = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
+        if (isCompareGraph) {
+            const node = NPU_PREFIX + this.selectedNpuUnMatchedNode;
+            this.set('selectedNode', node);
+        } else {
+            Notification.show('提示：单图节点不支持匹配', {
+                position: 'middle',
+                duration: 2000,
+                theme: 'contrast',
+            });
+        }
+    }
+    _changeBeachUnMatchedNode() {
+        const isCompareGraph = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
+        if (isCompareGraph) {
+            const node = BENCH_PREFIX + this.selectedBeachUnMatchedNode;
+            this.set('selectedNode', node);
+        }
+        else {
+            Notification.show('单图节点不支持匹配', {
+                position: 'middle',
+                duration: 2000,
+                theme: 'contrast',
+            });
+        }
+    }
+
+    _matchedNodes() {
+        this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBeachUnMatchedNode)
+    }
 }
