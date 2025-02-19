@@ -29,3 +29,12 @@ class GraphView:
         meta_data = json.loads(request.args.get("metaData"))
         node_detail = GraphController.get_node_info(node_info, meta_data)
         return http_util.Respond(request, node_detail, "application/json")
+
+    # 添加匹配节点
+    @wrappers.Request.application
+    def add_match_nodes(request):
+        npuNodeName = json.loads(request.args.get("npuNodeName"))
+        beachNodeName = json.loads(request.args.get("beachNodeName"))
+        metaData = json.loads(request.args.get("metaData"))
+        match_result = GraphController.add_match_nodes(npuNodeName, beachNodeName, metaData)
+        return http_util.Respond(request, match_result, "application/json")

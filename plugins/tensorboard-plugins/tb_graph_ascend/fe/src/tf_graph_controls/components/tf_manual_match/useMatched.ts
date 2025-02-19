@@ -18,12 +18,13 @@ import { isEmpty } from 'lodash';
 import { fetchPbTxt } from '../../../tf_graph_common/parser';
 import { Notification } from '@vaadin/notification';
 const useMatched = () => {
-    const requestMatchNodes = async (npuNodeName: any, beachNodeName: any) => {
+    const requestMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
         const params = new URLSearchParams();
         params.set('npuNodeName', JSON.stringify(npuNodeName));
         params.set('beachNodeName', JSON.stringify(beachNodeName));
+        params.set('metaData', JSON.stringify(metaData));
         // 接口请求
-        const precisionPath = 'getNodeInfo?' + String(params);
+        const precisionPath = 'addMatchNodes?' + String(params);
         const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
         const decoder = new TextDecoder();
         const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
@@ -32,7 +33,7 @@ const useMatched = () => {
         return mactchResult;
     };
 
-    const matchNodes = (npuNodeName: string, beachNodeName: string) => {
+    const matchNodes = (npuNodeName: string, beachNodeName: string, selection: any) => {
         if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
             Notification.show('错误：调试侧节点或标杆节点为空', {
                 position: 'middle',
@@ -41,7 +42,11 @@ const useMatched = () => {
             });
             return;
         }
-        requestMatchNodes(npuNodeName, beachNodeName);
+        const metaData = {
+            run: selection.run,
+            tag: selection.tag,
+        }
+        requestMatchNodes(npuNodeName, beachNodeName, metaData);
     }
 
 

@@ -743,6 +743,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         unmatched="[[unmatched]]"
         render-hierarchy="[[renderHierarchy]]"
         selected-node="{{selectedNode}}"
+        selection="[[selection]]"
       ></tf-manual-match>
       <div class='matched-node'>
         <vaadin-details class='vaadin-details-matched' summary="未匹配节点" opened>

@@ -20,7 +20,7 @@ from tensorboard.util import tb_logging
 from .global_state import get_global_value, set_global_value
 
 logger = tb_logging.get_logger()
-MAX_FILE_SIZE = 1000 * 1024 * 1024  # 最大文件大小限制为1000MB
+MAX_FILE_SIZE = 1024 * 1024 * 1024  # 最大文件大小限制为1GB
 
 
 class GraphUtils:

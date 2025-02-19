@@ -120,8 +120,14 @@ class legend extends PolymerElement {
     @property({ type: Object })
     unmatched: any = [];
 
+    @property({ type: Object })
+    selection: any;
+
     @property({ type: Object, })
     renderHierarchy: tf_graph_render.MergedRenderGraphInfo = {} as any;
+
+    @property({ type: Boolean })
+    isCompareGraph: boolean = true;
 
     @property({ type: String, notify: true })
     selectedNode: string = '';
@@ -144,6 +150,12 @@ class legend extends PolymerElement {
         this.set('beachUnMatchedNodes', this.unmatched[1]);
     }
 
+    @observe('renderHierarchy')
+    _observeRenderHierarchy() {
+        const isCompareGraphTemp = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
+        this.set('isCompareGraph', isCompareGraphTemp)
+    }
+
     @observe('selectedNode')
     _observeSelectedNode() {
         if (isEmpty(this.selectedNode)) return;
@@ -154,10 +166,9 @@ class legend extends PolymerElement {
         }
     }
 
-
     _changeNpuUnMatchedNode() {
-        const isCompareGraph = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
-        if (isCompareGraph) {
+        console.log('selectedNpuUnMatchedNode', this.selectedNpuUnMatchedNode);
+        if (this.isCompareGraph) {
             const node = NPU_PREFIX + this.selectedNpuUnMatchedNode;
             this.set('selectedNode', node);
         } else {
@@ -169,13 +180,12 @@ class legend extends PolymerElement {
         }
     }
     _changeBeachUnMatchedNode() {
-        const isCompareGraph = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
-        if (isCompareGraph) {
+        if (this.isCompareGraph) {
             const node = BENCH_PREFIX + this.selectedBeachUnMatchedNode;
             this.set('selectedNode', node);
         }
         else {
-            Notification.show('单图节点不支持匹配', {
+            Notification.show('提示：单图节点不支持匹配', {
                 position: 'middle',
                 duration: 2000,
                 theme: 'contrast',
@@ -183,7 +193,8 @@ class legend extends PolymerElement {
         }
     }
 
+    // 匹配节点
     _matchedNodes() {
-        this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBeachUnMatchedNode)
+        this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBeachUnMatchedNode, this.selection)
     }
 }

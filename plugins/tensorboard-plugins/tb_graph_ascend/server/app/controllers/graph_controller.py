@@ -31,3 +31,22 @@ class GraphController:
                 return {'success': False, 'error': error_message}
         node_details = graph_data.get(nodeType, {}).get('node', {}).get(nodeName)
         return {'success': True, 'data': node_details}
+
+    def add_match_nodes(npuNodeName, benchNodeName, metaData):
+        run = metaData.get('run')
+        tag = metaData.get('tag')
+        graph_data = GraphUtils.check_jsondata(tag)
+        if graph_data is None:
+            graph_data, error_message = GraphUtils.get_jsondata(run, tag)
+            if error_message is not None:
+                return {'success': False, 'error': error_message}
+        npuNodeData = graph_data.get('NPU', {}).get('node', {}).get(benchNodeName)
+        benchNodeData = graph_data.get('Bench', {}).get('node', {}).get(benchNodeName)
+        if npuNodeData is None or benchNodeData is None:
+            return {'success': False, 'error': '调试节点或基准节点信息不存在'}
+        npuInputData = npuNodeData.get('input_data')
+        benchInputData = benchNodeData.get('input_data')
+        npuOutputData = npuNodeData.get('output_data')
+        benchOutputData = benchNodeData.get('output_data')
+        print(benchNodeData)
+        return {}
