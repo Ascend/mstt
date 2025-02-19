@@ -21,6 +21,7 @@ import { html, PolymerElement } from '@polymer/polymer';
 import * as _ from 'lodash';
 import { DarkModeMixin } from '../polymer/dark_mode_mixin';
 import '../polymer/irons_and_papers';
+import './components/tf_manual_match/index'
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import * as tb_debug from '../tb_debug';
 import '../tf_dashboard_common/tensorboard-color';
@@ -738,6 +739,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     
     </div>
     <div id="match-content" class="tab-content hidden">
+      <tf-manual-match></tf-manual-match>
       <div class='matched-node'>
         <vaadin-details class='vaadin-details-matched' summary="未匹配节点" opened>
           <template is="dom-if" if="{{NPU_unmatched || NPU_unmatched === ''}}">
@@ -763,10 +765,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
               </paper-listbox>
             </paper-dropdown-menu>
           </div>
-      </template>
-          <div class='matched-button'><button on-click="_handleMatchedNodesClick">匹配节点</button></div>
+         </template>
+         <div class='matched-button'><button on-click="_handleMatchedNodesClick">匹配节点</button></div>
         </vaadin-details>
-        </div>
+      </div>
       <div class='unmatched-node'>
         <vaadin-details class='vaadin-details-matched' summary="已匹配节点" opened>
         <template is="dom-if" if="{{matched || matched === ''}}">
