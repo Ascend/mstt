@@ -13,12 +13,13 @@ import {
     ColorPicker,
     Input,
     Tooltip,
+    message,
     type TablePaginationConfig,
     type TableProps,
 } from 'antd';
-import type { DataItem } from '@/api/lossApi';
+import { setTokenParam, fileMergeOrUnset, type DataItem, tokenParam, fileMergeParam } from '@/api/lossApi';
 import Chart from '../Echarts';
-import type { LossShowInfo } from '@/entity/lossShow';
+import type { LossShowInfo, CheckListItem } from '@/entity/lossShow';
 import { downloadCsv, keepDecimals, notZero, type HeaderType } from '@/utils/common';
 import type { ECBasicOption } from 'echarts/types/dist/shared';
 import { Resizer } from '../common/Resizer';
@@ -228,20 +229,20 @@ const creatComparisonChart = (source: Array<{ [key: string]: string | number | n
 const getTableData = (data: { [key: string]: DataItem }) => {
     const tableDataSource: Array<{ key: number, step: string, [key: string]: number | string | null }> = [];
     const keys = Object.keys(data);
-
-    if (keys.length === 0) {
+    const keysLen = keys.length;
+    if (keysLen === 0) {
         return { tableDataSource, len: { max: -1, min: -1 } };
     }
 
     let len: number = 0;
     let steps: string[] = [];
-    const keys0 = Object.keys(data[keys[0]]);
+    const keys0 = keysLen < 2 ? Object.keys(data[keys[0]]) : Object.keys(data[keys[keysLen - 2]]);
     let keys1 = [];
-    if (keys.length < 2) {
+    if (keysLen < 2) {
         steps = keys0;
         len = steps.length;
     } else {
-        keys1 = Object.keys(data[keys[1]]);
+        keys1 = Object.keys(data[keys[keysLen - 1]]);
         steps = [...new Set([...keys0, ...keys1])];
         len = steps.length;
     }
@@ -249,7 +250,7 @@ const getTableData = (data: { [key: string]: DataItem }) => {
         tableDataSource.push({ step: String(steps[i]), key: i });
     }
     for (let i = 0; i < tableDataSource.length; i++) {
-        for (let j = 0; j < keys.length; j++) {
+        for (let j = 0; j < keysLen; j++) {
             const key = tableDataSource[i].step;
             tableDataSource[i][keys[j]] = data[keys[j]][key]?.value || null;
         }
@@ -257,7 +258,7 @@ const getTableData = (data: { [key: string]: DataItem }) => {
     return {
         tableDataSource, len: {
             max: len,
-            min: keys.length < 2
+            min: keysLen < 2
                 ? -1 : Math.min(keys0.length, keys1.length),
         },
     };
@@ -277,6 +278,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
     const [enableToken, setToken] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const [showLineModal, setShowLineModal] = useState(false);
+    const [showMergeModal, setShowMergeModal] = useState(false);
     const initTokenOption = () => {
         const res: { [key: string]: { [key: string]: { globalBatchSize: number, seqLength: number } } } = {}; //记录每一个tag的modal框内的globalBatchSize和seqLength
         const fileList = lossShowInfo.getFileListByModel('isChecked'); //所有文件列表
@@ -289,13 +291,15 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         });
         return res;
     };
+    const [messageApi, contextHolder] = message.useMessage();
     const [lineConfig, setLineConfig] = useState<{ name: string, color: string, key: string }[]>(lossShowInfo.getLineConfig(tag)); //名称和color的配置
-    const [changeKey, setChangeKey] = useState(''); //要修改颜色和图例的文件的key值
+    const [changeKey, setChangeKey] = useState(''); //要修改颜色和图例或token的文件的key值
     const [tokenOption, setTokenOption] = useState(initTokenOption()); //token配置
     const [batchTokenOption, setBatchTokenOption] = useState<{ globalBatchSize: number, seqLength: number }>({ globalBatchSize: -1, seqLength: -1 }); //初始化批量设置token的输入框的值
     const [originToken, setOriginToken] = useState(tokenOption); //每次修改token前做储存，以便取消时恢复原样
     const [checkedKeys, setCheckedKeys] = useState<string[]>([]); //记录当前选择的所有文件
     const [changeConfig, setChangeConfig] = useState(''); //修改的配置类型
+    const [mergeName, setMergeName] = useState(''); //合并的文件名称
     const pagination: TablePaginationConfig = {
         simple: true,
         align: 'center',
@@ -405,9 +409,17 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
      * @description: token的modal框确认事件
      * @return {*}
      */
-    const handleOk = () => {
+    const handleOk = async () => {
+        let tokenParams: tokenParam[] = [];
         //批量操作token时需要特殊处理
         if (changeConfig === 'tokenBatch') {
+            if (judgeIsMerge()) {
+                messageApi.open({
+                    type: 'error',
+                    content: t('batchTokenTip'),
+                });
+                return;
+            }
             const { globalBatchSize, seqLength } = batchTokenOption;
             checkedKeys.forEach(fileKey => {
                 if (typeof tag === 'string') {
@@ -422,9 +434,26 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                 }
             });
         }
-        setBatchTokenOption({ globalBatchSize: -1, seqLength: -1 });
-        setOriginToken(JSON.parse(JSON.stringify(tokenOption)));
         lossShowInfo.modifyTokenOption(tag, tokenOption, enableToken);
+        if (changeConfig === 'tokenBatch') {
+            tokenParams = lossShowInfo.getTokenParams(tag, checkedKeys);
+        } else {
+            tokenParams = lossShowInfo.getTokenParams(tag, changeKey);
+        }
+        const fileTagMap = (await setTokenParam(tokenParams)).body.data;
+        //同一文件可能对应多个tag，将不同tag下的同一文件的token统一
+        if (fileTagMap.length) {
+            fileTagMap.forEach(item => {
+                item.tag.forEach(tag => {
+                    tokenOption[tag][item.file].globalBatchSize = item.globalBatchSize;
+                    tokenOption[tag][item.file].seqLength = item.seqLength;
+                });
+                lossShowInfo.modifyTokenOption(item.tag, tokenOption, enableToken);
+            });
+        }
+        setOriginToken(JSON.parse(JSON.stringify(tokenOption)));
+        //将批量操作token弹框内的值初始化
+        setBatchTokenOption({ globalBatchSize: -1, seqLength: -1 });
         setShowModal(false);
         if (enableToken) {
             eventBus.emit('updataChartData');
@@ -508,7 +537,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                     <span>{newTag}</span>
                 </div> : <></>}
                 {changeConfig !== 'tokenBatch' ? <div style={{ display: 'flex', margin: '10px 0' }}>
-                    <span style={{ margin: '5px 10px', lineHeight: '12px' }}>FilePath:</span>
+                    <span style={{ margin: '5px 10px', lineHeight: '12px' }}>{t('filePath')}: </span>
                     <span>{file}</span>
                 </div> : <></>}
                 <div style={{ display: 'flex' }}>
@@ -599,6 +628,93 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         }
     };
     /**
+     * @description: 判断已选择文件中是否包含虚拟文件
+     * @return {*}
+     */
+    const judgeIsMerge = () => {
+        if (typeof tag === 'string') {
+            return checkedKeys.some(key => lossShowInfo.mergeFileList[tag].some(i => i.file === key));
+        } else {
+            return tag.some(t => checkedKeys.some(key => lossShowInfo.mergeFileList[t].some(i => `${t}&&${i.file}:${i.mergeName}` === key)));
+        }
+    };
+    /**
+        * @description: 处理聚合时传递给lossShowInfo.modifyCheck的参数
+        * @param {string} keys 路径相关信息的字符串数组
+        * @return {*}
+        */
+    const handleAggCheckParam = (keys: string[]) => {
+        const param: CheckListItem[] = keys.map(item => {
+            const index = item.lastIndexOf(':');
+            const tag = item.slice(0, index).split('&&')[0];
+            const fileName = `${tag}:${item.slice(0, index).split('&&')[1]}`;
+            const filePath = `${tag}:${item.slice(index + 1)}`;
+            return { tag, filePath, fileName };
+        });
+        lossShowInfo.modifyCheck(param);
+    };
+    /**
+     * @description: 合并或取消合并
+     * @param {fileMergeParam} action merge|unset
+     * @param {string} filePath 虚拟文件路径
+     * @return {*}
+     */
+    const mergeOrUnset = async (action: fileMergeParam['action'], filePath?: string) => {
+        //虚拟文件名称不能为空
+        if (action === 'merge' && !mergeName) {
+            messageApi.open({
+                type: 'error',
+                content: t('mergeNameTip'),
+            });
+            return;
+        }
+        //判断用户是否在合并时选择了虚拟文件
+        if (action === 'merge' && judgeIsMerge()) {
+            messageApi.open({
+                type: 'error',
+                content: t('mergeTip'),
+            });
+            return;
+        }
+        const handleTagAggFile = (file: string) => {
+            const index = file.lastIndexOf(':');
+            return file.slice(index + 1);
+        };
+        const fileList: string[] = checkedKeys.map(item => handleTagAggFile(item));
+        const param: fileMergeParam = {
+            action,
+            name: action === 'merge' ? mergeName : handleTagAggFile(filePath as string),
+            fileList: action === 'merge' ? fileList : []
+        };
+        const body = (await fileMergeOrUnset(param)).body;
+        lossShowInfo.handleMergeFile(mergeName, body);
+        if (action === 'merge') {
+            mergeHandleCancel();
+        } else {
+            //处理勾选框
+            if (filePath) {
+                const index = checkedKeys.findIndex(key => key === filePath);
+                if (index > -1) {
+                    checkedKeys.splice(index, 1);
+                }
+                setCheckedKeys(checkedKeys);
+                if (typeof tag === 'string') {
+                    lossShowInfo.modifyCheck({ tag, fileList: checkedKeys });
+                } else {
+                    handleAggCheckParam(checkedKeys);
+                }
+            }
+        }
+    };
+    /**
+     * @description: merge的modal框取消事件
+     * @return {*}
+     */
+    const mergeHandleCancel = () => {
+        setMergeName('');
+        setShowMergeModal(false);
+    };
+    /**
      * @description: 根据tag数量动态生成LineModal中的设置
      * @param {string} key 文件名
      * @return {*}
@@ -616,17 +732,17 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                         <span>{tag}</span>
                     </div>
                     <div style={{ display: 'flex', margin: '10px 0' }}>
-                        <span style={{ margin: '5px 10px', lineHeight: '12px' }}>FilePath:</span>
+                        <span style={{ margin: '5px 10px', lineHeight: '12px' }}>{t('filePath')}: </span>
                         <span>{filePath}</span>
                     </div>
                     <div style={{ display: 'flex' }}>
-                        <span style={{ margin: '5px 10px', lineHeight: '30px' }}>Name:</span>
-                        <Input style={{ margin: '5px 10px' }} value={line.name} onChange={(e) => {
+                        <span style={{ margin: '5px 10px', lineHeight: '30px' }}>{t('legendName')}: </span>
+                        <Input style={{ margin: '5px 10px', width: '600px' }} value={line.name} onChange={(e) => {
                             nameColorChange(line.key, 'name', e.target.value);
                         }}></Input>
                     </div>
                     <div style={{ display: 'flex' }}>
-                        <span style={{ margin: '5px 10px', lineHeight: '28px' }}>Color:</span>
+                        <span style={{ margin: '5px 10px', lineHeight: '28px' }}>{t('legendColor')}: </span>
                         <ColorPicker style={{ margin: '5px 10px' }} value={line.color} disabledAlpha onChange={(config, color) => {
                             nameColorChange(line.key, 'color', color);
                         }}></ColorPicker>
@@ -647,10 +763,11 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         //初始化lineConfig和tokenOption
         updateModalConfig();
     }, []);
+    const updateConfig = { updateModalConfig, updateCheckedKeys: setCheckedKeys, showMergeModal: setShowMergeModal, mergeOrUnset };
     return <div className="chartContainer" style={{ height: isExpand && columns?.length !== 3 ? chartHeight.large : chartHeight.small }}>
         <div className="fileList" ref={beforeRef} style={{ width: 240 }}>
             <Smoothing lossShowInfo={lossShowInfo} tag={tag} />
-            <FileTreeList lossShowInfo={lossShowInfo} tag={tag} setConfigChange={setConfigChange} updateModalConfig={updateModalConfig} />
+            <FileTreeList lossShowInfo={lossShowInfo} tag={tag} setConfigChange={setConfigChange} updateConfig={updateConfig} />
         </div>
         <Resizer beforeRef={beforeRef} range={{ min: 240, max: 800 }} callback={resizeChart}
             style={{ backgroundColor: 'var(--border-color-primary)', marginBottom: 30 }} />
@@ -679,6 +796,16 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                     {generateLineModal(changeKey)}
                 </div>
             </Modal>
+            <Modal title={t('fileMerge')} open={showMergeModal} onOk={() => { mergeOrUnset('merge'); }} width='800px' style={{ top: 280 }} className='tokenConfigModal' onCancel={mergeHandleCancel} maskClosable={false} key='mergeConfig' okText={t('ok')} cancelText={t('cancel')}>
+                <div style={{ overflowY: 'auto', maxHeight: '700px' }} className='token'>
+                    <div style={{ display: 'flex' }}>
+                        <span style={{ margin: '5px 10px', lineHeight: '30px' }}>{t('mergeFileName')}: </span>
+                        <Input style={{ margin: '5px 10px', width: '600px' }} value={mergeName} onChange={(e) => {
+                            setMergeName(e.target.value);
+                        }}></Input>
+                    </div>
+                </div>
+            </Modal>
         </div>
         <div className="table">
             {
@@ -691,6 +818,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                 </>
             }
         </div>
+        {contextHolder}
     </div>;
 });
 
@@ -754,8 +882,8 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
             dataSource.push({ step: String(steps[i]), key: i });
         }
         for (let i = 0; i < len; i++) {
-            const baseData = data[fileList[1]][steps[i]].value || 0;
-            const comparisonData = data[fileList[0]][steps[i]].value || 1;
+            const baseData = data[fileList[1]][steps[i]]?.value || 0;
+            const comparisonData = data[fileList[0]][steps[i]]?.value || 1;
             if (typeof baseData === 'string' && typeof comparisonData === 'string') {
                 continue;
             }
@@ -775,10 +903,13 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
     const init = () => {
         const { data, columns } = lossShowInfo.getDataByTag(tag);
         const { dataSource } = getData(columns, data);
-        setTableData(dataSource);
-        setColumns(getColumns());
-        setDataInfo({ baseLine: columns[0], comparison: columns[1] });
-        setChartOption(creatComparisonChart(dataSource, t));
+        //判断图表是否需要刷新
+        if (JSON.stringify(dataSource) !== JSON.stringify(tableData)) {
+            setTableData(dataSource);
+            setColumns(getColumns());
+            setDataInfo({ baseLine: columns[0], comparison: columns[1] });
+            setChartOption(creatComparisonChart(dataSource, t));
+        }
     };
 
     const resizeChart = () => {
@@ -793,17 +924,19 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
         setColumns(getColumns());
         setChartOption(creatComparisonChart(tableData, t));
     }, [t]);
-
+    useEffect(() => {
+        setTableData([]); //切换聚合状态时恢复默认值
+    }, [lossShowInfo.isTagPolymerize]);
     return <div className="comparisonChart">
         <div className="title">{t('dataComparison')}</div>
         <div className="comparisonChartContainer">
             <div className="dataInfo" ref={beforeRef} style={{ width: 240 }}>
                 <div className="item">
-                    <div className="type">{t('baselineData')}：</div>
+                    <div className="type">{t('baselineData')}: </div>
                     <div className="fileName" title={dataInfo.baseLine}>{dataInfo.baseLine}</div>
                 </div>
                 <div className="item">
-                    <div className="type">{t('comparativeData')}：</div>
+                    <div className="type">{t('comparativeData')}: </div>
                     <div className="fileName" title={dataInfo.comparison}>{dataInfo.comparison}</div>
                 </div>
             </div>
