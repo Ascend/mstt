@@ -17,7 +17,7 @@ import { TfGraphScene } from './tf-graph-scene';
 import * as tf_graph_parser from '../tf_graph_common/parser';
 import { getColorByPrecisionIndex } from './node';
 import { setRankJump } from '../tf_graph/tf-graph';
-import { BENCH_PREFIX, NPU_PREFIX } from './common';
+import { BENCH_PREFIX, NPU_PREFIX, EXPAND_NODE, DATA_SEND, DATA_RECEIVE, DATA_SEND_RECEIVE } from './common';
 
 export let selectedNode = '';
 
@@ -117,13 +117,13 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
 
     // 构建菜单选项
     let communicationsType = decodedObj.communications_type;
-    const menuOptions = [{ text: '展开对应侧节点', action: 'expand' }];
+    const menuOptions = [{ text: EXPAND_NODE, action: 'expand' }];
     if (communicationsType || decodedObj[0]?.communications_type) {
       // 定义一个函数来生成 titleText
       const getTitleText = (type: string) => {
-        if (type === 'send') return '数据发送';
-        if (type === 'receive') return '数据接收';
-        return '数据发送接收';
+        if (type === 'send') return DATA_SEND;
+        if (type === 'receive') return DATA_RECEIVE;
+        return DATA_SEND_RECEIVE;
       };
 
       // 如果 communicationsType 存在，直接处理
@@ -165,9 +165,9 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
           // 动态生成子菜单
           let nodeInfo: Record<string, [number, string]>;
           if (decodedObj[0]?.communications_type) {
-            nodeInfo = decodedObj[i - 1]?.nodes_info;
+            nodeInfo = decodedObj[i - 1]?.nodes_info ?? {}; // 如果是 undefined，使用空对象
           } else {
-            nodeInfo = decodedObj.nodes_info;
+            nodeInfo = decodedObj.nodes_info ?? {}; // 如果是 undefined，使用空对象
           }
           const subMenuOptions: { text: string; action: string; color: string }[] = []; // 定义 subMenuOptions 数组的类型
           for (const [key, value] of Object.entries(nodeInfo)) {
