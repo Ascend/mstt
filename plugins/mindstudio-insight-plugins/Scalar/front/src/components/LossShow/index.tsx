@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { observer } from 'mobx-react';
 import { PollGetNewFile, UpLoadFile } from './Upload';
-import { ChartsContainer, ChartsContainerTagAggregation } from './Chart';
+import { ChartsContainer, ChartsContainerTagAggregation } from './ChartsContainer';
 import './index.scss';
 import { getChartsData, type ChartsDataResponseBody } from '@/api/lossApi';
 import type { FileListResult, LossShowInfo } from '@/entity/lossShow';

@@ -17,254 +17,17 @@ import {
     type TablePaginationConfig,
     type TableProps,
 } from 'antd';
-import { setTokenParam, fileMergeOrUnset, type DataItem, tokenParam, fileMergeParam } from '@/api/lossApi';
+import { setTokenParam, fileMergeOrUnset, tokenParam, fileMergeParam } from '@/api/lossApi';
 import Chart from '../Echarts';
 import type { LossShowInfo, CheckListItem } from '@/entity/lossShow';
-import { downloadCsv, keepDecimals, notZero, type HeaderType } from '@/utils/common';
-import type { ECBasicOption } from 'echarts/types/dist/shared';
 import { Resizer } from '../common/Resizer';
 import { useTranslation } from 'react-i18next';
 import { Smoothing } from './Smoothing';
 import { FileTreeList } from './FileTreeList';
-import { TFunction } from 'i18next';
 import eventBus from '@/eventBus';
-interface MaxMin {
-    max: number;
-    min: number;
-}
-interface ChartDataLenInfo {
-    [key: string]: MaxMin;
-    dataLen: MaxMin;
-    smoothingDataLen: MaxMin;
-};
-interface ChartParam {
-    columns: string[];
-    tableDataSource: Array<{ [key: string]: string | number | null }>;
-    tableDataSourceSmoothing: Array<{ [key: string]: string | number | null }>;
-    smoothingColumns: string[];
-    dateConfig: { [key: string]: { coord: [string, string], value: string }[] };
-    lineCallback: (name: string) => { fullName: string, abbName: string };
-    colorCallback: (key: string, blur: string) => string;
-}
-const creatDataChart = (chartParam: ChartParam) => {
-    const { columns, tableDataSource, tableDataSourceSmoothing, smoothingColumns, dateConfig, lineCallback, colorCallback } = chartParam;
+import { creatDataChart, creatComparisonChart, getTableData, getData, initTokenOption, exportFile, type ChartParam, ChartDataLenInfo } from './utils';
 
-    const source = tableDataSource.map((item, index) => {
-        return { ...tableDataSourceSmoothing[index], ...item };
-    });
-
-    const dimensions: string[] = [];
-    columns.forEach((item, index) => {
-        dimensions.push(item, smoothingColumns[index]);
-    });
-
-    return {
-        animation: false,
-        tooltip: {
-            trigger: 'axis',
-            className: 'chartTooltip',
-            axisPointer: {
-                type: 'cross',
-            },
-            formatter: (seriesList: any[]) => chartTooltipFormat(seriesList, dimensions),
-        },
-        xAxis: {
-            type: 'category',
-        },
-        yAxis: {
-        },
-        series: dimensions.map(_item => {
-            if (_item.endsWith('smoothing')) {
-                return {
-                    symbolSize: 5,
-                    type: 'line',
-                    animation: false,
-                    progressive: 0,
-                    showSymbol: false,
-                    lineStyle: {
-                        color: colorCallback(_item, '1'),
-                    },
-                    itemStyle: {
-                        color: colorCallback(_item, '1'),
-                    },
-                };
-            } else {
-                return {
-                    symbolSize: 5,
-                    type: 'line',
-                    animation: false,
-                    progressive: 0,
-                    showSymbol: false,
-                    lineStyle: {
-                        color: colorCallback(_item, '0.4'),
-                    },
-                    itemStyle: {
-                        color: colorCallback(_item, '0.4'),
-                    },
-                    markPoint: {
-                        data: dateConfig[_item],
-                        symbolSize: [95, 50],
-                        label: {
-                            position: 'inside',
-                            show: true,
-                            distance: 5,
-                            fontWeight: 'lighter',
-                            fontSize: 10,
-                            borderType: 'solid',
-                            heigth: 50
-                        }
-                    }
-                };
-            }
-        }),
-        dataset: {
-            dimensions: ['step', ...dimensions],
-            source,
-        },
-        legend: {
-            show: true,
-            textStyle: {
-                color: 'rgb(141, 152, 170)',
-            },
-            data: [...columns],
-            formatter: (name: string) => {
-                const { abbName } = lineCallback(name);
-                return abbName;
-            },
-            ellipsis: true,
-            tooltip: {
-                show: true,
-                formatter: (params: { name: string }) => {
-                    const { fullName } = lineCallback(params.name);
-                    return fullName;
-                }
-            }
-        },
-    };
-};
-
-const chartTooltipFormat = (seriesList: any[], dimensions: string[]) => {
-    if (seriesList.length < 1) {
-        return;
-    }
-    const addNum = (seriesList.length === 2 && dimensions.length === 4) ? 1 : 2; //不展示smoothing的图例，只展示原始图例，最多两条曲线
-    const div = document.createElement('div');
-    div.className = 'tooltip';
-    div.append(`Step: ${seriesList[0].data.step}`);
-    const tooltipItem = document.createElement('div');
-    tooltipItem.className = 'tooltipItem';
-    for (let i = 0; i < seriesList.length; i += addNum) {
-        const seriesItem = seriesList[i];
-        const circle = document.createElement('div');
-        circle.className = 'circle';
-        circle.setAttribute('style', `background-color:${seriesList[seriesList.length % 2 ? i : (dimensions.length === 4 ? i : i + 1)].color};`);
-        const keyDom = document.createElement('div');
-        const valueDom = document.createElement('div');
-        keyDom.className = 'value';
-        valueDom.className = 'smoothing';
-        if (seriesList.length === 2 && dimensions.length === 4) {
-            keyDom.append(`value: ${seriesItem.data[dimensions[i === 0 ? i : i + 1]]}`);
-            valueDom.append(`smoothing: ${seriesItem.data[dimensions[i === 0 ? i + 1 : i + 2]]}`);
-        } else {
-            keyDom.append(`value: ${seriesItem.data[dimensions[i]]}`);
-            valueDom.append(`smoothing: ${seriesItem.data[dimensions[i + 1]]}`);
-        }
-        tooltipItem.appendChild(circle);
-        tooltipItem.appendChild(keyDom);
-        tooltipItem.appendChild(valueDom);
-    }
-    div.appendChild(tooltipItem);
-
-    return div;
-};
-
-const creatComparisonChart = (source: Array<{ [key: string]: string | number | null }> = [], t: TFunction): ECBasicOption => {
-
-    return {
-        animation: false,
-        tooltip: {
-            trigger: 'axis',
-            axisPointer: {
-                type: 'cross',
-            },
-        },
-        xAxis: {
-            type: 'category',
-        },
-        yAxis: [
-            {
-                type: 'value',
-            },
-            {
-                type: 'value',
-                position: 'left',
-                axisLabel: {
-                    formatter: '{value} %',
-                }
-            },
-        ],
-        series: ['comparisonNormal', 'comparisonAbsolute', 'comparisonRelative'].map(name => ({
-            name: t(name),
-            symbolSize: 5,
-            type: 'line',
-            animation: false,
-            progressive: 0,
-            yAxisIndex: 0,
-            showSymbol: false,
-        })),
-        dataset: {
-            dimensions: ['step', 'Comparison Normal', 'Comparison Absolute', 'Comparison Relative'],
-            source,
-        },
-        legend: {
-            textStyle: {
-                color: 'rgb(141, 152, 170)',
-            },
-            selectedMode: 'single', // 每次打开一个图例
-            selected: {},
-        },
-    };
-};
-
-const getTableData = (data: { [key: string]: DataItem }) => {
-    const tableDataSource: Array<{ key: number, step: string, [key: string]: number | string | null }> = [];
-    const keys = Object.keys(data);
-    const keysLen = keys.length;
-    if (keysLen === 0) {
-        return { tableDataSource, len: { max: -1, min: -1 } };
-    }
-
-    let len: number = 0;
-    let steps: string[] = [];
-    const keys0 = keysLen < 2 ? Object.keys(data[keys[0]]) : Object.keys(data[keys[keysLen - 2]]);
-    let keys1 = [];
-    if (keysLen < 2) {
-        steps = keys0;
-        len = steps.length;
-    } else {
-        keys1 = Object.keys(data[keys[keysLen - 1]]);
-        steps = [...new Set([...keys0, ...keys1])];
-        len = steps.length;
-    }
-    for (let i = 0; i < len; i++) {
-        tableDataSource.push({ step: String(steps[i]), key: i });
-    }
-    for (let i = 0; i < tableDataSource.length; i++) {
-        for (let j = 0; j < keysLen; j++) {
-            const key = tableDataSource[i].step;
-            tableDataSource[i][keys[j]] = data[keys[j]][key]?.value || null;
-        }
-    }
-    return {
-        tableDataSource, len: {
-            max: len,
-            min: keysLen < 2
-                ? -1 : Math.min(keys0.length, keys1.length),
-        },
-    };
-};
-
-const DataChart = observer(({ lossShowInfo, tag, isExpand }:
+export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
     { lossShowInfo: LossShowInfo; tag: string | string[]; isExpand: boolean }): JSX.Element => {
     const { t } = useTranslation('lossShow');
     const [columns, setColumns] = useState<TableProps<object>['columns']>([]);
@@ -279,22 +42,10 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
     const [showModal, setShowModal] = useState(false);
     const [showLineModal, setShowLineModal] = useState(false);
     const [showMergeModal, setShowMergeModal] = useState(false);
-    const initTokenOption = () => {
-        const res: { [key: string]: { [key: string]: { globalBatchSize: number, seqLength: number } } } = {}; //记录每一个tag的modal框内的globalBatchSize和seqLength
-        const fileList = lossShowInfo.getFileListByModel('isChecked'); //所有文件列表
-        fileList.forEach(item => {
-            res[item.tag] = {};
-            item.file.forEach(file => {
-                const oneConfig = lossShowInfo.tokenOptions?.[item.tag]?.files?.[file.filePath];
-                res[item.tag][file.filePath] = { globalBatchSize: oneConfig ? oneConfig.globalBatchSize : -1, seqLength: oneConfig ? oneConfig.seqLength : -1 };
-            });
-        });
-        return res;
-    };
     const [messageApi, contextHolder] = message.useMessage();
     const [lineConfig, setLineConfig] = useState<{ name: string, color: string, key: string }[]>(lossShowInfo.getLineConfig(tag)); //名称和color的配置
     const [changeKey, setChangeKey] = useState(''); //要修改颜色和图例或token的文件的key值
-    const [tokenOption, setTokenOption] = useState(initTokenOption()); //token配置
+    const [tokenOption, setTokenOption] = useState(initTokenOption(lossShowInfo)); //token配置
     const [batchTokenOption, setBatchTokenOption] = useState<{ globalBatchSize: number, seqLength: number }>({ globalBatchSize: -1, seqLength: -1 }); //初始化批量设置token的输入框的值
     const [originToken, setOriginToken] = useState(tokenOption); //每次修改token前做储存，以便取消时恢复原样
     const [checkedKeys, setCheckedKeys] = useState<string[]>([]); //记录当前选择的所有文件
@@ -323,7 +74,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
      */
     const updateModalConfig = () => {
         setLineConfig(lossShowInfo.getLineConfig(tag));
-        setTokenOption(initTokenOption());
+        setTokenOption(initTokenOption(lossShowInfo));
     };
     const resizeChart = () => {
         setResizeChartFlag(Math.random());
@@ -398,11 +149,6 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
             setTableData(tableDataSource);
             setShowFileList(columns);
         }
-    };
-
-    const exportFile = (tag: string | string[]): void => {
-        const fileName = `${typeof tag === 'string' ? tag : 'tagAggregation'}_${Date.now()}.csv`;
-        downloadCsv(columns?.map(item => ({ key: item.key, title: item.title })) as HeaderType[], tableData || [], fileName);
     };
 
     /**
@@ -812,7 +558,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                 showFileList.length > 0 && <>
                     <Table pagination={pagination} columns={columns} dataSource={tableData}
                         size="small" scroll={{ y: isExpand && columns?.length !== 3 ? 780 : 310 }} />
-                    {(tableData?.length ?? 0 > 0) ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(tag)}>
+                    {(tableData?.length ?? 0 > 0) ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(false, tag, columns, tableData)}>
                         {t('exportFile')}
                     </Button> : <></>}
                 </>
@@ -822,7 +568,7 @@ const DataChart = observer(({ lossShowInfo, tag, isExpand }:
     </div>;
 });
 
-const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossShowInfo; tag: string | string[] }): JSX.Element => {
+export const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossShowInfo; tag: string | string[] }): JSX.Element => {
     const { t } = useTranslation('lossShow');
     const [chartOption, setChartOption] = useState({});
     const [columns, setColumns] = useState<TableProps<object>['columns']>([]);
@@ -866,38 +612,6 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
             width: 75,
         });
         return res;
-    };
-
-    const getData = (fileList: string[], data: { [key: string]: DataItem }) => {
-        const dataSource: Array<{ [key: string]: string | number }> = [];
-        const keys = Object.keys(data);
-        if (keys.length < 2) {
-            return { dataSource, len: -1 };
-        }
-        const keys0 = Object.keys(data[keys[0]]);
-        const keys1 = Object.keys(data[keys[1]]);
-        const steps: string[] = keys0.filter(item => keys1.includes(item));
-        const len = steps.length;
-        for (let i = 0; i < len; i++) {
-            dataSource.push({ step: String(steps[i]), key: i });
-        }
-        for (let i = 0; i < len; i++) {
-            const baseData = data[fileList[1]][steps[i]]?.value || 0;
-            const comparisonData = data[fileList[0]][steps[i]]?.value || 1;
-            if (typeof baseData === 'string' && typeof comparisonData === 'string') {
-                continue;
-            }
-            const dif = baseData - comparisonData;
-            dataSource[i]['Comparison Normal'] = dif;
-            dataSource[i]['Comparison Absolute'] = Math.abs(dif);
-            dataSource[i]['Comparison Relative'] = keepDecimals(Math.abs(dif) / notZero(comparisonData) * 100);
-        }
-        return { dataSource, len };
-    };
-
-    const exportFile = (tag: string | string[]): void => {
-        const fileName = `${typeof tag === 'string' ? tag : 'tagAggregation'}_comparison_${Date.now()}.csv`;
-        downloadCsv(columns?.map(item => ({ key: item.key, title: item.title })) as HeaderType[], tableData as any[], fileName);
     };
 
     const init = () => {
@@ -949,7 +663,7 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
             <div className="table">
                 <Table pagination={pagination} columns={columns} dataSource={tableData}
                     size="small" scroll={{ y: 310 }} />
-                {(tableData?.length ?? 0 > 0) ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(tag)}>
+                {(tableData?.length ?? 0 > 0) ? <Button type="primary" className="downloadBtn" size="small" onClick={() => exportFile(true, tag, columns, tableData)}>
                     {t('exportFile')}
                 </Button> : <></>}
             </div>
@@ -957,41 +671,4 @@ const ComparisonChart = observer(({ lossShowInfo, tag }: { lossShowInfo: LossSho
     </div>;
 });
 
-export const ChartsContainer = observer(({ lossShowInfo }: { lossShowInfo: LossShowInfo }) => {
-    const { t } = useTranslation('lossShow');
-    const tags = lossShowInfo.showTagList;
 
-    const isShowComparisonChart = (tag: string): boolean => {
-        const { columns } = lossShowInfo.getDataByTag(tag);
-        return columns.length === 2;
-    };
-
-    return <>
-        {
-            tags.length > 0 ? tags.map(tag => (<div className="chartsContainer" key={tag}>
-                <div className="title">{tag}</div>
-                <DataChart lossShowInfo={lossShowInfo} tag={tag} isExpand={tags.length === 1} />
-                {isShowComparisonChart(tag) && <ComparisonChart lossShowInfo={lossShowInfo} tag={tag} />}
-            </div>)) : <div className="noData">{t('noData')}</div>
-        }
-    </>;
-});
-
-export const ChartsContainerTagAggregation = observer(({ lossShowInfo }: { lossShowInfo: LossShowInfo }) => {
-    const { t } = useTranslation('lossShow');
-
-    const tags = lossShowInfo.showTagList;
-    const isShowComparisonChart = (): boolean => {
-        const { columns } = lossShowInfo.getDataByTag(tags);
-        return columns.length === 2;
-    };
-    return <>
-        {
-            tags.length > 0 ? <div className="chartsContainer">
-                <div className="title">{t('tagAggregation')}</div>
-                <DataChart lossShowInfo={lossShowInfo} tag={tags} isExpand={true} />
-                {isShowComparisonChart() && <ComparisonChart lossShowInfo={lossShowInfo} tag={tags} />}
-            </div> : <div className="noData">{t('noData')}</div>
-        }
-    </>;
-});
