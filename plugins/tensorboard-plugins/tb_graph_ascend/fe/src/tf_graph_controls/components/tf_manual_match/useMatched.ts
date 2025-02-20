@@ -49,8 +49,6 @@ const useMatched = () => {
         requestMatchNodes(npuNodeName, beachNodeName, metaData);
     }
 
-
-
     return {
         matchNodes,
     };

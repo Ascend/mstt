@@ -195,6 +195,7 @@ class legend extends PolymerElement {
 
     // 匹配节点
     _matchedNodes() {
+        console.log('matchedNodes', this.renderHierarchy);
         this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBeachUnMatchedNode, this.selection)
     }
 }

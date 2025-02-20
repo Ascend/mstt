@@ -40,6 +40,7 @@ class GraphController:
             graph_data, error_message = GraphUtils.get_jsondata(run, tag)
             if error_message is not None:
                 return {'success': False, 'error': error_message}
+        task = graph_data.get('Task')
         npuNodeData = graph_data.get('NPU', {}).get('node', {}).get(benchNodeName)
         benchNodeData = graph_data.get('Bench', {}).get('node', {}).get(benchNodeName)
         if npuNodeData is None or benchNodeData is None:
@@ -49,4 +50,12 @@ class GraphController:
         npuOutputData = npuNodeData.get('output_data')
         benchOutputData = benchNodeData.get('output_data')
         print(benchNodeData)
+        return {}
+
+    def calculate_statistical_diff(npuData, benchData):
+
+        return {}
+
+    def calculate_md5_diff(npuData, benchData):
+
         return {}

@@ -745,14 +745,6 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
     const precisionItem = renderInfo.node.attr.find((item) => item.key === tf_graph.PRECISION_INDEX);
     const overflowLevelItem = renderInfo.node.attr.find((item) => item.key === tf_graph.OVERFLOW_LEVEL);
     const matchedNodeLink = renderInfo.node.matchedNodeLink; //标杆侧没有任何颜色
-    const result = matchStorage.find((item) => Array.isArray(item) && item[0] === renderInfo.node.name);
-    const unmatch = unMatchStorage.find((item) => item === renderInfo.node.name);
-    if (result) {
-      return getColorByPrecisionIndex(result[1]);
-    }
-    if (unmatch) {
-      return '#C7C7C7';
-    }
     // 以前缀来判断是单图节点还是对比图节点
     if (
       renderInfo.node.name.startsWith(tf_graph_common.BENCH_PREFIX) ||
@@ -790,6 +782,7 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
  * that can't be done in css).
  */
 export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneElement: TfGraphScene, nodeClass?) {
+  console.log('stylize', nodeGroup, renderInfo, sceneElement, nodeClass);
   nodeClass = nodeClass || Class.Node.SHAPE || Class.Node.OUTER;
   const isHighlighted = sceneElement.isNodeHighlighted(renderInfo.node.name);
   const isSelected = sceneElement.isNodeSelected(renderInfo.node.name);
