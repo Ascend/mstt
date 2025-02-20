@@ -40,22 +40,113 @@ class GraphController:
             graph_data, error_message = GraphUtils.get_jsondata(run, tag)
             if error_message is not None:
                 return {'success': False, 'error': error_message}
-        task = graph_data.get('Task')
+
+        task = graph_data.get('task')
         npuNodeData = graph_data.get('NPU', {}).get('node', {}).get(benchNodeName)
         benchNodeData = graph_data.get('Bench', {}).get('node', {}).get(benchNodeName)
         if npuNodeData is None or benchNodeData is None:
-            return {'success': False, 'error': '调试节点或基准节点信息不存在'}
+            return {
+                'success': False,
+                'error': '调试节点或基准节点信息不存在(Debugging node or benchmark node information does not exist)',
+            }
         npuInputData = npuNodeData.get('input_data')
         benchInputData = benchNodeData.get('input_data')
         npuOutputData = npuNodeData.get('output_data')
         benchOutputData = benchNodeData.get('output_data')
-        print(benchNodeData)
-        return {}
+        print('graph_data', graph_data)
+        print('task', task)
+        if task == 'md5':
+            precision_error = GraphController.calculate_md5_diff(npuInputData, benchInputData)
+            return {
+                'success': True,
+                'data': {
+                    'precision_error': precision_error,
+                },
+            }
+        elif task == 'summary':
+            intput_statistical_diff = GraphController.calculate_statistical_diff(npuInputData, benchInputData)
+            output_statistical_diff = GraphController.calculate_statistical_diff(npuOutputData, benchOutputData)
+            precision_error = GraphController.calculate_max_relative_error(output_statistical_diff)
+            return {
+                'success': True,
+                'data': {
+                    'precision_error': precision_error,
+                    'intput_statistical_diff': intput_statistical_diff,
+                    'output_statistical_diff': output_statistical_diff,
+                },
+            }
+        else:
+            return {'success': False, 'error': '任务类型不支持(Task type not supported) '}
 
+    # 计算相对误差和绝对误差
+    @staticmethod
     def calculate_statistical_diff(npuData, benchData):
+        result = {}
+        common_keys = set(npuData.keys()).intersection(benchData.keys())
 
-        return {}
+        for key in common_keys:
+            npu_values = npuData[key]
+            bench_values = benchData[key]
 
+            npu_max = float(npu_values.get('Max', 0))
+            bench_max = float(bench_values.get('Max', 0))
+
+            npu_min = float(npu_values.get('Min', 0))
+            bench_min = float(bench_values.get('Min', 0))
+
+            npu_norm = float(npu_values.get('Norm', 0))
+            bench_norm = float(bench_values.get('Norm', 0))
+
+            npu_mean = float(npu_values.get('Mean', 0))
+            bench_mean = float(bench_values.get('Mean', 0))
+
+            # Calculate absolute differences
+            max_diff_abs = abs(npu_max - bench_max)
+            min_diff_abs = abs(npu_min - bench_min)
+            norm_diff_abs = abs(npu_norm - bench_norm)
+            mean_diff_abs = abs(npu_mean - bench_mean)
+
+            # Calculate relative differences (avoid division by zero)
+            max_diff_rel = max_diff_abs / (bench_max if bench_max != 0 else 1)
+            min_diff_rel = min_diff_abs / (bench_min if bench_min != 0 else 1)
+            norm_diff_rel = norm_diff_abs / (bench_norm if bench_norm != 0 else 1)
+            mean_diff_rel = mean_diff_abs / (bench_mean if bench_mean != 0 else 1)
+
+            result[key] = {
+                'MaxAbsErr': max_diff_abs,
+                'MaxRelativeErr': max_diff_rel,
+                'MinAbsErr': min_diff_abs,
+                'MinRelativeErr': min_diff_rel,
+                'NormAbsErr': norm_diff_abs,
+                'NormRelativeErr': norm_diff_rel,
+                'MeanAbsErr': mean_diff_abs,
+                'MeanRelativeErr': mean_diff_rel,
+            }
+
+        return result
+
+    # 计算最大相对误差
+    @staticmethod
+    def calculate_max_relative_error(result):
+        max_rel_error = 0
+        for key, diff_values in result.items():
+            max_diff_rel = diff_values.get('MaxRelativeErr', 0)
+            min_diff_rel = diff_values.get('MinRelativeErr', 0)
+            norm_diff_rel = diff_values.get('NormRelativeErr', 0)
+            mean_diff_rel = diff_values.get('MeanRelativeErr', 0)
+
+            max_rel_error_for_key = max(max_diff_rel, min_diff_rel, norm_diff_rel, mean_diff_rel)
+            max_rel_error = max(max_rel_error, max_rel_error_for_key)
+
+        return max_rel_error
+
+    @staticmethod
     def calculate_md5_diff(npuData, benchData):
-
-        return {}
+        # 对比每个NPU和Bench所有数据md值，如果有一个不一样则返回0,否则返回1
+        common_keys = set(npuData.keys()).intersection(benchData.keys())
+        for key in common_keys:
+            npu_md5 = npuData[key].get('md5', '')
+            bench_md5 = benchData[key].get('md5', '')
+            if npu_md5 != bench_md5:
+                return 0
+        return 1
