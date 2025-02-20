@@ -159,6 +159,110 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
       this._load(this.selection);
     });
   }
+  _setCompoments(componentsPath) {
+    return new Promise<void>(async (resolve, reject) => {
+      this.set('progress', {
+        value: 0,
+        msg: '',
+      });
+  
+      const tracker = tf_graph_util.getTracker(this);
+      const dataTracker = tf_graph_util.getSubtaskTracker(tracker, 100, 'Data');
+      dataTracker.setMessage('Initialization in progress');
+  
+      let timer = 0;
+      let shouldBreak = false; // 标志位，用于控制循环退出
+  
+      // 启动定时器任务
+      const timerTask = async function() {
+        let previousProgress = 0;  // 记录上一次更新的进度
+        
+        while (timer <= 500 && !shouldBreak) {
+          // 使用对数函数实现减速效果
+          const progress = Math.log(timer + 1) / Math.log(500);  // 使用对数函数，减速增长
+          const progressIncrement = progress * 100 - previousProgress;  // 计算增量（当前进度 - 上一次进度）
+      
+          // 累加进度增量
+          dataTracker.updateProgress(progressIncrement);  // 更新累加进度
+          previousProgress = progress * 100;  // 更新上次的进度值
+          
+          await new Promise(resolve => setTimeout(resolve, 100));  // 等待 100 毫秒
+          timer++;  // 递增计时器
+        }
+      }.bind(this);            
+  
+      const fetchTask = async function() {
+        try {
+          let componentsStr;
+          try {
+            componentsStr = await tf_graph_parser.fetchPbTxt(componentsPath);
+          } catch (e) {
+            console.error('Failed to fetch components:', e);
+            componentsStr = ''; // 或者赋予一个默认值，保证后续逻辑不出错
+          }
+      
+          shouldBreak = true; // 即使出错，也确保标志位为 true，跳出循环
+      
+          let components: Components = {
+            Menu: [],
+            ToolTip: {},
+            Colors: {},
+            MicroSteps: 0,
+            StepList: [],
+            UnMatchedNode: [],
+            match: [],
+          };
+      
+          try {
+            if (componentsStr) {
+              components = {
+                ...components,
+                ...(JSON.parse(new TextDecoder().decode(componentsStr).replace(/'/g, '"')) as Components),
+              };
+            }
+          } catch (e) {
+            console.error('Parse components failed, please check the format of config data in the input vis file');
+          }
+      
+          // 继续执行后续的逻辑...
+          const entries = Object.entries(components.ToolTip);
+          const toolTipObject = Object.fromEntries(entries);
+      
+          this._setMenu(components.Menu);
+          this._setTooltips(toolTipObject);
+          this._setColors(components.Colors);
+          this._setColorset(Object.entries(components.Colors));
+          this._setUnmatched(components.UnMatchedNode);
+          this._setMatchedlist(components.match);
+      
+          tf_graph_node.getColors(components.Colors);
+      
+          const microstepsCount = Number(components.MicroSteps);
+          if (microstepsCount) {
+            const microstepsArray = ['ALL', ...Array.from({ length: microstepsCount }, (_, index) => index)];
+            this._setMicrosteps(microstepsArray);
+          } else {
+            this._setMicrosteps([]);
+          }
+      
+          const steplistCount = Number(components.MicroSteps);
+          if (steplistCount) {
+            this._setSteplist(components.StepList);
+          } else {
+            this._setSteplist([]);
+          }
+      
+          resolve(); // 完成后调用 resolve()，表示 Promise 完成
+        } catch (error) {
+          reject(error); // 捕获其他错误并 reject
+        }
+      }.bind(this); // 绑定 this      
+  
+      // 同时启动定时器和 fetchPbTxt 任务
+      await Promise.all([timerTask(), fetchTask()]);
+    });
+  }  
+  
   _load(selection: tf_graph_controls.Selection) {
     const { run, tag, type: selectionType, batch, step } = selection;
     switch (selectionType) {
@@ -177,80 +281,13 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const componentsPath = 'components?' + String(params);
         params.set('node', 'root');
         const graphPath = 'subgraph?' + String(params);
-        tf_graph_parser.fetchPbTxt(componentsPath).then(
-          function (componentsStr: BufferSource | undefined) {
-            let components: Components = {
-              Menu: [],
-              ToolTip: {},
-              Colors: {},
-              MicroSteps: 0,
-              StepList: [],
-              UnMatchedNode: [],
-              match: [],
-            };
-            try {
-              components = {
-                ...components,
-                ...(JSON.parse(new TextDecoder().decode(componentsStr).replace(/'/g, '"')) as Components),
-              };
-            } catch (e) {
-              console.error('Parse tooltips failed, please check the format of tooltips in the input vis file');
-            }
-            const entries = Object.entries(components.ToolTip);
-            const toolTipObject = Object.fromEntries(entries);
-            this._setMenu(components.Menu);
-            this._setTooltips(toolTipObject); // equals to set('tooltips', tooltips)
-            this._setColors(components.Colors);
-            this._setColorset(Object.entries(components.Colors));
-            this._setUnmatched(components.UnMatchedNode);
-            this._setMatchedlist(components.match);
-            tf_graph_node.getColors(components.Colors);
-            const microstepsCount = Number(components.MicroSteps);
-            if (microstepsCount) {
-              const microstepsArray = ['ALL', ...Array.from({ length: microstepsCount }, (_, index) => index)];
-              this._setMicrosteps(microstepsArray);
-            } else {
-              this._setMicrosteps([]);
-            }
-            const steplistCount = Number(components.MicroSteps);
-            if (steplistCount) {
-              this._setSteplist(components.StepList);
-            } else {
-              this._setSteplist([]);
-            }
-          }.bind(this),
-        );
-
-        return this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {
-          this._graphRunTag = { run, tag };
+        this._setCompoments(componentsPath).then(() => {
+          // _setCompoments 完成后执行此行
+          this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {
+            this._graphRunTag = { run, tag }; // 图形构建完成后执行
+          });
         });
-      }
-      case tf_graph_common.SelectionType.PROFILE: {
-        const { tags } = this.datasets.find(({ name }) => name === run);
-        const tagMeta = tags.find((t) => t.tag === tag);
-        // In case current tag misses opGraph but has profile information,
-        // we fallback to the v1 behavior of fetching the run graph.
-        const requiredOpGraphTag = tagMeta.opGraph ? tag : null;
-        console.assert(
-          tags.find((t) => t.tag === requiredOpGraphTag),
-          `Required tag (${requiredOpGraphTag}) is missing.`,
-        );
-        const shouldFetchGraph =
-          !this._graphRunTag || this._graphRunTag.run !== run || this._graphRunTag.tag !== requiredOpGraphTag;
-        const maybeFetchGraphPromise = shouldFetchGraph
-          ? this._load({
-              run,
-              tag: requiredOpGraphTag,
-              type: tf_graph_common.SelectionType.OP_GRAPH,
-              batch,
-              step,
-            })
-          : Promise.resolve();
-        const params = new URLSearchParams();
-        params.set('tag', tag!);
-        params.set('run', run);
-        const metadataPath = 'run_metadata?' + String(params);
-        return maybeFetchGraphPromise.then(() => this._readAndParseMetadata(metadataPath));
+        return;
       }
       default:
         return Promise.reject(new Error(`Unknown selection type: ${selectionType}`));
