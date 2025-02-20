@@ -226,9 +226,9 @@ export const FileTreeList = ({ lossShowInfo, tag, setConfigChange, updateConfig 
         const isMerge = judgeIsMerge();
         const menuItems: MenuItemModel[] = [
             { name: t('setLine'), key: 'setLine', event: () => { handleConfig('line'); }, visible: true }, //更改图例和颜色
-            { name: t('tokenConfigChange'), key: 'tokenConfigChange', event: () => { handleConfig('token'); }, visible: true }, //更改单个文件token配置
+            { name: t('tokenConfigChange'), key: 'tokenConfigChange', event: () => { handleConfig('token'); }, visible: true, disabled: isMerge }, //更改单个文件token配置
             { name: t('batchTokenConfigChange'), key: 'batchTokenConfigChange', event: () => { handleConfig('tokenBatch'); }, visible: checkedKeys.length >= 2, disabled: !checkedKeys.includes(line) || isMerge }, //批量修改token配置
-            { name: t('fileMerge'), key: 'fileMerge', event: () => { handelMergeOrUnset('merge'); }, visible: checkedKeys.length >= 2, disabled: isMerge }, //文件合并
+            { name: t('fileMerge'), key: 'fileMerge', event: () => { handelMergeOrUnset('merge'); }, visible: checkedKeys.length >= 2, disabled: !checkedKeys.includes(line) || isMerge }, //文件合并
             { name: t('fileUnset'), key: 'fileUnset', event: () => { handelMergeOrUnset('unset'); }, visible: isMerge } //取消文件合并
         ];
         return <>
