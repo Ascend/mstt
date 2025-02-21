@@ -99,8 +99,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
 
       vaadin-combo-box {
-        width: 180px;
-        --vaadin-combo-box-overlay-width: 400px;
+        flex:1;
         font-size: small;
       }
 
@@ -160,6 +159,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         margin-top: 25px;
         cursor: pointer;
         color:rgb(56, 56, 56);
+        width:24px;
       }
       .search-arrow:hover{
         background:rgb(201,200,199);
@@ -683,8 +683,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           on-change="_observePrecsionNode"
         ></vaadin-combo-box>
         <span class="counter" style="padding-top: 25px;"></span>
-        <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
-        <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
+        <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch">UP</vaadin-icon>
+        <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch">DOWN</vaadin-icon>
       </div>
     </div>
     <div class='container-wrapper'>

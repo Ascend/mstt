@@ -42,6 +42,7 @@ class GraphController:
                 return {'success': False, 'error': error_message}
 
         task = graph_data.get('task')
+        # 获取节点数据
         npuNodeData = graph_data.get('NPU', {}).get('node', {}).get(npuNodeName)
         benchNodeData = graph_data.get('Bench', {}).get('node', {}).get(benchNodeName)
         if npuNodeData is None or benchNodeData is None:
@@ -66,12 +67,14 @@ class GraphController:
             k[len(benchNodeName + '.') :] if k.startswith(benchNodeName) else k: v
             for k, v in benchNodeData.get('output_data').items()
         }
+        # 根据任务类型计算误差
         if task == 'md5':
-            precision_error = GraphController.calculate_md5_diff(npuInputData, benchInputData)
+            precision_input_error = GraphController.calculate_md5_diff(npuInputData, benchInputData)
+            precision_output_error = GraphController.calculate_md5_diff(npuOutputData, benchOutputData)
             return {
                 'success': True,
                 'data': {
-                    'precision_error': precision_error,
+                    'precision_error': precision_input_error and precision_output_error,
                 },
             }
         elif task == 'summary':
@@ -93,7 +96,8 @@ class GraphController:
                     'success': False,
                     'error': '计算精度误差失败(Calculation of precision error failed)',
                 }
-
+            # Todo：在原始数据上，添加匹配节点，和匹配节点信息
+            # ToDo:后端维护一个匹配节点列表，前端展示
             return {
                 'success': True,
                 'data': {
