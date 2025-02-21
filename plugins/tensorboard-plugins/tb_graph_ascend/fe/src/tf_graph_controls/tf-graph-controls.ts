@@ -1987,6 +1987,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       const event = new CustomEvent('menu-expand-node-changed', {
         detail: { name: newName, open: 'unexpand' },
       });
+
       document.dispatchEvent(event);
     } else {
       const event = new CustomEvent('menu-expand-node-changed', {

@@ -130,7 +130,7 @@ class TfVaadinTable extends PolymerElement {
     }
     const ignoreDataIndex = ['data_name', 'isBench', 'isMatched', 'value'];
     const headers = Array.from(
-      data.slice(0, 5).reduce((keys, item) => {
+      data.reduce((keys, item) => {
         // 只取前5个数据项，避免性能问题
         Object.keys(item).forEach((key) => {
           if (!ignoreDataIndex.includes(key)) {
@@ -157,12 +157,12 @@ class TfVaadinTable extends PolymerElement {
       root.innerHTML = `<span class='${className}'>${rowData.item[column.path]}</span>`;
       return;
     }
-    let tooltip = rowData.item[column.path] || '-';
+    let tooltip = rowData.item[column.path] ?? '-';
     if (this.tooltips && this.tooltips[column.path]) {
       tooltip = this.tooltips[column.path] + ':\n' + tooltip;
     }
     root.title = tooltip;
-    root.textContent = rowData.item[column.path] || '-';
+    root.textContent = rowData.item[column.path] ?? '-';
   }
 
   handleGridClick(e: MouseEvent) {

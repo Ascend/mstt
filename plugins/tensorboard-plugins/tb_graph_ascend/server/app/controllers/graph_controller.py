@@ -42,19 +42,29 @@ class GraphController:
                 return {'success': False, 'error': error_message}
 
         task = graph_data.get('task')
-        npuNodeData = graph_data.get('NPU', {}).get('node', {}).get(benchNodeName)
+        npuNodeData = graph_data.get('NPU', {}).get('node', {}).get(npuNodeName)
         benchNodeData = graph_data.get('Bench', {}).get('node', {}).get(benchNodeName)
         if npuNodeData is None or benchNodeData is None:
             return {
                 'success': False,
                 'error': '调试节点或基准节点信息不存在(Debugging node or benchmark node information does not exist)',
             }
-        npuInputData = npuNodeData.get('input_data')
-        benchInputData = benchNodeData.get('input_data')
-        npuOutputData = npuNodeData.get('output_data')
-        benchOutputData = benchNodeData.get('output_data')
-        print('graph_data', graph_data)
-        print('task', task)
+        npuInputData = {
+            k[len(npuNodeName + '.') :] if k.startswith(npuNodeName) else k: v
+            for k, v in npuNodeData.get('input_data').items()
+        }
+        benchInputData = {
+            k[len(benchNodeName + '.') :] if k.startswith(benchNodeName) else k: v
+            for k, v in benchNodeData.get('input_data').items()
+        }
+        npuOutputData = {
+            k[len(npuNodeName + '.') :] if k.startswith(npuNodeName) else k: v
+            for k, v in npuNodeData.get('output_data').items()
+        }
+        benchOutputData = {
+            k[len(benchNodeName + '.') :] if k.startswith(benchNodeName) else k: v
+            for k, v in benchNodeData.get('output_data').items()
+        }
         if task == 'md5':
             precision_error = GraphController.calculate_md5_diff(npuInputData, benchInputData)
             return {
@@ -64,9 +74,25 @@ class GraphController:
                 },
             }
         elif task == 'summary':
-            intput_statistical_diff = GraphController.calculate_statistical_diff(npuInputData, benchInputData)
-            output_statistical_diff = GraphController.calculate_statistical_diff(npuOutputData, benchOutputData)
+            intput_statistical_diff = GraphController.calculate_statistical_diff(
+                npuInputData, benchInputData, npuNodeName
+            )
+            output_statistical_diff = GraphController.calculate_statistical_diff(
+                npuOutputData, benchOutputData, npuNodeName
+            )
             precision_error = GraphController.calculate_max_relative_error(output_statistical_diff)
+            # 有一个没有匹配上，则认为匹配失败
+            if not intput_statistical_diff or not output_statistical_diff:
+                return {
+                    'success': False,
+                    'error': '输入或输出统计误差值为空(Input and output statistical error calculation failed)',
+                }
+            if precision_error == -1:
+                return {
+                    'success': False,
+                    'error': '计算精度误差失败(Calculation of precision error failed)',
+                }
+
             return {
                 'success': True,
                 'data': {
@@ -80,7 +106,7 @@ class GraphController:
 
     # 计算相对误差和绝对误差
     @staticmethod
-    def calculate_statistical_diff(npuData, benchData):
+    def calculate_statistical_diff(npuData, benchData, npuNodeName):
         result = {}
         common_keys = set(npuData.keys()).intersection(benchData.keys())
 
@@ -107,12 +133,12 @@ class GraphController:
             mean_diff_abs = abs(npu_mean - bench_mean)
 
             # Calculate relative differences (avoid division by zero)
-            max_diff_rel = max_diff_abs / (bench_max if bench_max != 0 else 1)
-            min_diff_rel = min_diff_abs / (bench_min if bench_min != 0 else 1)
-            norm_diff_rel = norm_diff_abs / (bench_norm if bench_norm != 0 else 1)
-            mean_diff_rel = mean_diff_abs / (bench_mean if bench_mean != 0 else 1)
+            max_diff_rel = abs(max_diff_abs / (bench_max if bench_max != 0 else 1))
+            min_diff_rel = abs(min_diff_abs / (bench_min if bench_min != 0 else 1))
+            norm_diff_rel = abs(norm_diff_abs / (bench_norm if bench_norm != 0 else 1))
+            mean_diff_rel = abs(mean_diff_abs / (bench_mean if bench_mean != 0 else 1))
 
-            result[key] = {
+            result[npuNodeName + '.' + key] = {
                 'MaxAbsErr': max_diff_abs,
                 'MaxRelativeErr': max_diff_rel,
                 'MinAbsErr': min_diff_abs,
@@ -128,7 +154,7 @@ class GraphController:
     # 计算最大相对误差
     @staticmethod
     def calculate_max_relative_error(result):
-        max_rel_error = 0
+        max_rel_error = -1
         for key, diff_values in result.items():
             max_diff_rel = diff_values.get('MaxRelativeErr', 0)
             min_diff_rel = diff_values.get('MinRelativeErr', 0)
@@ -138,7 +164,7 @@ class GraphController:
             max_rel_error_for_key = max(max_diff_rel, min_diff_rel, norm_diff_rel, mean_diff_rel)
             max_rel_error = max(max_rel_error, max_rel_error_for_key)
 
-        return max_rel_error
+        return min(max_rel_error, 1)
 
     @staticmethod
     def calculate_md5_diff(npuData, benchData):

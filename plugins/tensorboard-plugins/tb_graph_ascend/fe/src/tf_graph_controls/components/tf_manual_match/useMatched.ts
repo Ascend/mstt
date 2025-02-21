@@ -17,6 +17,8 @@
 import { isEmpty } from 'lodash';
 import { fetchPbTxt } from '../../../tf_graph_common/parser';
 import { Notification } from '@vaadin/notification';
+import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common';
+
 const useMatched = () => {
     const requestMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
         const params = new URLSearchParams();
@@ -30,10 +32,11 @@ const useMatched = () => {
         const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
         // 接口返回
         const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
+        console.log('matchedResult=====', mactchResult);
         return mactchResult;
     };
 
-    const matchNodes = (npuNodeName: string, beachNodeName: string, selection: any) => {
+    const matchNodes = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
         if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
             Notification.show('错误：调试侧节点或标杆节点为空', {
                 position: 'middle',
@@ -46,13 +49,45 @@ const useMatched = () => {
             run: selection.run,
             tag: selection.tag,
         }
-        requestMatchNodes(npuNodeName, beachNodeName, metaData);
+        const matchResult = await requestMatchNodes(npuNodeName, beachNodeName, metaData);
+        if (matchResult.success) {
+            const graphNpuNodeName = NPU_PREFIX + npuNodeName;
+            const graphBeachNodeName = BENCH_PREFIX + beachNodeName;
+            const graphNpuNodeInputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.inputData;
+            const graphNpuNodeOutputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.outputData;
+            const intputStatisticalDiff = matchResult.data.intput_statistical_diff;
+            const outputStatisticalDiff = matchResult.data.output_statistical_diff;
+            // 更新节点之间的匹配关系
+            updateGraphNodeData(graphNpuNodeInputData, intputStatisticalDiff);
+            updateGraphNodeData(graphNpuNodeOutputData, outputStatisticalDiff);
+            console.log('renderHierarchy=====', renderHierarchy.npu.index);
+            renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = [graphBeachNodeName]
+            renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [graphNpuNodeName]
+            // 节点重新上色
+        }
+        return matchResult;
+    };
+
+    const updateGraphNodeData = (graphNpuNodeData, statisticalDiff) => {
+        if (isEmpty(statisticalDiff) || isEmpty(graphNpuNodeData)) {
+            return;
+        }
+        console.log('graphNpuNodeData=====', graphNpuNodeData);
+        for (const key in statisticalDiff) {
+            const value = statisticalDiff[key];
+            graphNpuNodeData[key] = {
+                ...graphNpuNodeData[key],
+                ...value
+            };
+        }
+        console.log('graphNpuNodeData=====>>>', graphNpuNodeData);
     }
 
     return {
         matchNodes,
     };
-};
+
+}
 
 export default useMatched;
 

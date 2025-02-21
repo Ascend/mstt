@@ -432,6 +432,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
     def process_data(self, data, data_set, NPU_node):
         """处理数据的公共逻辑"""
         for npu_key, bench_key in zip(data_set['npu_keys'], data_set['bench_keys']):
+            # 判断输入数据和输出数据是否存在
             if data_set['input_data'].get(npu_key) not in ['None', None] and data_set['output_data'].get(
                 bench_key
             ) not in [
@@ -441,7 +442,9 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 npu_value = data_set['input_data'][npu_key]
                 bench_value = data_set['output_data'][bench_key]
 
+                # 判断当前任务是否为md5
                 if self._current_file_data.get('task') == 'md5':
+                    # 判断md5值是否相等
                     if data_set['input_data'].get('md5') != data_set['output_data'].get('md5'):
                         data_set['precision_index'] = 0
                         break

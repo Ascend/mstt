@@ -17,6 +17,7 @@
 import '@vaadin/button';
 import '@vaadin/details';
 import '@vaadin/combo-box';
+
 import { isEmpty } from 'lodash';
 import { Notification } from '@vaadin/notification';
 import { PolymerElement, html } from '@polymer/polymer';
@@ -115,7 +116,7 @@ class legend extends PolymerElement {
          `;
     }
 
-    useMatched: useMatchedType = useMatched();
+
 
     @property({ type: Object })
     unmatched: any = [];
@@ -143,6 +144,8 @@ class legend extends PolymerElement {
 
     @property({ type: String })
     selectedBeachUnMatchedNode: string = '';
+
+    useMatched: useMatchedType = useMatched();
 
     @observe('unmatched')
     _observeUnmatchedNode() {
@@ -194,8 +197,23 @@ class legend extends PolymerElement {
     }
 
     // 匹配节点
-    _matchedNodes() {
+    async _matchedNodes() {
         console.log('matchedNodes', this.renderHierarchy);
-        this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBeachUnMatchedNode, this.selection)
+        const matchResult = await this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBeachUnMatchedNode, this.selection, this.renderHierarchy);
+        if (matchResult.success) {
+            this.set('selectedNode', '');
+            this.set('selectedNode', NPU_PREFIX + this.selectedNpuUnMatchedNode);
+            Notification.show('匹配成功:对应节点状态已更新', {
+                position: 'middle',
+                duration: 3000,
+                theme: 'success',
+            });
+        } else {
+            Notification.show(`匹配失败:${matchResult.error}`, {
+                position: 'middle',
+                duration: 3000,
+                theme: 'error',
+            });
+        }
     }
 }
