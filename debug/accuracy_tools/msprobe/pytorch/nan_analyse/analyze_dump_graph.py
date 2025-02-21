@@ -288,14 +288,10 @@ class GraphTraversal:
             print(f"环: {GraphTraversal.get_node_info(source)} -> {GraphTraversal.get_node_info(target)}")
 
 
-# 使用示例
 def traverse_graph(graph: DistributedComputeGraph, sort_strategy: SortStrategy = SortStrategy.CALL_INDEX):
-    # 执行带环检测的BFS遍历
-    # levels, cycles = GraphTraversal.bfs_with_cycle_detection(graph, start_node)
     levels, cycles = GraphTraversal.bfs_by_level(graph), set()
     sorted_levels = GraphTraversal.sort_levels(levels, sort_strategy)
 
-    # 打印遍历结果
     GraphTraversal.print_levels_info(sorted_levels)
     GraphTraversal.print_cycles_info(cycles)
 
@@ -312,10 +308,6 @@ def main():
 
     # Traverse the graph
     _, _ = traverse_graph(graph)
-
-    # 分析检测到的环
-    # for cycle_edge in cycles:
-    #     print(f"Cycle detected between {cycle_edge[0].id} and {cycle_edge[1].id}")
 
 
 if __name__ == '__main__':
