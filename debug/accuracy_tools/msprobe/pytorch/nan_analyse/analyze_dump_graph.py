@@ -1,8 +1,23 @@
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 from typing import Dict, List, Set, Optional, Tuple, Callable
 from enum import Enum
 from dataclasses import dataclass
 from collections import defaultdict, deque
 
+from msprobe.core.common.log import logger
 from msprobe.pytorch.nan_analyse.api_info import APIInfo
 from msprobe.pytorch.nan_analyse.pre_process_dump_data import process_on_all_ranks
 
@@ -118,13 +133,13 @@ class GraphBuilder:
         rank_nodes: Dict[int, List[Node]] = {}
         for rank, ops in rank_ops_data.items():
             rank_nodes[rank] = []
-            for api_name, api_info in ops.items():
+            for _, api_info in ops.items():
                 node = GraphBuilder.create_node(rank, api_info)
                 graph.add_node(node)
                 rank_nodes[rank].append(node)
 
         # Step 2: Connect sequential operations within each rank
-        for rank, nodes in rank_nodes.items():
+        for _, nodes in rank_nodes.items():
             for i in range(len(nodes) - 1):
                 graph.add_edge(nodes[i], nodes[i + 1], "sequential")
 
@@ -167,10 +182,12 @@ class GraphBuilder:
 
         # Connect nodes in the same collective operation
         for group in collective_groups.values():
-            for i in range(len(group)):
-                for j in range(i + 1, len(group)):
-                    graph.add_edge(group[i], group[j], "communication")
-                    graph.add_edge(group[j], group[i], "communication")  # Bidirectional for collectives
+            for i, node_i in enumerate(group):
+                for j, node_j in enumerate(group):
+                    if i >= j:
+                        continue
+                    graph.add_edge(node_i, node_j, "communication")
+                    graph.add_edge(node_j, node_i, "communication")  # Bidirectional for collectives
 
     @staticmethod
     def _match_comm_ops(no1: Node, no2: Node) -> bool:
@@ -265,27 +282,28 @@ class GraphTraversal:
         """
         获取节点的详细信息，用于调试和打印
         """
-        return f"Node(id={node.id}, rank={node.rank}, call_index={node.api_info.call_index}, type={node.node_type.value})"
+        return (f"Node(id={node.id}, rank={node.rank}, call_index={node.api_info.call_index}, "
+                f"type={node.node_type.value})")
 
     @staticmethod
     def print_levels_info(levels: List[List[Node]]):
         """
         打印每一层的节点信息
         """
-        print("\n层次遍历结果:")
+        logger.info("\n层次遍历结果:")
         for i, level in enumerate(levels):
-            print(f"\n层级 {i}:")
+            logger.info(f"\n层级 {i}:")
             for node in level:
-                print(f"  {GraphTraversal.get_node_info(node)}")
+                logger.info(f"  {GraphTraversal.get_node_info(node)}")
 
     @staticmethod
     def print_cycles_info(cycles: Set[Tuple[Node, Node]]):
         """
         打印检测到的环信息
         """
-        print("\n检测到的环:")
+        logger.info("\n检测到的环:")
         for source, target in cycles:
-            print(f"环: {GraphTraversal.get_node_info(source)} -> {GraphTraversal.get_node_info(target)}")
+            logger.info(f"环: {GraphTraversal.get_node_info(source)} -> {GraphTraversal.get_node_info(target)}")
 
 
 def traverse_graph(graph: DistributedComputeGraph, sort_strategy: SortStrategy = SortStrategy.CALL_INDEX):

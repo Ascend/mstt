@@ -1,6 +1,21 @@
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 from collections import defaultdict
 from typing import Dict, List, Set, Optional
 
+from msprobe.core.common.log import logger
 from msprobe.pytorch.nan_analyse.api_info import APIInfo
 from msprobe.pytorch.nan_analyse.pre_process_dump_data import process_on_all_ranks
 from msprobe.pytorch.nan_analyse.utils import singleton
@@ -59,8 +74,7 @@ class PPAnalyzer:
                     continue
                 self.send_recv_pairs[cur_rank].append(('send', target_rank))
 
-            # 不采集rcv的通信算子，仅仅从send数据分析
-            # TODO: rcv算子用于做validation
+            # 不采集rcv的通信算子,仅仅从send数据分析,rcv算子用于做validation
             elif _is_first_recv_op(op_name):
                 source_rank = self._get_source_rank(op_info)
                 if source_rank is None:
@@ -135,7 +149,6 @@ class PPAnalyzer:
 
 def main():
     file_path = 'test_data/send_recv'
-    # file_path = 'test_data/all_reduce_data'
     data = process_on_all_ranks(file_path)
 
     # 分析pp stage
@@ -144,9 +157,9 @@ def main():
 
     pp_stages = analyzer.get_pp_stages()
 
-    print("Pipeline Parallel Stages:")
+    logger.info("Pipeline Parallel Stages:")
     for stage, ranks in sorted(pp_stages.items()):
-        print(f"Stage {stage}: Ranks {sorted(ranks)}")
+        logger.info(f"Stage {stage}: Ranks {sorted(ranks)}")
 
 
 if __name__ == "__main__":

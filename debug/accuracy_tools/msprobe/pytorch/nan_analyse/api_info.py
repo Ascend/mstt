@@ -1,4 +1,4 @@
-# Copyright (c) 2024-2024, Huawei Technologies Co., Ltd.
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -12,7 +12,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-
 from dataclasses import dataclass
 
 from typing import Dict, List, Union, Any
@@ -56,7 +55,7 @@ class APIInfo:
 
     def __is_communication_operators(self) -> bool:
         # 定义通信算子的关键字，覆盖各种通信操作，如all_reduce, send, broadcast等
-        # TODO 从wrap文件中读取，先硬编码在文件中
+        # 从wrap文件中读取，先硬编码在文件中
         communication_keywords = [
             'send',  # send 算子
             'recv',  # recv 算子
@@ -78,7 +77,8 @@ class APIInfo:
         ]
 
         # 是否以Distributed开头，并且算子名包含上述通信算子
-        return any(keyword in self.api_name for keyword in communication_keywords) or self.api_name.startswith('Distributed.')
+        return (any(keyword in self.api_name for keyword in communication_keywords) or
+                self.api_name.startswith('Distributed.'))
 
     def __generate_pg_id(self):
         if not self.is_communication_op:
@@ -94,7 +94,7 @@ class APIInfo:
         else:
             process_group.extend(self.input_kwargs.get('group_ranks', []))
 
-        # FIXME 暂时直接使用调用的次数，而忽略pg的匹配
+        # 暂时直接使用调用的次数，而忽略pg的匹配
         call_cnt = self.api_name.split('.')[-2]
         fmt = f'{call_cnt}_{str(process_group)}'
 

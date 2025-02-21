@@ -1,3 +1,17 @@
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 from msprobe.pytorch.nan_analyse.analyze_dump_graph import GraphBuilder, GraphTraversal
 from msprobe.pytorch.nan_analyse.pre_process_dump_data import process_on_all_ranks
 
@@ -27,14 +41,13 @@ class HeapDumpAnalyzer:
         Returns:
             分析结果
         """
-        assert self.processed_data is not None
-        assert self.graph is not None
+        if self.processed_data is None or self.graph is None:
+            raise ValueError("Data or graph is not processed yet")
         self.visited_levels = GraphTraversal.bfs_by_level(self.graph)
 
     def post_process(self):
         """获取分析结果"""
         self.analysis_results = GraphTraversal.sort_levels(self.visited_levels)
-        return self.analysis_results
 
     def apply(self):
         """执行完整的分析流程"""
