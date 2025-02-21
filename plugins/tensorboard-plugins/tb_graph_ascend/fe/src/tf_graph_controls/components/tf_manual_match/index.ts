@@ -18,7 +18,7 @@ import '@vaadin/button';
 import '@vaadin/details';
 import '@vaadin/combo-box';
 
-import { isEmpty } from 'lodash';
+import { isEmpty, keys } from 'lodash';
 import { Notification } from '@vaadin/notification';
 import { PolymerElement, html } from '@polymer/polymer';
 import * as tf_graph_render from '../../../tf_graph_common/render';
@@ -105,6 +105,7 @@ class legend extends PolymerElement {
                         label="标杆侧([[benchMatchedNodes.length]])"
                         items="[[benchMatchedNodes]]"
                         value="{{selectedBenchMatchedNode}}"
+                        on-change="_changeBenchMatchedNode"
                     ></vaadin-combo-box>
                     <div class='match-button'>
                         <vaadin-button theme="secondary small">取消匹配</vaadin-button>
@@ -157,6 +158,9 @@ class legend extends PolymerElement {
 
     useMatched: useMatchedType = useMatched();
 
+    npuMatchedNodeList = {}; // {npuNode: benchNode}
+    benchMatchedNodeList = {}; // {benchNode: npuNode}
+
     @observe('unmatched')
     _observeUnmatchedNode() {
         this.set('npuUnMatchedNodes', this.unmatched[0]);
@@ -204,28 +208,60 @@ class legend extends PolymerElement {
             });
         }
     }
+    _changeNpuMatchedNode() {
+        if (this.isCompareGraph) {
+            const node = NPU_PREFIX + this.selectedNpuMatchedNode;
+            this.set('selectedBenchMatchedNode', this.npuMatchedNodeList[this.selectedNpuMatchedNode])
+            this.set('selectedNode', node);
+        } else {
+            Notification.show('提示：单图节点不支持匹配', {
+                position: 'middle',
+                duration: 2000,
+                theme: 'contrast',
+            });
+        }
+    }
+    _changeBenchMatchedNode() {
+        if (this.isCompareGraph) {
+            const node = BENCH_PREFIX + this.selectedBenchMatchedNode;
+            this.set('selectedNpuMatchedNode', this.benchMatchedNodeList[this.selectedBenchMatchedNode])
+            this.set('selectedNode', node);
+        } else {
+            Notification.show('提示：单图节点不支持匹配', {
+                position: 'middle',
+                duration: 2000,
+                theme: 'contrast',
+            });
+        }
+    }
+    // 取消匹配
+    async _cancelMatchedNodes() {
+        console.log('cancelMatchedNodes', this.renderHierarchy);
+    }
 
     // 匹配节点
     async _matchedNodes() {
         console.log('matchedNodes', this.renderHierarchy);
         const matchResult = await this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBenchUnMatchedNode, this.selection, this.renderHierarchy);
         if (matchResult.success) {
-            this.set('selectedNode', '');
-            this.set('selectedNode', NPU_PREFIX + this.selectedNpuUnMatchedNode);
-
             // 未匹配列表删除匹配成功的节点
             this.set('npuUnMatchedNodes', this.npuUnMatchedNodes.filter(node => node !== this.selectedNpuUnMatchedNode));
             this.set('benchUnMatchedNodes', this.benchUnMatchedNodes.filter(node => node !== this.selectedBenchUnMatchedNode));
+            // 更新匹配列表
+            this.npuMatchedNodeList[this.selectedNpuUnMatchedNode] = this.selectedBenchUnMatchedNode;
+            this.benchMatchedNodeList[this.selectedBenchUnMatchedNode] = this.selectedNpuUnMatchedNode;
             // 已匹配列表添加匹配成功的节点
-            this.set('npuMatchedNodes', [...this.npuMatchedNodes, this.selectedNpuUnMatchedNode]);
-            this.set('benchMatchedNodes', [...this.benchMatchedNodes, this.selectedBenchUnMatchedNode]);
-
+            this.set('npuMatchedNodes', Object.keys(this.npuMatchedNodeList));
+            this.set('benchMatchedNodes', Object.keys(this.benchMatchedNodeList));
             // 已匹配列表添加匹配成功的节点
             this.set('selectedNpuMatchedNode', this.selectedNpuUnMatchedNode);
             this.set('selectedBenchMatchedNode', this.selectedBenchUnMatchedNode)
             // 未匹配列表清空选中的节点
             this.set('selectedNpuUnMatchedNode', '');
             this.set('selectedBenchUnMatchedNode', '');
+            // 选中节点
+            this.set('selectedNode', '');
+            this.set('selectedNode', NPU_PREFIX + this.selectedNpuUnMatchedNode);
             Notification.show('匹配成功:对应节点状态已更新', {
                 position: 'middle',
                 duration: 3000,
