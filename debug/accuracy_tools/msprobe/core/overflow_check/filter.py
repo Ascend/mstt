@@ -22,9 +22,6 @@ from msprobe.core.overflow_check.utils import has_nan_inf
 cur_path = os.path.dirname(os.path.realpath(__file__))
 
 
-
-
-
 class IgnoreFilter:
     def __init__(self, rule_path=os.path.join(cur_path, './ignore_rules.yaml')):
         self.rules = dict()

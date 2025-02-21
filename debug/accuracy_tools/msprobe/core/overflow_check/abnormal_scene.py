@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from abc import ABC, abstractmethod
 from typing import List, Dict, Union, Any
 
 import numpy as np
@@ -22,7 +23,7 @@ from msprobe.core.overflow_check.level import OverflowLevel
 from msprobe.core.overflow_check.utils import has_nan_inf
 
 
-class AnomalyScene:
+class AnomalyScene(ABC):
     """异常场景的基类"""
 
     def __init__(self, api_info: APIInfo):
@@ -30,6 +31,7 @@ class AnomalyScene:
         self.api_data = api_info
 
     @property
+    @abstractmethod
     def rank(self) -> OverflowLevel:
         """获取异常等级"""
         raise NotImplementedError
@@ -37,7 +39,11 @@ class AnomalyScene:
     @staticmethod
     def _has_anomaly(data: Union[Dict, Any]) -> bool:
         """检查张量是否包含异常值"""
-        return has_nan_inf(data)
+        if isinstance(data, dict):
+            return has_nan_inf(data)
+        elif isinstance(data, list):
+            return any(AnomalyScene._has_anomaly(x) for x in data)
+        return False
 
     def get_details(self) -> Dict:
         """获取异常详情"""
@@ -50,6 +56,7 @@ class AnomalyScene:
             'output_anomaly_indices': self._get_anomaly_indices_from_list(self.api_data.output_data)
         }
 
+    @abstractmethod
     def matches(self) -> bool:
         """
             待子类实现对应匹配逻辑
@@ -70,14 +77,14 @@ class InputOutputAnomalyScene(AnomalyScene):
     def has_input_anomaly(self) -> bool:
         """检查输入是否有异常（包括args和kwargs）"""
         # args
-        args_anomaly = any(self._has_anomaly(x) for x in self.api_data.input_args if isinstance(x, dict))
+        args_anomaly = any(self._has_anomaly(x) for x in self.api_data.input_args)
         # kwargs
-        kwargs_anomaly = any(self._has_anomaly(x) for x in self.api_data.input_kwargs.values() if isinstance(x, dict))
+        kwargs_anomaly = any(self._has_anomaly(x) for x in self.api_data.input_kwargs.values())
         return args_anomaly or kwargs_anomaly
 
     def has_output_anomaly(self) -> bool:
         """检查输出是否有异常"""
-        return any(self._has_anomaly(x) for x in self.api_data.output_data if isinstance(x, dict))
+        return any(self._has_anomaly(x) for x in self.api_data.output_data)
 
     def matches(self) -> bool:
         """判断是否匹配该场景"""
@@ -121,7 +128,7 @@ class NumericalMutationScene(AnomalyScene):
     """
         检查数值突变，统计输入args、kwargs中norm值，同时统计输出的norm最大值，计算差异，大于 threshold 则认为是异常情况
     """
-    def __init__(self, api_info: APIInfo, threshold: float = 100000.0):
+    def __init__(self, api_info: APIInfo, threshold: float = 100.0):
         super().__init__(api_info)
         self.threshold = threshold
 
