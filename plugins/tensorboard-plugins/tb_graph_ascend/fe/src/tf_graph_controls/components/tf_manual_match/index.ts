@@ -81,10 +81,10 @@ class legend extends PolymerElement {
                     ></vaadin-combo-box>
                     <vaadin-combo-box
                         class='vaadin-details-selected'
-                        label="标杆侧([[beachUnMatchedNodes.length]])"
-                        items="[[beachUnMatchedNodes]]"
-                        value="{{selectedBeachUnMatchedNode}}"
-                        on-change="_changeBeachUnMatchedNode"
+                        label="标杆侧([[benchUnMatchedNodes.length]])"
+                        items="[[benchUnMatchedNodes]]"
+                        value="{{selectedBenchUnMatchedNode}}"
+                        on-change="_changeBenchUnMatchedNode"
                     ></vaadin-combo-box>
                     <div class='match-button'>
                         <vaadin-button theme="secondary small" on-click="_matchedNodes">点击匹配</vaadin-button>
@@ -95,18 +95,16 @@ class legend extends PolymerElement {
                 <vaadin-details class='vaadin-details' summary="已匹配节点" opened>
                     <vaadin-combo-box
                         class='vaadin-details-selected'
-                        label="匹配列表"
-                        items="[[unMatchedNodes]]"
+                        label="调试侧([[npuMatchedNodes.length]])"
+                        items="[[npuMatchedNodes]]"
+                        value="{{selectedNpuMatchedNode}}"
+                        on-change="_changeNpuMatchedNode"
                     ></vaadin-combo-box>
                     <vaadin-combo-box
                         class='vaadin-details-selected'
-                        label="调试侧"
-                        items="[[unMatchedNodes]]"
-                    ></vaadin-combo-box>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="标杆侧"
-                        items="[[unMatchedNodes]]"
+                        label="标杆侧([[benchMatchedNodes.length]])"
+                        items="[[benchMatchedNodes]]"
+                        value="{{selectedBenchMatchedNode}}"
                     ></vaadin-combo-box>
                     <div class='match-button'>
                         <vaadin-button theme="secondary small">取消匹配</vaadin-button>
@@ -134,23 +132,35 @@ class legend extends PolymerElement {
     selectedNode: string = '';
 
     @property({ type: Array })
+    npuMatchedNodes: Array<string> = [];
+
+    @property({ type: Array })
+    benchMatchedNodes: Array<string> = [];
+
+    @property({ type: Array })
     npuUnMatchedNodes: Array<string> = [];
 
     @property({ type: Array })
-    beachUnMatchedNodes: Array<string> = [];
+    benchUnMatchedNodes: Array<string> = [];
+
+    @property({ type: String })
+    selectedNpuMatchedNode: string = '';
+
+    @property({ type: String })
+    selectedBenchMatchedNode: string = '';
 
     @property({ type: String })
     selectedNpuUnMatchedNode: string = '';
 
     @property({ type: String })
-    selectedBeachUnMatchedNode: string = '';
+    selectedBenchUnMatchedNode: string = '';
 
     useMatched: useMatchedType = useMatched();
 
     @observe('unmatched')
     _observeUnmatchedNode() {
         this.set('npuUnMatchedNodes', this.unmatched[0]);
-        this.set('beachUnMatchedNodes', this.unmatched[1]);
+        this.set('benchUnMatchedNodes', this.unmatched[1]);
     }
 
     @observe('renderHierarchy')
@@ -165,12 +175,11 @@ class legend extends PolymerElement {
         if (this.selectedNode.startsWith(NPU_PREFIX)) {
             this.set('selectedNpuUnMatchedNode', this.selectedNode.replace(NPU_PREFIX, ''));
         } else if (this.selectedNode.startsWith(BENCH_PREFIX)) {
-            this.set('selectedBeachUnMatchedNode', this.selectedNode.replace(BENCH_PREFIX, ''));
+            this.set('selectedBenchUnMatchedNode', this.selectedNode.replace(BENCH_PREFIX, ''));
         }
     }
 
     _changeNpuUnMatchedNode() {
-        console.log('selectedNpuUnMatchedNode', this.selectedNpuUnMatchedNode);
         if (this.isCompareGraph) {
             const node = NPU_PREFIX + this.selectedNpuUnMatchedNode;
             this.set('selectedNode', node);
@@ -182,9 +191,9 @@ class legend extends PolymerElement {
             });
         }
     }
-    _changeBeachUnMatchedNode() {
+    _changeBenchUnMatchedNode() {
         if (this.isCompareGraph) {
-            const node = BENCH_PREFIX + this.selectedBeachUnMatchedNode;
+            const node = BENCH_PREFIX + this.selectedBenchUnMatchedNode;
             this.set('selectedNode', node);
         }
         else {
@@ -199,10 +208,24 @@ class legend extends PolymerElement {
     // 匹配节点
     async _matchedNodes() {
         console.log('matchedNodes', this.renderHierarchy);
-        const matchResult = await this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBeachUnMatchedNode, this.selection, this.renderHierarchy);
+        const matchResult = await this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBenchUnMatchedNode, this.selection, this.renderHierarchy);
         if (matchResult.success) {
             this.set('selectedNode', '');
             this.set('selectedNode', NPU_PREFIX + this.selectedNpuUnMatchedNode);
+
+            // 未匹配列表删除匹配成功的节点
+            this.set('npuUnMatchedNodes', this.npuUnMatchedNodes.filter(node => node !== this.selectedNpuUnMatchedNode));
+            this.set('benchUnMatchedNodes', this.benchUnMatchedNodes.filter(node => node !== this.selectedBenchUnMatchedNode));
+            // 已匹配列表添加匹配成功的节点
+            this.set('npuMatchedNodes', [...this.npuMatchedNodes, this.selectedNpuUnMatchedNode]);
+            this.set('benchMatchedNodes', [...this.benchMatchedNodes, this.selectedBenchUnMatchedNode]);
+
+            // 已匹配列表添加匹配成功的节点
+            this.set('selectedNpuMatchedNode', this.selectedNpuUnMatchedNode);
+            this.set('selectedBenchMatchedNode', this.selectedBenchUnMatchedNode)
+            // 未匹配列表清空选中的节点
+            this.set('selectedNpuUnMatchedNode', '');
+            this.set('selectedBenchUnMatchedNode', '');
             Notification.show('匹配成功:对应节点状态已更新', {
                 position: 'middle',
                 duration: 3000,

@@ -60,7 +60,6 @@ const useMatched = () => {
             // 更新节点之间的匹配关系
             updateGraphNodeData(graphNpuNodeInputData, intputStatisticalDiff);
             updateGraphNodeData(graphNpuNodeOutputData, outputStatisticalDiff);
-            console.log('renderHierarchy=====', renderHierarchy.npu.index);
             renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = [graphBeachNodeName]
             renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [graphNpuNodeName]
             // 节点重新上色
@@ -72,7 +71,6 @@ const useMatched = () => {
         if (isEmpty(statisticalDiff) || isEmpty(graphNpuNodeData)) {
             return;
         }
-        console.log('graphNpuNodeData=====', graphNpuNodeData);
         for (const key in statisticalDiff) {
             const value = statisticalDiff[key];
             graphNpuNodeData[key] = {
@@ -80,7 +78,6 @@ const useMatched = () => {
                 ...value
             };
         }
-        console.log('graphNpuNodeData=====>>>', graphNpuNodeData);
     }
 
     return {

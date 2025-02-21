@@ -49,6 +49,7 @@ class GraphController:
                 'success': False,
                 'error': '调试节点或基准节点信息不存在(Debugging node or benchmark node information does not exist)',
             }
+        # 去除参数名称的节点名称前缀
         npuInputData = {
             k[len(npuNodeName + '.') :] if k.startswith(npuNodeName) else k: v
             for k, v in npuNodeData.get('input_data').items()
