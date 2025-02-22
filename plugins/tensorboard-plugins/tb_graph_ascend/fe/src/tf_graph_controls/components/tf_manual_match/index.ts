@@ -87,7 +87,7 @@ class legend extends PolymerElement {
                         on-change="_changeBenchUnMatchedNode"
                     ></vaadin-combo-box>
                     <div class='match-button'>
-                        <vaadin-button theme="secondary small" on-click="_matchedNodes">点击匹配</vaadin-button>
+                        <vaadin-button theme="secondary small" on-click="_addMatchedNodesLink">点击匹配</vaadin-button>
                     </div>   
                 </vaadin-details>
             </div>
@@ -108,7 +108,7 @@ class legend extends PolymerElement {
                         on-change="_changeBenchMatchedNode"
                     ></vaadin-combo-box>
                     <div class='match-button'>
-                        <vaadin-button theme="secondary small">取消匹配</vaadin-button>
+                        <vaadin-button theme="secondary small" on-click='_deletelMatchedNodesLink'>取消匹配</vaadin-button>
                     </div>
                 </vaadin-details>
             </div>
@@ -233,6 +233,7 @@ class legend extends PolymerElement {
         if (this.isCompareGraph) {
             const node = NPU_PREFIX + this.selectedNpuMatchedNode;
             this.set('selectedBenchMatchedNode', this.npuMatchedNodeList[this.selectedNpuMatchedNode])
+            this.set('selectedNode', BENCH_PREFIX + this.selectedBenchMatchedNode);
             this.set('selectedNode', node);
         } else {
             Notification.show('提示：单图节点不支持匹配', {
@@ -246,6 +247,7 @@ class legend extends PolymerElement {
         if (this.isCompareGraph) {
             const node = BENCH_PREFIX + this.selectedBenchMatchedNode;
             this.set('selectedNpuMatchedNode', this.benchMatchedNodeList[this.selectedBenchMatchedNode])
+            this.set('selectedNode', NPU_PREFIX + this.selectedNpuMatchedNode);
             this.set('selectedNode', node);
         } else {
             Notification.show('提示：单图节点不支持匹配', {
@@ -256,25 +258,56 @@ class legend extends PolymerElement {
         }
     }
     // 取消匹配
-    async _cancelMatchedNodes() {
-        console.log('cancelMatchedNodes', this.renderHierarchy);
+    async _deletelMatchedNodesLink() {
+        const result = await this.useMatched.deleteMatchedNodesLink(this.selectedNpuMatchedNode, this.selectedBenchMatchedNode, this.selection, this.renderHierarchy);
+        if (result.success) {
+            // 更新匹配关系
+            delete this.npuMatchedNodeList[this.selectedNpuMatchedNode];
+            delete this.benchMatchedNodeList[this.selectedBenchMatchedNode];
+            // 未匹配列表添加取消匹配的节点
+            this.set('npuUnMatchedNodes', [...this.npuUnMatchedNodes, this.selectedNpuMatchedNode]);
+            this.set('benchUnMatchedNodes', [...this.benchUnMatchedNodes, this.selectedBenchMatchedNode]);
+            // 已匹配列表删除匹配成功的节点
+            this.set('npuMatchedNodes', Object.keys(this.npuMatchedNodeList));
+            this.set('benchMatchedNodes', Object.keys(this.benchMatchedNodeList));
+            // 未匹配列表选择取消匹配的节点
+            this.set('selectedNpuUnMatchedNode', this.selectedNpuMatchedNode);
+            this.set('selectedBenchUnMatchedNode', this.selectedBenchMatchedNode)
+            // 选中节点
+            this.set('selectedNode', '');
+            this.set('selectedNode', NPU_PREFIX + this.selectedNpuMatchedNode);
+            // 已匹配列表清空选中的节点
+            this.set('selectedNpuMatchedNode', '');
+            this.set('selectedBenchMatchedNode', '');
+            Notification.show('取消成功：对应节点状态已更新', {
+                position: 'middle',
+                duration: 3000,
+                theme: 'success',
+            });
+        } else {
+            Notification.show(`匹配失败：${result.error}`, {
+                position: 'middle',
+                duration: 3000,
+                theme: 'error',
+            });
+        }
     }
 
     // 匹配节点
-    async _matchedNodes() {
+    async _addMatchedNodesLink() {
         console.log('matchedNodes', this.renderHierarchy);
-        const matchResult = await this.useMatched.matchNodes(this.selectedNpuUnMatchedNode, this.selectedBenchUnMatchedNode, this.selection, this.renderHierarchy);
-        if (matchResult.success) {
+        const result = await this.useMatched.addMatchedNodesLink(this.selectedNpuUnMatchedNode, this.selectedBenchUnMatchedNode, this.selection, this.renderHierarchy);
+        if (result.success) {
+            // 更新匹配关系
+            this.npuMatchedNodeList[this.selectedNpuUnMatchedNode] = this.selectedBenchUnMatchedNode;
+            this.benchMatchedNodeList[this.selectedBenchUnMatchedNode] = this.selectedNpuUnMatchedNode;
             // 未匹配列表删除匹配成功的节点
             this.set('npuUnMatchedNodes', this.npuUnMatchedNodes.filter(node => node !== this.selectedNpuUnMatchedNode));
             this.set('benchUnMatchedNodes', this.benchUnMatchedNodes.filter(node => node !== this.selectedBenchUnMatchedNode));
-            // 更新匹配列表
-            this.npuMatchedNodeList[this.selectedNpuUnMatchedNode] = this.selectedBenchUnMatchedNode;
-            this.benchMatchedNodeList[this.selectedBenchUnMatchedNode] = this.selectedNpuUnMatchedNode;
             // 已匹配列表添加匹配成功的节点
             this.set('npuMatchedNodes', Object.keys(this.npuMatchedNodeList));
             this.set('benchMatchedNodes', Object.keys(this.benchMatchedNodeList));
-            // 已匹配列表添加匹配成功的节点
+            // 已匹配列表选择匹配成功的节点
             this.set('selectedNpuMatchedNode', this.selectedNpuUnMatchedNode);
             this.set('selectedBenchMatchedNode', this.selectedBenchUnMatchedNode)
             // 选中节点
@@ -290,7 +323,7 @@ class legend extends PolymerElement {
                 theme: 'success',
             });
         } else {
-            Notification.show(`匹配失败：${matchResult.error}`, {
+            Notification.show(`匹配失败：${result.error}`, {
                 position: 'middle',
                 duration: 3000,
                 theme: 'error',

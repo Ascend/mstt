@@ -58,7 +58,7 @@ const useMatched = () => {
         return matchStateList
     }
 
-    const matchNodes = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
+    const addMatchedNodesLink = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
         if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
             Notification.show('错误：调试侧节点或标杆节点为空', {
                 position: 'middle',
@@ -83,13 +83,37 @@ const useMatched = () => {
             updateGraphNodeData(graphNpuNodeInputData, intputStatisticalDiff);
             updateGraphNodeData(graphNpuNodeOutputData, outputStatisticalDiff);
             renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = [graphBeachNodeName]
-            renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes = [graphNpuNodeName]
+            renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [graphNpuNodeName]
             renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [graphBeachNodeName];
             renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [graphNpuNodeName];
             // 节点重新上色
         }
         return matchResult;
     };
+
+    const deleteMatchedNodesLink = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
+        const metaData = {
+            run: selection.run,
+            tag: selection.tag,
+        }
+        const matchResult = await requestMatchNodes(npuNodeName, beachNodeName, metaData);
+        matchResult.success = true;
+        if (matchResult.success) {
+            const graphNpuNodeName = NPU_PREFIX + npuNodeName;
+            const graphBeachNodeName = BENCH_PREFIX + beachNodeName;
+            const graphNpuNodeInputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.inputData;
+            const graphNpuNodeOutputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.outputData;
+            // 清空节点之间的匹配关系
+            deleteMatchedNodeData(graphNpuNodeInputData);
+            deleteMatchedNodeData(graphNpuNodeOutputData);
+            renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = []
+            renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = []
+            renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [];
+            renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [];
+        }
+        return matchResult;
+
+    }
 
     const updateGraphNodeData = (graphNpuNodeData, statisticalDiff) => {
         if (isEmpty(statisticalDiff) || isEmpty(graphNpuNodeData)) {
@@ -103,10 +127,23 @@ const useMatched = () => {
             };
         }
     }
+    const deleteMatchedNodeData = (graphNpuNodeData) => {
+        const keysToRemove = ['MaxAbsErr', 'MaxRelativeErr', 'MinAbsErr', 'MinRelativeErr', 'NormAbsErr', 'NormRelativeErr', 'MeanAbsErr', 'MeanRelativeErr'];
+        for (const key in graphNpuNodeData) {
+            const fildObj = graphNpuNodeData[key];
+            for (const subKey in fildObj) {
+                if (keysToRemove.includes(subKey)) {
+                    delete fildObj[subKey];
+                }
+            }
+        }
+        console.log(graphNpuNodeData)
+    }
 
     return {
-        matchNodes,
-        queryMatchedStateList
+        addMatchedNodesLink,
+        queryMatchedStateList,
+        deleteMatchedNodesLink
     };
 
 }
