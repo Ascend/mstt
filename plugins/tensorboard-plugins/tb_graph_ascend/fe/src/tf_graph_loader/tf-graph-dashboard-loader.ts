@@ -23,6 +23,7 @@ import * as tf_graph_loader from '../tf_graph_common/loader';
 import * as tf_graph_parser from '../tf_graph_common/parser';
 import * as tf_graph_util from '../tf_graph_common/util';
 import * as tf_graph_node from '../tf_graph_common/node';
+import { DATA_LOAD_TIME, DATA_NOTICE_TIME } from '../tf_graph_common/common';
 import * as tf_graph_controls from '../tf_graph_controls/tf-graph-controls';
 
 interface GraphRunTag {
@@ -177,14 +178,17 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
       const timerTask = async function() {
         let previousProgress = 0;  // 记录上一次更新的进度
         
-        while (timer <= 500 && !shouldBreak) {
+        while (timer <= DATA_LOAD_TIME && !shouldBreak) {
           // 使用对数函数实现减速效果
-          const progress = Math.log(timer + 1) / Math.log(500);  // 使用对数函数，减速增长
-          const progressIncrement = progress * 100 - previousProgress;  // 计算增量（当前进度 - 上一次进度）
-      
-          // 累加进度增量
-          dataTracker.updateProgress(progressIncrement);  // 更新累加进度
-          previousProgress = progress * 100;  // 更新上次的进度值
+          if (timer < DATA_NOTICE_TIME) {
+            const progress = Math.log(timer + 1) / Math.log(DATA_NOTICE_TIME);  // 使用对数函数，减速增长
+            const progressIncrement = progress * 100 - previousProgress;  // 计算增量（当前进度 - 上一次进度）
+            // 累加进度增量
+            dataTracker.updateProgress(progressIncrement);  // 更新累加进度
+            previousProgress = progress * 100;  // 更新上次的进度值
+          } else {
+            dataTracker.setMessage('File data too large, still reading');
+          }
           
           await new Promise(resolve => setTimeout(resolve, 100));  // 等待 100 毫秒
           timer++;  // 递增计时器
