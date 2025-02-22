@@ -27,6 +27,7 @@ class MatchNodesController:
         bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data'), bench_node_name + '.')
         npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data'), npu_node_name + '.')
         bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data'), bench_node_name + '.')
+        # 计算精度误差
         precision_input_error = MatchNodesController.calculate_md5_diff(npu_input_data, bench_input_data)
         precision_output_error = MatchNodesController.calculate_md5_diff(npu_output_data, bench_output_data)
         return {
@@ -37,23 +38,17 @@ class MatchNodesController:
         }
 
     def process_summary_task(graph_data, npu_node_name, bench_node_name):
-        npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
-        bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
         npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
         bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
-        # 去除节点名称前缀
-        npu_input_data = GraphUtils.remove_prefix(npu_node_data.get('input_data'), npu_node_name + '.')
-        bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data'), bench_node_name + '.')
-        npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data'), npu_node_name + '.')
-        bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data'), bench_node_name + '.')
+        npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
+        bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
         # 计算统计误差
         intput_statistical_diff = MatchNodesController.calculate_statistical_diff(
-            npu_input_data, bench_input_data, npu_node_name
+            npu_node_data.get('input_data'), bench_node_data.get('input_data'), npu_node_name, bench_node_name
         )
         output_statistical_diff = MatchNodesController.calculate_statistical_diff(
-            npu_output_data, bench_output_data, npu_node_name
+            npu_node_data.get('output_data'), bench_node_data.get('output_data'), npu_node_name, bench_node_name
         )
-
         # 计算精度误差
         precision_error = MatchNodesController.calculate_max_relative_error(output_statistical_diff)
         # 有一个没有匹配上，则认为匹配失败
@@ -70,12 +65,13 @@ class MatchNodesController:
         # 在原始数据上，添加匹配节点，和匹配节点信息
         npu_node_data['matched_node_link'] = [bench_node_name]
         bench_node_data['matched_node_link'] = [npu_node_name]
+        MatchNodesController.update_graph_node_data(npu_node_data.get('input_data'), intput_statistical_diff)
+        MatchNodesController.update_graph_node_data(npu_node_data.get('output_data'), output_statistical_diff)
         # 后端维护一个匹配节点列表，前端展示
         npu_match_nodes_list[npu_node_name] = bench_node_name
         bench_match_nodes_list[bench_node_name] = npu_node_name
         graph_data['npu_match_nodes'] = npu_match_nodes_list
         graph_data['bench_match_nodes'] = bench_match_nodes_list
-
         return {
             'success': True,
             'data': {
@@ -87,39 +83,37 @@ class MatchNodesController:
 
     # 计算相对误差和绝对误差
     @staticmethod
-    def calculate_statistical_diff(npuData, benchData, npuNodeName):
+    def calculate_statistical_diff(npu_data, bench_data, npu_node_name, bench_node_name):
         result = {}
-        common_keys = set(npuData.keys()).intersection(benchData.keys())
+        # 去除节点名称前缀
+        npu_data_simple = GraphUtils.remove_prefix(npu_data, npu_node_name + '.')
+        bench_data_simple = GraphUtils.remove_prefix(bench_data, bench_node_name + '.')
+
+        common_keys = set(npu_data_simple.keys()).intersection(bench_data_simple.keys())
 
         for key in common_keys:
-            npu_values = npuData[key]
-            bench_values = benchData[key]
-
+            npu_values = npu_data_simple[key]
+            bench_values = bench_data_simple[key]
             npu_max = float(npu_values.get('Max', 0))
             bench_max = float(bench_values.get('Max', 0))
-
             npu_min = float(npu_values.get('Min', 0))
             bench_min = float(bench_values.get('Min', 0))
-
             npu_norm = float(npu_values.get('Norm', 0))
             bench_norm = float(bench_values.get('Norm', 0))
-
             npu_mean = float(npu_values.get('Mean', 0))
             bench_mean = float(bench_values.get('Mean', 0))
-
             # Calculate absolute differences
             max_diff_abs = abs(npu_max - bench_max)
             min_diff_abs = abs(npu_min - bench_min)
             norm_diff_abs = abs(npu_norm - bench_norm)
             mean_diff_abs = abs(npu_mean - bench_mean)
-
             # Calculate relative differences (avoid division by zero)
             max_diff_rel = abs(max_diff_abs / (bench_max if bench_max != 0 else 1))
             min_diff_rel = abs(min_diff_abs / (bench_min if bench_min != 0 else 1))
             norm_diff_rel = abs(norm_diff_abs / (bench_norm if bench_norm != 0 else 1))
             mean_diff_rel = abs(mean_diff_abs / (bench_mean if bench_mean != 0 else 1))
 
-            result[npuNodeName + '.' + key] = {
+            result[npu_node_name + '.' + key] = {
                 'MaxAbsErr': max_diff_abs,
                 'MaxRelativeErr': max_diff_rel,
                 'MinAbsErr': min_diff_abs,
@@ -157,3 +151,13 @@ class MatchNodesController:
             if npu_md5 != bench_md5:
                 return 0
         return 1
+
+    @staticmethod
+    def update_graph_node_data(graph_npu_node_data, statistical_diff):
+        if not statistical_diff or not graph_npu_node_data:
+            return
+        for key, value in statistical_diff.items():
+            if key in graph_npu_node_data:
+                graph_npu_node_data[key].update(value)
+            else:
+                graph_npu_node_data[key] = value
