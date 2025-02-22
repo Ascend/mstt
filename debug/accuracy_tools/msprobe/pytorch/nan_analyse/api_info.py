@@ -53,6 +53,38 @@ class APIInfo:
         self.is_communication_op = self.__is_communication_operators()
         self.pg, self.process_group_id = self.__generate_pg_id()
 
+    def __eq__(self, other):
+        if not self.is_communication_op or not other.is_communication_op:
+            return False
+
+        if not is_comm_api_name_match(self.torch_api_name, other.torch_api_name):
+            return False
+
+        if self.torch_api_name != other.torch_api_name:
+            return False
+        if self.process_group_id != other.process_group_id:
+            return False
+        return True
+
+    @staticmethod
+    def __extract_torch_api(api_name) -> str:
+        """
+        Process tensor api name to extract first two fields in lowercase.
+        """
+        # Empty string checking
+        if not api_name.strip():
+            return ""
+
+        parts = api_name.split(Const.SEP)
+
+        # Handle different cases based on number of parts
+        if len(parts) == 0:
+            return ""
+        elif len(parts) == 1:
+            return parts[0].lower()
+        else:
+            return Const.SEP.join(parts[:2]).lower()
+
     def __is_communication_operators(self) -> bool:
         # 定义通信算子的关键字，覆盖各种通信操作，如all_reduce, send, broadcast等
         # 从wrap文件中读取，先硬编码在文件中
@@ -99,38 +131,6 @@ class APIInfo:
         fmt = f'{call_cnt}_{str(process_group)}'
 
         return process_group, generate_hash(fmt)
-
-    def __eq__(self, other):
-        if not self.is_communication_op or not other.is_communication_op:
-            return False
-
-        if not is_comm_api_name_match(self.torch_api_name, other.torch_api_name):
-            return False
-
-        if self.torch_api_name != other.torch_api_name:
-            return False
-        if self.process_group_id != other.process_group_id:
-            return False
-        return True
-
-    @staticmethod
-    def __extract_torch_api(api_name) -> str:
-        """
-        Process tensor api name to extract first two fields in lowercase.
-        """
-        # Empty string checking
-        if not api_name.strip():
-            return ""
-
-        parts = api_name.split(Const.SEP)
-
-        # Handle different cases based on number of parts
-        if len(parts) == 0:
-            return ""
-        elif len(parts) == 1:
-            return parts[0].lower()
-        else:
-            return Const.SEP.join(parts[:2]).lower()
 
 
 @singleton

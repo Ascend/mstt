@@ -53,6 +53,22 @@ class PPAnalyzer:
         self.rank_to_stage = {}  # 存储rank对应的pipeline stage
         self.send_recv_pairs = defaultdict(list)  # 存储send-recv配对信息
 
+    @staticmethod
+    def _find_start_ranks(rank_graph: Dict[int, Set[int]]) -> List[int]:
+        """找到没有入边的rank（pipeline的起始rank）"""
+        all_ranks = set(rank_graph.keys())
+        target_ranks = set()
+        for ranks in rank_graph.values():
+            target_ranks.update(ranks)
+        return list(all_ranks - target_ranks)
+
+    def get_pp_stages(self) -> Dict[int, List[int]]:
+        """获取每个stage包含的ranks"""
+        stages = defaultdict(list)
+        for rank, stage in self.rank_to_stage.items():
+            stages[stage].append(rank)
+        return dict(stages)
+
     def analyze(self):
         self.analyze_send_recv()
         self.determine_pp_stages()
@@ -62,39 +78,6 @@ class PPAnalyzer:
         rank_data = self.rank_to_data
         for cur_rank, data in rank_data.items():
             self._analyze_cur_rank(cur_rank, data)
-
-    def _analyze_cur_rank(self, cur_rank: int, data: Dict[str, APIInfo]):
-        if not data:
-            return
-
-        for op_name, op_info in data.items():
-            if _is_first_send_op(op_name):
-                target_rank = self._get_target_rank(op_info)
-                if target_rank is None or target_rank < cur_rank:  # 仅添加大于cur_rank的send操作，保证所有都是前向
-                    continue
-                self.send_recv_pairs[cur_rank].append(('send', target_rank))
-
-            # 不采集rcv的通信算子,仅仅从send数据分析,rcv算子用于做validation
-            elif _is_first_recv_op(op_name):
-                source_rank = self._get_source_rank(op_info)
-                if source_rank is None:
-                    continue
-
-    @staticmethod
-    def _get_target_rank(op_info: APIInfo) -> Optional[int]:
-        """从send操作中提取目标rank"""
-        kwargs = op_info.input_kwargs
-        if 'dst' in kwargs:
-            return int(kwargs['dst'].get('value'))
-        return None
-
-    @staticmethod
-    def _get_source_rank(op_info: APIInfo) -> Optional[int]:
-        """从recv操作中提取源rank"""
-        kwargs = op_info.input_kwargs
-        if 'src' in kwargs:
-            return kwargs['src'].get('value')
-        return None
 
     def determine_pp_stages(self):
         """确定每个rank属于哪个pipeline stage"""
@@ -130,21 +113,38 @@ class PPAnalyzer:
         for start_rank in start_ranks:
             dfs(start_rank, 0)
 
-    @staticmethod
-    def _find_start_ranks(rank_graph: Dict[int, Set[int]]) -> List[int]:
-        """找到没有入边的rank（pipeline的起始rank）"""
-        all_ranks = set(rank_graph.keys())
-        target_ranks = set()
-        for ranks in rank_graph.values():
-            target_ranks.update(ranks)
-        return list(all_ranks - target_ranks)
+    def _analyze_cur_rank(self, cur_rank: int, data: Dict[str, APIInfo]):
+        if not data:
+            return
 
-    def get_pp_stages(self) -> Dict[int, List[int]]:
-        """获取每个stage包含的ranks"""
-        stages = defaultdict(list)
-        for rank, stage in self.rank_to_stage.items():
-            stages[stage].append(rank)
-        return dict(stages)
+        for op_name, op_info in data.items():
+            if _is_first_send_op(op_name):
+                target_rank = self._get_target_rank(op_info)
+                if target_rank is None or target_rank < cur_rank:  # 仅添加大于cur_rank的send操作，保证所有都是前向
+                    continue
+                self.send_recv_pairs[cur_rank].append(('send', target_rank))
+
+            # 不采集rcv的通信算子,仅仅从send数据分析,rcv算子用于做validation
+            elif _is_first_recv_op(op_name):
+                source_rank = self._get_source_rank(op_info)
+                if source_rank is None:
+                    continue
+
+    @staticmethod
+    def _get_target_rank(op_info: APIInfo) -> Optional[int]:
+        """从send操作中提取目标rank"""
+        kwargs = op_info.input_kwargs
+        if 'dst' in kwargs:
+            return int(kwargs['dst'].get('value'))
+        return None
+
+    @staticmethod
+    def _get_source_rank(op_info: APIInfo) -> Optional[int]:
+        """从recv操作中提取源rank"""
+        kwargs = op_info.input_kwargs
+        if 'src' in kwargs:
+            return kwargs['src'].get('value')
+        return None
 
 
 def main():

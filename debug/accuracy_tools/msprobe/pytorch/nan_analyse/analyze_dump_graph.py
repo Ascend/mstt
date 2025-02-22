@@ -207,18 +207,6 @@ class SortStrategy(Enum):
 class GraphTraversal:
 
     @staticmethod
-    def _get_sort_key(strategy: SortStrategy) -> Callable[[Node], any]:
-        """Get the sort key function based on the sorting strategy"""
-        if strategy == SortStrategy.CALL_INDEX:
-            return lambda node: (node.api_info.call_index, node.rank)
-        elif strategy == SortStrategy.RANK:
-            return lambda node: node.rank
-        elif strategy == SortStrategy.API_NAME:
-            return lambda node: node.api_info.api_name
-        else:
-            return lambda node: node.api_info.call_index  # Default to call_index
-
-    @staticmethod
     def sort_levels(levels: List[List[Node]], strategy: SortStrategy = SortStrategy.CALL_INDEX) -> List[List[Node]]:
         """
         对每一层的节点进行排序
@@ -304,6 +292,18 @@ class GraphTraversal:
         logger.info("\n检测到的环:")
         for source, target in cycles:
             logger.info(f"环: {GraphTraversal.get_node_info(source)} -> {GraphTraversal.get_node_info(target)}")
+
+    @staticmethod
+    def _get_sort_key(strategy: SortStrategy) -> Callable[[Node], any]:
+        """Get the sort key function based on the sorting strategy"""
+        if strategy == SortStrategy.CALL_INDEX:
+            return lambda node: (node.api_info.call_index, node.rank)
+        elif strategy == SortStrategy.RANK:
+            return lambda node: node.rank
+        elif strategy == SortStrategy.API_NAME:
+            return lambda node: node.api_info.api_name
+        else:
+            return lambda node: node.api_info.call_index  # Default to call_index
 
 
 def traverse_graph(graph: DistributedComputeGraph, sort_strategy: SortStrategy = SortStrategy.CALL_INDEX):
