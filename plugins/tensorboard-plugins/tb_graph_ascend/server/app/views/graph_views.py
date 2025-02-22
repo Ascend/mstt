@@ -38,3 +38,9 @@ class GraphView:
         metaData = json.loads(request.args.get("metaData"))
         match_result = GraphController.add_match_nodes(npuNodeName, beachNodeName, metaData)
         return http_util.Respond(request, match_result, "application/json")
+
+    @wrappers.Request.application
+    def get_matched_state_list(request):
+        metaData = json.loads(request.args.get("metaData"))
+        match_result = GraphController.get_matched_state_list(metaData)
+        return http_util.Respond(request, match_result, "application/json")

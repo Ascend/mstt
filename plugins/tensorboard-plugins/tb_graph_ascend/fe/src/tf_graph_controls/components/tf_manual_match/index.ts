@@ -256,19 +256,20 @@ class legend extends PolymerElement {
             // 已匹配列表添加匹配成功的节点
             this.set('selectedNpuMatchedNode', this.selectedNpuUnMatchedNode);
             this.set('selectedBenchMatchedNode', this.selectedBenchUnMatchedNode)
-            // 未匹配列表清空选中的节点
-            this.set('selectedNpuUnMatchedNode', '');
-            this.set('selectedBenchUnMatchedNode', '');
             // 选中节点
             this.set('selectedNode', '');
             this.set('selectedNode', NPU_PREFIX + this.selectedNpuUnMatchedNode);
-            Notification.show('匹配成功:对应节点状态已更新', {
+            // 未匹配列表清空选中的节点
+            this.set('selectedNpuUnMatchedNode', '');
+            this.set('selectedBenchUnMatchedNode', '');
+
+            Notification.show('匹配成功：对应节点状态已更新', {
                 position: 'middle',
                 duration: 3000,
                 theme: 'success',
             });
         } else {
-            Notification.show(`匹配失败:${matchResult.error}`, {
+            Notification.show(`匹配失败：${matchResult.error}`, {
                 position: 'middle',
                 duration: 3000,
                 theme: 'error',

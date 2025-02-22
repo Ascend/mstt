@@ -91,3 +91,14 @@ class GraphUtils:
         else:
             logger.error(f'Error: File "{file_path}" is not accessible.')
         return None
+
+    @staticmethod
+    def save_data(data, run, tag):
+        file_path = os.path.join(run, f"{tag}.vis")
+        file_path = os.path.normpath(file_path)  # 标准化路径
+        with open(file_path, "w", encoding="utf-8") as file:
+            json.dump(data, file, ensure_ascii=False, indent=4)
+
+    @staticmethod
+    def remove_prefix(node_data, prefix):
+        return {k[len(prefix) :] if k.startswith(prefix) else k: v for k, v in node_data.items()}

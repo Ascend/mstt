@@ -27,6 +27,7 @@ from tensorboard.util import tb_logging
 
 from . import constants
 from .app.views.graph_views import GraphView
+from .app.utils.graph_utils import GraphUtils
 from .app.utils.global_state import set_global_value
 
 logger = tb_logging.get_logger()
@@ -74,6 +75,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
             "/subgraph": self.subgraph_route,
             '/getNodeInfo': GraphView.get_node_info,
             '/addMatchNodes': GraphView.add_match_nodes,
+            '/getMatchedStateList': GraphView.get_matched_state_list,
             '/setNewColors': self.set_new_colors,
         }
 
@@ -131,18 +133,20 @@ class GraphsPlugin(base_plugin.TBPlugin):
         tag = request.args.get("tag")
         json_data = None
         error_message = None
-
         if run is None or tag is None:
             error_message = 'The query parameters "run" and "tag" are required'
             return json_data, error_message
-
         run_dir = os.path.join(self.logdir, run)
+        # 读取json文件
         file_path = self._load_json_file(run_dir, tag)
+        # 将json数据保存到当前文件数据中
         json_data = self._read_json_file(file_path)
+        # 如果json数据为空，则返回错误信息
         self._current_file_data = json_data
         if json_data is None:
             error_message = f'vis file for tag "{tag}" not found in run "{run}"'
 
+        # 返回json数据和错误信息
         return json_data, error_message
 
     # 拿所有nodename的
@@ -764,14 +768,15 @@ class GraphsPlugin(base_plugin.TBPlugin):
     # 检查到底是读一般还是用之前存的
     def check_jsondata(self, request):
         tag = request.args.get("tag")
-        if self._current_tag is None or self._current_tag != tag:
-            json_data, error_message = self.get_jsondata(request)
-            if error_message:
+        run = request.args.get('run')
+        graph_data = GraphUtils.check_jsondata(tag)
+        if graph_data is None:
+            graph_data, error_message = GraphUtils.get_jsondata(run, tag)
+            self._current_file_data = graph_data
+            if error_message is not None:
                 logger.error(f"Failed to get json data: {error_message}")
                 return None
-        else:
-            json_data = self._current_file_data
-        return json_data
+        return graph_data
 
     # 处理xx.get
     def json_get(self, data, *args):

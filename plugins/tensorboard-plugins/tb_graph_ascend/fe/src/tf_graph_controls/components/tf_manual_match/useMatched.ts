@@ -61,7 +61,9 @@ const useMatched = () => {
             updateGraphNodeData(graphNpuNodeInputData, intputStatisticalDiff);
             updateGraphNodeData(graphNpuNodeOutputData, outputStatisticalDiff);
             renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = [graphBeachNodeName]
-            renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [graphNpuNodeName]
+            renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes = [graphNpuNodeName]
+            renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [graphBeachNodeName];
+            renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [graphNpuNodeName];
             // 节点重新上色
         }
         return matchResult;
