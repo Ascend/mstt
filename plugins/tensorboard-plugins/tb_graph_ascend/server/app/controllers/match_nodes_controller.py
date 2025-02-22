@@ -17,107 +17,73 @@
 from ..utils.graph_utils import GraphUtils
 
 
-class GraphController:
+class MatchNodesController:
 
-    def get_node_info(node_info, meta_data):
-        run = meta_data.get('run')
-        tag = meta_data.get('tag')
-        nodeType = node_info.get('nodeType')
-        nodeName = node_info.get('nodeName')
-        graph_data = GraphUtils.check_jsondata(tag)
-        if graph_data is None:
-            graph_data, error_message = GraphUtils.get_jsondata(run, tag)
-            if error_message is not None:
-                return {'success': False, 'error': error_message}
-        node_details = graph_data.get(nodeType, {}).get('node', {}).get(nodeName)
-        return {'success': True, 'data': node_details}
-
-    def add_match_nodes(npu_node_name, bench_node_name, meta_data):
-        run = meta_data.get('run')
-        tag = meta_data.get('tag')
-        graph_data = GraphUtils.check_jsondata(tag)
-        if graph_data is None:
-            graph_data, error_message = GraphUtils.get_jsondata(run, tag)
-            if error_message is not None:
-                return {'success': False, 'error': error_message}
-
-        task = graph_data.get('task')
-        # 获取节点数据
+    def process_md5_task(graph_data, npu_node_name, bench_node_name):
         npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
         bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
-        npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
-        bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
-        if npu_node_data is None or bench_node_data is None:
-            return {
-                'success': False,
-                'error': '调试节点或基准节点信息不存在(Debugging node or benchmark node information does not exist)',
-            }
-        # 去除参数名称的节点名称前缀
+        # 去除节点名称前缀
         npu_input_data = GraphUtils.remove_prefix(npu_node_data.get('input_data'), npu_node_name + '.')
         bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data'), bench_node_name + '.')
         npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data'), npu_node_name + '.')
         bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data'), bench_node_name + '.')
-        # 根据任务类型计算误差
-        if task == 'md5':
-            precision_input_error = GraphController.calculate_md5_diff(npu_input_data, bench_input_data)
-            precision_output_error = GraphController.calculate_md5_diff(npu_output_data, bench_output_data)
-            return {
-                'success': True,
-                'data': {
-                    'precision_error': precision_input_error and precision_output_error,
-                },
-            }
-        elif task == 'summary':
-            intput_statistical_diff = GraphController.calculate_statistical_diff(
-                npu_input_data, bench_input_data, npu_node_name
-            )
-            output_statistical_diff = GraphController.calculate_statistical_diff(
-                npu_output_data, bench_output_data, npu_node_name
-            )
-            precision_error = GraphController.calculate_max_relative_error(output_statistical_diff)
-            # 有一个没有匹配上，则认为匹配失败
-            if not intput_statistical_diff or not output_statistical_diff:
-                return {
-                    'success': False,
-                    'error': '输入或输出统计误差值为空(Input and output statistical error calculation failed)',
-                }
-            if precision_error == -1:
-                return {
-                    'success': False,
-                    'error': '计算精度误差失败(Calculation of precision error failed)',
-                }
-            # 在原始数据上，添加匹配节点，和匹配节点信息
-            npu_node_data['matched_node_link'] = [bench_node_name]
-            bench_node_data['matched_node_link'] = [npu_node_name]
-            # 后端维护一个匹配节点列表，前端展示
-            npu_match_nodes_list[npu_node_name] = bench_node_name
-            bench_match_nodes_list[bench_node_name] = npu_node_name
-            graph_data['npu_match_nodes'] = npu_match_nodes_list
-            graph_data['bench_match_nodes'] = bench_match_nodes_list
-            # 保存数据
-            GraphUtils.save_data(graph_data, run, tag)
-            return {
-                'success': True,
-                'data': {
-                    'precision_error': precision_error,
-                    'intput_statistical_diff': intput_statistical_diff,
-                    'output_statistical_diff': output_statistical_diff,
-                },
-            }
-        else:
-            return {'success': False, 'error': '任务类型不支持(Task type not supported) '}
+        precision_input_error = MatchNodesController.calculate_md5_diff(npu_input_data, bench_input_data)
+        precision_output_error = MatchNodesController.calculate_md5_diff(npu_output_data, bench_output_data)
+        return {
+            'success': True,
+            'data': {
+                'precision_error': precision_input_error and precision_output_error,
+            },
+        }
 
-    def get_matched_state_list(meta_data):
-        run = meta_data.get('run')
-        tag = meta_data.get('tag')
-        graph_data = GraphUtils.check_jsondata(tag)
-        if graph_data is None:
-            graph_data, error_message = GraphUtils.get_jsondata(run, tag)
-            if error_message is not None:
-                return {'success': False, 'error': error_message}
+    def process_summary_task(graph_data, npu_node_name, bench_node_name):
+        npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
+        bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
         npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
         bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
-        return {}
+        # 去除节点名称前缀
+        npu_input_data = GraphUtils.remove_prefix(npu_node_data.get('input_data'), npu_node_name + '.')
+        bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data'), bench_node_name + '.')
+        npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data'), npu_node_name + '.')
+        bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data'), bench_node_name + '.')
+        # 计算统计误差
+        intput_statistical_diff = MatchNodesController.calculate_statistical_diff(
+            npu_input_data, bench_input_data, npu_node_name
+        )
+        output_statistical_diff = MatchNodesController.calculate_statistical_diff(
+            npu_output_data, bench_output_data, npu_node_name
+        )
+
+        # 计算精度误差
+        precision_error = MatchNodesController.calculate_max_relative_error(output_statistical_diff)
+        # 有一个没有匹配上，则认为匹配失败
+        if not intput_statistical_diff or not output_statistical_diff:
+            return {
+                'success': False,
+                'error': '输入或输出统计误差值为空(Input and output statistical error calculation failed)',
+            }
+        if precision_error == -1:
+            return {
+                'success': False,
+                'error': '计算精度误差失败(Calculation of precision error failed)',
+            }
+        # 在原始数据上，添加匹配节点，和匹配节点信息
+        npu_node_data['matched_node_link'] = [bench_node_name]
+        bench_node_data['matched_node_link'] = [npu_node_name]
+        # 后端维护一个匹配节点列表，前端展示
+        npu_match_nodes_list[npu_node_name] = bench_node_name
+        bench_match_nodes_list[bench_node_name] = npu_node_name
+        graph_data['npu_match_nodes'] = npu_match_nodes_list
+        graph_data['bench_match_nodes'] = bench_match_nodes_list
+
+        return {
+            'success': True,
+            'data': {
+                'precision_error': precision_error,
+                'intput_statistical_diff': intput_statistical_diff,
+                'output_statistical_diff': output_statistical_diff,
+            },
+        }
 
     # 计算相对误差和绝对误差
     @staticmethod

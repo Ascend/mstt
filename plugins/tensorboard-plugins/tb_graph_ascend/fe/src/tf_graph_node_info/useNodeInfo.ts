@@ -171,17 +171,21 @@ const useNodeInfo = () => {
       delete benchData[benchKey];
     }
     Object.keys(npuData || {}).forEach((key) => {
-      unMatchedNpuIoDataset.push({
-        name: key.replace(`${npuNodeName}.`, ''),
-        ...npuData[key],
-      });
+      if (npuData[key] != 'None') {
+        unMatchedNpuIoDataset.push({
+          name: key.replace(`${npuNodeName}.`, ''),
+          ...npuData[key],
+        });
+      }
     });
     Object.keys(benchData || {}).forEach((key) => {
-      unMatchedBenchIoDataset.push({
-        name: key.replace(`${benchNodeName}.`, ''),
-        isBench: true,
-        ...benchData[key],
-      });
+      if (benchData[key] != 'None') {
+        unMatchedBenchIoDataset.push({
+          name: key.replace(`${benchNodeName}.`, ''),
+          isBench: true,
+          ...benchData[key],
+        });
+      }
     });
     return { matchedIoDataset, unMatchedNpuIoDataset, unMatchedBenchIoDataset };
   };

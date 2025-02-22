@@ -17,7 +17,7 @@
 import json
 from werkzeug import wrappers, Response, exceptions
 from tensorboard.backend import http_util
-from ..controllers.graph_controller import GraphController
+from ..service.graph_service import GraphService
 
 
 class GraphView:
@@ -27,7 +27,7 @@ class GraphView:
     def get_node_info(request):
         node_info = json.loads(request.args.get("nodeInfo"))
         meta_data = json.loads(request.args.get("metaData"))
-        node_detail = GraphController.get_node_info(node_info, meta_data)
+        node_detail = GraphService.get_node_info(node_info, meta_data)
         return http_util.Respond(request, node_detail, "application/json")
 
     # 添加匹配节点
@@ -36,11 +36,12 @@ class GraphView:
         npuNodeName = json.loads(request.args.get("npuNodeName"))
         beachNodeName = json.loads(request.args.get("beachNodeName"))
         metaData = json.loads(request.args.get("metaData"))
-        match_result = GraphController.add_match_nodes(npuNodeName, beachNodeName, metaData)
+        match_result = GraphService.add_match_nodes(npuNodeName, beachNodeName, metaData)
         return http_util.Respond(request, match_result, "application/json")
 
+    # 获取匹配节点列表
     @wrappers.Request.application
     def get_matched_state_list(request):
         metaData = json.loads(request.args.get("metaData"))
-        match_result = GraphController.get_matched_state_list(metaData)
-        return http_util.Respond(request, match_result, "application/json")
+        matched_state_list = GraphService.get_matched_state_list(metaData)
+        return http_util.Respond(request, matched_state_list, "application/json")

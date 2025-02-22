@@ -173,6 +173,27 @@ class legend extends PolymerElement {
         this.set('isCompareGraph', isCompareGraphTemp)
     }
 
+    @observe('selection')
+    async _observeSelection() {
+        if (isEmpty(this.selection)) return;
+        const result = await this.useMatched.queryMatchedStateList(this.selection);
+        if (result.success) {
+            // 初始化已匹配节点列表
+            const { npu_match_nodes, bench_match_nodes } = result.data;
+            this.npuMatchedNodeList = npu_match_nodes;
+            this.benchMatchedNodeList = bench_match_nodes;
+            this.set('npuMatchedNodes', Object.keys(npu_match_nodes));
+            this.set('benchMatchedNodes', Object.keys(bench_match_nodes));
+        }
+        else {
+            Notification.show(`错误：${result.error}`, {
+                position: 'middle',
+                duration: 3000,
+                theme: 'error',
+            });
+        }
+    }
+
     @observe('selectedNode')
     _observeSelectedNode() {
         if (isEmpty(this.selectedNode)) return;
