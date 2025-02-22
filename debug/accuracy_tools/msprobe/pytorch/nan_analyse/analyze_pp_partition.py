@@ -62,6 +62,22 @@ class PPAnalyzer:
             target_ranks.update(ranks)
         return list(all_ranks - target_ranks)
 
+    @staticmethod
+    def _get_target_rank(op_info: APIInfo) -> Optional[int]:
+        """从send操作中提取目标rank"""
+        kwargs = op_info.input_kwargs
+        if 'dst' in kwargs:
+            return int(kwargs['dst'].get('value'))
+        return None
+
+    @staticmethod
+    def _get_source_rank(op_info: APIInfo) -> Optional[int]:
+        """从recv操作中提取源rank"""
+        kwargs = op_info.input_kwargs
+        if 'src' in kwargs:
+            return kwargs['src'].get('value')
+        return None
+
     def get_pp_stages(self) -> Dict[int, List[int]]:
         """获取每个stage包含的ranks"""
         stages = defaultdict(list)
@@ -129,22 +145,6 @@ class PPAnalyzer:
                 source_rank = self._get_source_rank(op_info)
                 if source_rank is None:
                     continue
-
-    @staticmethod
-    def _get_target_rank(op_info: APIInfo) -> Optional[int]:
-        """从send操作中提取目标rank"""
-        kwargs = op_info.input_kwargs
-        if 'dst' in kwargs:
-            return int(kwargs['dst'].get('value'))
-        return None
-
-    @staticmethod
-    def _get_source_rank(op_info: APIInfo) -> Optional[int]:
-        """从recv操作中提取源rank"""
-        kwargs = op_info.input_kwargs
-        if 'src' in kwargs:
-            return kwargs['src'].get('value')
-        return None
 
 
 def main():
