@@ -75,6 +75,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
             "/subgraph": self.subgraph_route,
             '/getNodeInfo': GraphView.get_node_info,
             '/addMatchNodes': GraphView.add_match_nodes,
+            '/deleteMatchNodes': GraphView.delete_match_nodes,
             '/getMatchedStateList': GraphView.get_matched_state_list,
             '/setNewColors': self.set_new_colors,
         }

@@ -233,8 +233,8 @@ class legend extends PolymerElement {
         if (this.isCompareGraph) {
             const node = NPU_PREFIX + this.selectedNpuMatchedNode;
             this.set('selectedBenchMatchedNode', this.npuMatchedNodeList[this.selectedNpuMatchedNode])
-            this.set('selectedNode', BENCH_PREFIX + this.selectedBenchMatchedNode);
             this.set('selectedNode', node);
+            this.set('selectedNode', BENCH_PREFIX + this.selectedBenchMatchedNode);
         } else {
             Notification.show('提示：单图节点不支持匹配', {
                 position: 'middle',
@@ -247,8 +247,8 @@ class legend extends PolymerElement {
         if (this.isCompareGraph) {
             const node = BENCH_PREFIX + this.selectedBenchMatchedNode;
             this.set('selectedNpuMatchedNode', this.benchMatchedNodeList[this.selectedBenchMatchedNode])
-            this.set('selectedNode', NPU_PREFIX + this.selectedNpuMatchedNode);
             this.set('selectedNode', node);
+            this.set('selectedNode', NPU_PREFIX + this.selectedNpuMatchedNode);
         } else {
             Notification.show('提示：单图节点不支持匹配', {
                 position: 'middle',

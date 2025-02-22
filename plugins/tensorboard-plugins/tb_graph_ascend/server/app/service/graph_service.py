@@ -43,14 +43,35 @@ class GraphService:
                 return {'success': False, 'error': error_message}
 
         task = graph_data.get('task')
-
         # 根据任务类型计算误差
         if task == 'md5':
-            result = MatchNodesController.process_md5_task(graph_data, npu_node_name, bench_node_name)
+            result = MatchNodesController.process_md5_task_add(graph_data, npu_node_name, bench_node_name)
             GraphUtils.save_data(graph_data, run, tag)
             return result
         elif task == 'summary':
-            result = MatchNodesController.process_summary_task(graph_data, npu_node_name, bench_node_name)
+            result = MatchNodesController.process_summary_task_add(graph_data, npu_node_name, bench_node_name)
+            GraphUtils.save_data(graph_data, run, tag)
+            return result
+        else:
+            return {'success': False, 'error': '任务类型不支持(Task type not supported) '}
+
+    def delete_match_nodes(npu_node_name, bench_node_name, meta_data):
+        run = meta_data.get('run')
+        tag = meta_data.get('tag')
+        graph_data = GraphUtils.check_jsondata(tag)
+        if graph_data is None:
+            graph_data, error_message = GraphUtils.get_jsondata(run, tag)
+            if error_message is not None:
+                return {'success': False, 'error': error_message}
+
+        task = graph_data.get('task')
+        # 根据任务类型计算误差
+        if task == 'md5':
+            result = MatchNodesController.process_md5_task_delete(graph_data, npu_node_name, bench_node_name)
+            GraphUtils.save_data(graph_data, run, tag)
+            return result
+        elif task == 'summary':
+            result = MatchNodesController.process_summary_task_delete(graph_data, npu_node_name, bench_node_name)
             GraphUtils.save_data(graph_data, run, tag)
             return result
         else:

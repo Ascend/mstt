@@ -20,13 +20,28 @@ import { Notification } from '@vaadin/notification';
 import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common';
 
 const useMatched = () => {
-    const requestMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
+    const requestAddMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
         const params = new URLSearchParams();
         params.set('npuNodeName', JSON.stringify(npuNodeName));
         params.set('beachNodeName', JSON.stringify(beachNodeName));
         params.set('metaData', JSON.stringify(metaData));
         // 接口请求
         const precisionPath = 'addMatchNodes?' + String(params);
+        const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
+        const decoder = new TextDecoder();
+        const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
+        // 接口返回
+        const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
+        return mactchResult
+    };
+
+    const requestDeleteMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
+        const params = new URLSearchParams();
+        params.set('npuNodeName', JSON.stringify(npuNodeName));
+        params.set('beachNodeName', JSON.stringify(beachNodeName));
+        params.set('metaData', JSON.stringify(metaData));
+        // 接口请求
+        const precisionPath = 'deleteMatchNodes?' + String(params);
         const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
         const decoder = new TextDecoder();
         const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
@@ -71,7 +86,7 @@ const useMatched = () => {
             run: selection.run,
             tag: selection.tag,
         }
-        const matchResult = await requestMatchNodes(npuNodeName, beachNodeName, metaData);
+        const matchResult = await requestAddMatchNodes(npuNodeName, beachNodeName, metaData);
         if (matchResult.success) {
             const graphNpuNodeName = NPU_PREFIX + npuNodeName;
             const graphBeachNodeName = BENCH_PREFIX + beachNodeName;
@@ -96,7 +111,7 @@ const useMatched = () => {
             run: selection.run,
             tag: selection.tag,
         }
-        const matchResult = await requestMatchNodes(npuNodeName, beachNodeName, metaData);
+        const matchResult = await requestDeleteMatchNodes(npuNodeName, beachNodeName, metaData);
         matchResult.success = true;
         if (matchResult.success) {
             const graphNpuNodeName = NPU_PREFIX + npuNodeName;
@@ -137,7 +152,6 @@ const useMatched = () => {
                 }
             }
         }
-        console.log(graphNpuNodeData)
     }
 
     return {

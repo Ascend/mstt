@@ -19,7 +19,7 @@ from ..utils.graph_utils import GraphUtils
 
 class MatchNodesController:
 
-    def process_md5_task(graph_data, npu_node_name, bench_node_name):
+    def process_md5_task_add(graph_data, npu_node_name, bench_node_name):
         npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
         bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
         # 去除节点名称前缀
@@ -37,7 +37,7 @@ class MatchNodesController:
             },
         }
 
-    def process_summary_task(graph_data, npu_node_name, bench_node_name):
+    def process_summary_task_add(graph_data, npu_node_name, bench_node_name):
         npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
         bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
         npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
@@ -78,6 +78,44 @@ class MatchNodesController:
                 'precision_error': precision_error,
                 'intput_statistical_diff': intput_statistical_diff,
                 'output_statistical_diff': output_statistical_diff,
+            },
+        }
+
+    def process_summary_task_delete(graph_data, npu_node_name, bench_node_name):
+        npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
+        bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
+        npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
+        bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
+        # 在原始数据上，删除匹配节点，和匹配节点信息
+        npu_node_data['matched_node_link'] = []
+        bench_node_data['matched_node_link'] = []
+        MatchNodesController.delete_matched_node_data(npu_node_data.get('input_data'))
+        MatchNodesController.delete_matched_node_data(npu_node_data.get('output_data'))
+        # 后端维护一个匹配节点列表，前端展示
+        del npu_match_nodes_list[npu_node_name]
+        del bench_match_nodes_list[bench_node_name]
+        graph_data['npu_match_nodes'] = npu_match_nodes_list
+        graph_data['bench_match_nodes'] = bench_match_nodes_list
+        return {
+            'success': True,
+            'data': {},
+        }
+
+    def process_md5_task_delete(graph_data, npu_node_name, bench_node_name):
+        npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
+        bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
+        # 去除节点名称前缀
+        npu_input_data = GraphUtils.remove_prefix(npu_node_data.get('input_data'), npu_node_name + '.')
+        bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data'), bench_node_name + '.')
+        npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data'), npu_node_name + '.')
+        bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data'), bench_node_name + '.')
+        # 计算精度误差
+        precision_input_error = MatchNodesController.calculate_md5_diff(npu_input_data, bench_input_data)
+        precision_output_error = MatchNodesController.calculate_md5_diff(npu_output_data, bench_output_data)
+        return {
+            'success': True,
+            'data': {
+                'precision_error': precision_input_error and precision_output_error,
             },
         }
 
@@ -161,3 +199,22 @@ class MatchNodesController:
                 graph_npu_node_data[key].update(value)
             else:
                 graph_npu_node_data[key] = value
+
+    @staticmethod
+    def delete_matched_node_data(graph_npu_node_data):
+        keys_to_remove = [
+            'MaxAbsErr',
+            'MaxRelativeErr',
+            'MinAbsErr',
+            'MinRelativeErr',
+            'NormAbsErr',
+            'NormRelativeErr',
+            'MeanAbsErr',
+            'MeanRelativeErr',
+        ]
+        # 遍历graph_npu_node_data中的每个主键和对应的子字典
+        for key, fild_obj in graph_npu_node_data.items():
+            # 使用字典解析创建新的子字典，排除不需要的键
+            graph_npu_node_data[key] = {
+                sub_key: value for sub_key, value in fild_obj.items() if sub_key not in keys_to_remove
+            }

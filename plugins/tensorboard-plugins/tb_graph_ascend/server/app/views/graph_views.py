@@ -39,6 +39,14 @@ class GraphView:
         match_result = GraphService.add_match_nodes(npuNodeName, beachNodeName, metaData)
         return http_util.Respond(request, match_result, "application/json")
 
+    @wrappers.Request.application
+    def delete_match_nodes(request):
+        npuNodeName = json.loads(request.args.get("npuNodeName"))
+        beachNodeName = json.loads(request.args.get("beachNodeName"))
+        metaData = json.loads(request.args.get("metaData"))
+        match_result = GraphService.delete_match_nodes(npuNodeName, beachNodeName, metaData)
+        return http_util.Respond(request, match_result, "application/json")
+
     # 获取匹配节点列表
     @wrappers.Request.application
     def get_matched_state_list(request):
