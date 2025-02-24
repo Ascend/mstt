@@ -55,6 +55,12 @@ class legend extends PolymerElement {
                     font-size: 14px;
                 }
 
+                .vaadin-details-title{
+                    font-size: 14px;
+                    color: #333333;
+                    font-weight: 600;
+                }
+
                 .vaadin-details vaadin-details-summary{
                     font-size: 14px;
                     color: #333333;
@@ -65,53 +71,55 @@ class legend extends PolymerElement {
                     justify-content: center;
                 }
                 .match-button vaadin-button{
+                    width: 100%;
                     color:rgb(31, 31, 31);
-                    font-weight: 500;
+                    font-weight: 600;
+                    background-color:rgb(237 237 235);
                 }
   
             </style>
-            <div class='matched-node'>
-                <vaadin-details class='vaadin-details' summary="未匹配节点" opened>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="调试侧([[npuUnMatchedNodes.length]])"
-                        items="[[npuUnMatchedNodes]]"
-                        value="{{selectedNpuUnMatchedNode}}"
-                        on-change="_changeNpuUnMatchedNode"
-                    ></vaadin-combo-box>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="标杆侧([[benchUnMatchedNodes.length]])"
-                        items="[[benchUnMatchedNodes]]"
-                        value="{{selectedBenchUnMatchedNode}}"
-                        on-change="_changeBenchUnMatchedNode"
-                    ></vaadin-combo-box>
-                    <div class='match-button'>
-                        <vaadin-button theme="secondary small" on-click="_addMatchedNodesLink">点击匹配</vaadin-button>
-                    </div>   
-                </vaadin-details>
-            </div>
-            <div class='unmatched-node'>
-                <vaadin-details class='vaadin-details' summary="已匹配节点" opened>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="调试侧([[npuMatchedNodes.length]])"
-                        items="[[npuMatchedNodes]]"
-                        value="{{selectedNpuMatchedNode}}"
-                        on-change="_changeNpuMatchedNode"
-                    ></vaadin-combo-box>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="标杆侧([[benchMatchedNodes.length]])"
-                        items="[[benchMatchedNodes]]"
-                        value="{{selectedBenchMatchedNode}}"
-                        on-change="_changeBenchMatchedNode"
-                    ></vaadin-combo-box>
-                    <div class='match-button'>
-                        <vaadin-button theme="secondary small" on-click='_deletelMatchedNodesLink'>取消匹配</vaadin-button>
-                    </div>
-                </vaadin-details>
-            </div>
+            <vaadin-details class='vaadin-details' summary="节点匹配" opened>
+                <div class='matched-node'>
+                    <p class='vaadin-details-title'>未匹配节点</p>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="调试侧([[npuUnMatchedNodes.length]])"
+                            items="[[npuUnMatchedNodes]]"
+                            value="{{selectedNpuUnMatchedNode}}"
+                            on-change="_changeNpuUnMatchedNode"
+                        ></vaadin-combo-box>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="标杆侧([[benchUnMatchedNodes.length]])"
+                            items="[[benchUnMatchedNodes]]"
+                            value="{{selectedBenchUnMatchedNode}}"
+                            on-change="_changeBenchUnMatchedNode"
+                        ></vaadin-combo-box>
+                        <div class='match-button'>
+                            <vaadin-button theme="secondary small" on-click="_addMatchedNodesLink">点击匹配</vaadin-button>
+                        </div>   
+                </div>
+                <div class='unmatched-node'>
+                    <p class='vaadin-details-title'>已匹配节点</p>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="调试侧([[npuMatchedNodes.length]])"
+                            items="[[npuMatchedNodes]]"
+                            value="{{selectedNpuMatchedNode}}"
+                            on-change="_changeNpuMatchedNode"
+                        ></vaadin-combo-box>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="标杆侧([[benchMatchedNodes.length]])"
+                            items="[[benchMatchedNodes]]"
+                            value="{{selectedBenchMatchedNode}}"
+                            on-change="_changeBenchMatchedNode"
+                        ></vaadin-combo-box>
+                        <div class='match-button'>
+                            <vaadin-button theme="secondary small" on-click='_deletelMatchedNodesLink'>取消匹配</vaadin-button>
+                        </div>
+                </div>
+            </vaadin-details>
          `;
     }
 
