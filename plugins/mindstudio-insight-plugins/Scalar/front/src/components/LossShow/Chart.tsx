@@ -186,7 +186,7 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         } else {
             tokenParams = lossShowInfo.getTokenParams(tag, changeKey);
         }
-        const fileTagMap = (await setTokenParam(tokenParams)).body.data;
+        const fileTagMap = (await setTokenParam(tokenParams)).body.data || [];
         //同一文件可能对应多个tag，将不同tag下的同一文件的token统一
         if (fileTagMap.length) {
             fileTagMap.forEach(item => {
@@ -438,17 +438,16 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
             mergeHandleCancel();
         } else {
             //处理勾选框
-            if (filePath) {
-                const index = checkedKeys.findIndex(key => key === filePath);
-                if (index > -1) {
-                    checkedKeys.splice(index, 1);
-                }
-                setCheckedKeys(checkedKeys);
-                if (typeof tag === 'string') {
-                    lossShowInfo.modifyCheck({ tag, fileList: checkedKeys });
-                } else {
-                    handleAggCheckParam(checkedKeys);
-                }
+            if (!filePath) return;
+            const index = checkedKeys.findIndex(key => key === filePath);
+            if (index > -1) {
+                checkedKeys.splice(index, 1);
+            }
+            setCheckedKeys(checkedKeys);
+            if (typeof tag === 'string') {
+                lossShowInfo.modifyCheck({ tag, fileList: checkedKeys });
+            } else {
+                handleAggCheckParam(checkedKeys);
             }
         }
     };
