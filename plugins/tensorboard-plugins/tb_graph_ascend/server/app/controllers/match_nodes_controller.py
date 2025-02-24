@@ -15,6 +15,7 @@
 # ==============================================================================
 
 from ..utils.graph_utils import GraphUtils
+from ..utils.global_state import ADD_MATCH_KEYS
 
 
 class MatchNodesController:
@@ -132,14 +133,14 @@ class MatchNodesController:
         for key in common_keys:
             npu_values = npu_data_simple[key]
             bench_values = bench_data_simple[key]
-            npu_max = float(npu_values.get('Max', 0))
-            bench_max = float(bench_values.get('Max', 0))
-            npu_min = float(npu_values.get('Min', 0))
-            bench_min = float(bench_values.get('Min', 0))
-            npu_norm = float(npu_values.get('Norm', 0))
-            bench_norm = float(bench_values.get('Norm', 0))
-            npu_mean = float(npu_values.get('Mean', 0))
-            bench_mean = float(bench_values.get('Mean', 0))
+            npu_max = GraphUtils.convert_to_float(npu_values.get('Max', 0))
+            bench_max = GraphUtils.convert_to_float(bench_values.get('Max', 0))
+            npu_min = GraphUtils.convert_to_float(npu_values.get('Min', 0))
+            bench_min = GraphUtils.convert_to_float(bench_values.get('Min', 0))
+            npu_norm = GraphUtils.convert_to_float(npu_values.get('Norm', 0))
+            bench_norm = GraphUtils.convert_to_float(bench_values.get('Norm', 0))
+            npu_mean = GraphUtils.convert_to_float(npu_values.get('Mean', 0))
+            bench_mean = GraphUtils.convert_to_float(bench_values.get('Mean', 0))
             # Calculate absolute differences
             max_diff_abs = abs(npu_max - bench_max)
             min_diff_abs = abs(npu_min - bench_min)
@@ -151,17 +152,21 @@ class MatchNodesController:
             norm_diff_rel = abs(norm_diff_abs / (bench_norm if bench_norm != 0 else 1))
             mean_diff_rel = abs(mean_diff_abs / (bench_mean if bench_mean != 0 else 1))
 
-            result[npu_node_name + '.' + key] = {
-                'MaxAbsErr': max_diff_abs,
-                'MaxRelativeErr': max_diff_rel,
-                'MinAbsErr': min_diff_abs,
-                'MinRelativeErr': min_diff_rel,
-                'NormAbsErr': norm_diff_abs,
-                'NormRelativeErr': norm_diff_rel,
-                'MeanAbsErr': mean_diff_abs,
-                'MeanRelativeErr': mean_diff_rel,
-            }
-
+            result[npu_node_name + '.' + key] = dict(
+                zip(
+                    ADD_MATCH_KEYS,
+                    [
+                        max_diff_abs,
+                        min_diff_abs,
+                        norm_diff_abs,
+                        mean_diff_abs,
+                        max_diff_rel,
+                        min_diff_rel,
+                        norm_diff_rel,
+                        mean_diff_rel,
+                    ],
+                )
+            )
         return result
 
     # 计算最大相对误差
@@ -202,16 +207,7 @@ class MatchNodesController:
 
     @staticmethod
     def delete_matched_node_data(graph_npu_node_data):
-        keys_to_remove = [
-            'MaxAbsErr',
-            'MaxRelativeErr',
-            'MinAbsErr',
-            'MinRelativeErr',
-            'NormAbsErr',
-            'NormRelativeErr',
-            'MeanAbsErr',
-            'MeanRelativeErr',
-        ]
+        keys_to_remove = ADD_MATCH_KEYS
         # 遍历graph_npu_node_data中的每个主键和对应的子字典
         for key, fild_obj in graph_npu_node_data.items():
             # 使用字典解析创建新的子字典，排除不需要的键

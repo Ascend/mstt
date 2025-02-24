@@ -104,3 +104,11 @@ class GraphUtils:
         if node_data is None:
             return {}
         return {k[len(prefix) :] if k.startswith(prefix) else k: v for k, v in node_data.items()}
+
+    # 字符串转float
+    @staticmethod
+    def convert_to_float(value):
+        if str(value).replace('.', '', 1).isdigit():
+            return float(value)
+        else:
+            return 0.0
