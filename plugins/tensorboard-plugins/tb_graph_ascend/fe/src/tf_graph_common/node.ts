@@ -750,7 +750,7 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
       renderInfo.node.name.startsWith(tf_graph_common.BENCH_PREFIX) ||
       renderInfo.node.name.startsWith(tf_graph_common.NPU_PREFIX)
     ) {
-      if (!matchedNodeLink && !renderInfo.node.name.startsWith(tf_graph_common.BENCH_PREFIX)) {
+      if (_.isEmpty(matchedNodeLink)) {
         return '#C7C7C7';
       }
     }
@@ -782,7 +782,6 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
  * that can't be done in css).
  */
 export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneElement: TfGraphScene, nodeClass?) {
-  console.log('stylize', nodeGroup, renderInfo, sceneElement, nodeClass);
   nodeClass = nodeClass || Class.Node.SHAPE || Class.Node.OUTER;
   const isHighlighted = sceneElement.isNodeHighlighted(renderInfo.node.name);
   const isSelected = sceneElement.isNodeSelected(renderInfo.node.name);
