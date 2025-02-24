@@ -68,6 +68,7 @@ class MatchNodesController:
         bench_node_data['matched_node_link'] = [npu_node_name]
         MatchNodesController.update_graph_node_data(npu_node_data.get('input_data'), intput_statistical_diff)
         MatchNodesController.update_graph_node_data(npu_node_data.get('output_data'), output_statistical_diff)
+        npu_node_data['data']['precision_index'] = precision_error
         # 后端维护一个匹配节点列表，前端展示
         npu_match_nodes_list[npu_node_name] = bench_node_name
         bench_match_nodes_list[bench_node_name] = npu_node_name
@@ -90,11 +91,16 @@ class MatchNodesController:
         # 在原始数据上，删除匹配节点，和匹配节点信息
         npu_node_data['matched_node_link'] = []
         bench_node_data['matched_node_link'] = []
+
         MatchNodesController.delete_matched_node_data(npu_node_data.get('input_data'))
         MatchNodesController.delete_matched_node_data(npu_node_data.get('output_data'))
         # 后端维护一个匹配节点列表，前端展示
-        del npu_match_nodes_list[npu_node_name]
-        del bench_match_nodes_list[bench_node_name]
+        try:
+            del npu_node_data['data']['precision_index']
+            del npu_match_nodes_list[npu_node_name]
+            del bench_match_nodes_list[bench_node_name]
+        except KeyError:
+            pass
         graph_data['npu_match_nodes'] = npu_match_nodes_list
         graph_data['bench_match_nodes'] = bench_match_nodes_list
         return {

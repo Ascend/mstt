@@ -18,7 +18,9 @@ import { isEmpty } from 'lodash';
 import { fetchPbTxt } from '../../../tf_graph_common/parser';
 import { Notification } from '@vaadin/notification';
 import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common';
-
+import { getElementBySelectors } from '../../utils';
+import * as d3 from 'd3'
+import * as tf_graph_node from '../../../tf_graph_common/node';
 const useMatched = () => {
     const requestAddMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
         const params = new URLSearchParams();
@@ -101,7 +103,18 @@ const useMatched = () => {
             renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [graphNpuNodeName]
             renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [graphBeachNodeName];
             renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [graphNpuNodeName];
-            // 节点重新上色
+            // 更新匹配精度,节点重新上色
+            const precisionIndex = matchResult.data.precision_index;
+            const nodeAtts = renderHierarchy.npu.index[graphNpuNodeName].node.attr;
+            const precisionIndexObj = nodeAtts?.find(item => item.key === "precision_index");
+            if (precisionIndexObj) {
+                precisionIndexObj.value = precisionIndex;
+            } else {
+                nodeAtts.push({
+                    key: "precision_index",
+                    value: precisionIndex,
+                });
+            }
         }
         return matchResult;
     };
@@ -125,6 +138,10 @@ const useMatched = () => {
             renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = []
             renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [];
             renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [];
+            // 更新匹配精度,节点重新上色
+            const nodeAtts = renderHierarchy.npu.index[graphNpuNodeName].node.attr;
+            const precisionIndexObj = nodeAtts?.filter(item => item.key === "precision_index");
+            renderHierarchy.npu.index[graphNpuNodeName].node.attr = precisionIndexObj;
         }
         return matchResult;
 
