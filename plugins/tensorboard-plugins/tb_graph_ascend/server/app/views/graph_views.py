@@ -53,3 +53,10 @@ class GraphView:
         metaData = json.loads(request.args.get("metaData"))
         matched_state_list = GraphService.get_matched_state_list(metaData)
         return http_util.Respond(request, matched_state_list, "application/json")
+
+    # 获取匹配节点列表
+    @wrappers.Request.application
+    def save_data(request):
+        metaData = json.loads(request.args.get("metaData"))
+        save_result = GraphService.save_data(metaData)
+        return http_util.Respond(request, save_result, "application/json")

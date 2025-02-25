@@ -54,6 +54,7 @@ class legend extends PolymerElement {
                 vaadin-combo-box::part(toggle-button){
                     font-size: 14px;
                 }
+    
 
                 .vaadin-details-title{
                     font-size: 14px;
@@ -62,7 +63,7 @@ class legend extends PolymerElement {
                 }
 
                 .vaadin-details vaadin-details-summary{
-                    font-size: 14px;
+                    font-size: 15px;
                     color: #333333;
                     font-weight: 600;
                 }
@@ -76,9 +77,29 @@ class legend extends PolymerElement {
                     font-weight: 600;
                     background-color:rgb(237 237 235);
                 }
+                .warning{
+                    border: 1px dashed #000000;
+                    border-radius: 4px;
+                    padding: 4px;
+                    font-size: 14px;
+                   
+                }
+                .warning vaadin-button{
+                    width: 100%;
+                    color:rgb(43, 41, 41);
+                    font-weight: 600;
+                    background-color:rgb(243, 181, 67);
+                }
+                .warning span{
+                    color: red;
+                }
   
             </style>
             <vaadin-details class='vaadin-details' summary="节点匹配" opened>
+                <div class='warning'>
+                    <p >注意：匹配结束后需要<span>点击保存按钮</span>，将操作后数据更新到文件中，<span>否则操作无效</span></p>
+                    <vaadin-button class='save-button' theme="primary warning small" on-click="_saveMatchedNodesLink">保存</vaadin-button>
+                </div>
                 <div class='matched-node'>
                     <p class='vaadin-details-title'>未匹配节点</p>
                         <vaadin-combo-box
@@ -336,6 +357,24 @@ class legend extends PolymerElement {
                 duration: 3000,
                 theme: 'error',
             });
+        }
+    }
+    //保存
+    async _saveMatchedNodesLink() {
+        const result = await this.useMatched.saveMatchedNodesLink(this.selection);
+        if (result.success) {
+            Notification.show('保存成功：文件已变更', {
+                position: 'middle',
+                duration: 3000,
+                theme: 'success',
+            });
+        }
+        else {
+            Notification.show(`保存失败：${result.error}`, {
+                position: 'middle',
+                duration: 3000,
+                theme: 'error',
+            })
         }
     }
 }

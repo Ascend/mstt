@@ -62,9 +62,10 @@ const useMatched = () => {
         const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
         // 接口返回
         const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
-        console.log('matchedResult=====', mactchResult);
         return mactchResult
     }
+
+
 
     const queryMatchedStateList = async (selection: any) => {
         const metaData = {
@@ -73,6 +74,24 @@ const useMatched = () => {
         }
         const matchStateList = await requestMatchStateList(metaData);
         return matchStateList
+    }
+
+    const saveMatchedNodesLink = async (selection: any) => {
+        const metaData = {
+            run: selection.run,
+            tag: selection.tag,
+        }
+        const params = new URLSearchParams();
+        params.set('metaData', JSON.stringify(metaData));
+        // 接口请求
+        const precisionPath = 'saveData?' + String(params);
+        const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
+        const decoder = new TextDecoder();
+        const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
+        // 接口返回
+        const saveResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
+        return saveResult
+
     }
 
     const addMatchedNodesLink = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
@@ -104,7 +123,7 @@ const useMatched = () => {
             renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [graphBeachNodeName];
             renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [graphNpuNodeName];
             // 更新匹配精度,节点重新上色
-            const precisionIndex = matchResult.data.precision_index;
+            const precisionIndex = matchResult.data.precision_error;
             const nodeAtts = renderHierarchy.npu.index[graphNpuNodeName].node.attr;
             const precisionIndexObj = nodeAtts?.find(item => item.key === "precision_index");
             if (precisionIndexObj) {
@@ -172,9 +191,11 @@ const useMatched = () => {
     }
 
     return {
+        saveMatchedNodesLink,
         addMatchedNodesLink,
         queryMatchedStateList,
-        deleteMatchedNodesLink
+        deleteMatchedNodesLink,
+
     };
 
 }

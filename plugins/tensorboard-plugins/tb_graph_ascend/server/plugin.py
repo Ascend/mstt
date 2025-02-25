@@ -75,6 +75,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
             '/addMatchNodes': GraphView.add_match_nodes,
             '/deleteMatchNodes': GraphView.delete_match_nodes,
             '/getMatchedStateList': GraphView.get_matched_state_list,
+            '/saveData': GraphView.save_data,
             '/setNewColors': self.set_new_colors,
         }
 
