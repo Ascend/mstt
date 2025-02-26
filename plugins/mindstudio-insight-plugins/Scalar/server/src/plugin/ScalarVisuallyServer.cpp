@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <future>
 #include <numeric>
+#include <sys/stat.h>
+
 #include "Logger.h"
 #include "FileManager/FileInfoManager.h"
 #include "Util/FileUtil.h"
@@ -16,7 +18,7 @@ bool ScalarVisuallyServer::IsFileImported(std::string_view path) {
     if (fileInfo == nullptr) {
         return false;
     }
-    if (!fileInfo->imported_) {
+    if (!fileInfo->Imported()) {
         return false;
     }
     return true;
@@ -28,15 +30,17 @@ void ScalarVisuallyServer::OnFileDataUpdate(std::string &&dir, std::string &&fil
     if (file == nullptr) {
         return;
     }
-    auto parser = GetFileParser(file->parseDataType_);
+    auto parser = GetFileParser(file->DataType());
     if (!parser) {
         return;
     }
-    bool empty = parser->ParserData(filePath, file->offset_);
+    uint64_t offset = file->OffSet();
+    bool empty = parser->ParserData(filePath, offset);
+    file->SetOffSet(offset);
 
-    if (!empty && file->empty_) {
+    if (!empty && file->Empty()) {
         ScalarVisuallyServer::Instance().OnFileCreate(std::move(dir), std::move(fileName));
-        file->empty_ = false;
+        file->SetEmpty(false);
     }
 }
 
@@ -76,7 +80,7 @@ ScalarVisuallyServer::UpdateGraph(const std::string &tag, const std::string &pat
     graphManager_.UpdateGraphData(tag, path, std::move(data));
 }
 
-std::vector<std::string> ScalarVisuallyServer::GetGraphInfo(const std::string &tag) {
+std::vector<std::string> ScalarVisuallyServer::GetGraphContainsFile(const std::string &tag) {
     std::unique_lock lock(graphMutext_);
     std::vector<std::string> res;
     auto graph = graphManager_.GetGraph(tag);
@@ -92,11 +96,12 @@ std::unordered_map<std::string, std::vector<std::string>> ScalarVisuallyServer::
     return graphManager_.GetAllGraphInfo();
 }
 
-std::vector<ScalarPoint>
-ScalarVisuallyServer::GetGraphData(const std::string &tag, const std::string &file, uint64_t offset)
+std::vector<DataView>
+ScalarVisuallyServer::GetGraphData(const std::string &tag, const std::string &file, uint64_t left, uint64_t right,
+                                   DataMode mode)
 {
     std::unique_lock lock(graphMutext_);
-    return graphManager_.GetGraphData(tag, file, offset);
+    return graphManager_.GetGraphData(tag, file, left, right, mode);
 }
 
 void ScalarVisuallyServer::AddFileWatch(const std::vector<std::string> &fileList) {
@@ -129,22 +134,25 @@ bool ScalarVisuallyServer::AddParseTask(const std::string &projectName, std::vec
     ParseState &s = parseStateMap_[projectName];
     s.dataSize_ = std::accumulate(fileInfos.begin(), fileInfos.end(), static_cast<uint64_t >(0),
                                   [](int acc, const std::shared_ptr<FileInfo::File> &fileInfo) {
-                                      return acc + fs::file_size(fileInfo->filePath_);
+                                      return acc + fs::file_size(fileInfo->FilePath());
                                   });
     s.percent_ = 0;
     s.finish_ = false;
     // add parsed thread
     std::for_each(fileInfos.begin(), fileInfos.end(),
                   [this, &projectName](const std::shared_ptr<FileInfo::File> &fileInfo) {
-                      auto parser = this->GetFileParser(fileInfo->parseDataType_);
+                      auto parser = this->GetFileParser(fileInfo->DataType());
                       if (parser == nullptr) {
                           return;
                       }
                       ParseState &state = parseStateMap_[projectName];
                       auto future = threadPool_->Submit([this, parser, fileInfo]() {
-                          return parser->ParserData(fileInfo->filePath_, fileInfo->offset_);
+                          uint64_t offset = fileInfo->OffSet();
+                          bool flag = parser->ParserData(fileInfo->FilePath(), offset);
+                          fileInfo->SetOffSet(offset);
+                          return flag;
                       });
-                      state.parsedResults_.emplace(fileInfo->filePath_, std::move(future));
+                      state.parsedResults_.emplace(fileInfo->FilePath(), std::move(future));
                       state.fileInfos_.push_back(fileInfo);
                   });
     return true;
@@ -175,7 +183,7 @@ bool ScalarVisuallyServer::ParseWatcher()
                 uint64_t parsedDataSize = 0;
                 std::for_each(state.fileInfos_.begin(), state.fileInfos_.end(),
                               [&parsedDataSize](const auto &fileInfo) {
-                                  parsedDataSize += fileInfo->offset_;
+                                  parsedDataSize += fileInfo->OffSet();
                               });
                 long double percent =
                         static_cast<long double>(parsedDataSize) / static_cast<long double>(state.dataSize_) * 100.0;
@@ -242,14 +250,8 @@ std::unordered_map<std::string, std::set<std::string>> ScalarVisuallyServer::Get
     return res;
 }
 
-std::vector<ScalarPoint>
-ScalarVisuallyServer::GetGraphSmoothingData(const std::string &tag, const std::string &file, uint64_t offset)
-{
-    return graphManager_.GetGraphSmoothingData(tag, file, offset);
-}
-
 void ScalarVisuallyServer::UpdateSmoothingParam(const std::string &tag, const std::string &file,
-                                                std::unique_ptr<Smoothing::SmoothingParam> param)
+                                                std::unique_ptr<Smoothing::SmoothingParamBase> param)
 {
     return graphManager_.UpdateGraphSmoothingParam(tag, file, std::move(param));
 }
@@ -274,4 +276,57 @@ std::vector<std::string> ScalarVisuallyServer::GetFileHierarchy(const std::strin
         }
     }
     return {};
+}
+
+void ScalarVisuallyServer::AddVirtualFile(std::shared_ptr<FileInfo::File> fileInfo)
+{
+    if (fileInfo == nullptr) {
+        return;
+    }
+    fileManager_.AddFile(fileInfo);
+    const auto& tags = fileInfo->GetContainsTag();
+    // 对每个表格添加文件信息
+    std::for_each(tags.begin(), tags.end(), [&fileInfo](const std::string& tag) {
+        auto graph = ScalarVisuallyServer::Instance().GetGraph(tag);
+        if (graph == nullptr) {
+            return;
+        }
+        if (!graph->InnerFile(fileInfo->FilePath())) {
+            graph->UpdateData(fileInfo->FilePath(), {});
+        }
+    });
+}
+
+void ScalarVisuallyServer::DelVirtualFile(std::shared_ptr<FileInfo::File> file)
+{
+    if (file == nullptr) {
+        return;
+    }
+    if (fileManager_.GetFileInfo(file->FilePath()) == nullptr) {
+        return;
+    }
+    fileManager_.DelFileFromMap(file->FilePath());
+    const auto& tags = file->GetContainsTag();
+    std::for_each(tags.begin(), tags.end(), [&file](const std::string& tag) {
+        auto graph = ScalarVisuallyServer::Instance().GetGraph(tag);
+        if (graph == nullptr) {
+            return;
+        }
+        graph->DelFile(file->FilePath());
+    });
+}
+
+std::shared_ptr<Graph> ScalarVisuallyServer::GetGraph(const std::string& tag)
+{
+    return graphManager_.GetGraph(tag);
+}
+
+bool ScalarVisuallyServer::IsFileWatched(std::string &&path)
+{
+    return !(fileManager_.GetFileInfo(path) == nullptr);
+}
+
+void ScalarVisuallyServer::GetFileTags(std::set<std::string> &tags, std::string &path)
+{
+    return graphManager_.GetFileTags(path, tags);
 }

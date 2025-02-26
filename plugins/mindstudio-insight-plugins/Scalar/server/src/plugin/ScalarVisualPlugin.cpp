@@ -10,6 +10,8 @@
 #include "Handler/ScalarVisuallyQueryCreatedFile.h"
 #include "Handler/ScalarVisuallyGetParseState.h"
 #include "Handler/ScalarVisuallyGetIncrementalTag.h"
+#include "Handler/ScalarVisuallyFileMergeHandler.h"
+#include "Handler/ScalarVisuallyTokenSet.h"
 
 using namespace Insight;
 namespace Insight::Scalar {
@@ -20,6 +22,8 @@ ScalarVisualPlugin::ScalarVisualPlugin() : Scalar::Core::BasePlugin("ScalarVisua
     handlers_.emplace("GetAddFiles", std::make_shared<ScalarVisuallyQueryCreatedFile>());
     handlers_.emplace("GetParseState", std::make_shared<ScalarVisuallyGetParseState>());
     handlers_.emplace("GetIncrementalTag", std::make_shared<ScalarVisuallyGetIncrementalTag>());
+    handlers_.emplace("FileMerge", std::make_shared<ScalarVisuallyFileMergeHandler>());
+    handlers_.emplace("TokenParamSet", std::make_shared<ScalarVisuallyTokenSet>());
 }
 
 std::map<std::string, std::shared_ptr<ApiHandler>> ScalarVisualPlugin::GetAllHandlers() {

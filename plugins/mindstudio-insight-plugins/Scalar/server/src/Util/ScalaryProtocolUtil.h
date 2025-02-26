@@ -23,44 +23,51 @@ namespace fs = std::experimental::filesystem;
 #include <string_view>
 #include <set>
 #include <optional>
+#include "GraphLine.h"
+
 const std::string kPathSeparator = "/";
 namespace Insight::Scalar::Protocol {
+
 struct SingleGraphReqInfo {
     std::string tag_;
     std::string file_;
-    uint64_t offset_;
-    std::string sampleAlgorithm_;
-    uint64_t sampleOffset_;
-    float sampleWeight_;
+    uint64_t start_;
+    uint64_t end_;
+    std::vector<document_t> graphLines;
 };
+
 struct GetScalarDataRequest {
     std::vector<SingleGraphReqInfo> data_;
 };
+
 using json = rapidjson::Value;
 using document_t = rapidjson::Document;
 
 template<unsigned parseFlags>
-static inline std::optional<document_t> TryParseJson(std::string_view jsonStr, std::string &error) {
+static inline std::optional<document_t> TryParseJson(std::string_view jsonStr, std::string &error)
+{
     document_t doc;
     doc.Parse<parseFlags>(jsonStr.data(), jsonStr.length());
     if (doc.HasParseError()) {
         constexpr size_t printErrorSize = 10;
         auto offset = doc.GetErrorOffset();
         auto start = offset >= printErrorSize ? offset - printErrorSize : 0;
-        error = "Error code:" + std::to_string(doc.GetParseError()) + ", str:"
-                + std::string(jsonStr.substr(start, offset - start + printErrorSize));
+        error = "Error code:" + std::to_string(doc.GetParseError()) + ", str:" +
+                std::string(jsonStr.substr(start, offset - start + printErrorSize));
         return std::nullopt;
     }
     return std::move(doc);
 }
 
-static inline document_t ParseJsonToStr(std::string_view jsonStr) {
+static inline document_t ParseJsonToStr(std::string_view jsonStr)
+{
     document_t doc;
     doc.Parse<rapidjson::kParseDefaultFlags>(jsonStr.data(), jsonStr.length());
     return doc;
 }
 
-static inline std::string DumpJsonToStr(const json &document) {
+static inline std::string DumpJsonToStr(const json &document)
+{
     rapidjson::StringBuffer buffer;
     rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
     document.Accept(writer);
@@ -69,20 +76,28 @@ static inline std::string DumpJsonToStr(const json &document) {
 
 
 template<typename T>
-static inline void AddJsonMember(json &dst,
-                                 std::string_view key,
-                                 T &&value,
-                                 rapidjson::MemoryPoolAllocator<> &allocator) {
-    dst.AddMember(rapidjson::StringRef(key.data(), key.length()), std::forward<T>(value), allocator);
+static inline void
+AddJsonMember(json &dst, std::string_view key, T &&value, rapidjson::MemoryPoolAllocator<> &allocator)
+{
+    dst.AddMember(json().SetString(key.data(), allocator), std::forward<T>(value), allocator);
 }
 
-static inline void AddJsonMember(json &dst,
-                                 std::string_view key,
-                                 const std::string &value,
-                                 rapidjson::MemoryPoolAllocator<> &allocator) {
+template<>
+inline void AddJsonMember(json &dst, std::string_view key, std::vector<std::string> &&value,
+                          rapidjson::MemoryPoolAllocator<> &allocator)
+{
+    json array(rapidjson::kArrayType);
+    for (auto &item: value) {
+        array.PushBack(json().SetString(item.c_str(), allocator), allocator);
+    }
+    dst.AddMember(rapidjson::StringRef(key.data(), key.length()), array, allocator);
+}
+
+static inline void
+AddJsonMember(json &dst, std::string_view key, const std::string &value, rapidjson::MemoryPoolAllocator<> &allocator)
+{
     dst.AddMember(rapidjson::StringRef(key.data(), key.length()),
-                  rapidjson::Value().SetString(value.data(), value.size(), allocator),
-                  allocator);
+                  rapidjson::Value().SetString(value.data(), value.size(), allocator), allocator);
 }
 
 static inline void AddJsonMember(json &dst,
