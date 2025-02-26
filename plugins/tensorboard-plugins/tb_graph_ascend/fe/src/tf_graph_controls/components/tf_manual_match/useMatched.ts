@@ -139,6 +139,14 @@ const useMatched = () => {
     };
 
     const deleteMatchedNodesLink = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
+        if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
+            Notification.show('错误：调试侧节点或标杆节点为空', {
+                position: 'middle',
+                duration: 2000,
+                theme: 'error',
+            });
+            return;
+        }
         const metaData = {
             run: selection.run,
             tag: selection.tag,
@@ -179,7 +187,16 @@ const useMatched = () => {
         }
     }
     const deleteMatchedNodeData = (graphNpuNodeData) => {
-        const keysToRemove = ['MaxAbsErr', 'MaxRelativeErr', 'MinAbsErr', 'MinRelativeErr', 'NormAbsErr', 'NormRelativeErr', 'MeanAbsErr', 'MeanRelativeErr'];
+        const keysToRemove = [
+            'MaxAbsErr',
+            'MinAbsErr',
+            'NormAbsErr',
+            'MeanAbsErr',
+            'MaxRelativeErr',
+            'MinRelativeErr',
+            'NormRelativeErr',
+            'MeanRelativeErr',
+        ];
         for (const key in graphNpuNodeData) {
             const fildObj = graphNpuNodeData[key];
             for (const subKey in fildObj) {
