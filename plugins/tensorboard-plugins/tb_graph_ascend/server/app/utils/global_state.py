@@ -24,8 +24,8 @@ ADD_MATCH_KEYS = [
     'MeanAbsErr',
     'MaxRelativeErr',
     'MinRelativeErr',
-    'NormRelativeErr',
     'MeanRelativeErr',
+    'NormRelativeErr',
 ]
 
 
