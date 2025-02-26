@@ -114,7 +114,7 @@ bool FileParser::ReachLimit()
 {
     constexpr uint32_t maxTagCount = 100;
     constexpr uint32_t maxDataCount = 10000;
-    if (tagSet_.size() > maxTagCount || maxDataCount > dataCount_) {
+    if (tagSet_.size() > maxTagCount || dataCount_ > maxDataCount) {
         return true;
     }
     return false;
