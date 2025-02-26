@@ -108,7 +108,9 @@ class GraphUtils:
     # 字符串转float
     @staticmethod
     def convert_to_float(value):
-        if str(value).replace('.', '', 1).isdigit():
+        try:
+            # 尝试将值转换为float
             return float(value)
-        else:
+        except ValueError:
+            # 如果转换失败，返回默认值0.0
             return 0.0

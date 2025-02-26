@@ -107,6 +107,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         background-color: white;
         border: 1px solid #0d0d0d;
         height: 30px;
+        border-radius: 0;
       }
 
       vaadin-select {
@@ -155,11 +156,15 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
       .search-arrow{
         font-size: 10px;
-        margin-left: 8px;
-        margin-top: 25px;
+        margin-top: 26px;
         cursor: pointer;
-        color:rgb(56, 56, 56);
-        width:24px;
+        color:rgb(87, 86, 86);
+        background:rgb(238, 238, 238);
+        border: 1px solid black;
+        padding: 4px 4px;
+        height: 30px;
+        width: 22px;
+
       }
       .search-arrow:hover{
         background:rgb(201,200,199);
@@ -554,7 +559,11 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         border-bottom: 0;
         margin-right: 5px;
       }
-
+      .vaadin-details vaadin-details-summary{
+        font-size: 15px;
+        color: #333333;
+        font-weight: 600;
+      }
 
       paper-checkbox {
         --paper-checkbox-unchecked-color: gray; /* 选中时的颜色 */
@@ -682,7 +691,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           value="{{selectedPrecisionNode}}"
           on-change="_observePrecsionNode"
         ></vaadin-combo-box>
-        <span class="counter" style="padding-top: 25px;"></span>
         <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch">UP</vaadin-icon>
         <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch">DOWN</vaadin-icon>
       </div>
@@ -711,7 +719,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           value="{{selectedOverflowNode}}"
           on-change="_observePrecsionNode"
         ></vaadin-combo-box>
-        <span class="counter" style="padding-top: 25px;"></span>
         <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
         <vaadin-icon data-action="next"  title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
       </div>
@@ -725,7 +732,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
             value="{{selectedBenchUnmatched}}"
             on-change="_observeBenchUnMatchedNode"
           ></vaadin-combo-box>
-          <span class="counter" style="padding-top: 25px;"></span>
           <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
           <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
         </div>
@@ -742,11 +748,13 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         selected-node="{{selectedNode}}"
         selection="[[selection]]"
       ></tf-manual-match>
-      <div id="menubox" class='directory-list'>
-        <details>
-          <summary id="root" on-click="_getdata">目录</summary>
-        </details>
-      </div>
+      <vaadin-details class='vaadin-details' summary="节点目录" opened>
+        <div id="menubox" class='directory-list'>
+          <details>
+            <summary id="root" on-click="_getdata">Root</summary>
+          </details>
+        </div>
+      </vaadin-details>
     </div>
     <div class="holder">
       <template is="dom-if" if="[[_colorSetting]]">
@@ -1840,7 +1848,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     const summary = document.createElement('summary');
     const detail = document.createElement('details');
     summary.id = 'root';
-    summary.textContent = '目录';
+    summary.textContent = 'Root';
     summary.addEventListener('click', this._getdata.bind(this));
     detail.appendChild(summary);
     menubox?.appendChild(detail);

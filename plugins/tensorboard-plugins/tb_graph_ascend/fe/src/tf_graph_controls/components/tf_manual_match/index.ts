@@ -26,6 +26,7 @@ import { customElement, property, observe } from '@polymer/decorators';
 import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common'
 import useMatched from './useMatched';
 import type { useMatchedType } from './useMatched';
+import '@vaadin/progress-bar';
 @customElement('tf-manual-match')
 class legend extends PolymerElement {
     // 定义模板
@@ -54,9 +55,16 @@ class legend extends PolymerElement {
                 vaadin-combo-box::part(toggle-button){
                     font-size: 14px;
                 }
+    
+
+                .vaadin-details-title{
+                    font-size: 14px;
+                    color: #333333;
+                    font-weight: 600;
+                }
 
                 .vaadin-details vaadin-details-summary{
-                    font-size: 14px;
+                    font-size: 15px;
                     color: #333333;
                     font-weight: 600;
                 }
@@ -65,53 +73,78 @@ class legend extends PolymerElement {
                     justify-content: center;
                 }
                 .match-button vaadin-button{
+                    width: 100%;
                     color:rgb(31, 31, 31);
-                    font-weight: 500;
+                    font-weight: 600;
+                    background-color:rgb(237 237 235);
+                }
+                .warning{
+                    border: 1px dashed #000000;
+                    border-radius: 4px;
+                    padding: 4px;
+                    font-size: 14px;
+                   
+                }
+                .warning vaadin-button{
+                    width: 100%;
+                    font-weight: 600;
+                    /* color:rgb(43, 41, 41);
+                    background-color:rgb(243, 181, 67); */
+                }
+                .warning span{
+                    color: red;
                 }
   
             </style>
-            <div class='matched-node'>
-                <vaadin-details class='vaadin-details' summary="未匹配节点" opened>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="调试侧([[npuUnMatchedNodes.length]])"
-                        items="[[npuUnMatchedNodes]]"
-                        value="{{selectedNpuUnMatchedNode}}"
-                        on-change="_changeNpuUnMatchedNode"
-                    ></vaadin-combo-box>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="标杆侧([[benchUnMatchedNodes.length]])"
-                        items="[[benchUnMatchedNodes]]"
-                        value="{{selectedBenchUnMatchedNode}}"
-                        on-change="_changeBenchUnMatchedNode"
-                    ></vaadin-combo-box>
-                    <div class='match-button'>
-                        <vaadin-button theme="secondary small" on-click="_addMatchedNodesLink">点击匹配</vaadin-button>
-                    </div>   
-                </vaadin-details>
-            </div>
-            <div class='unmatched-node'>
-                <vaadin-details class='vaadin-details' summary="已匹配节点" opened>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="调试侧([[npuMatchedNodes.length]])"
-                        items="[[npuMatchedNodes]]"
-                        value="{{selectedNpuMatchedNode}}"
-                        on-change="_changeNpuMatchedNode"
-                    ></vaadin-combo-box>
-                    <vaadin-combo-box
-                        class='vaadin-details-selected'
-                        label="标杆侧([[benchMatchedNodes.length]])"
-                        items="[[benchMatchedNodes]]"
-                        value="{{selectedBenchMatchedNode}}"
-                        on-change="_changeBenchMatchedNode"
-                    ></vaadin-combo-box>
-                    <div class='match-button'>
-                        <vaadin-button theme="secondary small" on-click='_deletelMatchedNodesLink'>取消匹配</vaadin-button>
-                    </div>
-                </vaadin-details>
-            </div>
+            <vaadin-details class='vaadin-details' summary="节点匹配" opened>
+                <div class='warning'>
+                    <p >注意：匹配结束后需要<span>点击保存按钮</span>，将操作后数据更新到文件中，<span>否则操作无效</span></p>
+                    <vaadin-button class='save-button' theme="primary warning small" on-click="_saveMatchedNodesLink" disabled=[[saveLoading]]>保存</vaadin-button>
+                    <template is="dom-if" if="[[saveLoading]]">
+                        <vaadin-progress-bar indeterminate></vaadin-progress-bar>
+                    </template>
+                </div>
+                <div class='matched-node'>
+                    <p class='vaadin-details-title'>未匹配节点</p>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="调试侧([[npuUnMatchedNodes.length]])"
+                            items="[[npuUnMatchedNodes]]"
+                            value="{{selectedNpuUnMatchedNode}}"
+                            on-change="_changeNpuUnMatchedNode"
+                        ></vaadin-combo-box>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="标杆侧([[benchUnMatchedNodes.length]])"
+                            items="[[benchUnMatchedNodes]]"
+                            value="{{selectedBenchUnMatchedNode}}"
+                            on-change="_changeBenchUnMatchedNode"
+                        ></vaadin-combo-box>
+                        <div class='match-button'>
+                            <vaadin-button theme="secondary small" on-click="_addMatchedNodesLink">点击匹配</vaadin-button>
+                        </div>   
+                </div>
+                <div class='unmatched-node'>
+                    <p class='vaadin-details-title'>已匹配节点</p>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="调试侧([[npuMatchedNodes.length]])"
+                            items="[[npuMatchedNodes]]"
+                            value="{{selectedNpuMatchedNode}}"
+                            on-change="_changeNpuMatchedNode"
+                        ></vaadin-combo-box>
+                        <vaadin-combo-box
+                            class='vaadin-details-selected'
+                            label="标杆侧([[benchMatchedNodes.length]])"
+                            items="[[benchMatchedNodes]]"
+                            value="{{selectedBenchMatchedNode}}"
+                            on-change="_changeBenchMatchedNode"
+                        ></vaadin-combo-box>
+                        <div class='match-button'>
+                            <vaadin-button theme="secondary small" on-click='_deletelMatchedNodesLink'>取消匹配</vaadin-button>
+                        </div>
+                </div>
+            </vaadin-details>
          `;
     }
 
@@ -155,6 +188,9 @@ class legend extends PolymerElement {
 
     @property({ type: String })
     selectedBenchUnMatchedNode: string = '';
+
+    @property({ type: Boolean })
+    saveLoading: boolean = false;
 
     useMatched: useMatchedType = useMatched();
 
@@ -328,6 +364,26 @@ class legend extends PolymerElement {
                 duration: 3000,
                 theme: 'error',
             });
+        }
+    }
+    //保存
+    async _saveMatchedNodesLink() {
+        this.set('saveLoading', true);
+        const result = await this.useMatched.saveMatchedNodesLink(this.selection);
+        this.set('saveLoading', false);
+        if (result.success) {
+            Notification.show('保存成功：文件已变更', {
+                position: 'middle',
+                duration: 3000,
+                theme: 'success',
+            });
+        }
+        else {
+            Notification.show(`保存失败：${result.error}`, {
+                position: 'middle',
+                duration: 3000,
+                theme: 'error',
+            })
         }
     }
 }

@@ -160,16 +160,25 @@ class MatchNodesController:
 
             result[npu_node_name + '.' + key] = dict(
                 zip(
-                    ADD_MATCH_KEYS,
+                    [
+                        'MaxAbsErr',
+                        'MinAbsErr',
+                        'MeanAbsErr',
+                        'NormAbsErr',
+                        'MaxRelativeErr',
+                        'MinRelativeErr',
+                        'MeanRelativeErr',
+                        'NormRelativeErr',
+                    ],
                     [
                         max_diff_abs,
                         min_diff_abs,
-                        norm_diff_abs,
                         mean_diff_abs,
+                        norm_diff_abs,
                         max_diff_rel,
                         min_diff_rel,
-                        norm_diff_rel,
                         mean_diff_rel,
+                        norm_diff_rel,
                     ],
                 )
             )
@@ -205,11 +214,16 @@ class MatchNodesController:
     def update_graph_node_data(graph_npu_node_data, statistical_diff):
         if not statistical_diff or not graph_npu_node_data:
             return
-        for key, value in statistical_diff.items():
+        for key, diff_values in statistical_diff.items():
+            # 保留四位小数
+            diff_values['MaxRelativeErr'] = "{:.4%}".format(diff_values.get('MaxRelativeErr', 0))
+            diff_values['MinRelativeErr'] = "{:.4%}".format(diff_values.get('MinRelativeErr', 0))
+            diff_values['NormRelativeErr'] = "{:.4%}".format(diff_values.get('NormRelativeErr', 0))
+            diff_values['MeanRelativeErr'] = "{:.4%}".format(diff_values.get('MeanRelativeErr', 0))
             if key in graph_npu_node_data:
-                graph_npu_node_data[key].update(value)
+                graph_npu_node_data[key].update(diff_values)
             else:
-                graph_npu_node_data[key] = value
+                graph_npu_node_data[key] = diff_values
 
     @staticmethod
     def delete_matched_node_data(graph_npu_node_data):

@@ -19,13 +19,13 @@ _state = {'logdir': '', "current_tag": '', "current_file_path": '', 'current_fil
 
 ADD_MATCH_KEYS = [
     'MaxAbsErr',
-    'MaxRelativeErr',
     'MinAbsErr',
-    'MinRelativeErr',
     'NormAbsErr',
-    'NormRelativeErr',
     'MeanAbsErr',
+    'MaxRelativeErr',
+    'MinRelativeErr',
     'MeanRelativeErr',
+    'NormRelativeErr',
 ]
 
 
