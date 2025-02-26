@@ -26,6 +26,7 @@ import { customElement, property, observe } from '@polymer/decorators';
 import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common'
 import useMatched from './useMatched';
 import type { useMatchedType } from './useMatched';
+import '@vaadin/progress-bar';
 @customElement('tf-manual-match')
 class legend extends PolymerElement {
     // 定义模板
@@ -86,9 +87,9 @@ class legend extends PolymerElement {
                 }
                 .warning vaadin-button{
                     width: 100%;
-                    color:rgb(43, 41, 41);
                     font-weight: 600;
-                    background-color:rgb(243, 181, 67);
+                    /* color:rgb(43, 41, 41);
+                    background-color:rgb(243, 181, 67); */
                 }
                 .warning span{
                     color: red;
@@ -98,7 +99,10 @@ class legend extends PolymerElement {
             <vaadin-details class='vaadin-details' summary="节点匹配" opened>
                 <div class='warning'>
                     <p >注意：匹配结束后需要<span>点击保存按钮</span>，将操作后数据更新到文件中，<span>否则操作无效</span></p>
-                    <vaadin-button class='save-button' theme="primary warning small" on-click="_saveMatchedNodesLink">保存</vaadin-button>
+                    <vaadin-button class='save-button' theme="primary warning small" on-click="_saveMatchedNodesLink" disabled=[[saveLoading]]>保存</vaadin-button>
+                    <template is="dom-if" if="[[saveLoading]]">
+                        <vaadin-progress-bar indeterminate></vaadin-progress-bar>
+                    </template>
                 </div>
                 <div class='matched-node'>
                     <p class='vaadin-details-title'>未匹配节点</p>
@@ -184,6 +188,9 @@ class legend extends PolymerElement {
 
     @property({ type: String })
     selectedBenchUnMatchedNode: string = '';
+
+    @property({ type: Boolean })
+    saveLoading: boolean = false;
 
     useMatched: useMatchedType = useMatched();
 
@@ -361,7 +368,9 @@ class legend extends PolymerElement {
     }
     //保存
     async _saveMatchedNodesLink() {
+        this.set('saveLoading', true);
         const result = await this.useMatched.saveMatchedNodesLink(this.selection);
+        this.set('saveLoading', false);
         if (result.success) {
             Notification.show('保存成功：文件已变更', {
                 position: 'middle',
