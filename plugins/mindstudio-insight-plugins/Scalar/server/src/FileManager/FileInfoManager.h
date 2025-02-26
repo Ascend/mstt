@@ -10,21 +10,12 @@
 #include <utility>
 #include <regex>
 #include "ParserFactory.h"
+#include "File.h"
 
 namespace Insight::Scalar::FileInfo {
 enum class UpdateType {
     ADD,
     DEL
-};
-
-struct FileInfo {
-    FileInfo(std::string filePath, ParseDataType dataType) : filePath_(std::move(filePath)),
-                                                             parseDataType_(dataType) {};
-    std::string filePath_;
-    ParseDataType parseDataType_;
-    uint64_t offSet_{0};
-    bool empty_{false};
-    bool imported_{true};
 };
 
 class FileInfoManager {
@@ -35,7 +26,7 @@ public:
      * @param dataType
      * @return
      */
-    std::shared_ptr<FileInfo> AddFile(const std::string &filePath, ParseDataType dataType);
+    std::shared_ptr<File> AddFile(const std::string &filePath, ParseDataType dataType);
 
     /**
      * @brief delete file object, if success return true
@@ -44,7 +35,7 @@ public:
      */
     bool DelFileFromMap(std::string_view filePath);
 
-    std::shared_ptr<FileInfo> GetFileInfo(std::string_view filePath);
+    std::shared_ptr<File> GetFileInfo(std::string_view filePath);
 
     void Reset();
 
@@ -77,16 +68,30 @@ public:
         });
     }
 
+    void AddFile(std::shared_ptr<File> fileInfo)
+    {
+        if (fileInfo == nullptr) {
+            return;
+        }
+        if (filePaths_.count(fileInfo->FilePath()) != 0) {
+            return;
+        }
+        fileInfoMap_.emplace(fileInfo->FilePath(), fileInfo);
+        filePaths_.insert(fileInfo->FilePath());
+    }
 private:
     std::set<std::string> filePaths_;
-    std::unordered_map<std::string, std::shared_ptr<FileInfo>> fileInfoMap_;
+    std::unordered_map<std::string, std::shared_ptr<File>> fileInfoMap_;
     std::unordered_map<std::string, std::set<std::string>> createFileGroupByDir_;
 
     inline static std::map<std::string, Insight::Scalar::ParseDataType> fileTypeMap_ = {
             {R"(out.tfevent)",        Insight::Scalar::ParseDataType::TF_EVENT},
             {R"(out.events.summary)", Insight::Scalar::ParseDataType::MINDSPORE_SUMMARY},
-            {R"(worker_[0-9]+\.log)", Insight::Scalar::ParseDataType::TEXT_LOG}
+            {R"(worker_[0-9]+.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG},
+            {R"(npu_.*\.log)",          Insight::Scalar::ParseDataType::TEXT_LOG},
+            {R"(rank_.*\.log)",         Insight::Scalar::ParseDataType::TEXT_LOG}
     };
+    std::mutex mutex_;
 };
 }
 
