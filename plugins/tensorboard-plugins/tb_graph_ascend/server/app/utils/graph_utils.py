@@ -113,4 +113,4 @@ class GraphUtils:
             return float(value)
         except ValueError:
             # 如果转换失败，返回默认值0.0
-            return 0.0
+            return float('nan')
