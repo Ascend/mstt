@@ -242,7 +242,7 @@ class legend extends PolymerElement {
             this.set('selectedBenchUnMatchedNode', this.selectedNode.replace(BENCH_PREFIX, ''));
         }
     }
-    // 次数一定要写箭头函数，不然父子组件传值this指向有问题
+    // 一定要写箭头函数，不然父子组件传值this指向有问题
     _changeNpuUnMatchedNode = () => {
         if (this.isCompareGraph) {
             const node = NPU_PREFIX + this.selectedNpuUnMatchedNode;

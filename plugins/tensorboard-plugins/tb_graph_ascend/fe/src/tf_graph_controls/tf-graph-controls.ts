@@ -723,20 +723,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         <vaadin-icon data-action="next"  title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
       </div>
     </div>
-     <div class='container-wrapper'>
-      <template is="dom-if" if="{{Bench_unmatched || Bench_unmatched === ''}}">
-        <div class="container-search">
-          <vaadin-combo-box
-            label="标杆侧未匹配节点([[Bench_unmatched.length]])"
-            items="[[Bench_unmatched]]"
-            value="{{selectedBenchUnmatched}}"
-            on-change="_observeBenchUnMatchedNode"
-          ></vaadin-combo-box>
-          <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
-          <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleUnmatchSearch"></vaadin-icon>
-        </div>
-      </template>
-     </div>
     </div>
     <div id="directory-content" class="tab-content hidden">
     

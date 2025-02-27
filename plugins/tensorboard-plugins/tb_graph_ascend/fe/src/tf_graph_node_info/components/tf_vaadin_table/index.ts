@@ -39,6 +39,10 @@ class TfVaadinTable extends PolymerElement {
           align-items: center;
         }
 
+        vaadin-grid::part(header-cell) {
+          border-bottom: 1px solid rgb(66, 66, 66);
+        }
+
         .highlight-cell {
           border: 1px solid #005fdb;
           border-radius: 4px;
@@ -66,6 +70,9 @@ class TfVaadinTable extends PolymerElement {
           padding-top: 2px;
           margin-right: 10px;
           border-radius: 50%;
+        }
+        .splitter {
+          border-bottom: 1px solid rgb(66, 66, 66);
         }
       </style>
       <template is="dom-if" if="[[!isEmptyGrid]]">
@@ -150,7 +157,11 @@ class TfVaadinTable extends PolymerElement {
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
     const selectedColor = this._getCssVariable('--selected-color');
     const matchedColor = this._getCssVariable('--matched-color');
-    if (rowData.item['isBench']) root.style.backgroundColor = matchedColor;
+    if (rowData.item['isBench']) {
+      root.style.backgroundColor = matchedColor;
+      if (rowData.item['isMatched'])
+        root.classList.add('splitter');
+    }
     else root.style.backgroundColor = selectedColor;
     if (column.path === 'name' && !this.isSingleGraphNode) {
       const className = rowData.item['isMatched'] ? 'avater-matched' : 'avater-unmatched';

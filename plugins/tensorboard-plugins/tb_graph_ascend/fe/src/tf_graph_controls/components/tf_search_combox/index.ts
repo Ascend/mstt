@@ -33,14 +33,13 @@ class legend extends PolymerElement {
         return html`
             <style>
                 .search-arrow{
-                    part: search-arrow;
                     font-size: 10px;
                     margin-top: 27px;
                     cursor: pointer;
                     color:rgb(87, 86, 86);
                     background:rgb(238, 238, 238);
                     border: 0.5px solid var(--paper-input-container-color, var(--secondary-text-color));
-                    padding: 4px 4px;
+                    padding: 2px 2px;
                     height: 30px;
                     width: 22px;
                 }
