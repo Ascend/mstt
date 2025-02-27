@@ -182,16 +182,7 @@ class MatchNodesController:
 
             result[npu_node_name + '.' + key] = dict(
                 zip(
-                    [
-                        'MaxAbsErr',
-                        'MinAbsErr',
-                        'MeanAbsErr',
-                        'NormAbsErr',
-                        'MaxRelativeErr',
-                        'MinRelativeErr',
-                        'MeanRelativeErr',
-                        'NormRelativeErr',
-                    ],
+                    ADD_MATCH_KEYS,
                     [
                         max_diff_abs,
                         min_diff_abs,

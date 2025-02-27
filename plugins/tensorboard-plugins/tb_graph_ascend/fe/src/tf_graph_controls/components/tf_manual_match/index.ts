@@ -27,6 +27,7 @@ import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common'
 import useMatched from './useMatched';
 import type { useMatchedType } from './useMatched';
 import '@vaadin/progress-bar';
+import '../tf_search_combox/index'
 @customElement('tf-manual-match')
 class legend extends PolymerElement {
     // 定义模板
@@ -55,12 +56,17 @@ class legend extends PolymerElement {
                 vaadin-combo-box::part(toggle-button){
                     font-size: 14px;
                 }
+
+                tf-search-combox.matched-node::part(arraw-button){
+                    margin-top:28px !important;
+                }
     
 
                 .vaadin-details-title{
                     font-size: 14px;
                     color: #333333;
                     font-weight: 600;
+                    margin-bottom: 0;
                 }
 
                 .vaadin-details vaadin-details-summary{
@@ -104,51 +110,47 @@ class legend extends PolymerElement {
                         <vaadin-progress-bar indeterminate></vaadin-progress-bar>
                     </template>
                 </div>
-                <div class='matched-node'>
-                    <p class='vaadin-details-title'>未匹配节点</p>
-                        <vaadin-combo-box
-                            class='vaadin-details-selected'
-                            label="调试侧([[npuUnMatchedNodes.length]])"
-                            items="[[npuUnMatchedNodes]]"
-                            value="{{selectedNpuUnMatchedNode}}"
-                            on-change="_changeNpuUnMatchedNode"
-                        ></vaadin-combo-box>
-                        <vaadin-combo-box
-                            class='vaadin-details-selected'
-                            label="标杆侧([[benchUnMatchedNodes.length]])"
-                            items="[[benchUnMatchedNodes]]"
-                            value="{{selectedBenchUnMatchedNode}}"
-                            on-change="_changeBenchUnMatchedNode"
-                        ></vaadin-combo-box>
-                        <div class='match-button'>
-                            <vaadin-button theme="secondary small" on-click="_addMatchedNodesLink">点击匹配</vaadin-button>
-                        </div>   
-                </div>
                 <div class='unmatched-node'>
+                    <p class='vaadin-details-title'>未匹配节点</p>
+                    <tf-search-combox
+                        label="调试侧([[npuUnMatchedNodes.length]])"
+                        items="[[npuUnMatchedNodes]]"
+                        selected-value="{{selectedNpuUnMatchedNode}}"
+                        on-select-change="[[_changeNpuUnMatchedNode]]"
+                    ></tf-search-combox>
+                    <tf-search-combox
+                        label="标杆侧([[benchUnMatchedNodes.length]])"
+                        items="[[benchUnMatchedNodes]]"
+                        selected-value="{{selectedBenchUnMatchedNode}}"
+                        on-select-change="[[_changeBenchUnMatchedNode]]"
+                    ></tf-search-combox>
+                    <div class='match-button'>
+                        <vaadin-button theme="secondary small" on-click="_addMatchedNodesLink">点击匹配</vaadin-button>
+                    </div>   
+                </div>
+                <div class='matched-node'>
                     <p class='vaadin-details-title'>已匹配节点</p>
-                        <vaadin-combo-box
-                            class='vaadin-details-selected'
-                            label="调试侧([[npuMatchedNodes.length]])"
-                            items="[[npuMatchedNodes]]"
-                            value="{{selectedNpuMatchedNode}}"
-                            on-change="_changeNpuMatchedNode"
-                        ></vaadin-combo-box>
-                        <vaadin-combo-box
-                            class='vaadin-details-selected'
-                            label="标杆侧([[benchMatchedNodes.length]])"
-                            items="[[benchMatchedNodes]]"
-                            value="{{selectedBenchMatchedNode}}"
-                            on-change="_changeBenchMatchedNode"
-                        ></vaadin-combo-box>
-                        <div class='match-button'>
-                            <vaadin-button theme="secondary small" on-click='_deletelMatchedNodesLink'>取消匹配</vaadin-button>
-                        </div>
+                    <tf-search-combox
+                        class='matched-node'
+                        label="调试侧([[npuMatchedNodes.length]])"
+                        items="[[npuMatchedNodes]]"
+                        selected-value="{{selectedNpuMatchedNode}}"
+                        on-select-change="[[_changeNpuMatchedNode]]"
+                    ></tf-search-combox>
+                    <tf-search-combox
+                        class='matched-node'
+                        label="标杆侧([[benchMatchedNodes.length]])"
+                        items="[[benchMatchedNodes]]"
+                        selected-value="{{selectedBenchMatchedNode}}"
+                        on-select-change="[[_changeBenchMatchedNode]]"
+                    ></tf-search-combox>
+                    <div class='match-button'>
+                        <vaadin-button theme="secondary small" on-click='_deletelMatchedNodesLink'>取消匹配</vaadin-button>
+                    </div>
                 </div>
             </vaadin-details>
          `;
     }
-
-
 
     @property({ type: Object })
     unmatched: any = [];
@@ -206,6 +208,7 @@ class legend extends PolymerElement {
     @observe('renderHierarchy')
     _observeRenderHierarchy() {
         const isCompareGraphTemp = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
+        console.log('isCompareGraphTemp', isCompareGraphTemp);
         this.set('isCompareGraph', isCompareGraphTemp)
     }
 
@@ -239,8 +242,8 @@ class legend extends PolymerElement {
             this.set('selectedBenchUnMatchedNode', this.selectedNode.replace(BENCH_PREFIX, ''));
         }
     }
-
-    _changeNpuUnMatchedNode() {
+    // 次数一定要写箭头函数，不然父子组件传值this指向有问题
+    _changeNpuUnMatchedNode = () => {
         if (this.isCompareGraph) {
             const node = NPU_PREFIX + this.selectedNpuUnMatchedNode;
             this.set('selectedNode', node);
@@ -252,7 +255,7 @@ class legend extends PolymerElement {
             });
         }
     }
-    _changeBenchUnMatchedNode() {
+    _changeBenchUnMatchedNode = () => {
         if (this.isCompareGraph) {
             const node = BENCH_PREFIX + this.selectedBenchUnMatchedNode;
             this.set('selectedNode', node);
@@ -265,7 +268,7 @@ class legend extends PolymerElement {
             });
         }
     }
-    _changeNpuMatchedNode() {
+    _changeNpuMatchedNode = () => {
         if (this.isCompareGraph) {
             const node = NPU_PREFIX + this.selectedNpuMatchedNode;
             this.set('selectedBenchMatchedNode', this.npuMatchedNodeList[this.selectedNpuMatchedNode])
@@ -279,7 +282,7 @@ class legend extends PolymerElement {
             });
         }
     }
-    _changeBenchMatchedNode() {
+    _changeBenchMatchedNode = () => {
         if (this.isCompareGraph) {
             const node = BENCH_PREFIX + this.selectedBenchMatchedNode;
             this.set('selectedNpuMatchedNode', this.benchMatchedNodeList[this.selectedBenchMatchedNode])
