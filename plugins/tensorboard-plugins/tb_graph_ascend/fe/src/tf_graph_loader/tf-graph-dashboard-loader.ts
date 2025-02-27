@@ -207,7 +207,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
 
         let components: Components = {
           Menu: [],
-          ToolTip: {},
+          ToolTip: '',
           Colors: {},
           MicroSteps: 0,
           StepList: [],
