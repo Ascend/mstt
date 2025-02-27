@@ -21,6 +21,8 @@ from ..utils.global_state import ADD_MATCH_KEYS
 class MatchNodesController:
 
     def process_md5_task_add(graph_data, npu_node_name, bench_node_name):
+        npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
+        bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
         npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
         bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
         # 去除节点名称前缀
@@ -31,11 +33,46 @@ class MatchNodesController:
         # 计算精度误差
         precision_input_error = MatchNodesController.calculate_md5_diff(npu_input_data, bench_input_data)
         precision_output_error = MatchNodesController.calculate_md5_diff(npu_output_data, bench_output_data)
+        precision_error = precision_input_error and precision_output_error
+        # 在原始数据上，添加匹配节点，和匹配节点信息
+        npu_node_data['matched_node_link'] = [bench_node_name]
+        bench_node_data['matched_node_link'] = [npu_node_name]
+        npu_node_data['data']['precision_index'] = precision_error
+        # 后端维护一个匹配节点列表，前端展示
+        npu_match_nodes_list[npu_node_name] = bench_node_name
+        bench_match_nodes_list[bench_node_name] = npu_node_name
+        graph_data['npu_match_nodes'] = npu_match_nodes_list
+        graph_data['bench_match_nodes'] = bench_match_nodes_list
         return {
             'success': True,
             'data': {
-                'precision_error': precision_input_error and precision_output_error,
+                'precision_error': precision_error,
             },
+        }
+
+    def process_md5_task_delete(graph_data, npu_node_name, bench_node_name):
+        npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
+        bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
+        npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
+        bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
+        # 在原始数据上，删除匹配节点，和匹配节点信息
+        npu_node_data['matched_node_link'] = []
+        bench_node_data['matched_node_link'] = []
+        # 后端维护一个匹配节点列表，前端展示
+        try:
+            del npu_node_data['data']['precision_index']
+            del npu_match_nodes_list[npu_node_name]
+            del bench_match_nodes_list[bench_node_name]
+        except KeyError:
+            return {
+                'success': False,
+                'error': "操作失败：删除节点信息失败",
+            }
+        graph_data['npu_match_nodes'] = npu_match_nodes_list
+        graph_data['bench_match_nodes'] = bench_match_nodes_list
+        return {
+            'success': True,
+            'data': {},
         }
 
     def process_summary_task_add(graph_data, npu_node_name, bench_node_name):
@@ -100,30 +137,15 @@ class MatchNodesController:
             del npu_match_nodes_list[npu_node_name]
             del bench_match_nodes_list[bench_node_name]
         except KeyError:
-            pass
+            return {
+                'success': False,
+                'error': "操作失败：删除节点信息失败",
+            }
         graph_data['npu_match_nodes'] = npu_match_nodes_list
         graph_data['bench_match_nodes'] = bench_match_nodes_list
         return {
             'success': True,
             'data': {},
-        }
-
-    def process_md5_task_delete(graph_data, npu_node_name, bench_node_name):
-        npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
-        bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
-        # 去除节点名称前缀
-        npu_input_data = GraphUtils.remove_prefix(npu_node_data.get('input_data'), npu_node_name + '.')
-        bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data'), bench_node_name + '.')
-        npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data'), npu_node_name + '.')
-        bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data'), bench_node_name + '.')
-        # 计算精度误差
-        precision_input_error = MatchNodesController.calculate_md5_diff(npu_input_data, bench_input_data)
-        precision_output_error = MatchNodesController.calculate_md5_diff(npu_output_data, bench_output_data)
-        return {
-            'success': True,
-            'data': {
-                'precision_error': precision_input_error and precision_output_error,
-            },
         }
 
     # 计算相对误差和绝对误差

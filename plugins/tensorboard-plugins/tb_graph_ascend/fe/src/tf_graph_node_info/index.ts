@@ -130,10 +130,12 @@ class TfGraphNodeInfo extends PolymerElement {
           <div class='table-wrapper'>
             <div class='node-info-wrapper'>
               <div class='node-info'>
+              <template is="dom-if" if="[[npuNodeName]]">
                 <p class='node-info-item selected-node'>
                   <span class='legend-selected'></span>
                   目标节点：[[npuNodeName]]
                 </p>
+                </template>
                 <template is="dom-if" if="[[benchNodeName]]">
                   <p class='node-info-item match-node' >
                     <span class='legend-matched'></span>
