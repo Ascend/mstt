@@ -148,19 +148,15 @@ class MatchNodesController:
             'data': {},
         }
 
-    # 计算相对误差和绝对误差
     @staticmethod
     def calculate_statistical_diff(npu_data, bench_data, npu_node_name, bench_node_name):
         result = {}
-        # 去除节点名称前缀
-        npu_data_simple = GraphUtils.remove_prefix(npu_data, npu_node_name + '.')
-        bench_data_simple = GraphUtils.remove_prefix(bench_data, bench_node_name + '.')
-
-        common_keys = set(npu_data_simple.keys()).intersection(bench_data_simple.keys())
-
-        for key in common_keys:
-            npu_values = npu_data_simple[key]
-            bench_values = bench_data_simple[key]
+        # 去除节点名称前缀并转化为列表形式
+        npu_data_simple = list(GraphUtils.remove_prefix(npu_data, npu_node_name + '.').values())
+        bench_data_simple = list(GraphUtils.remove_prefix(bench_data, bench_node_name + '.').values())
+        npu_data_keys = list(GraphUtils.remove_prefix(npu_data, npu_node_name + '.').keys())
+        # 使用 zip 只对比最短的列表长度
+        for npu_values, bench_values in zip(npu_data_simple, bench_data_simple):
             npu_max = GraphUtils.convert_to_float(npu_values.get('Max', 0))
             bench_max = GraphUtils.convert_to_float(bench_values.get('Max', 0))
             npu_min = GraphUtils.convert_to_float(npu_values.get('Min', 0))
@@ -169,18 +165,21 @@ class MatchNodesController:
             bench_norm = GraphUtils.convert_to_float(bench_values.get('Norm', 0))
             npu_mean = GraphUtils.convert_to_float(npu_values.get('Mean', 0))
             bench_mean = GraphUtils.convert_to_float(bench_values.get('Mean', 0))
+
             # Calculate absolute differences
             max_diff_abs = abs(npu_max - bench_max)
             min_diff_abs = abs(npu_min - bench_min)
             norm_diff_abs = abs(npu_norm - bench_norm)
             mean_diff_abs = abs(npu_mean - bench_mean)
+
             # Calculate relative differences (avoid division by zero)
             max_diff_rel = abs(max_diff_abs / (bench_max if bench_max != 0 else 1))
             min_diff_rel = abs(min_diff_abs / (bench_min if bench_min != 0 else 1))
             norm_diff_rel = abs(norm_diff_abs / (bench_norm if bench_norm != 0 else 1))
             mean_diff_rel = abs(mean_diff_abs / (bench_mean if bench_mean != 0 else 1))
 
-            result[npu_node_name + '.' + key] = dict(
+            # 将结果记录到字典中
+            result[npu_node_name + '.' + npu_data_keys[len(result)]] = dict(
                 zip(
                     ADD_MATCH_KEYS,
                     [
@@ -195,6 +194,7 @@ class MatchNodesController:
                     ],
                 )
             )
+
         return result
 
     # 计算最大相对误差
