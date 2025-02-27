@@ -219,7 +219,8 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           }
         } catch (e) {
           console.error('Parse components failed, please check the format of config data in the input vis file');
-          process.exit(1); // 终止程序
+          reject(e);
+          return;
         }
     
         // 继续执行后续的逻辑...
@@ -270,12 +271,16 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const componentsPath = 'components?' + String(params);
         params.set('node', 'root');
         const graphPath = 'subgraph?' + String(params);
-        this._setCompoments(componentsPath).then(() => {
-          // _setCompoments 完成后执行此行
-          this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {
-            this._graphRunTag = { run, tag }; // 图形构建完成后执行
+        try {
+          this._setCompoments(componentsPath).then(() => {
+            // _setCompoments 完成后执行此行
+            this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {
+              this._graphRunTag = { run, tag }; // 图形构建完成后执行
+            });
           });
-        });
+        } catch (e) {
+          console.error('Failed to set components:', e);
+        }
         return;
       }
       default:
