@@ -189,77 +189,62 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           } else {
             dataTracker.setMessage('File data too large, still reading');
           }
-          
           await new Promise(resolve => setTimeout(resolve, 100));  // 等待 100 毫秒
           timer++;  // 递增计时器
         }
       }.bind(this);            
   
       const fetchTask = async function() {
+        let componentsStr;
+        componentsStr = await tf_graph_parser.fetchPbTxt(componentsPath);
+    
+        shouldBreak = true; // 即使出错，也确保标志位为 true，跳出循环
+    
+        let components: Components = {
+          Menu: [],
+          ToolTip: {},
+          Colors: {},
+          MicroSteps: 0,
+          StepList: [],
+          UnMatchedNode: [],
+          match: [],
+        };
+    
         try {
-          let componentsStr;
-          try {
-            componentsStr = await tf_graph_parser.fetchPbTxt(componentsPath);
-          } catch (e) {
-            console.error('Failed to fetch components:', e);
-            componentsStr = ''; // 或者赋予一个默认值，保证后续逻辑不出错
+          if (componentsStr) {
+            components = {
+              ...components,
+              ...(JSON.parse(new TextDecoder().decode(componentsStr).replace(/'/g, '"')) as Components),
+            };
           }
-      
-          shouldBreak = true; // 即使出错，也确保标志位为 true，跳出循环
-      
-          let components: Components = {
-            Menu: [],
-            ToolTip: {},
-            Colors: {},
-            MicroSteps: 0,
-            StepList: [],
-            UnMatchedNode: [],
-            match: [],
-          };
-      
-          try {
-            if (componentsStr) {
-              components = {
-                ...components,
-                ...(JSON.parse(new TextDecoder().decode(componentsStr).replace(/'/g, '"')) as Components),
-              };
-            }
-          } catch (e) {
-            console.error('Parse components failed, please check the format of config data in the input vis file');
-          }
-      
-          // 继续执行后续的逻辑...
-          const entries = Object.entries(components.ToolTip);
-          const toolTipObject = Object.fromEntries(entries);
-      
-          this._setMenu(components.Menu);
-          this._setTooltips(toolTipObject);
-          this._setColors(components.Colors);
-          this._setColorset(Object.entries(components.Colors));
-          this._setUnmatched(components.UnMatchedNode);
-          this._setMatchedlist(components.match);
-      
-          tf_graph_node.getColors(components.Colors);
-      
-          const microstepsCount = Number(components.MicroSteps);
-          if (microstepsCount) {
-            const microstepsArray = ['ALL', ...Array.from({ length: microstepsCount }, (_, index) => index)];
-            this._setMicrosteps(microstepsArray);
-          } else {
-            this._setMicrosteps([]);
-          }
-      
-          const steplistCount = Number(components.MicroSteps);
-          if (steplistCount) {
-            this._setSteplist(components.StepList);
-          } else {
-            this._setSteplist([]);
-          }
-      
-          resolve(); // 完成后调用 resolve()，表示 Promise 完成
-        } catch (error) {
-          reject(error); // 捕获其他错误并 reject
+        } catch (e) {
+          console.error('Parse components failed, please check the format of config data in the input vis file');
+          process.exit(1); // 终止程序
         }
+    
+        // 继续执行后续的逻辑...
+        const entries = Object.entries(components.ToolTip);
+        const toolTipObject = Object.fromEntries(entries);
+    
+        this._setMenu(components.Menu);
+        this._setTooltips(toolTipObject);
+        this._setColors(components.Colors);
+        this._setColorset(Object.entries(components.Colors));
+        this._setUnmatched(components.UnMatchedNode);
+        this._setMatchedlist(components.match);
+    
+        tf_graph_node.getColors(components.Colors);
+    
+        const microstepsCount = Number(components.MicroSteps);
+        if (microstepsCount) {
+          const microstepsArray = ['ALL', ...Array.from({ length: microstepsCount }, (_, index) => index)];
+          this._setMicrosteps(microstepsArray);
+        } else {
+          this._setMicrosteps([]);
+        }
+        const steplistCount = Number(components.MicroSteps);
+        this._setSteplist(steplistCount ? components.StepList : []);
+        resolve(); // 完成后调用 resolve()，表示 Promise 完成
       }.bind(this); // 绑定 this      
   
       // 同时启动定时器和 fetchPbTxt 任务
