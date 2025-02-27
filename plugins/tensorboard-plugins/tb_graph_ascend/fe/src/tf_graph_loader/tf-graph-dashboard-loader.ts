@@ -25,6 +25,7 @@ import * as tf_graph_util from '../tf_graph_common/util';
 import * as tf_graph_node from '../tf_graph_common/node';
 import { DATA_LOAD_TIME, DATA_NOTICE_TIME } from '../tf_graph_common/common';
 import * as tf_graph_controls from '../tf_graph_controls/tf-graph-controls';
+import { error } from 'console';
 
 interface GraphRunTag {
   run: string;
@@ -177,29 +178,33 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
       // 启动定时器任务
       const timerTask = async function() {
         let previousProgress = 0;  // 记录上一次更新的进度
-        
+  
         while (timer <= DATA_LOAD_TIME && !shouldBreak) {
-          // 使用对数函数实现减速效果
           if (timer < DATA_NOTICE_TIME) {
-            const progress = Math.log(timer + 1) / Math.log(DATA_NOTICE_TIME);  // 使用对数函数，减速增长
-            const progressIncrement = progress * 100 - previousProgress;  // 计算增量（当前进度 - 上一次进度）
-            // 累加进度增量
-            dataTracker.updateProgress(progressIncrement);  // 更新累加进度
-            previousProgress = progress * 100;  // 更新上次的进度值
+            const progress = Math.log(timer + 1) / Math.log(DATA_NOTICE_TIME);
+            const progressIncrement = progress * 100 - previousProgress;
+            dataTracker.updateProgress(progressIncrement);
+            previousProgress = progress * 100;
           } else {
             dataTracker.setMessage('File data too large, still reading');
           }
-          await new Promise(resolve => setTimeout(resolve, 100));  // 等待 100 毫秒
-          timer++;  // 递增计时器
+          await new Promise(resolve => setTimeout(resolve, 100));
+          timer++;
         }
-      }.bind(this);            
+      }.bind(this);
   
       const fetchTask = async function() {
         let componentsStr;
-        componentsStr = await tf_graph_parser.fetchPbTxt(componentsPath);
-    
-        shouldBreak = true; // 即使出错，也确保标志位为 true，跳出循环
-    
+        try {
+          componentsStr = await tf_graph_parser.fetchPbTxt(componentsPath);
+        } catch (e) {
+          shouldBreak = true;  // 捕获 fetchPbTxt 错误并停止定时器
+          dataTracker.reportError('Fetch error, please check first file in file path', e as Error)
+          return;
+        }
+  
+        shouldBreak = true;  // 正常流程也停止定时器
+  
         let components: Components = {
           Menu: [],
           ToolTip: {},
@@ -209,7 +214,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           UnMatchedNode: [],
           match: [],
         };
-    
+  
         try {
           if (componentsStr) {
             components = {
@@ -218,24 +223,24 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             };
           }
         } catch (e) {
-          console.error('Parse components failed, please check the format of config data in the input vis file');
-          reject(e);
+          shouldBreak = true;  // 解析错误时停止定时器
+          dataTracker.reportError('Parse components failed, please check the format of config data in the input vis file', e as Error)
           return;
         }
-    
-        // 继续执行后续的逻辑...
+  
+        // 后续处理逻辑...
         const entries = Object.entries(components.ToolTip);
         const toolTipObject = Object.fromEntries(entries);
-    
+
         this._setMenu(components.Menu);
         this._setTooltips(toolTipObject);
         this._setColors(components.Colors);
         this._setColorset(Object.entries(components.Colors));
         this._setUnmatched(components.UnMatchedNode);
         this._setMatchedlist(components.match);
-    
+
         tf_graph_node.getColors(components.Colors);
-    
+
         const microstepsCount = Number(components.MicroSteps);
         if (microstepsCount) {
           const microstepsArray = ['ALL', ...Array.from({ length: microstepsCount }, (_, index) => index)];
@@ -245,13 +250,14 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         }
         const steplistCount = Number(components.MicroSteps);
         this._setSteplist(steplistCount ? components.StepList : []);
-        resolve(); // 完成后调用 resolve()，表示 Promise 完成
-      }.bind(this); // 绑定 this      
+        resolve();
+        
+      }.bind(this);
   
-      // 同时启动定时器和 fetchPbTxt 任务
+      // 同时启动定时器和 fetch 任务
       await Promise.all([timerTask(), fetchTask()]);
     });
-  }  
+  }
   
   _load(selection: tf_graph_controls.Selection) {
     const { run, tag, type: selectionType, batch, step } = selection;
@@ -271,16 +277,12 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const componentsPath = 'components?' + String(params);
         params.set('node', 'root');
         const graphPath = 'subgraph?' + String(params);
-        try {
-          this._setCompoments(componentsPath).then(() => {
-            // _setCompoments 完成后执行此行
-            this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {
-              this._graphRunTag = { run, tag }; // 图形构建完成后执行
-            });
+        this._setCompoments(componentsPath).then(() => {
+          // _setCompoments 完成后执行此行
+          this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {
+            this._graphRunTag = { run, tag }; // 图形构建完成后执行
           });
-        } catch (e) {
-          console.error('Failed to set components:', e);
-        }
+        });
         return;
       }
       default:
