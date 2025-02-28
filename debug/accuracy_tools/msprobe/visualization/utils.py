@@ -189,6 +189,7 @@ class GraphConst:
                           CompareConst.MEAN_RELATIVE_ERR, CompareConst.NORM_RELATIVE_ERR]
     VALUE_INDEX_LIST = [Const.MAX, Const.MIN, Const.MEAN, Const.NORM]
     APIS_BETWEEN_MODULES = 'Apis_Between_Modules'
+    MERGE_NODES = 'Merged_Nodes'
     NULL = 'null'
     NONE = 'None'
     VALUE = 'value'
