@@ -19,203 +19,207 @@ import { fetchPbTxt } from '../../../tf_graph_common/parser';
 import { Notification } from '@vaadin/notification';
 import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common';
 import { getElementBySelectors } from '../../utils';
-import * as d3 from 'd3'
+import * as d3 from 'd3';
 import * as tf_graph_node from '../../../tf_graph_common/node';
 const useMatched = () => {
-    const requestAddMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
-        const params = new URLSearchParams();
-        params.set('npuNodeName', JSON.stringify(npuNodeName));
-        params.set('beachNodeName', JSON.stringify(beachNodeName));
-        params.set('metaData', JSON.stringify(metaData));
-        // 接口请求
-        const precisionPath = 'addMatchNodes?' + String(params);
-        const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
-        const decoder = new TextDecoder();
-        const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
-        // 接口返回
-        const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
-        return mactchResult
+  const requestAddMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
+    const params = new URLSearchParams();
+    params.set('npuNodeName', JSON.stringify(npuNodeName));
+    params.set('beachNodeName', JSON.stringify(beachNodeName));
+    params.set('metaData', JSON.stringify(metaData));
+    // 接口请求
+    const precisionPath = 'addMatchNodes?' + String(params);
+    const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
+    const decoder = new TextDecoder();
+    const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
+    // 接口返回
+    const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
+    return mactchResult;
+  };
+
+  const requestDeleteMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
+    const params = new URLSearchParams();
+    params.set('npuNodeName', JSON.stringify(npuNodeName));
+    params.set('beachNodeName', JSON.stringify(beachNodeName));
+    params.set('metaData', JSON.stringify(metaData));
+    // 接口请求
+    const precisionPath = 'deleteMatchNodes?' + String(params);
+    const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
+    const decoder = new TextDecoder();
+    const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
+    // 接口返回
+    const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
+    return mactchResult;
+  };
+
+  const requestMatchStateList = async (metaData: any) => {
+    const params = new URLSearchParams();
+    params.set('metaData', JSON.stringify(metaData));
+    // 接口请求
+    const precisionPath = 'getMatchedStateList?' + String(params);
+    const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
+    const decoder = new TextDecoder();
+    const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
+    // 接口返回
+    const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
+    return mactchResult;
+  };
+
+  const queryMatchedStateList = async (selection: any) => {
+    const metaData = {
+      run: selection.run,
+      tag: selection.tag,
     };
+    const matchStateList = await requestMatchStateList(metaData);
+    return matchStateList;
+  };
 
-    const requestDeleteMatchNodes = async (npuNodeName: string, beachNodeName: string, metaData: any) => {
-        const params = new URLSearchParams();
-        params.set('npuNodeName', JSON.stringify(npuNodeName));
-        params.set('beachNodeName', JSON.stringify(beachNodeName));
-        params.set('metaData', JSON.stringify(metaData));
-        // 接口请求
-        const precisionPath = 'deleteMatchNodes?' + String(params);
-        const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
-        const decoder = new TextDecoder();
-        const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
-        // 接口返回
-        const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
-        return mactchResult
+  const saveMatchedNodesLink = async (selection: any) => {
+    const metaData = {
+      run: selection.run,
+      tag: selection.tag,
     };
+    const params = new URLSearchParams();
+    params.set('metaData', JSON.stringify(metaData));
+    // 接口请求
+    const precisionPath = 'saveData?' + String(params);
+    const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
+    const decoder = new TextDecoder();
+    const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
+    // 接口返回
+    const saveResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
+    return saveResult;
+  };
 
-    const requestMatchStateList = async (metaData: any) => {
-        const params = new URLSearchParams();
-        params.set('metaData', JSON.stringify(metaData));
-        // 接口请求
-        const precisionPath = 'getMatchedStateList?' + String(params);
-        const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
-        const decoder = new TextDecoder();
-        const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
-        // 接口返回
-        const mactchResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
-        return mactchResult
+  const addMatchedNodesLink = async (
+    npuNodeName: string,
+    beachNodeName: string,
+    selection: any,
+    renderHierarchy: any,
+  ) => {
+    if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
+      Notification.show('错误：调试侧节点或标杆节点为空', {
+        position: 'middle',
+        duration: 2000,
+        theme: 'error',
+      });
+      return;
     }
-
-
-
-    const queryMatchedStateList = async (selection: any) => {
-        const metaData = {
-            run: selection.run,
-            tag: selection.tag,
-        }
-        const matchStateList = await requestMatchStateList(metaData);
-        return matchStateList
-    }
-
-    const saveMatchedNodesLink = async (selection: any) => {
-        const metaData = {
-            run: selection.run,
-            tag: selection.tag,
-        }
-        const params = new URLSearchParams();
-        params.set('metaData', JSON.stringify(metaData));
-        // 接口请求
-        const precisionPath = 'saveData?' + String(params);
-        const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
-        const decoder = new TextDecoder();
-        const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
-        // 接口返回
-        const saveResult = JSON.parse(decodedStr.replace(/"None"/g, '{}'));
-        return saveResult
-
-    }
-
-    const addMatchedNodesLink = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
-        if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
-            Notification.show('错误：调试侧节点或标杆节点为空', {
-                position: 'middle',
-                duration: 2000,
-                theme: 'error',
-            });
-            return;
-        }
-        const metaData = {
-            run: selection.run,
-            tag: selection.tag,
-        }
-        const matchResult = await requestAddMatchNodes(npuNodeName, beachNodeName, metaData);
-        if (matchResult.success) {
-            const graphNpuNodeName = NPU_PREFIX + npuNodeName;
-            const graphBeachNodeName = BENCH_PREFIX + beachNodeName;
-            const graphNpuNodeInputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.inputData;
-            const graphNpuNodeOutputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.outputData;
-            const intputStatisticalDiff = matchResult.data.intput_statistical_diff;
-            const outputStatisticalDiff = matchResult.data.output_statistical_diff;
-            // 更新节点之间的匹配关系
-            updateGraphNodeData(graphNpuNodeInputData, intputStatisticalDiff);
-            updateGraphNodeData(graphNpuNodeOutputData, outputStatisticalDiff);
-            renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = [graphBeachNodeName]
-            renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [graphNpuNodeName]
-            renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [graphBeachNodeName];
-            renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [graphNpuNodeName];
-            // 更新匹配精度,节点重新上色
-            const precisionIndex = matchResult.data.precision_error;
-            const nodeAtts = renderHierarchy.npu.index[graphNpuNodeName].node.attr;
-            const precisionIndexObj = nodeAtts?.find(item => item.key === "precision_index");
-            if (precisionIndexObj) {
-                precisionIndexObj.value = precisionIndex;
-            } else {
-                nodeAtts.push({
-                    key: "precision_index",
-                    value: precisionIndex,
-                });
-            }
-        }
-        return matchResult;
+    const metaData = {
+      run: selection.run,
+      tag: selection.tag,
     };
-
-    const deleteMatchedNodesLink = async (npuNodeName: string, beachNodeName: string, selection: any, renderHierarchy: any) => {
-        if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
-            Notification.show('错误：调试侧节点或标杆节点为空', {
-                position: 'middle',
-                duration: 2000,
-                theme: 'error',
-            });
-            return;
-        }
-        const metaData = {
-            run: selection.run,
-            tag: selection.tag,
-        }
-        const matchResult = await requestDeleteMatchNodes(npuNodeName, beachNodeName, metaData);
-        matchResult.success = true;
-        if (matchResult.success) {
-            const graphNpuNodeName = NPU_PREFIX + npuNodeName;
-            const graphBeachNodeName = BENCH_PREFIX + beachNodeName;
-            const graphNpuNodeInputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.inputData;
-            const graphNpuNodeOutputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.outputData;
-            // 清空节点之间的匹配关系
-            deleteMatchedNodeData(graphNpuNodeInputData);
-            deleteMatchedNodeData(graphNpuNodeOutputData);
-            renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = []
-            renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = []
-            renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [];
-            renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [];
-            // 更新匹配精度,节点重新上色
-            const nodeAtts = renderHierarchy.npu.index[graphNpuNodeName].node.attr;
-            const precisionIndexObj = nodeAtts?.filter(item => item.key === "precision_index");
-            renderHierarchy.npu.index[graphNpuNodeName].node.attr = precisionIndexObj;
-        }
-        return matchResult;
-
+    const matchResult = await requestAddMatchNodes(npuNodeName, beachNodeName, metaData);
+    if (matchResult.success) {
+      const graphNpuNodeName = NPU_PREFIX + npuNodeName;
+      const graphBeachNodeName = BENCH_PREFIX + beachNodeName;
+      const graphNpuNodeInputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.inputData;
+      const graphNpuNodeOutputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.outputData;
+      const intputStatisticalDiff = matchResult.data.intput_statistical_diff;
+      const outputStatisticalDiff = matchResult.data.output_statistical_diff;
+      // 更新节点之间的匹配关系
+      updateGraphNodeData(graphNpuNodeInputData, intputStatisticalDiff);
+      updateGraphNodeData(graphNpuNodeOutputData, outputStatisticalDiff);
+      renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = [graphBeachNodeName];
+      renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [graphNpuNodeName];
+      renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [graphBeachNodeName];
+      renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [graphNpuNodeName];
+      // 更新匹配精度,节点重新上色
+      const precisionIndex = matchResult.data.precision_error;
+      const nodeAtts = renderHierarchy.npu.index[graphNpuNodeName].node.attr;
+      const precisionIndexObj = nodeAtts?.find((item) => item.key === 'precision_index');
+      if (precisionIndexObj) {
+        precisionIndexObj.value = precisionIndex;
+      } else {
+        nodeAtts.push({
+          key: 'precision_index',
+          value: precisionIndex,
+        });
+      }
     }
+    return matchResult;
+  };
 
-    const updateGraphNodeData = (graphNpuNodeData, statisticalDiff) => {
-        if (isEmpty(statisticalDiff) || isEmpty(graphNpuNodeData)) {
-            return;
-        }
-        for (const key in statisticalDiff) {
-            const value = statisticalDiff[key];
-            graphNpuNodeData[key] = {
-                ...graphNpuNodeData[key],
-                ...value
-            };
-        }
+  const deleteMatchedNodesLink = async (
+    npuNodeName: string,
+    beachNodeName: string,
+    selection: any,
+    renderHierarchy: any,
+  ) => {
+    if (isEmpty(npuNodeName) || isEmpty(beachNodeName)) {
+      Notification.show('错误：调试侧节点或标杆节点为空', {
+        position: 'middle',
+        duration: 2000,
+        theme: 'error',
+      });
+      return;
     }
-    const deleteMatchedNodeData = (graphNpuNodeData) => {
-        const keysToRemove = [
-            'MaxAbsErr',
-            'MinAbsErr',
-            'NormAbsErr',
-            'MeanAbsErr',
-            'MaxRelativeErr',
-            'MinRelativeErr',
-            'NormRelativeErr',
-            'MeanRelativeErr',
-        ];
-        for (const key in graphNpuNodeData) {
-            const fildObj = graphNpuNodeData[key];
-            for (const subKey in fildObj) {
-                if (keysToRemove.includes(subKey)) {
-                    delete fildObj[subKey];
-                }
-            }
-        }
-    }
-
-    return {
-        saveMatchedNodesLink,
-        addMatchedNodesLink,
-        queryMatchedStateList,
-        deleteMatchedNodesLink,
-
+    const metaData = {
+      run: selection.run,
+      tag: selection.tag,
     };
+    const matchResult = await requestDeleteMatchNodes(npuNodeName, beachNodeName, metaData);
+    matchResult.success = true;
+    if (matchResult.success) {
+      const graphNpuNodeName = NPU_PREFIX + npuNodeName;
+      const graphBeachNodeName = BENCH_PREFIX + beachNodeName;
+      const graphNpuNodeInputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.inputData;
+      const graphNpuNodeOutputData = renderHierarchy.npu?.index?.[graphNpuNodeName]?.node?.outputData;
+      // 清空节点之间的匹配关系
+      deleteMatchedNodeData(graphNpuNodeInputData);
+      deleteMatchedNodeData(graphNpuNodeOutputData);
+      renderHierarchy.npu.index[graphNpuNodeName].node.matchedNodeLink = [];
+      renderHierarchy.bench.index[graphBeachNodeName].node.matchedNodeLink = [];
+      renderHierarchy.npu.index[graphNpuNodeName].node.nodeAttributes._linked_node = [];
+      renderHierarchy.bench.index[graphBeachNodeName].node.nodeAttributes._linked_node = [];
+      // 更新匹配精度,节点重新上色
+      const nodeAtts = renderHierarchy.npu.index[graphNpuNodeName].node.attr;
+      const precisionIndexObj = nodeAtts?.filter((item) => item.key === 'precision_index');
+      renderHierarchy.npu.index[graphNpuNodeName].node.attr = precisionIndexObj;
+    }
+    return matchResult;
+  };
 
-}
+  const updateGraphNodeData = (graphNpuNodeData, statisticalDiff) => {
+    if (isEmpty(statisticalDiff) || isEmpty(graphNpuNodeData)) {
+      return;
+    }
+    for (const key in statisticalDiff) {
+      const value = statisticalDiff[key];
+      graphNpuNodeData[key] = {
+        ...graphNpuNodeData[key],
+        ...value,
+      };
+    }
+  };
+  const deleteMatchedNodeData = (graphNpuNodeData) => {
+    const keysToRemove = [
+      'MaxAbsErr',
+      'MinAbsErr',
+      'NormAbsErr',
+      'MeanAbsErr',
+      'MaxRelativeErr',
+      'MinRelativeErr',
+      'NormRelativeErr',
+      'MeanRelativeErr',
+    ];
+    for (const key in graphNpuNodeData) {
+      const fildObj = graphNpuNodeData[key];
+      for (const subKey in fildObj) {
+        if (keysToRemove.includes(subKey)) {
+          delete fildObj[subKey];
+        }
+      }
+    }
+  };
+
+  return {
+    saveMatchedNodesLink,
+    addMatchedNodesLink,
+    queryMatchedStateList,
+    deleteMatchedNodesLink,
+  };
+};
 
 export default useMatched;
 
