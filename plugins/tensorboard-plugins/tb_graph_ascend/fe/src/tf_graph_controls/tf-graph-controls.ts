@@ -506,8 +506,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
 
       summary::before {
-        /* content: '';
-        display: inline-block; */
         width: 0;
         height: 0;
         border-left: 4px solid black;
