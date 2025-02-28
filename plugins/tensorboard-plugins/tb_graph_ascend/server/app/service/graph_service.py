@@ -46,11 +46,9 @@ class GraphService:
         # 根据任务类型计算误差
         if task == 'md5':
             result = MatchNodesController.process_md5_task_add(graph_data, npu_node_name, bench_node_name)
-            GraphUtils.save_data(graph_data, run, tag)
             return result
         elif task == 'summary':
             result = MatchNodesController.process_summary_task_add(graph_data, npu_node_name, bench_node_name)
-            # GraphUtils.save_data(graph_data, run, tag)
             return result
         else:
             return {'success': False, 'error': '任务类型不支持(Task type not supported) '}
@@ -68,11 +66,9 @@ class GraphService:
         # 根据任务类型计算误差
         if task == 'md5':
             result = MatchNodesController.process_md5_task_delete(graph_data, npu_node_name, bench_node_name)
-            GraphUtils.save_data(graph_data, run, tag)
             return result
         elif task == 'summary':
             result = MatchNodesController.process_summary_task_delete(graph_data, npu_node_name, bench_node_name)
-            # GraphUtils.save_data(graph_data, run, tag)
             return result
         else:
             return {'success': False, 'error': '任务类型不支持(Task type not supported) '}
