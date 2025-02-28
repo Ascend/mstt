@@ -26,10 +26,10 @@ class MatchNodesController:
         npu_node_data = graph_data.get('NPU', {}).get('node', {}).get(npu_node_name)
         bench_node_data = graph_data.get('Bench', {}).get('node', {}).get(bench_node_name)
         # 去除节点名称前缀
-        npu_input_data = GraphUtils.remove_prefix(npu_node_data.get('input_data'), npu_node_name + '.')
-        bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data'), bench_node_name + '.')
-        npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data'), npu_node_name + '.')
-        bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data'), bench_node_name + '.')
+        npu_input_data = GraphUtils.remove_prefix(npu_node_data.get('input_data', {}), npu_node_name + '.')
+        bench_input_data = GraphUtils.remove_prefix(bench_node_data.get('input_data', {}), bench_node_name + '.')
+        npu_output_data = GraphUtils.remove_prefix(npu_node_data.get('output_data', {}), npu_node_name + '.')
+        bench_output_data = GraphUtils.remove_prefix(bench_node_data.get('output_data', {}), bench_node_name + '.')
         # 计算精度误差
         precision_input_error = MatchNodesController.calculate_md5_diff(npu_input_data, bench_input_data)
         precision_output_error = MatchNodesController.calculate_md5_diff(npu_output_data, bench_output_data)
@@ -98,7 +98,7 @@ class MatchNodesController:
         if precision_error == -1:
             return {
                 'success': False,
-                'error': '计算精度误差失败(Calculation of precision error failed)',
+                'error': '输出统计误差值为空，计算精度误差失败(Calculation of precision error failed)',
             }
         # 在原始数据上，添加匹配节点，和匹配节点信息
         npu_node_data['matched_node_link'] = [bench_node_name]
@@ -157,14 +157,14 @@ class MatchNodesController:
         npu_data_keys = list(GraphUtils.remove_prefix(npu_data, npu_node_name + '.').keys())
         # 使用 zip 只对比最短的列表长度
         for npu_values, bench_values in zip(npu_data_simple, bench_data_simple):
-            npu_max = GraphUtils.convert_to_float(npu_values.get('Max', 0))
-            bench_max = GraphUtils.convert_to_float(bench_values.get('Max', 0))
-            npu_min = GraphUtils.convert_to_float(npu_values.get('Min', 0))
-            bench_min = GraphUtils.convert_to_float(bench_values.get('Min', 0))
-            npu_norm = GraphUtils.convert_to_float(npu_values.get('Norm', 0))
-            bench_norm = GraphUtils.convert_to_float(bench_values.get('Norm', 0))
-            npu_mean = GraphUtils.convert_to_float(npu_values.get('Mean', 0))
-            bench_mean = GraphUtils.convert_to_float(bench_values.get('Mean', 0))
+            npu_max = GraphUtils.convert_to_float(npu_values.get('Max', float('nan')))
+            bench_max = GraphUtils.convert_to_float(bench_values.get('Max', float('nan')))
+            npu_min = GraphUtils.convert_to_float(npu_values.get('Min', float('nan')))
+            bench_min = GraphUtils.convert_to_float(bench_values.get('Min', float('nan')))
+            npu_norm = GraphUtils.convert_to_float(npu_values.get('Norm', float('nan')))
+            bench_norm = GraphUtils.convert_to_float(bench_values.get('Norm', float('nan')))
+            npu_mean = GraphUtils.convert_to_float(npu_values.get('Mean', float('nan')))
+            bench_mean = GraphUtils.convert_to_float(bench_values.get('Mean', float('nan')))
 
             # Calculate absolute differences
             max_diff_abs = abs(npu_max - bench_max)
@@ -202,10 +202,10 @@ class MatchNodesController:
     def calculate_max_relative_error(result):
         max_rel_error = -1
         for key, diff_values in result.items():
-            max_diff_rel = diff_values.get('MaxRelativeErr', 0)
-            min_diff_rel = diff_values.get('MinRelativeErr', 0)
-            norm_diff_rel = diff_values.get('NormRelativeErr', 0)
-            mean_diff_rel = diff_values.get('MeanRelativeErr', 0)
+            max_diff_rel = diff_values.get('MaxRelativeErr', float('nan'))
+            min_diff_rel = diff_values.get('MinRelativeErr', float('nan'))
+            norm_diff_rel = diff_values.get('NormRelativeErr', float('nan'))
+            mean_diff_rel = diff_values.get('MeanRelativeErr', float('nan'))
 
             max_rel_error_for_key = max(max_diff_rel, min_diff_rel, norm_diff_rel, mean_diff_rel)
             max_rel_error = max(max_rel_error, max_rel_error_for_key)
@@ -215,8 +215,7 @@ class MatchNodesController:
     @staticmethod
     def calculate_md5_diff(npuData, benchData):
         # 对比每个NPU和Bench所有数据md值，如果有一个不一样则返回0,否则返回1
-        common_keys = set(npuData.keys()).intersection(benchData.keys())
-        for key in common_keys:
+        for key in zip(npuData, npuData):
             npu_md5 = npuData[key].get('md5', '')
             bench_md5 = benchData[key].get('md5', '')
             if npu_md5 != bench_md5:
