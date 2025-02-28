@@ -492,8 +492,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
 
       summary {
-        display: flex;
-        align-items: center;
         cursor: pointer;
         background: #fffcf3;
         white-space: nowrap; /* 防止内容换行 */
@@ -509,8 +507,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
 
 
       summary::before {
-        content: '';
-        display: inline-block;
+        /* content: '';
+        display: inline-block; */
         width: 0;
         height: 0;
         border-left: 4px solid black;

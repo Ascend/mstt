@@ -157,9 +157,9 @@ class TfVaadinTable extends PolymerElement {
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
     const selectedColor = this._getCssVariable('--selected-color');
     const matchedColor = this._getCssVariable('--matched-color');
+    root.classList.remove('splitter');
     if (rowData.item['isBench']) {
       root.style.backgroundColor = matchedColor;
-      root.classList.remove('splitter');
       if (rowData.item['isMatched'])
         root.classList.add('splitter');
     }
