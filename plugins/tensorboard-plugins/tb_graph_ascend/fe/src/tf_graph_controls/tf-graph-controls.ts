@@ -37,8 +37,7 @@ import { fetchPbTxt, parseGraphPbTxt } from '../tf_graph_common/parser';
 import '../tf_graph_loader/tf-graph-dashboard-loader';
 import * as tf_graph_parser from '../tf_graph_common/parser';
 import * as tf_graph_node from '../tf_graph_common/node';
-
-import type { MactchResult } from '../types/service';
+import { getElementBySelectors } from './utils';
 
 export interface Selection {
   run: string;
@@ -1598,17 +1597,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     tf_graph_node.getColors(this.colors);
     for (let [_key, value] of Object.entries(nodeDataSet)) {
       const renderInfo = value[1];
-      const getElementBySelectors = (element, selectors) => {
-        let currentElement = element;
-        for (const selector of selectors) {
-          currentElement = currentElement?.shadowRoot?.querySelector(selector);
-          if (!currentElement) return null;
-        }
-        return currentElement;
-      };
-      const graph = document.querySelector('graph-app');
-      const svgRoot = getElementBySelectors(graph, ['tf-graph-board', 'tf-graph', 'tf-graph-scene', 'svg']);
-      const sceneElement = getElementBySelectors(graph, ['tf-graph-board', 'tf-graph', 'tf-graph-scene']);
+      const svgRoot = getElementBySelectors(['tf-graph-board', 'tf-graph', 'tf-graph-scene', 'svg']);
+      const sceneElement = getElementBySelectors(['tf-graph-board', 'tf-graph', 'tf-graph-scene']) as any;
       const nodeGroup = d3.select(svgRoot).select(`.node[data-name="${renderInfo.node.name}"]`);
       tf_graph_node.stylize(nodeGroup, renderInfo, sceneElement);
     }
