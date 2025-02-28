@@ -15,10 +15,10 @@
  */
 
 export const getElementBySelectors = (selectors) => {
-    let currentElement = document.querySelector('graph-app');;
-    for (const selector of selectors) {
-        currentElement = currentElement?.shadowRoot?.querySelector(selector);
-        if (!currentElement) return null;
-    }
-    return currentElement;
+  let currentElement = document.querySelector('graph-app');
+  for (const selector of selectors) {
+    currentElement = currentElement?.shadowRoot?.querySelector(selector);
+    if (!currentElement) return null;
+  }
+  return currentElement;
 };

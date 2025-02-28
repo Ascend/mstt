@@ -27,7 +27,7 @@ import * as tf_graph_scene from '../tf_graph_common/scene';
 import * as tf_graph_util from '../tf_graph_common/util';
 import * as tf_graph_layout from '../tf_graph_common/layout';
 import './tf-graph-scene';
-import './components/legend/index'
+import './components/legend/index';
 import { Selection } from '../tf_graph_controls/tf-graph-controls';
 import { fetchPbTxt, parseGraphPbTxt } from '../tf_graph_common/parser';
 import * as tf_hierarchy from '../tf_graph_common/hierarchy';
@@ -74,7 +74,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       h2 {
         text-align: center;
       }
-  
 
       paper-button {
         text-transform: none;

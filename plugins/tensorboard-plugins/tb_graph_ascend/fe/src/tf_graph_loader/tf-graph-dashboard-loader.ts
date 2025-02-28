@@ -177,7 +177,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
 
       // 启动定时器任务
       const timerTask = async function () {
-        let previousProgress = 0;  // 记录上一次更新的进度
+        let previousProgress = 0; // 记录上一次更新的进度
 
         while (timer <= DATA_LOAD_TIME && !shouldBreak) {
           if (timer < DATA_NOTICE_TIME) {
@@ -188,7 +188,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           } else {
             dataTracker.setMessage('File data too large, still reading');
           }
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await new Promise((resolve) => setTimeout(resolve, 100));
           timer++;
         }
       }.bind(this);
@@ -198,12 +198,12 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         try {
           componentsStr = await tf_graph_parser.fetchPbTxt(componentsPath);
         } catch (e) {
-          shouldBreak = true;  // 捕获 fetchPbTxt 错误并停止定时器
-          dataTracker.reportError('Fetch error, please check first file in file path', e as Error)
+          shouldBreak = true; // 捕获 fetchPbTxt 错误并停止定时器
+          dataTracker.reportError('Fetch error, please check first file in file path', e as Error);
           return;
         }
 
-        shouldBreak = true;  // 正常流程也停止定时器
+        shouldBreak = true; // 正常流程也停止定时器
 
         let components: Components = {
           Menu: [],
@@ -223,8 +223,11 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             };
           }
         } catch (e) {
-          shouldBreak = true;  // 解析错误时停止定时器
-          dataTracker.reportError('Parse components failed, please check the format of config data in the input vis file', e as Error)
+          shouldBreak = true; // 解析错误时停止定时器
+          dataTracker.reportError(
+            'Parse components failed, please check the format of config data in the input vis file',
+            e as Error,
+          );
           return;
         }
 
@@ -251,7 +254,6 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const steplistCount = Number(components.MicroSteps);
         this._setSteplist(steplistCount ? components.StepList : []);
         resolve();
-
       }.bind(this);
 
       // 同时启动定时器和 fetch 任务

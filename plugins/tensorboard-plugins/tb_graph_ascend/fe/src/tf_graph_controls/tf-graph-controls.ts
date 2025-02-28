@@ -23,7 +23,7 @@ import { html, PolymerElement } from '@polymer/polymer';
 import * as _ from 'lodash';
 import { DarkModeMixin } from '../polymer/dark_mode_mixin';
 import '../polymer/irons_and_papers';
-import './components/tf_manual_match/index'
+import './components/tf_manual_match/index';
 import { LegacyElementMixin } from '../polymer/legacy_element_mixin';
 import * as tb_debug from '../tb_debug';
 import '../tf_dashboard_common/tensorboard-color';
@@ -413,7 +413,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       paper-dropdown-menu {
         flex-grow: 1;
       }
-      
+
       .tabs {
         display: flex;
         border-bottom: 1px solid #ccc;
@@ -501,7 +501,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       }
 
       .no-arrow::before {
-        content: none; 
+        content: none;
       }
 
 
@@ -650,7 +650,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           </template>
         </div>
       </div>
-     <div class="control-holder" style="display: flex; align-items: center;">
+      <div class="control-holder" style="display: flex; align-items: center;">
         <vaadin-combo-box
           label="节点搜索([[menuItem.length]])"
           items="[[menuItem]]"
@@ -664,75 +664,97 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
           on-change="_observeMenuSideItem"
         ></vaadin-select>
       </div>
-     <div class='container-wrapper'>
-      <template is="dom-if" if="{{colorSetChanged.length}}">
-        <div class="container" style="display: flex; flex-direction: column;">
-          <div class="title">精度筛选 <span class="counter">([[colorSetChanged.length]])</span></div>
-          <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
-            <template is="dom-repeat" items="[[colorSetChanged]]">
-              <div class="color-option" style="display: flex; align-items: center;">
-                <paper-checkbox id="checkbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
-                <div
-                  style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
-                ></div>
-                [[item.1.value]]
-              </div>
-            </template>
+      <div class="container-wrapper">
+        <template is="dom-if" if="{{colorSetChanged.length}}">
+          <div class="container" style="display: flex; flex-direction: column;">
+            <div class="title">精度筛选 <span class="counter">([[colorSetChanged.length]])</span></div>
+            <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
+              <template is="dom-repeat" items="[[colorSetChanged]]">
+                <div class="color-option" style="display: flex; align-items: center;">
+                  <paper-checkbox id="checkbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
+                  <div
+                    style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
+                  ></div>
+                  [[item.1.value]]
+                </div>
+              </template>
+            </div>
           </div>
+        </template>
+        <div class="container-search">
+          <vaadin-combo-box
+            label="符合精度误差节点([[precisionmenu.length]])"
+            items="[[precisionmenu]]"
+            value="{{selectedPrecisionNode}}"
+            on-change="_observePrecsionNode"
+          ></vaadin-combo-box>
+          <vaadin-icon
+            data-action="previous"
+            title="搜索上一项"
+            icon="vaadin:arrow-up"
+            class="search-arrow"
+            on-click="_handlePrecisonSearch"
+          ></vaadin-icon>
+          <vaadin-icon
+            data-action="next"
+            title="搜索下一项"
+            icon="vaadin:arrow-down"
+            class="search-arrow"
+            on-click="_handlePrecisonSearch"
+          ></vaadin-icon>
         </div>
-      </template>
-      <div class="container-search">
-        <vaadin-combo-box
-          label="符合精度误差节点([[precisionmenu.length]])"
-          items="[[precisionmenu]]"
-          value="{{selectedPrecisionNode}}"
-          on-change="_observePrecsionNode"
-        ></vaadin-combo-box>
-        <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
-        <vaadin-icon data-action="next" title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handlePrecisonSearch"></vaadin-icon>
+      </div>
+      <div class="container-wrapper">
+        <template is="dom-if" if="{{overFlowSet.length}}">
+          <div class="container" style="display: flex; flex-direction: column;">
+            <div class="title">溢出筛选 <span class="counter">([[overFlowSet.length]])</span></div>
+            <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
+              <template is="dom-repeat" items="[[overFlowSet]]">
+                <div class="color-option" style="display: flex; align-items: center;">
+                  <paper-checkbox id="overflowCheckbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
+                  <div
+                    style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
+                  ></div>
+                  [[item.1]]
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+        <div class="container-search">
+          <vaadin-combo-box
+            label="溢出筛选节点([[overflowmenu.length]])"
+            items="[[overflowmenu]]"
+            value="{{selectedOverflowNode}}"
+            on-change="_observePrecsionNode"
+          ></vaadin-combo-box>
+          <vaadin-icon
+            data-action="previous"
+            title="搜索上一项"
+            icon="vaadin:arrow-up"
+            class="search-arrow"
+            on-click="_handleOverflowSearch"
+          ></vaadin-icon>
+          <vaadin-icon
+            data-action="next"
+            title="搜索下一项"
+            icon="vaadin:arrow-down"
+            class="search-arrow"
+            on-click="_handleOverflowSearch"
+          ></vaadin-icon>
+        </div>
       </div>
     </div>
-    <div class='container-wrapper'>
-      <template is="dom-if" if="{{overFlowSet.length}}">
-        <div class="container" style="display: flex; flex-direction: column;">
-          <div class="title">溢出筛选 <span class="counter">([[overFlowSet.length]])</span></div>
-          <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
-            <template is="dom-repeat" items="[[overFlowSet]]">
-              <div class="color-option" style="display: flex; align-items: center;">
-                <paper-checkbox id="overflowCheckbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
-                <div
-                  style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
-                ></div>
-                [[item.1]]
-              </div>
-            </template>
-          </div>
-        </div>
-      </template>
-      <div class="container-search">
-        <vaadin-combo-box
-          label="溢出筛选节点([[overflowmenu.length]])"
-          items="[[overflowmenu]]"
-          value="{{selectedOverflowNode}}"
-          on-change="_observePrecsionNode"
-        ></vaadin-combo-box>
-        <vaadin-icon data-action="previous" title='搜索上一项' icon="vaadin:arrow-up" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
-        <vaadin-icon data-action="next"  title='搜索下一项' icon="vaadin:arrow-down" class='search-arrow' on-click="_handleOverflowSearch"></vaadin-icon>
-      </div>
-    </div>
-    </div>
-    <div id="directory-content" class="tab-content hidden">
-    
-    </div>
+    <div id="directory-content" class="tab-content hidden"></div>
     <div id="match-content" class="tab-content hidden">
-      <tf-manual-match 
+      <tf-manual-match
         unmatched="[[unmatched]]"
         render-hierarchy="[[renderHierarchy]]"
         selected-node="{{selectedNode}}"
         selection="[[selection]]"
       ></tf-manual-match>
-      <vaadin-details class='vaadin-details' summary="节点目录" opened>
-        <div id="menubox" class='directory-list'>
+      <vaadin-details class="vaadin-details" summary="节点目录" opened>
+        <div id="menubox" class="directory-list">
           <details>
             <summary id="root" on-click="_getdata">Root</summary>
           </details>

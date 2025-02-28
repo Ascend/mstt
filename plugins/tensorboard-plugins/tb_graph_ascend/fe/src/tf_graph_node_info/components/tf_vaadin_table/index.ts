@@ -85,7 +85,12 @@ class TfVaadinTable extends PolymerElement {
         >
           <!-- 动态生成列 -->
           <template is="dom-repeat" items="[[headers]]" as="header">
-            <vaadin-grid-column path="[[header]]" header="[[header]]" resizable renderer="[[renderDefaultValue]]"></vaadin-grid-column>
+            <vaadin-grid-column
+              path="[[header]]"
+              header="[[header]]"
+              resizable
+              renderer="[[renderDefaultValue]]"
+            ></vaadin-grid-column>
           </template>
         </vaadin-grid>
       </template>
@@ -102,7 +107,6 @@ class TfVaadinTable extends PolymerElement {
 
   @property({ type: Boolean })
   isSingleGraphNode = false; // 是否是单节点图
-
 
   @property({ type: Object })
   tooltips: any;
@@ -160,10 +164,8 @@ class TfVaadinTable extends PolymerElement {
     root.classList.remove('splitter');
     if (rowData.item['isBench']) {
       root.style.backgroundColor = matchedColor;
-      if (rowData.item['isMatched'])
-        root.classList.add('splitter');
-    }
-    else root.style.backgroundColor = selectedColor;
+      if (rowData.item['isMatched']) root.classList.add('splitter');
+    } else root.style.backgroundColor = selectedColor;
     if (column.path === 'name' && !this.isSingleGraphNode) {
       const className = rowData.item['isMatched'] ? 'avater-matched' : 'avater-unmatched';
       root.innerHTML = `<span class='${className}'>${rowData.item[column.path]}</span>`;
