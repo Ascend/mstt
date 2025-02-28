@@ -707,11 +707,6 @@ export function getColorByPrecisionIndex(precisionStr: string): string {
           return color;
         }
       }
-      //对对比匹配成功的节点进行校验，如果precision大于1，按照最高等级处理，及颜色列表倒数第二个，倒数第一是未匹配节点的灰色
-      else if (precision >= 1) {
-        const lastColor = Object.entries(colorStorage)[Object.entries(colorStorage).length - 2][0];
-        return lastColor;
-      }
       //其他区间模式, 最后一个区间的右侧一定为1，所以特化precision == 1的情况
       else if ((precision >= start && precision < end) || (precision === end && end === 1)) {
         return color;

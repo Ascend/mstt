@@ -228,11 +228,13 @@ class MatchNodesController:
         if not statistical_diff or not graph_npu_node_data:
             return
         for key, diff_values in statistical_diff.items():
-            # 保留四位小数
-            diff_values['MaxRelativeErr'] = "{:.4%}".format(diff_values.get('MaxRelativeErr', 0))
-            diff_values['MinRelativeErr'] = "{:.4%}".format(diff_values.get('MinRelativeErr', 0))
-            diff_values['NormRelativeErr'] = "{:.4%}".format(diff_values.get('NormRelativeErr', 0))
-            diff_values['MeanRelativeErr'] = "{:.4%}".format(diff_values.get('MeanRelativeErr', 0))
+            # 格式化相对误差字段
+            for field in ['MaxRelativeErr', 'MinRelativeErr', 'NormRelativeErr', 'MeanRelativeErr']:
+                diff_values[field] = GraphUtils.format_relative_err(diff_values.get(field, 0))
+
+            # 转换 absErr 为 NaN 字符串
+            for field in ['MaxAbsErr', 'MinAbsErr', 'MeanAbsErr', 'NormAbsErr']:
+                diff_values[field] = GraphUtils.nan_to_str(diff_values.get(field, 0))
             if key in graph_npu_node_data:
                 graph_npu_node_data[key].update(diff_values)
             else:
