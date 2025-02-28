@@ -245,5 +245,4 @@ class PrecisionDebugger:
         if instance.config.execution_mode != MsConst.PYNATIVE_MODE:
             return False
         else:
-            return (instance.config.task != Const.FREE_BENCHMARK and not instance._is_graph_dump(instance.config)
-                    and instance.config.level != MsConst.KERNEL)
+            return instance.config.task != Const.FREE_BENCHMARK and not instance._is_graph_dump(instance.config)
