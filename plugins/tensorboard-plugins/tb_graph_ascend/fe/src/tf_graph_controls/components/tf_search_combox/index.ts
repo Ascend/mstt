@@ -122,7 +122,12 @@ class legend extends PolymerElement {
     }
     const index = this.items.indexOf(this.selectedValue);
     if (index + 1 >= this.items.length) {
-      this.set('selectedValue', this.items[0]);
+      Notification.show('提示：已到达列表顶部', {
+        position: 'middle',
+        duration: 2000,
+        theme: 'contrast',
+      });
+      return;
     } else {
       this.set('selectedValue', this.items[index + 1]);
     }
@@ -145,7 +150,12 @@ class legend extends PolymerElement {
     }
     const index = this.items.indexOf(this.selectedValue);
     if (index - 1 < 0) {
-      this.set('selectedValue', this.items[this.items.length - 1]);
+      Notification.show('提示：已到达列表顶部', {
+        position: 'middle',
+        duration: 2000,
+        theme: 'contrast',
+      });
+      return;
     } else {
       this.set('selectedValue', this.items[index - 1]);
     }

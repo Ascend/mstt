@@ -213,7 +213,6 @@ class legend extends PolymerElement {
     const isCompareGraphTemp = this.renderHierarchy.bench?.renderedOpNames.some((name: string) =>
       name.startsWith(BENCH_PREFIX),
     );
-    console.log('isCompareGraphTemp', isCompareGraphTemp);
     this.set('isCompareGraph', isCompareGraphTemp);
   }
 
@@ -342,7 +341,6 @@ class legend extends PolymerElement {
 
   // 匹配节点
   async _addMatchedNodesLink() {
-    console.log('matchedNodes', this.renderHierarchy);
     const result = await this.useMatched.addMatchedNodesLink(
       this.selectedNpuUnMatchedNode,
       this.selectedBenchUnMatchedNode,
