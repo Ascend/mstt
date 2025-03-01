@@ -92,8 +92,6 @@ class legend extends PolymerElement {
         .warning vaadin-button {
           width: 100%;
           font-weight: 600;
-          /* color:rgb(43, 41, 41);
-                    background-color:rgb(243, 181, 67); */
         }
         .warning span {
           color: red;
