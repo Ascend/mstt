@@ -33,30 +33,30 @@ class GraphView:
     # 添加匹配节点
     @wrappers.Request.application
     def add_match_nodes(request):
-        npuNodeName = json.loads(request.args.get("npuNodeName"))
-        beachNodeName = json.loads(request.args.get("beachNodeName"))
-        metaData = json.loads(request.args.get("metaData"))
-        match_result = GraphService.add_match_nodes(npuNodeName, beachNodeName, metaData)
+        npu_node_name = json.loads(request.args.get("npuNodeName"))
+        beach_node_name = json.loads(request.args.get("beachNodeName"))
+        meta_data = json.loads(request.args.get("metaData"))
+        match_result = GraphService.add_match_nodes(npu_node_name, beach_node_name, meta_data)
         return http_util.Respond(request, match_result, "application/json")
 
     @wrappers.Request.application
     def delete_match_nodes(request):
-        npuNodeName = json.loads(request.args.get("npuNodeName"))
-        beachNodeName = json.loads(request.args.get("beachNodeName"))
-        metaData = json.loads(request.args.get("metaData"))
-        match_result = GraphService.delete_match_nodes(npuNodeName, beachNodeName, metaData)
+        npu_node_name = json.loads(request.args.get("npuNodeName"))
+        beach_node_name = json.loads(request.args.get("beachNodeName"))
+        meta_data = json.loads(request.args.get("metaData"))
+        match_result = GraphService.delete_match_nodes(npu_node_name, beach_node_name, meta_data)
         return http_util.Respond(request, match_result, "application/json")
 
     # 获取匹配节点列表
     @wrappers.Request.application
     def get_matched_state_list(request):
-        metaData = json.loads(request.args.get("metaData"))
-        matched_state_list = GraphService.get_matched_state_list(metaData)
+        meta_data = json.loads(request.args.get("metaData"))
+        matched_state_list = GraphService.get_matched_state_list(meta_data)
         return http_util.Respond(request, matched_state_list, "application/json")
 
     # 获取匹配节点列表
     @wrappers.Request.application
     def save_data(request):
-        metaData = json.loads(request.args.get("metaData"))
-        save_result = GraphService.save_data(metaData)
+        meta_data = json.loads(request.args.get("metaData"))
+        save_result = GraphService.save_data(meta_data)
         return http_util.Respond(request, save_result, "application/json")

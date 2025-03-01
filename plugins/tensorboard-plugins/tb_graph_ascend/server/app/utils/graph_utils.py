@@ -116,6 +116,7 @@ class GraphUtils:
             # 如果转换失败，返回默认值0.0
             return float('nan')
 
+    @staticmethod
     def format_relative_err(value):
         """格式化相对误差为百分比，保留四位小数"""
         if value is None or math.isnan(value):
@@ -123,6 +124,7 @@ class GraphUtils:
         else:
             return "{:.4%}".format(value)
 
+    @staticmethod
     def nan_to_str(value):
         """将 NaN 转换为 'NaN' 字符串"""
         return "NaN" if math.isnan(value) else value

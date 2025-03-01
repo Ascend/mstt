@@ -20,6 +20,7 @@ from ..utils.global_state import ADD_MATCH_KEYS
 
 class MatchNodesController:
 
+    @staticmethod
     def process_md5_task_add(graph_data, npu_node_name, bench_node_name):
         npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
         bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
@@ -50,6 +51,7 @@ class MatchNodesController:
             },
         }
 
+    @staticmethod
     def process_md5_task_delete(graph_data, npu_node_name, bench_node_name):
         npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
         bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
@@ -75,6 +77,7 @@ class MatchNodesController:
             'data': {},
         }
 
+    @staticmethod
     def process_summary_task_add(graph_data, npu_node_name, bench_node_name):
         npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
         bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
@@ -120,6 +123,7 @@ class MatchNodesController:
             },
         }
 
+    @staticmethod
     def process_summary_task_delete(graph_data, npu_node_name, bench_node_name):
         npu_match_nodes_list = graph_data.get('npu_match_nodes', {})
         bench_match_nodes_list = graph_data.get('bench_match_nodes', {})
@@ -201,7 +205,7 @@ class MatchNodesController:
     @staticmethod
     def calculate_max_relative_error(result):
         max_rel_error = -1
-        for key, diff_values in result.items():
+        for _, diff_values in result.items():
             max_diff_rel = diff_values.get('MaxRelativeErr', float('nan'))
             min_diff_rel = diff_values.get('MinRelativeErr', float('nan'))
             norm_diff_rel = diff_values.get('NormRelativeErr', float('nan'))
@@ -213,11 +217,11 @@ class MatchNodesController:
         return min(max_rel_error, 1)
 
     @staticmethod
-    def calculate_md5_diff(npuData, benchData):
+    def calculate_md5_diff(npu_data, bench_data):
         # 对比每个NPU和Bench所有数据md值，如果有一个不一样则返回0,否则返回1
-        for key in zip(npuData, npuData):
-            npu_md5 = npuData[key].get('md5', '')
-            bench_md5 = benchData[key].get('md5', '')
+        for key in zip(npu_data, npu_data):
+            npu_md5 = npu_data[key].get('md5', '')
+            bench_md5 = bench_data[key].get('md5', '')
             if npu_md5 != bench_md5:
                 return 0
         return 1
