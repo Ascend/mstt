@@ -205,11 +205,9 @@ const useMatched = () => {
     ];
     for (const key in graphNpuNodeData) {
       const fildObj = graphNpuNodeData[key];
-      for (const subKey in fildObj) {
-        if (keysToRemove.includes(subKey)) {
-          delete fildObj[subKey];
-        }
-      }
+      keysToRemove.forEach((keyToRemove) => {
+        delete fildObj[keyToRemove];
+      })
     }
   };
 
