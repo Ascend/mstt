@@ -194,6 +194,9 @@ class GraphComparator:
             logger.warning(
                 f'The multi mapping file {multi_yaml_path} content is incorrect, and the mapping is not effective.')
             return
+        if self.ma.compare_mode == GraphConst.REAL_DATA_COMPARE:
+            # 获取真实数据指标在真实数据表头的索引
+            id_list = [CompareConst.COMPARE_RESULT_HEADER.index(x) for x in CompareConst.ALL_COMPARE_INDEX]
         for node_n_ids, node_b_ids in multi_mapping.items():
             if not MultiMapping.validate_ids_in_graph(node_n_ids, self.graph_n):
                 continue
@@ -213,35 +216,35 @@ class GraphComparator:
             compare_result_list = compare_node([node_n.id, node_b.id],
                                                [node_n_data, node_b_data],
                                                self.stack_json_data, self.ma.compare_mode)
-            if compare_result_list:
-                # 真实数据模式，compare_result_list里没有精度指标，需要调用真实数据的比对接口得到指标
-                if self.ma.compare_mode == GraphConst.REAL_DATA_COMPARE:
-                    # 获取真实数据指标在真实数据表头的索引
-                    id_list = [CompareConst.COMPARE_RESULT_HEADER.index(x) for x in CompareConst.ALL_COMPARE_INDEX]
-                    for compare_result in compare_result_list:
-                        full_param_name_n = compare_result[0]
-                        full_param_name_b = compare_result[1]
-                        data_path_n = self._get_data_path(node_n, full_param_name_n)
-                        data_path_b = self._get_data_path(node_b, full_param_name_b)
-                        op_name_mapping_dict = {compare_result[0]: [data_path_n, data_path_b]}
+            if not compare_result_list:
+                continue
+            # 真实数据模式，compare_result_list里没有精度指标，需要调用真实数据的比对接口得到指标
+            if self.ma.compare_mode == GraphConst.REAL_DATA_COMPARE:
+                for compare_result in compare_result_list:
+                    # 准备真实数据比对接口需要的参数
+                    full_param_name_n = compare_result[0]
+                    full_param_name_b = compare_result[1]
+                    data_path_n = self._get_data_path(node_n, full_param_name_n)
+                    data_path_b = self._get_data_path(node_b, full_param_name_b)
+                    op_name_mapping_dict = {compare_result[0]: [data_path_n, data_path_b]}
 
-                        real_compare_result = run_real_data_single([full_param_name_n, full_param_name_b],
-                                                                   op_name_mapping_dict, self.dump_path_param,
-                                                                   self.framework, self.is_cross_frame)
-                        if len(real_compare_result) < len(id_list):
-                            continue
-                        for i, index in enumerate(id_list):
-                            # 根据索引，将真实数据指标插入表头相应位置
-                            compare_result[index] = real_compare_result[i]
-                    compare_dict = {}
-                    for item in compare_result_list:
-                        if not isinstance(item, (list, tuple)) or not item:
-                            continue
-                        compare_dict[item[0]] = item
-                    precision_index, _ = self.ma.parse_result(node_n, [compare_dict])
-                    node_n.data[GraphConst.JSON_INDEX_KEY] = precision_index
-                else:
-                    self.add_compare_result_to_node(node_n, compare_result_list)
+                    real_compare_result = run_real_data_single([full_param_name_n, full_param_name_b],
+                                                               op_name_mapping_dict, self.dump_path_param,
+                                                               self.framework, self.is_cross_frame)
+                    if len(real_compare_result) < len(id_list):
+                        continue
+                    for i, index in enumerate(id_list):
+                        # 根据索引，将真实数据指标插入表头相应位置
+                        compare_result[index] = real_compare_result[i]
+                compare_dict = {}
+                for item in compare_result_list:
+                    if not isinstance(item, (list, tuple)) or not item:
+                        continue
+                    compare_dict[item[0]] = item
+                precision_index, _ = self.ma.parse_result(node_n, [compare_dict])
+                node_n.data[GraphConst.JSON_INDEX_KEY] = precision_index
+            else:
+                self.add_compare_result_to_node(node_n, compare_result_list)
 
     @staticmethod
     def _get_data_path(node, full_param_name):
