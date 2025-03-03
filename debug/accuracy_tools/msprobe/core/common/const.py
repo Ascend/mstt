@@ -701,8 +701,8 @@ class DistributedCheckConst:
     FIRST_TENSOR_INDEX = 0
     API_ARGS_INDEX = {
         "broadcast": {
-            "group_index": 2,
-            "src_index": 1
+            "group": 2,
+            "src": 1
         }
     }
     

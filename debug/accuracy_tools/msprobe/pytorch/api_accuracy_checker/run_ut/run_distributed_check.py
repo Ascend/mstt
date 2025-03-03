@@ -142,8 +142,6 @@ def run_distributed_check(forward_contents, real_data_paths, result_file_path, c
                                                                     result_file_path, checker_config)
                 distributed_check(distributed_check_params)
             except Exception as e:
-                import traceback
-                traceback.print_exc()
                 logger.error("The api {} in rank {} distributed check failed.".format(api_full_name, rank))
                 result_rows = []
                 df_row = list([api_full_name, rank, CompareConst.ERROR, str(e)])
