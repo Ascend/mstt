@@ -17,6 +17,7 @@ from msprobe.core.common.const import Const
 from msprobe.core.common.log import logger
 from msprobe.visualization.utils import GraphConst
 from msprobe.visualization.graph.graph import NodeOp
+from msprobe.core.compare.utils import get_name_and_state
 
 
 class MultiMapping:
@@ -55,6 +56,14 @@ class MultiMapping:
             if k == Const.OUTPUT:
                 multi_node_data[k] = v
         return {multi_node_id: multi_node_data}
+
+    @staticmethod
+    def replace_param_name(param_name: str, multi_node_id):
+        try:
+            api, _ = get_name_and_state(param_name)
+        except Exception:
+            return param_name
+        return param_name.replace(api, multi_node_id + Const.SEP)
 
     @staticmethod
     def merge_nodes(node_ids, graph):
@@ -98,9 +107,16 @@ class MultiMapping:
         multi_node.upnode.subnodes[start_index:end_index + 1] = [multi_node]
 
         # 给节点添加输入输出数据, parameters信息不添加, 因为多对多节点之间的shape会不一致导致无法比对
-        multi_node.input_data = {key: value for key, value in node0.input_data.items() if
-                                 any(s in key for s in [Const.INPUT, Const.INPUT_ARGS, Const.INPUT_KWARGS])}
-        multi_node.output_data = node1.output_data
+        input_data = {}
+        output_data = {}
+        for key, value in node0.input_data.items():
+            if any(s in key for s in [Const.INPUT, Const.INPUT_ARGS, Const.INPUT_KWARGS]):
+                input_data[MultiMapping.replace_param_name(key, multi_node_id)] = value
+        for key, value in node1.output_data.items():
+            output_data[MultiMapping.replace_param_name(key, multi_node_id)] = value
+        multi_node.input_data = input_data
+        multi_node.output_data = output_data
+
         return multi_node
 
     @staticmethod

@@ -226,7 +226,7 @@ class GraphComparator:
                     full_param_name_b = compare_result[1]
                     data_path_n = self._get_data_path(node_n, full_param_name_n)
                     data_path_b = self._get_data_path(node_b, full_param_name_b)
-                    op_name_mapping_dict = {compare_result[0]: [data_path_n, data_path_b]}
+                    op_name_mapping_dict = {full_param_name_n: [data_path_n, data_path_b]}
 
                     real_compare_result = run_real_data_single([full_param_name_n, full_param_name_b],
                                                                op_name_mapping_dict, self.dump_path_param,
@@ -240,7 +240,7 @@ class GraphComparator:
                 for item in compare_result_list:
                     if not isinstance(item, (list, tuple)) or not item:
                         continue
-                    compare_dict[item[0]] = item
+                    compare_dict[MultiMapping.replace_param_name(item[0], node_n.id)] = item
                 precision_index, _ = self.ma.parse_result(node_n, [compare_dict])
                 node_n.data[GraphConst.JSON_INDEX_KEY] = precision_index
             else:
@@ -253,6 +253,6 @@ class GraphComparator:
         node: 节点
         full_param_name: 参数名称，例如Module.layer.Linear.forward.0.input.0
         """
-        return node.output_data.get(full_param_name, {}).get(CompareConst.DATA_NAME) \
+        return node.output_data.get(full_param_name, {}).get("data_name") \
             if Const.SEP + Const.OUTPUT + Const.SEP in full_param_name \
-            else node.input_data.get(full_param_name, {}).get(CompareConst.DATA_NAME)
+            else node.input_data.get(full_param_name, {}).get("data_name")
