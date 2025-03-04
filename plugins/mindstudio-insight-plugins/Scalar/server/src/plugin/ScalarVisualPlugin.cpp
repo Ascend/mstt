@@ -1,4 +1,3 @@
-
 /*
 * Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
 */
@@ -14,8 +13,10 @@
 #include "Handler/ScalarVisuallyTokenSet.h"
 
 using namespace Insight;
+
 namespace Insight::Scalar {
-ScalarVisualPlugin::ScalarVisualPlugin() : Scalar::Core::BasePlugin("ScalarVisually") {
+ScalarVisualPlugin::ScalarVisualPlugin() : Scalar::Core::BasePlugin("ScalarVisually")
+{
     handlers_.emplace("ImportFile", std::make_shared<ScalarVisuallyImportFileHandler>());
     handlers_.emplace("GetAllGraph", std::make_shared<ScalarVisuallyGetAllGraphHandler>());
     handlers_.emplace("GetScalarData", std::make_shared<ScalarVisuallyGetScalarDataHandler>());
@@ -26,16 +27,18 @@ ScalarVisualPlugin::ScalarVisualPlugin() : Scalar::Core::BasePlugin("ScalarVisua
     handlers_.emplace("TokenParamSet", std::make_shared<ScalarVisuallyTokenSet>());
 }
 
-std::map<std::string, std::shared_ptr<ApiHandler>> ScalarVisualPlugin::GetAllHandlers() {
+std::map<std::string, std::shared_ptr<ApiHandler>> ScalarVisualPlugin::GetAllHandlers()
+{
     std::map<std::string, std::shared_ptr<ApiHandler>> res(handlers_.begin(), handlers_.end());
     return res;
 }
 
-std::vector<std::string> ScalarVisualPlugin::GetModuleConfig() {
+std::vector<std::string> ScalarVisualPlugin::GetModuleConfig()
+{
     std::vector<std::string> res;
     document_t moduleConfig;
     moduleConfig.SetObject();
-    auto &allocator = moduleConfig.GetAllocator();
+    auto& allocator = moduleConfig.GetAllocator();
     AddJsonMember(moduleConfig, "name", "Scalar", allocator);
     AddJsonMember(moduleConfig, "requestName", "scalar", allocator);
     json_t attributes(rapidjson::kObjectType);
@@ -48,7 +51,6 @@ std::vector<std::string> ScalarVisualPlugin::GetModuleConfig() {
     res.push_back(DumpJsonToStr(moduleConfig));
     return res;
 }
-
 }
 
 PluginRegister pluginRegister(std::move(std::make_unique<Insight::Scalar::ScalarVisualPlugin>()));

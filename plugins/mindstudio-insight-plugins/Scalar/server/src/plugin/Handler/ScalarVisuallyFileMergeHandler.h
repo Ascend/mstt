@@ -11,11 +11,11 @@
 #include "ApiHandler.h"
 #include "FileManager/File.h"
 using namespace Insight::Scalar;
-namespace Dic::Core {
 
+namespace Dic::Core {
 struct FileMergeRequest
 {
-    bool merge_;  // true-合并， false-取消合并
+    bool merge_; // true-合并， false-取消合并
     std::string name_;
     std::vector<std::string> files_;
 };
@@ -28,17 +28,20 @@ struct FileMergeResponse
     std::set<std::string> subFiles_;
     std::set<std::string> tag_;
 };
-class ScalarVisuallyFileMergeHandler: public PostHandler {
+
+class ScalarVisuallyFileMergeHandler : public PostHandler
+{
 public:
     ScalarVisuallyFileMergeHandler() = default;
     ~ScalarVisuallyFileMergeHandler() override = default;
 
     bool run(std::string_view data, std::string& result) override;
     static bool CheckParamValid(document_t& request);
+
 private:
     static void SetResponse(FileMergeResponse&& response, std::string& resultStr);
 
-    static  ErrCode ParseRequestFromJson(std::string_view data, FileMergeRequest& request ,std::string& errMsg);
+    static ErrCode ParseRequestFromJson(std::string_view data, FileMergeRequest& request, std::string& errMsg);
 
     static std::string GeneratorFileName();
 
@@ -46,8 +49,6 @@ private:
     void FileUnMerge(const std::string& file);
 };
 }
-
-
 
 
 #endif //SCALARVISUALLYFILEMERGEHANDLER_H

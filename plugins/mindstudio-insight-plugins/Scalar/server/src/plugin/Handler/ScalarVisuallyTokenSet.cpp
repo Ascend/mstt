@@ -30,7 +30,7 @@ bool ScalarVisuallyTokenSet::run(std::string_view data, std::string& resultStr)
 
 bool ScalarVisuallyTokenSet::CheckParamValid(const Insight::Scalar::document_t& request)
 {
-    if (! request.HasMember("params")) {
+    if (!request.HasMember("params")) {
         return false;
     }
     const auto& param = request["params"];

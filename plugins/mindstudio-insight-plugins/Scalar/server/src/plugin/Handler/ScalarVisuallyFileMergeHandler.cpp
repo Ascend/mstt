@@ -9,6 +9,7 @@
 using namespace Dic::Core;
 using namespace Insight::Scalar::Protocol;
 using namespace Insight::Scalar::FileInfo;
+
 bool ScalarVisuallyFileMergeHandler::run(std::string_view data, std::string& result)
 {
     result = ::Protocol::GetBasicResponse();
@@ -113,7 +114,8 @@ void ScalarVisuallyFileMergeHandler::SetResponse(FileMergeResponse&& response, s
     resultStr = DumpJsonToStr(documet);
 }
 
-std::shared_ptr<FileInfo::File> ScalarVisuallyFileMergeHandler::FileMerge(std::vector<std::string>&& subFiles, const std::string& name)
+std::shared_ptr<FileInfo::File> ScalarVisuallyFileMergeHandler::FileMerge(
+    std::vector<std::string>&& subFiles, const std::string& name)
 {
     std::string fileName = !name.empty() ? name : GeneratorFileName();
     auto fileInfo = std::make_shared<VirtualFile>(name);
@@ -135,7 +137,7 @@ std::string ScalarVisuallyFileMergeHandler::GeneratorFileName()
     // 获取当前时间戳
     auto now = std::chrono::system_clock::now();
     auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                      now.time_since_epoch()) % 1000;
+        now.time_since_epoch()) % 1000;
 
     // 格式化时间戳
     std::stringstream ss;

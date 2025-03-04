@@ -72,8 +72,7 @@ void ScalarVisuallyGetScalarDataHandler::SetResponse(std::vector<ScalarResponse>
                 // process float Value Nan and Inf
                 if (std::isnan(point.value_) || std::isinf(point.value_)) {
                     AddJsonMember(scalar, "value", std::to_string(point.value_), allocator);
-                }
-                else {
+                } else {
                     AddJsonMember(scalar, "value", point.value_, allocator);
                 }
                 AddJsonMember(scalar, "wallTime", point.wallTime_, allocator);
@@ -85,9 +84,12 @@ void ScalarVisuallyGetScalarDataHandler::SetResponse(std::vector<ScalarResponse>
         json dateConfig(rapidjson::kArrayType);
         for (auto& dateItem : graphData.dateIndex_) {
             json date(rapidjson::kObjectType);
-            AddJsonMember(date, "step", std::get<0>(dateItem), allocator);
-            AddJsonMember(date, "value", std::get<1>(dateItem), allocator);
-            AddJsonMember(date, "date", std::get<2>(dateItem), allocator);
+            constexpr uint stepIndex = 0;
+            constexpr uint valueIndex = 1;
+            constexpr uint dateIndex = 2;
+            AddJsonMember(date, "step", std::get<stepIndex>(dateItem), allocator);
+            AddJsonMember(date, "value", std::get<valueIndex>(dateItem), allocator);
+            AddJsonMember(date, "date", std::get<dateIndex>(dateItem), allocator);
             dateConfig.PushBack(date, allocator);
         }
         AddJsonMember(graph, "dateConfig", dateConfig, allocator);
@@ -199,36 +201,36 @@ std::vector<std::shared_ptr<LineOp>> ScalarVisuallyGetScalarDataHandler::GetLine
 {
     std::vector<std::shared_ptr<LineOp>> res;
     switch (type) {
-    case LineType::NORMAL:
-        {
-            res.emplace_back(opMap.at(LineType::NORMAL)->Clone());
-            res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
+        case LineType::NORMAL:
+            {
+                res.emplace_back(opMap.at(LineType::NORMAL)->Clone());
+                res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
+                break;
+            }
+        case LineType::NORMAL_SMOOTHING:
+        case LineType::SMOOTHING:
+            {
+                res.emplace_back(opMap.at(LineType::SMOOTHING)->Clone());
+                res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
+                break;
+            }
+        case LineType::TOKEN:
+            {
+                res.emplace_back(opMap.at(LineType::NORMAL)->Clone());
+                res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
+                res.emplace_back(opMap.at(LineType::TOKEN)->Clone());
+                break;
+            }
+        case LineType::TOKEN_SMOOTHING:
+            {
+                res.emplace_back(opMap.at(LineType::SMOOTHING)->Clone());
+                res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
+                res.emplace_back(opMap.at(LineType::TOKEN)->Clone());
+                break;
+            }
+        case LineType::SAMPLE:
+        case LineType::UNKNOWN:
             break;
-        }
-    case LineType::NORMAL_SMOOTHING:
-    case LineType::SMOOTHING:
-        {
-            res.emplace_back(opMap.at(LineType::SMOOTHING)->Clone());
-            res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
-            break;
-        }
-    case LineType::TOKEN:
-        {
-            res.emplace_back(opMap.at(LineType::NORMAL)->Clone());
-            res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
-            res.emplace_back(opMap.at(LineType::TOKEN)->Clone());
-            break;
-        }
-    case LineType::TOKEN_SMOOTHING:
-        {
-            res.emplace_back(opMap.at(LineType::SMOOTHING)->Clone());
-            res.emplace_back(opMap.at(LineType::SAMPLE)->Clone());
-            res.emplace_back(opMap.at(LineType::TOKEN)->Clone());
-            break;
-        }
-    case LineType::SAMPLE:
-    case LineType::UNKNOWN:
-        break;
     }
     return res;
 }

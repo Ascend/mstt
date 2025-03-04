@@ -10,8 +10,8 @@
 
 
 using namespace Insight::Scalar;
-namespace  Dic::Core {
 
+namespace Dic::Core {
 struct TokenSetRequest
 {
     std::vector<std::tuple<std::string, double, double>> tokenInfo_;
@@ -31,7 +31,9 @@ struct TokenSetResponse
     std::vector<TokenSetResponseItem> items_;
     std::string errMsg_;
 };
-class ScalarVisuallyTokenSet: public PostHandler {
+
+class ScalarVisuallyTokenSet : public PostHandler
+{
 public:
     ScalarVisuallyTokenSet() = default;
     ~ScalarVisuallyTokenSet() override = default;
@@ -39,10 +41,11 @@ public:
     bool run(std::string_view data, std::string& result) override;
 
     static bool CheckParamValid(const Insight::Scalar::document_t& request);
+
 private:
     static void SetResponse(TokenSetResponse&& response, std::string& resultStr);
 
-    static ErrCode ParseReqeustFromJson(std::string_view data, TokenSetRequest &request, std::string &errMsg);
+    static ErrCode ParseReqeustFromJson(std::string_view data, TokenSetRequest& request, std::string& errMsg);
 
     /**
      * @brief 设置文件的token参数
@@ -52,12 +55,10 @@ private:
      * @param errMsg
      * @return 文件包含的tag,便于前端更新数据
      */
-    std::set<std::string> SetFileToken(const std::string& file, double globalBatchSize, double seqLength, std::string& errMsg);
+    std::set<std::string> SetFileToken(const std::string& file, double globalBatchSize, double seqLength,
+                                       std::string& errMsg);
 };
 }
-
-
-
 
 
 #endif //SCALARVISUALLYTOKENSET_H
