@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 use rustc_hash::FxHashSet;
 use std::collections::HashMap;
 
@@ -49,7 +52,7 @@ pub fn inner_support(projected: &Projected) -> (usize, usize) {
 
     let mut min = usize::MAX;
     let mut max = usize::MIN;
-    for(_, v) in count_map.iter() {
+    for (_, v) in count_map.iter() {
         min = if min > *v { *v } else { min };
         max = if max < *v { *v } else { max };
     }
@@ -136,26 +139,4 @@ pub fn get_forward_rm_path<'a, 'b>(
         }
     }
     result
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_unify_hash_set_vec_string() {
-        let mut unify_vertices_list: Vec<FxHashSet<String>> = vec![];
-
-        let set1: FxHashSet<String> = [String::from("a"), String::from("b"), String::from("c")]
-            .iter()
-            .cloned()
-            .collect();
-        let set2: FxHashSet<String> = [String::from("a"), String::from("c"), String::from("b")]
-            .iter()
-            .cloned()
-            .collect();
-        unify_vertices_list.push(set1);
-
-        assert_eq!(true, unify_vertices_list.contains(&set2));
-    }
 }

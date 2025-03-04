@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
 use std::io::Write;
@@ -25,6 +28,7 @@ pub struct JSONResult {
     pub instances: Vec<Instance>,
 }
 
+#[derive(Default)]
 struct MaxDFSCodeGraphResultInner {
     out: Option<Box<dyn Write + Send + Sync>>,
     out_type: Option<OutType>,
@@ -48,17 +52,7 @@ impl MaxDFSCodeGraphResult {
         static INSTANCE: OnceLock<MaxDFSCodeGraphResult> = OnceLock::new();
         INSTANCE.get_or_init(|| {
             MaxDFSCodeGraphResult {
-                inner: Arc::new(Mutex::new(MaxDFSCodeGraphResultInner {
-                    out: None,
-                    out_type: None,
-                    channel: false,
-                    sender: None,
-                    min_sup: 0,
-                    inner_min_sup: 0,
-                    max_pat_min: 0,
-                    max_pat_max: 0,
-                    value: vec![],
-                }))
+                inner: Arc::new(Mutex::new(MaxDFSCodeGraphResultInner::default()))
             }
         })
     }
@@ -107,12 +101,6 @@ impl MaxDFSCodeGraphResult {
         }
         guard.value.push(item);
         true
-    }
-
-    #[allow(dead_code)]
-    pub fn get_value(&self) -> Vec<(DFSCode, Vec<FxHashSet<(usize, String)>>)> {
-        let guard = self.inner.lock().unwrap();
-        guard.value.clone()
     }
 
     pub fn get_value_len(&self) -> usize {
