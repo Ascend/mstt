@@ -43,8 +43,7 @@ void File::UpdateSmoothingParam(const std::string_view tag, std::unique_ptr<Smoo
     if (it == smoother_.end()) {
         smoother_[tag.data()] = std::move(smoother);
         UpdateSmoothingData(tag);
-    }
-    else if (!it->second->Equal(smoother)) {
+    } else if (!it->second->Equal(smoother)) {
         it->second = std::move(smoother);
         UpdateSmoothingData(tag);
     }
@@ -85,16 +84,16 @@ std::vector<DataView> File::GetData(std::string_view tag, uint64_t left, uint64_
     }
     std::tie(left, right) = interRange.value();
     switch (mode) {
-    case DataMode::TOKEN: // Token与Normal是同一数据源，只是对step做了处理
-        return GetDataNormal(tag, left, right, DataMode::TOKEN);
-    case DataMode::TOKEN_NORMAL:
-    case DataMode::NORMAL:
-        return GetDataNormal(tag, left, right, DataMode::NORMAL);
-    case DataMode::TOKEN_SMOOTHING:
-    case DataMode::SMOOTHING:
-        return GetSmoothingData(tag, left, right, DataMode::SMOOTHING);
-    default:
-        return {};
+        case DataMode::TOKEN: // Token与Normal是同一数据源，只是对step做了处理
+            return GetDataNormal(tag, left, right, DataMode::TOKEN);
+        case DataMode::TOKEN_NORMAL:
+        case DataMode::NORMAL:
+            return GetDataNormal(tag, left, right, DataMode::NORMAL);
+        case DataMode::TOKEN_SMOOTHING:
+        case DataMode::SMOOTHING:
+            return GetSmoothingData(tag, left, right, DataMode::SMOOTHING);
+        default:
+            return {};
     }
 }
 
@@ -176,9 +175,6 @@ std::tuple<DataIt, DataIt> File::GetBoundary(std::vector<ScalarPoint>& data, con
     auto upper = std::upper_bound(data.begin(), data.end(), right, [](uint64_t value, const ScalarPoint& point) {
         return value < point.step_;
     });
-    // if (upper != data.begin()) {
-    //     upper--;
-    // }
     return {lower, upper};
 }
 

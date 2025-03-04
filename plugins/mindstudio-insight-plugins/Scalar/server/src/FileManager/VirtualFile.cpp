@@ -6,12 +6,12 @@
 #include "ScalarVisuallyServer.h"
 using namespace Insight::Scalar::FileInfo;
 
-void VirtualFile::AddSubFiles(const std::vector<std::string> &files)
+void VirtualFile::AddSubFiles(const std::vector<std::string>& files)
 {
     if (files.empty()) {
         return;
     }
-    for(auto file : files) {
+    for (auto file : files) {
         if (subFiles_.count(file) != 0) {
             continue;
         }
@@ -32,16 +32,16 @@ std::vector<DataView> VirtualFile::GetData(std::string_view tag, uint64_t left, 
     }
     std::vector<DataView> res;
     res.reserve(subFiles_.size());
-    std::for_each(subFiles_.begin(), subFiles_.end(), [tag,left, right, mode, &res](const std::string& file){
+    std::for_each(subFiles_.begin(), subFiles_.end(), [tag,left, right, mode, &res](const std::string& file) {
         auto fileInfo = ScalarVisuallyServer::Instance().GetFileInfo(file);
-        if (fileInfo == nullptr || fileInfo->Type() != FileType::NORMAL ||!fileInfo->ContainsData(tag.data())) {
+        if (fileInfo == nullptr || fileInfo->Type() != FileType::NORMAL || !fileInfo->ContainsData(tag.data())) {
             return;
         }
         auto data = fileInfo->GetData(tag, left, right, mode);
         std::copy(data.begin(), data.end(), std::back_inserter(res));
     });
     // 对数据视图排序, 方便后续处理, 左边界step升序，如果step一致，则按时间戳升序
-    std::sort(res.begin(), res.end(), [](const DataView& left, const DataView& right){
+    std::sort(res.begin(), res.end(), [](const DataView& left, const DataView& right) {
         auto l = left.lower();
         auto r = right.lower();
         if (l->step_ != r->step_) {
@@ -70,7 +70,3 @@ void VirtualFile::UpdateSmoothingParam(std::string_view tag, std::unique_ptr<Smo
         fileInfo->UpdateSmoothingParam(tag, smoothingParam->Clone());
     }
 }
-
-
-
-

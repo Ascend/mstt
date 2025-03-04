@@ -13,12 +13,14 @@
 #include "File.h"
 
 namespace Insight::Scalar::FileInfo {
-enum class UpdateType {
+enum class UpdateType
+{
     ADD,
     DEL
 };
 
-class FileInfoManager {
+class FileInfoManager
+{
 public:
     /**
      * @brief add file object, return the ptr of new object, if already exist, return the ptr old object
@@ -26,7 +28,7 @@ public:
      * @param dataType
      * @return
      */
-    std::shared_ptr<File> AddFile(const std::string &filePath, ParseDataType dataType);
+    std::shared_ptr<File> AddFile(const std::string& filePath, ParseDataType dataType);
 
     /**
      * @brief delete file object, if success return true
@@ -39,12 +41,13 @@ public:
 
     void Reset();
 
-    void OnFileCreate(std::string &&dir, std::string &&fileName);
+    void OnFileCreate(std::string&& dir, std::string&& fileName);
 
     std::unordered_map<std::string, std::set<std::string>> GetCreatedFileGroupByDir();
 
-    static inline ParseDataType GetFileType(std::string_view filePath) {
-        for (const auto &[k, v]: fileTypeMap_) {
+    static inline ParseDataType GetFileType(std::string_view filePath)
+    {
+        for (const auto& [k, v] : fileTypeMap_) {
             std::regex regex(k);
             std::smatch match;
             std::string fileName = fs::path(filePath).filename().string();
@@ -55,7 +58,8 @@ public:
         return ParseDataType::Unknown;
     }
 
-    static inline bool IsFileSupported(std::string_view path) {
+    static inline bool IsFileSupported(std::string_view path)
+    {
         return std::any_of(fileTypeMap_.begin(), fileTypeMap_.end(), [&path](auto fileTypeIter) {
             std::string mathRegex = fileTypeIter.first;
             std::regex regex(mathRegex.data());
@@ -79,17 +83,18 @@ public:
         fileInfoMap_.emplace(fileInfo->FilePath(), fileInfo);
         filePaths_.insert(fileInfo->FilePath());
     }
+
 private:
     std::set<std::string> filePaths_;
     std::unordered_map<std::string, std::shared_ptr<File>> fileInfoMap_;
     std::unordered_map<std::string, std::set<std::string>> createFileGroupByDir_;
 
     inline static std::map<std::string, Insight::Scalar::ParseDataType> fileTypeMap_ = {
-            {R"(out.tfevent)",        Insight::Scalar::ParseDataType::TF_EVENT},
-            {R"(out.events.summary)", Insight::Scalar::ParseDataType::MINDSPORE_SUMMARY},
-            {R"(worker_[0-9]+.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG},
-            {R"(npu_.*\.log)",          Insight::Scalar::ParseDataType::TEXT_LOG},
-            {R"(rank_.*\.log)",         Insight::Scalar::ParseDataType::TEXT_LOG}
+        {R"(out.tfevent)", Insight::Scalar::ParseDataType::TF_EVENT},
+        {R"(out.events.summary)", Insight::Scalar::ParseDataType::MINDSPORE_SUMMARY},
+        {R"(worker_[0-9]+.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG},
+        {R"(npu_.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG},
+        {R"(rank_.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG}
     };
     std::mutex mutex_;
 };
