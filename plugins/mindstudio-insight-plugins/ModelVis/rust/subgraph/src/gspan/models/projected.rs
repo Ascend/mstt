@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 use rustc_hash::FxHashSet;
 use crate::gspan::models::edge::Edge;
 use crate::gspan::models::prev_dfs::PrevDFS;

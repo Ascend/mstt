@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 use crate::gspan::models::dfs::DFS;
 use crate::gspan::models::graph::Graph;
 use crate::gspan::result::MaxDFSCodeGraphResult;
