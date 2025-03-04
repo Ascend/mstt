@@ -184,7 +184,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
             traverse_npu(root_subnodes)
 
         # 提取 Bench 节点 ID
-        extract_ids(bench_data or json_data, bench_ids)
+        if bench_data:
+            extract_ids(bench_data, bench_ids)
         # 返回格式为 [[NPU节点ID列表], [Bench节点ID列表]]
         return [npu_ids, bench_ids]
 
@@ -259,8 +260,10 @@ class GraphsPlugin(base_plugin.TBPlugin):
             inaccuracy = node_data.get(screen) if node_data is not None else None
             # 如果 inaccuracy 为 None，直接检查是否符合条件
             if inaccuracy is None and precision_none == 1:
-                if (node_data is None or not node_data.get('overflow_level', True)) and not matched:
+                if (node_data is None or node_data.get('overflow_level', False)) and not matched:
                     inaccuracy_node_ids.append(node)
+                continue  # 跳过后续的处理，进入下一个 node
+            elif inaccuracy is None and precision_none == 0: 
                 continue  # 跳过后续的处理，进入下一个 node
 
             # 对于 inaccuracy 是数字类型，检查是否在某个子范围内，精度误差
