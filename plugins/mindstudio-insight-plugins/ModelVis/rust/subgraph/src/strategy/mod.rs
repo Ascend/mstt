@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 pub mod mining_strategy;
 pub mod gspan_mining;
 pub mod config;
@@ -18,12 +21,10 @@ impl MiningContext {
         MiningContext { strategy }
     }
 
-    #[allow(dead_code)]
     pub fn run(&self, config: Config) -> Vec<JSONResult> {
         self.strategy.run(config)
     }
 
-    #[allow(dead_code)]
     pub fn run_channel(&self, config: Config) -> Receiver<String> {
         self.strategy.run_channel(config)
     }

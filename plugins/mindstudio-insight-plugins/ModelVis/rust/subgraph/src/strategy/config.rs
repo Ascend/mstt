@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 use std::path::Path;
 use std::fs;
 
@@ -24,23 +27,11 @@ pub enum InputSource {
     Graphs(Vec<Graph>),
 }
 
-#[derive(Debug, Clone)]
-pub enum ProcessPath {
-    File(String),
-    None,
-}
-
-#[derive(Debug)]
-pub enum OutputPath {
-    File(String),
-    None,
-}
-
 #[derive(Debug)]
 pub struct Config {
     input_source: InputSource,
-    process_path: ProcessPath,
-    output_path: OutputPath,
+    process_path: Option<String>,
+    output_path: Option<String>,
     output_type: OutType,
     min_support: usize,         // 相同结构在不同图中出现的最小次数
     min_inner_support: usize,   // 相同结构在图内部中出现的最小次数
@@ -53,11 +44,11 @@ impl Config {
         &self.input_source
     }
 
-    pub fn get_process_path(&self) -> &ProcessPath {
+    pub fn get_process_path(&self) -> &Option<String> {
         &self.process_path
     }
 
-    pub fn get_output_path(&self) -> &OutputPath {
+    pub fn get_output_path(&self) -> &Option<String> {
         &self.output_path
     }
 
@@ -130,8 +121,8 @@ impl Config {
 
         Ok(Config {
             input_source: InputSource::File(input_file.to_string()),
-            process_path: process_file.map_or(ProcessPath::None, |file| ProcessPath::File(file.to_string())),
-            output_path: output_file.map_or(OutputPath::None, |file| OutputPath::File(file.to_string())),
+            process_path: process_file.map_or(None, |file| Some(file.to_string())),
+            output_path: output_file.map_or(None, |file| Some(file.to_string())),
             output_type,
             min_support,
             min_inner_support,
@@ -181,8 +172,8 @@ impl Config {
 
         Ok(Config {
             input_source: InputSource::Graphs(graphs),
-            process_path: process_file.map_or(ProcessPath::None, |file| ProcessPath::File(file.to_string())),
-            output_path: output_file.map_or(OutputPath::None, |file| OutputPath::File(file.to_string())),
+            process_path: process_file.map_or(None, |file| Some(file.to_string())),
+            output_path: output_file.map_or(None, |file| Some(file.to_string())),
             output_type,
             min_support,
             min_inner_support,
@@ -256,20 +247,4 @@ mod tests {
         );
         assert!(matches!(config_result.unwrap_err(), ConfigError::IllegalCharacters(_)));
     }
-
-    // #[test]
-    // fn test_symlink_not_allowed() {
-    //     // 假设 "tests/data/symlink_input.txt" 是一个指向 "tests/data/input.txt" 的符号链接
-    //     let config_result = Config::new(
-    //         "tests/data/symlink_input.txt".to_string(),
-    //         "tests/data/process.txt".to_string(),
-    //         "tests/data/output.txt".to_string(),
-    //         OutType::Json,
-    //         2,
-    //         1,
-    //         3,
-    //         5,
-    //     );
-    //     assert!(matches!(config_result.unwrap_err(), ConfigError::SymlinkNotAllowed(_)));
-    // }
 }

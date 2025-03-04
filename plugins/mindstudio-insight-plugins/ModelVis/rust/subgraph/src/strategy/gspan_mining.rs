@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 use std::{
     fs::{File, OpenOptions}, io::{BufWriter, Read, Seek, Write}, sync::mpsc::{self, Receiver, Sender}, thread, time::Instant
 };
@@ -6,7 +9,7 @@ use crate::{gspan::{
     gspan::GSpan,
     models::graph::Graph,
     result::{JSONResult, MaxDFSCodeGraphResult, OutType},
-}, strategy::config::{InputSource, OutputPath, ProcessPath}};
+}, strategy::config::InputSource};
 
 use super::mining_strategy::MiningStrategy;
 
@@ -33,18 +36,18 @@ impl MiningStrategy for GSpanMining {
 
         println!("Mining subgraphs..");
         let gspan = match args.get_output_path() {
-            OutputPath::File(file) => GSpan::new_with_out_path(graphs, args.get_min_support(),
+            Some(file) => GSpan::new_with_out_path(graphs, args.get_min_support(),
                 args.get_min_inner_support(), args.get_min_vertices(), args.get_max_vertices(), true, file,
                 args.get_output_type().clone()
             ),
-            OutputPath::None => GSpan::new(graphs, args.get_min_support(), args.get_min_inner_support(),
+            None => GSpan::new(graphs, args.get_min_support(), args.get_min_inner_support(),
                 args.get_min_vertices(), args.get_max_vertices(), true, args.get_output_type().clone(),
             ),
         };
 
         let mut process_writer: Option<BufWriter<File>> = match args.get_process_path() {
-            ProcessPath::None => None,
-            ProcessPath::File(file) => Some(BufWriter::new(File::create(file).unwrap())),
+            None => None,
+            Some(file) => Some(BufWriter::new(File::create(file).unwrap())),
         };
 
         let subgraphs = gspan.run(&mut process_writer);
@@ -84,11 +87,11 @@ impl MiningStrategy for GSpanMining {
 
         println!("Mining subgraphs..");
         let gspan = match args.get_output_path() {
-            OutputPath::File(file) => GSpan::new_with_out_path(graphs, args.get_min_support(),
+            Some(file) => GSpan::new_with_out_path(graphs, args.get_min_support(),
                 args.get_min_inner_support(), args.get_min_vertices(), args.get_max_vertices(), true, file,
                 args.get_output_type().clone(),
             ),
-            OutputPath::None => GSpan::new(graphs, args.get_min_support(), args.get_min_inner_support(),
+            None => GSpan::new(graphs, args.get_min_support(), args.get_min_inner_support(),
                 args.get_min_vertices(), args.get_max_vertices(), true, args.get_output_type().clone(),
             ),
         };
@@ -100,8 +103,8 @@ impl MiningStrategy for GSpanMining {
             singleton.set_channel(true, Some(tx));
 
             let mut process_writer: Option<BufWriter<File>> = match process_path {
-                ProcessPath::None => None,
-                ProcessPath::File(file) => Some(BufWriter::new(File::create(file).unwrap())),
+                None => None,
+                Some(file) => Some(BufWriter::new(File::create(file).unwrap())),
             };
 
             let subgraphs = gspan.run(&mut process_writer);
@@ -123,10 +126,10 @@ impl MiningStrategy for GSpanMining {
     }
 }
 
-fn fix_json_file(output_path: &OutputPath, output_type: &OutType) {
+fn fix_json_file(output_path: &Option<String>, output_type: &OutType) {
     match &output_type {
         OutType::JSON => {
-            if let OutputPath::File(filename) = &output_path {
+            if let Some(filename) = &output_path {
                 // 打开文件并读取内容
                 let mut file = OpenOptions::new()
                     .read(true)

@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 pub mod gspan;
 pub use gspan::*;
 
@@ -87,12 +90,8 @@ mod tests {
         let filename = current_dir.join(r#"onnx\light_bvlc_alexnet.onnx"#);
         let path = filename.to_str().expect("Failed to convert path to string");
         match subgraphs_onnx(path, 2, 10) {
-            Some(subgraphs) => {
-                assert_eq!(14, subgraphs.len());
-            }
-            None => {
-                println!("Error");
-            }
+            Some(subgraphs) => assert_eq!(14, subgraphs.len()),
+            None => println!("Error"),
         }
     }
 
