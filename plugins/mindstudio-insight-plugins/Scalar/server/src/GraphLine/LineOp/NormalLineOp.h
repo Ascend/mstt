@@ -7,8 +7,8 @@
 #include "GraphLine/LineOp/LineOp.h"
 
 namespace Insight::Scalar {
-
-class NormalLineOp : public LineOp {
+class NormalLineOp : public LineOp
+{
 public:
     NormalLineOp()
     {
@@ -17,6 +17,7 @@ public:
     }
 
     ~NormalLineOp() override = default;
+
     void Process(GraphLine& line) override
     {
         line.GetDataView() = ScalarVisuallyServer::Instance().GetGraphData(tag_, file_, left_, right_, mode_);

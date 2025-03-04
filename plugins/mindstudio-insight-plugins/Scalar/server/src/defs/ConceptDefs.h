@@ -83,11 +83,12 @@ struct ScalarPoint
         if (wallTime == -1) {
             return "";
         }
+        constexpr int precision = 3;
         auto seconds = static_cast<time_t>(wallTime);
-        int millseconds = static_cast<int>((wallTime - seconds) * 1000);
+        int milliseconds = static_cast<int>((wallTime - seconds) * 1000);
         std::tm* tm_info = std::gmtime(&seconds);
         std::ostringstream oss;
-        oss << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << "," << std::setfill('0') << std::setw(3) << millseconds;
+        oss << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << "," << std::setfill('0') << std::setw(precision) << milliseconds;
         return oss.str();
     }
 
@@ -96,22 +97,25 @@ struct ScalarPoint
         std::tm tm_info = {};
         std::istringstream ss(localTime);
         // 解析日期和时间部分 (不使用 std::get_time)
+        constexpr int widthYear = 4;
+        constexpr int widthOthers = 2;
         char dash; // 用于解析分隔符
-        ss >> std::setw(4) >> tm_info.tm_year >> dash // 解析年份
-            >> std::setw(2) >> tm_info.tm_mon >> dash // 解析月份
-            >> std::setw(2) >> tm_info.tm_mday >> std::ws // 解析日，跳过空白字符
-            >> std::setw(2) >> tm_info.tm_hour >> dash // 解析小时
-            >> std::setw(2) >> tm_info.tm_min >> dash // 解析分钟
-            >> std::setw(2) >> tm_info.tm_sec; // 解析秒
+        ss >> std::setw(widthYear) >> tm_info.tm_year >> dash // 解析年份
+            >> std::setw(widthOthers) >> tm_info.tm_mon >> dash // 解析月份
+            >> std::setw(widthOthers) >> tm_info.tm_mday >> std::ws // 解析日，跳过空白字符
+            >> std::setw(widthOthers) >> tm_info.tm_hour >> dash // 解析小时
+            >> std::setw(widthOthers) >> tm_info.tm_min >> dash // 解析分钟
+            >> std::setw(widthOthers) >> tm_info.tm_sec; // 解析秒
 
         // 处理毫秒部分
         size_t dot_pos = localTime.find(',');
         int milliseconds = 0;
-        if (dot_pos != std::string::npos) {
-            milliseconds = std::stoi(localTime.substr(dot_pos + 1, 3)); // 获取毫秒部分
+        constexpr int precision = 3;
+        if (dot_pos != std::string::npos && localTime.length() >= dot_pos + 1 + precision) {
+            milliseconds = std::stoi(localTime.substr(dot_pos + 1, precision)); // 获取毫秒部分
         }
 
-        // tm_year 从1900年开始，需要加上1900
+        // tm_year 从1900年开始，需要减去1900
         tm_info.tm_year -= 1900;
         // tm_mon 是从0开始的，需要减去1
         tm_info.tm_mon -= 1;
@@ -177,8 +181,7 @@ public:
             points_.push_back(index);
             if (remain < step) {
                 break;
-            }
-            else {
+            } else {
                 std::advance(index, step);
                 remain -= step;
             }
@@ -197,10 +200,9 @@ public:
         if (type_ == ViewType::CONTINUES) {
             std::transform(lower_, upper_, std::back_inserter(data),
                            [](const auto& point) {
-                              return point;
+                               return point;
                            });
-        }
-        else {
+        } else {
             std::for_each(points_.begin(), points_.end(), [&data](const DataIt& it) {
                 ScalarPoint point;
                 point.step_ = it->step_;

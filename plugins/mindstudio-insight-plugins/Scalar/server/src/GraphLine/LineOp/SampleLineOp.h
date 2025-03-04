@@ -21,7 +21,7 @@ public:
 
     void Process(GraphLine& line) override
     {
-       auto& dataView = line.GetDataView();
+        auto& dataView = line.GetDataView();
         if (dataView.empty()) {
             return;
         }
@@ -30,13 +30,14 @@ public:
                                          [](uint64_t count, const DataView& view) {
                                              return count + std::distance(view.lower(), view.upper());
                                          });
-        uint64_t step = total /  maxDataCount;
-        if (step == 0) {    // step 至少为1
+        uint64_t step = total / maxDataCount_;
+        if (step == 0) {
+            // step 至少为1
             step = 1;
         }
         // 抽样，左右边界需要取到
         std::for_each(dataView.begin(), dataView.end(), [step](DataView& view) {
-           view.GatherElement(step);
+            view.GatherElement(step);
         });
     }
 
@@ -48,7 +49,7 @@ public:
     }
 
 protected:
-    constexpr static uint64_t maxDataCount = 10001; // 抽样后的最大点的数量, 这里多加1是为了便于计算
+    constexpr static uint64_t maxDataCount_ = 10001; // 抽样后的最大点的数量, 这里多加1是为了便于计算
 };
 }
 

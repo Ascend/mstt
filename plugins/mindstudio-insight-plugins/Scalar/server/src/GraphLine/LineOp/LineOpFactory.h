@@ -18,31 +18,32 @@ static void BuildLineOps(const json_t& param,
     if (!enable) {
         return;
     }
-    std::shared_ptr<LineOp> ops;
+    std::shared_ptr<LineOp> ops = nullptr;
     switch (type) {
-    case LineType::SMOOTHING:
-        {
-            ops = std::make_unique<SmoothingLineOp>();
+        case LineType::SMOOTHING:
+            {
+                ops = std::make_unique<SmoothingLineOp>();
+                break;
+            }
+        case NORMAL:
+            {
+                ops = std::make_unique<NormalLineOp>();
+                break;
+            }
+        case TOKEN:
+            {
+                ops = std::make_unique<TokenLineOp>();
+                break;
+            }
+        default:
             break;
-        }
-    case NORMAL:
-        {
-            ops = std::make_unique<NormalLineOp>();
-            break;
-        }
-    case TOKEN:
-        {
-            ops = std::make_unique<TokenLineOp>();
-            break;
-        }
-    default:
-        break;
+    }
+    if (ops == nullptr) {
+        return;
     }
     ops->SetBasicInfo(basicInfo.tag_, basicInfo.file_, basicInfo.start_, basicInfo.end_);
     ops->BuildFromJson(param);
-    if (ops != nullptr) {
-        opsMap.insert({type, ops});
-    }
+    opsMap.insert({type, ops});
 }
 }
 #endif //LINEOPFACTORY_H

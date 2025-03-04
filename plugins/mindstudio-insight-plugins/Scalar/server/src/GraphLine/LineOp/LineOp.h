@@ -15,9 +15,9 @@ namespace Insight::Scalar {
 class LineOp
 {
 public:
-    virtual ~LineOp() = default;
-
     using DataIter = std::vector<ScalarPoint>::iterator;
+
+    virtual ~LineOp() = default;
 
     virtual void BuildFromJson(const json_t& param)
     {
@@ -61,8 +61,5 @@ protected:
     DataIter end_;
     bool view_{false};
 };
-
-
-
 }
 #endif //MINDSTUDIO_BOARD_LINEOP_H

@@ -9,8 +9,10 @@
 #include "ScalarVisuallyServer.h"
 
 using namespace Insight::Scalar::Smoothing;
+
 namespace Insight::Scalar {
-class SmoothingLineOp : public LineOp {
+class SmoothingLineOp : public LineOp
+{
 public:
     SmoothingLineOp()
     {
@@ -20,7 +22,7 @@ public:
 
     ~SmoothingLineOp() override = default;
 
-    void BuildFromJson(const Insight::Scalar::json_t &param) override
+    void BuildFromJson(const Insight::Scalar::json_t& param) override
     {
         param_ = SmootherParamFactory::Instance().BuildSmoothingParam(param);
     }
@@ -45,14 +47,16 @@ public:
     {
         return !file_.empty() && !algorithm_.empty();
     }
+
     void SetSmoothingParam(std::string algorithm, std::unique_ptr<SmoothingParamBase> param)
     {
         algorithm_ = std::move(algorithm);
         param_ = std::move(param);
     }
+
 private:
     std::string algorithm_;
     std::unique_ptr<SmoothingParamBase> param_;
- };
+};
 }
 #endif //MINDSTUDIO_BOARD_SMOOTHINGLINEOP_H
