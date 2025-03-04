@@ -36,7 +36,10 @@ construct = {}
 cell_list = []
 KEY_SIDE_EFFECT = "side_effect_io"
 td = ops.TensorDump()
-td_in = ops.TensorDump("in")
+if (ms.__version__ >= "2.5.0"):
+    td_in = ops.TensorDump("in")
+else:
+    td_in = ops.TensorDump()
 td.add_prim_attr(KEY_SIDE_EFFECT, False)
 td_in.add_prim_attr(KEY_SIDE_EFFECT, False)
 np_ms_dtype_dict = {
