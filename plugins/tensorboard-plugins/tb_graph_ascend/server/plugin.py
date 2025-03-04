@@ -153,8 +153,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
     def get_all_node_names(self, json_data, request):
         npu_ids, bench_ids = [], []
         try:
-            batch = int(request.args.get("batch"))
-            step = int(request.args.get("step"))
+            batch = request.args.get("batch")
+            step = request.args.get("step")
         except ValueError:
             logger.error('The param "batch" or "step" does not exist or not a valid value')
         # 获取 NPU 和 Bench 数据
@@ -176,7 +176,7 @@ class GraphsPlugin(base_plugin.TBPlugin):
                     traverse_npu(node_data.get('subnodes', []))
 
         # 提取 NPU 节点 ID
-        if batch == -1 and step == -1:
+        if batch == '-1' and step == '-1':
             extract_ids(npu_data or json_data, npu_ids)
         else:
             root = (npu_data or json_data).get('root')
@@ -192,14 +192,14 @@ class GraphsPlugin(base_plugin.TBPlugin):
     def dfs_collect_nodes(self, json_data, request):
         all_node_names = []
         try:
-            batch = int(request.args.get("batch"))
-            step = int(request.args.get("step"))
+            batch = request.args.get("batch")
+            step = request.args.get("step")
         except ValueError:
             logger.error('The param "batch" or "step" does not exist or not a valid value')
 
         def should_include_node(micro_step_id, step_id):
-            return (micro_step_id is batch or batch == -1 or micro_step_id is None) and (
-                step_id is step or step == -1 or step_id is None
+            return (micro_step_id == batch or batch == '-1' or micro_step_id is None) and (
+                step_id == step or step == '-1' or step_id is None
             )
 
         nodes_data = self.json_get(json_data, 'NPU', 'node') or self.json_get(json_data, 'node')
