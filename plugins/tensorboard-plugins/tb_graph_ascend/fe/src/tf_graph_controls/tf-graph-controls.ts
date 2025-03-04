@@ -151,21 +151,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         overflow-y: auto;
       }
 
-      .search-arrow{
-        font-size: 10px;
-        margin-top: 26px;
-        cursor: pointer;
-        color:rgb(87, 86, 86);
-        background:rgb(238, 238, 238);
-        border: 1px solid black;
-        padding: 4px 4px;
-        height: 30px;
-        width: 22px;
-
-      }
-      .search-arrow:hover{
-        background:rgb(201,200,199);
-      }
       .container-search{
         display: flex;
         align-items: center;
@@ -176,38 +161,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         box-sizing: border-box;
         color: var(--tb-graph-controls-text-color);
         width: 100%;
-      }
-
-      .legend-toolbar {
-        appearance: none;
-        background-color: inherit;
-        border-top: 1px solid #ccc;
-        border-bottom: 1px solid #ccc;
-        border-right: none;
-        border-left: none;
-        cursor: pointer;
-        color: var(--tb-graph-controls-legend-text-color);
-        font: inherit;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        outline: none;
-      }
-
-      .legend-toolbar,
-      .legend-content {
-        padding: 8px 20px;
-      }
-
-      .toggle-legend-button {
-        max-height: 20px;
-        max-width: 20px;
-        padding: 0;
-      }
-
-      .toggle-legend-text {
-        font-size: var(--tb-graph-controls-subtitle-font-size);
       }
 
       paper-radio-button {
@@ -230,29 +183,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         display: inline-block;
       }
 
-      .color-box {
-        width: 55px;
-        height: 25px;
-        border: 1px solid #555;
-      }
-
       svg.icon,
       tf-graph-icon {
         width: 50px;
         height: 18px;
-      }
-      .domainValues {
-        margin-bottom: 10px;
-        width: 165px;
-      }
-      .domainStart {
-        float: left;
-      }
-      .domainEnd {
-        float: right;
-      }
-      .colorBox {
-        width: 20px;
       }
 
       .image-icon {
@@ -451,20 +385,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         display: none;
       }
 
-      .toggle-button {
-        float: right;
-        max-height: 20px;
-        max-width: 20px;
-        padding: 0;
-      }
-
-      .control-toggle-button {
-        float: left;
-        max-height: 20px;
-        max-width: 20px;
-        padding: 0;
-      }
-
       .vaadin-details-matched vaadin-details-summary{
         font-size: 14px;
         color:black;
@@ -501,7 +421,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       .no-arrow::before {
         content: none;
       }
-
 
       summary::before {
         width: 0;

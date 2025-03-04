@@ -33,17 +33,28 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   static get template() {
     return html`
       <style>
+        /* 定义 CSS 变量 */
+        :root {
+          --tb-graph-controls-legend-text-color: #333;
+          --tb-graph-controls-subtitle-font-size: 12px;
+          --border-color: #bfbfbf;
+          --hover-background-color: rgb(201, 200, 199);
+          --default-background-color: rgb(238, 238, 238);
+          --default-text-color: rgb(87, 86, 86);
+        }
+
+        /* 通用图标样式 */
         vaadin-icon {
           cursor: pointer;
           height: 19px;
         }
 
-        .color-setting-toolbar {
+        /* 通用工具栏样式 */
+        .toolbar {
           appearance: none;
           background-color: inherit;
-          padding-top: 10px;
-          padding-bottom: 10px;
-          border-bottom: 1px #bfbfbf dashed;
+          padding: 10px 0;
+          border-bottom: 1px dashed var(--border-color);
           border-right: none;
           border-left: none;
           color: var(--tb-graph-controls-legend-text-color);
@@ -55,28 +66,13 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
           outline: none;
         }
 
-        .accuracy-toolbar {
-          appearance: none;
-          background-color: inherit;
-          padding-top: 10px;
-          padding-bottom: 10px;
-          border-bottom: 1px #bfbfbf dashed;
-          border-right: none;
-          border-left: none;
-          color: var(--tb-graph-controls-legend-text-color);
-          font: inherit;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          width: 100%;
-          outline: none;
-        }
-
-        .container-wrapper{
+        /* 容器包裹样式 */
+        .container-wrapper {
           margin: 20px 0;
-          border-top: 1px #bfbfbf dashed;
+          border-top: 1px dashed var(--border-color);
         }
 
+        /* 下拉菜单样式 */
         .dropdown {
           position: absolute;
           top: 100%;
@@ -87,38 +83,29 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
           z-index: 10;
         }
 
-        .run-dropdown {
-          --paper-input-container: {
-            padding: 5px 0 5px 5px;
-          }
-        }
-
-        .container-search{
+        /* 搜索容器样式 */
+        .container-search {
           display: flex;
           align-items: center;
           padding-right: 8px;
         }
 
-        span.counter {
+        /* 计数器样式 */
+        .counter,
+        .counter-total {
           font-size: var(--tb-graph-controls-subtitle-font-size);
           color: gray;
           margin-left: 4px;
         }
 
         .counter-total {
-          font-size: var(--tb-graph-controls-subtitle-font-size);
-          color: gray;
-          margin-left: 4px;
           width: 60px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
 
-        .legend-toolbar,
-        .legend-content {
-        }
-
+        /* 自定义选择框样式 */
         .custom-select {
           position: relative;
           display: inline-block;
@@ -139,23 +126,25 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
           cursor: pointer;
         }
 
+        /* 搜索箭头样式 */
         .search-arrow {
           margin-top: 26px;
           cursor: pointer;
-          color:rgb(87, 86, 86);
-          background:rgb(238, 238, 238);
+          color: var(--default-text-color);
+          background: var(--default-background-color);
           border: 1px solid black;
-          padding: 4px 4px;
+          padding: 4px;
           height: 30px;
           width: 22px;
         }
 
-        .search-arrow:hover{
-          background:rgb(201,200,199);
+        .search-arrow:hover {
+          background: var(--hover-background-color);
         }
 
+        /* Vaadin 组合框样式 */
         vaadin-combo-box {
-          flex:1;
+          flex: 1;
           font-size: small;
         }
 
@@ -170,7 +159,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         <template is="dom-if" if="[[_colorSetting]]">
           <div>
             <template is="dom-if" if="[[!_filterSetting]]">
-              <div class="accuracy-toolbar">
+              <div class="toolbar">
                 <div style="font-size: 15px">精度误差</div>
                 <div style="margin-left: auto; display: flex; gap: 8px;">
                   <vaadin-icon icon="vaadin:cog-o" on-click="_clickSetting"></vaadin-icon>
@@ -179,7 +168,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
               </div>
             </template>
             <template is="dom-if" if="[[_filterSetting]]">
-              <div class="accuracy-toolbar">
+              <div class="toolbar">
                 <div style="font-size: 15px">精度溢出</div>
                 <vaadin-icon icon="vaadin:exchange" on-click="_selectedTabChanged"></vaadin-icon>
               </div>
@@ -260,7 +249,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
           </div>
         </template>
         <template is="dom-if" if="[[!_colorSetting]]">
-          <div class="color-setting-toolbar" id="colorSetting-toolbar" style="width: auto; cursor: default;">
+          <div class="toolbar" id="colorSetting-toolbar" style="width: auto; cursor: default;">
             <span class="toggle-legend-text">
               颜色设置
               <div class="legend-clarifier">
@@ -408,7 +397,6 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
 
   @observe('colorset')
   _observe() {
-    console.log(this.colorset)
     if (this.colorset.length !== 0) {
       const colorsets = this.colorset;
       for (const item of colorsets) {
@@ -523,7 +511,6 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
 
   _changeColor(event) {
     const dropdown = event.target.closest('.dropdown');
-    console.log(dropdown)
     const select = dropdown.previousElementSibling;
     dropdown.hidden = true;
     const selectedColor = event.target.value;
