@@ -1,3 +1,6 @@
+/*
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
 use rustc_hash::FxHashSet;
 use crate::gspan::misc::{
     get_backward, get_forward_edges, get_forward_pure, get_forward_rm_path, inner_support, support,
@@ -121,9 +124,9 @@ impl GSpan {
                 }
                 for edge in &edges {
                     let key_1 = from.label.clone();
-                    let root_1 = root.entry(key_1).or_insert(BTreeMap::new());
+                    let root_1 = root.entry(key_1).or_default();
                     let key_2 = edge.e_label.clone();
-                    let root_2 = root_1.entry(key_2).or_insert(BTreeMap::new());
+                    let root_2 = root_1.entry(key_2).or_default();
                     let key_3 = g.find_vertex(&edge.to).unwrap().label.clone();
                     let root_3 = root_2.entry(key_3).or_insert(Projected::new());
                     root_3.push(g.id, edge, None);
@@ -194,8 +197,8 @@ impl GSpan {
             let mut min = usize::MAX;
             let mut max = usize::MIN;
             for (_, v) in mapped.iter() {
-                min = if min > *v { *v } else { min };
-                max = if max < *v { *v } else { max };
+                min = min.min(*v);
+                max = max.max(*v);
             }
 
             if max < self.inner_min_sup {
@@ -203,7 +206,7 @@ impl GSpan {
             }
 
             if let Some(process) = process {
-                let gid = next_gid.clone();
+                let gid = *next_gid;
                 
                 let mut g = Graph::new(gid, self.directed);
                 g.insert_vertex("result_0", frequent_label);
@@ -288,7 +291,7 @@ impl GSpan {
                     history.histories.get(*min_rm_path.get(0).unwrap()).unwrap(), &history);
                 if let Some(e) = e {
                     let key_1 = dfs_code.get_dfs(*min_rm_path.get(i).unwrap()).from;
-                    let root_1 = new_bck_root.entry(key_1).or_insert(BTreeMap::new());
+                    let root_1 = new_bck_root.entry(key_1).or_default();
                     let key_2: &String = &e.e_label;
                     let root_2 = root_1.entry(key_2.to_string()).or_insert(Projected::new());
                     root_2.push(gid, e, Some(&a_projected));
@@ -299,9 +302,9 @@ impl GSpan {
                 history.histories.get(*min_rm_path.get(0).unwrap()).unwrap(), &min_label, &history);
             if !edges.is_empty() {
                 for it in &edges {
-                    let root_1 = new_fwd_root.entry(max_to_code).or_insert(BTreeMap::new());
+                    let root_1 = new_fwd_root.entry(max_to_code).or_default();
                     let key_2: &String = &it.e_label;
-                    let root_2 = root_1.entry(key_2.to_string()).or_insert(BTreeMap::new());
+                    let root_2 = root_1.entry(key_2.to_string()).or_default();
                     let key_3: &String = &self.trans.get(gid).unwrap().find_vertex(&it.to).unwrap().label;
                     let root_3 = root_2.entry(key_3.to_string()).or_insert(Projected::new());
                     root_3.push(gid, it, Some(&a_projected));
@@ -316,9 +319,9 @@ impl GSpan {
                 }
                 for it in &edges {
                     let key_1 = dfs_code.get_dfs(*a_rm_path).from;
-                    let root_1 = new_fwd_root.entry(key_1).or_insert(BTreeMap::new());
+                    let root_1 = new_fwd_root.entry(key_1).or_default();
                     let key_2: &String = &it.e_label;
-                    let root_2 = root_1.entry(key_2.to_string()).or_insert(BTreeMap::new());
+                    let root_2 = root_1.entry(key_2.to_string()).or_default();
                     let key_3: &String = &self.trans.get(gid).unwrap().find_vertex(&it.to).unwrap().label;
                     let root_3 = root_2.entry(key_3.to_string()).or_insert(Projected::new());
                     root_3.push(gid, it, Some(&a_projected));
@@ -395,9 +398,9 @@ impl GSpan {
             let edges: Vec<&Edge> = get_forward_edges(&graph_is_min, from);
             for it in &edges {
                 let key_1 = &it.from_label;
-                let root_1 = root.entry(key_1.to_string()).or_insert(BTreeMap::new());
+                let root_1 = root.entry(key_1.to_string()).or_default();
                 let key_2 = &it.e_label;
-                let root_2 = root_1.entry(key_2.to_string()).or_insert(BTreeMap::new());
+                let root_2 = root_1.entry(key_2.to_string()).or_default();
                 let key_3 = &it.to_label;
                 let root_3 = root_2.entry(key_3.to_string()).or_insert(Projected::new());
                 // 创建初始化子图：一个 Edge 就是一个最小子图
@@ -559,7 +562,7 @@ impl GSpan {
             if !edges.is_empty() {
                 for it in edges {
                     let key_1 = it.e_label.clone();
-                    let root_1 = root.entry(key_1).or_insert(BTreeMap::new());
+                    let root_1 = root.entry(key_1).or_default();
                     let key_2 = graph_is_min.vertex_name_label_map.get(&it.to).unwrap();
                     let root_2 = root_1.entry(key_2.to_string()).or_insert(Projected::new());
                     root_2.push(0, it, Some(cur));
