@@ -9,23 +9,28 @@
 #include <unordered_map>
 #include <queue>
 #include <tuple>
-#include <Util/ScalaryProtocolUtil.h>
+#include "Util/ScalaryProtocolUtil.h"
+#include "LineOp/LineOp.h"
+
 
 namespace Insight::Scalar {
 /**
  * @brief line type
  * @attention use priority queue to manager the sequence of line
  */
-enum LineType : int {
+enum LineType : int
+{
     NORMAL = 1, SAMPLE = 0, SMOOTHING = 2, TOKEN = 3, NORMAL_SMOOTHING = 4, TOKEN_SMOOTHING = 5, UNKNOWN = -1
 };
 
 inline LineType CastLineType(std::string_view type)
 {
-    static std::unordered_map<std::string_view, LineType> map = {{"normal",    LineType::NORMAL},
-                                                                 {"sample",    LineType::SAMPLE},
-                                                                 {"smoothing", LineType::SMOOTHING},
-                                                                 {"token",     LineType::TOKEN}};
+    static std::unordered_map<std::string_view, LineType> map = {
+        {"normal", LineType::NORMAL},
+        {"sample", LineType::SAMPLE},
+        {"smoothing", LineType::SMOOTHING},
+        {"token", LineType::TOKEN}
+    };
     if (map.find(type) == map.end()) {
         return LineType::UNKNOWN;
     }
@@ -34,19 +39,22 @@ inline LineType CastLineType(std::string_view type)
 
 inline std::string_view CastLineTypeStr(LineType type)
 {
-    static std::unordered_map<LineType, std::string_view> map = {{LineType::NORMAL,           "normal"},
-                                                                 {LineType::SAMPLE,           "sample"},
-                                                                 {LineType::SMOOTHING,        "smoothing"},
-                                                                 {LineType::TOKEN,            "token"},
-                                                                 {LineType::NORMAL_SMOOTHING, "normalSmoothing"},
-                                                                 {LineType::TOKEN_SMOOTHING,  "tokenSmoothing"}};
+    static std::unordered_map<LineType, std::string_view> map = {
+        {LineType::NORMAL, "normal"},
+        {LineType::SAMPLE, "sample"},
+        {LineType::SMOOTHING, "smoothing"},
+        {LineType::TOKEN, "token"},
+        {LineType::NORMAL_SMOOTHING, "normalSmoothing"},
+        {LineType::TOKEN_SMOOTHING, "tokenSmoothing"}
+    };
     if (map.find(type) == map.end()) {
         return "unknown";
     }
     return map[type];
 }
 
-struct LineData {
+struct LineData
+{
     std::string_view lineType_;
     std::vector<ScalarPoint> data_;
 };
@@ -69,7 +77,7 @@ struct LineBasicInfo
 /**
  * @brief abstract factory
  */
-class LineOp;
+
 class GraphLine
 {
 public:
@@ -91,6 +99,7 @@ public:
     }
 
     bool View() const { return view_; }
+
     void SetView(bool flag)
     {
         view_ = flag;
@@ -108,6 +117,7 @@ public:
     std::vector<DataView>& GetDataView();
 
     static std::vector<GraphLine> BuildLine(const std::unordered_map<LineType, std::shared_ptr<LineOp>>& lineOpMap);
+
 private:
     LineType type_{LineType::UNKNOWN};
     std::string tag_;

@@ -56,11 +56,12 @@ void GraphLine::AddLineData(std::vector<ScalarPoint>&& points)
     if (view_ || points.empty()) {
         return;
     }
-   // 后添加的文件覆盖前面的数据
+    // 后添加的文件覆盖前面的数据
     const uint64_t left = points[0].step_;
-    const auto it = std::lower_bound(srcData_.begin(), srcData_.end(), left, [](const ScalarPoint& point, uint64_t left) {
-        return point.step_ < left;
-    });
+    const auto it = std::lower_bound(srcData_.begin(), srcData_.end(), left,
+                                     [](const ScalarPoint& point, uint64_t left) {
+                                         return point.step_ < left;
+                                     });
     srcData_.erase(it, srcData_.end());
     std::move(points.begin(), points.end(), std::back_inserter(srcData_));
 }

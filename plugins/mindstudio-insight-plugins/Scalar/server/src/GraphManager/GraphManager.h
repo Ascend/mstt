@@ -16,16 +16,19 @@
 #include "Util/ScalaryProtocolUtil.h"
 
 using namespace Insight::Scalar::Smoothing;
+
 namespace Insight::Scalar::GraphOp {
 using namespace Protocol;
 
-struct GraphData {
+struct GraphData
+{
     std::string tag_;
     std::string filePath_;
     std::vector<ScalarPoint> lineData_;
 };
 
-class Graph {
+class Graph
+{
 public:
     Graph() = default;
     /**
@@ -33,26 +36,29 @@ public:
      * @param graphId
      * @param tag
      */
-    explicit Graph(std::string tag) : tag_(std::move(tag)) {
+    explicit Graph(std::string tag) : tag_(std::move(tag))
+    {
     };
-    void UpdateData(const std::string &file, std::vector<ScalarPoint> &&data);
+    void UpdateData(const std::string& file, std::vector<ScalarPoint>&& data);
 
-    std::vector<DataView> GetFileData(const std::string &file, uint64_t left, uint64_t right, DataMode mode);
+    std::vector<DataView> GetFileData(const std::string& file, uint64_t left, uint64_t right, DataMode mode);
 
-    void UpdateSmoothingParam(const std::string &file, std::unique_ptr<Smoothing::SmoothingParamBase> sampleParam);
+    void UpdateSmoothingParam(const std::string& file, std::unique_ptr<Smoothing::SmoothingParamBase> sampleParam);
 
     std::vector<std::string> GetDataFiles();
-    bool InnerFile(const std::string &file);
+    bool InnerFile(const std::string& file);
 
     void AddFile(const std::string& file);
 
     void DelFile(const std::string& file);
+
 private:
     std::string tag_;
     std::set<std::string> dataFiles_;
 };
 
-class GraphManager {
+class GraphManager
+{
 public:
     /**
      * @brief
@@ -63,18 +69,20 @@ public:
      * @param mode
      * @return
      */
-    std::vector<DataView> GetGraphData(const std::string &tag, const std::string &file, uint64_t left, uint64_t right,
+    std::vector<DataView> GetGraphData(const std::string& tag, const std::string& file, uint64_t left, uint64_t right,
                                        DataMode mode);
 
     void
-    UpdateGraphSmoothingParam(const std::string &tag, const std::string &file, std::unique_ptr<SmoothingParamBase> param);
-    void UpdateGraphData(const std::string &tag, const std::string &file, std::vector<ScalarPoint> &&data);
-    std::shared_ptr<Graph> GetGraph(const std::string &tag);
+    UpdateGraphSmoothingParam(const std::string& tag, const std::string& file,
+                              std::unique_ptr<SmoothingParamBase> param);
+    void UpdateGraphData(const std::string& tag, const std::string& file, std::vector<ScalarPoint>&& data);
+    std::shared_ptr<Graph> GetGraph(const std::string& tag);
     void Reset();
     std::unordered_map<std::string, std::vector<std::string>> GetAllGraphInfo();
-    void GetFileTags(std::string &path, std::set<std::string> &tags);
+    void GetFileTags(std::string& path, std::set<std::string>& tags);
+
 private:
-    bool GraphExits(const std::string &tag);
+    bool GraphExits(const std::string& tag);
 
     std::unordered_map<std::string, std::shared_ptr<Graph>> graphs_;
 };
