@@ -26,6 +26,15 @@ MAX_FILE_SIZE = 1024 * 1024 * 1024  # 最大文件大小限制为1GB
 
 class GraphUtils:
 
+    @staticmethod
+    def get_graph_data(meta_data):
+        run = meta_data.get('run')
+        tag = meta_data.get('tag')
+        graph_data = GraphUtils.check_jsondata(tag)
+        if graph_data is None:
+            return GraphUtils.get_jsondata(run, tag)  # 直接返回获取结果
+        return graph_data, None
+
     # 检查是否使用缓存
     @staticmethod
     def check_jsondata(tag):
