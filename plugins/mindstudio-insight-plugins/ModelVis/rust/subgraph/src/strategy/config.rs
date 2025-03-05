@@ -18,7 +18,7 @@ pub enum ConfigError {
     MinVerticesGreaterThanMax(usize, usize),
     NonNormalizedPath(String),
     SymlinkNotAllowed(String),
-    IllegalCharacters(String),
+    IllegalFilePath(String),
 }
 
 #[derive(Debug)]
@@ -183,7 +183,7 @@ impl Config {
     }
 }
 
-// 校验路径是否已标准化（不允许是软链接，且没有非法字符）
+// 校验路径是否已标准化（不允许是软链接，且存在文件）
 fn check_normalized_path(path: &str) -> Result<(), ConfigError> {
     let p = Path::new(path);
     
@@ -192,25 +192,12 @@ fn check_normalized_path(path: &str) -> Result<(), ConfigError> {
         return Err(ConfigError::SymlinkNotAllowed(format!("Path '{}' is a symbolic link.", path)));
     }
 
-    // 检查是否存在非法字符
-    if let Some(illegal_char) = find_illegal_characters(path) {
-        return Err(ConfigError::IllegalCharacters(format!("Path '{}' contains illegal character '{}'.", path, illegal_char)));
+    // 检查是否存在文件
+    if !p.is_file() {
+        return Err(ConfigError::IllegalFilePath(format!("Path '{}' contains illegal character '{}'.", path, illegal_char)));
     }
 
     Ok(())
-}
-
-fn find_illegal_characters(path: &str) -> Option<char> {
-    // 定义非法字符集合
-    let illegal_chars = ['<', '>', ':', '"', '|', '?', '*'];
-
-    for c in path.chars() {
-        if illegal_chars.contains(&c) {
-            return Some(c);
-        }
-    }
-
-    None
 }
 
 // 测试代码
@@ -245,6 +232,6 @@ mod tests {
             3,
             5,
         );
-        assert!(matches!(config_result.unwrap_err(), ConfigError::IllegalCharacters(_)));
+        assert!(matches!(config_result.unwrap_err(), ConfigError::IllegalFilePath(_)));
     }
 }
