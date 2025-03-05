@@ -19,7 +19,7 @@ from collections import OrderedDict
 
 from msprobe.core.common.const import Const
 from msprobe.core.common.log import logger
-from msprobe.pytorch.nan_analyse.utils import load_json
+from msprobe.core.common.file_utils import load_json
 from msprobe.pytorch.nan_analyse.api_info import APIInfo, AnomalyDetector
 
 

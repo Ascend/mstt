@@ -29,32 +29,37 @@ class NodeType(Enum):
     COLLECTIVE = "collective"
 
 
+class EdgeType(Enum):
+    SEQUENTIAL = "sequential"
+    COMMUNICATION = "communication"
+
+
 @dataclass
 class Node:
-    id: str  # Unique identifier (rank_id:api_name)
+    node_id: str  # (rank_id:api_name)
     rank: int
     api_info: APIInfo
     node_type: NodeType
 
     def __hash__(self):
-        return hash(self.id)
+        return hash(self.node_id)
 
     def __eq__(self, other):
-        return isinstance(other, Node) and self.id == other.id
+        return isinstance(other, Node) and self.node_id == other.node_id
 
     def __str__(self):
-        return self.id
+        return self.node_id
 
 
 class Edge:
-    def __init__(self, src: Node, dst: Node, edge_type: str = "sequential"):
+    def __init__(self, src: Node, dst: Node, edge_type: EdgeType = EdgeType.SEQUENTIAL):
         self.src = src
         self.dst = dst
-        self.edge_type = edge_type  # "sequential" or "communication"
+        self.edge_type = edge_type
         self.edge_id = self.__generate_edge_name()
 
     def __generate_edge_name(self):
-        return f'{self.src.id}_{self.dst.id}'
+        return f'{self.src.node_id}_{self.dst.node_id}'
 
 
 class DistributedComputeGraph:
@@ -67,12 +72,12 @@ class DistributedComputeGraph:
         self.in_degrees: Dict[Node, int] = defaultdict(int)
 
     def add_node(self, node: Node):
-        self.nodes[node.id] = node
+        self.nodes[node.node_id] = node
         if not self.rank_to_nodes.get(node.rank):
             self.rank_to_nodes[node.rank] = []
         self.rank_to_nodes[node.rank].append(node)
 
-    def add_edge(self, src: Node, dst: Node, edge_type: str = "sequential"):
+    def add_edge(self, src: Node, dst: Node, edge_type: EdgeType = EdgeType.SEQUENTIAL):
         edge = Edge(src, dst, edge_type)
         # 边去重
         if self.edges.get(edge.edge_id):
@@ -141,7 +146,7 @@ class GraphBuilder:
         # Step 2: Connect sequential operations within each rank
         for _, nodes in rank_nodes.items():
             for i in range(len(nodes) - 1):
-                graph.add_edge(nodes[i], nodes[i + 1], "sequential")
+                graph.add_edge(nodes[i], nodes[i + 1], EdgeType.SEQUENTIAL)
 
         # Step 3: Connect communication operations between ranks
         GraphBuilder._connect_p2p_operations(graph, rank_nodes)
@@ -166,7 +171,7 @@ class GraphBuilder:
 
                 for candi_node in graph.get_nodes_by_rank(rank):
                     if GraphBuilder._match_comm_ops(node, candi_node):
-                        graph.add_edge(node, candi_node, "communication")
+                        graph.add_edge(node, candi_node, EdgeType.COMMUNICATION)
                         break
 
     @staticmethod
@@ -186,8 +191,8 @@ class GraphBuilder:
                 for j, node_j in enumerate(group):
                     if i >= j:
                         continue
-                    graph.add_edge(node_i, node_j, "communication")
-                    graph.add_edge(node_j, node_i, "communication")  # Bidirectional for collectives
+                    graph.add_edge(node_i, node_j, EdgeType.COMMUNICATION)
+                    graph.add_edge(node_j, node_i, EdgeType.COMMUNICATION)  # Bidirectional for collectives
 
     @staticmethod
     def _match_comm_ops(no1: Node, no2: Node) -> bool:
@@ -270,7 +275,7 @@ class GraphTraversal:
         """
         获取节点的详细信息，用于调试和打印
         """
-        return (f"Node(id={node.id}, rank={node.rank}, call_index={node.api_info.call_index}, "
+        return (f"Node(id={node.node_id}, rank={node.rank}, call_index={node.api_info.call_index}, "
                 f"type={node.node_type.value})")
 
     @staticmethod
@@ -278,11 +283,11 @@ class GraphTraversal:
         """
         打印每一层的节点信息
         """
-        logger.info("\n层次遍历结果:")
+        logger.info("Level visit results:")
         for i, level in enumerate(levels):
-            logger.info(f"\n层级 {i}:")
+            logger.info(f"level {i}:")
             for node in level:
-                logger.info(f"  {GraphTraversal.get_node_info(node)}")
+                logger.info(f"node:  {GraphTraversal.get_node_info(node)}")
 
     @staticmethod
     def print_cycles_info(cycles: Set[Tuple[Node, Node]]):

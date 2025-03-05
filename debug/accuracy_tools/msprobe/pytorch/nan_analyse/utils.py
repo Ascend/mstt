@@ -13,12 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import hashlib
-import json
 from typing import Any
 
-import fcntl
-
-from msprobe.core.common.file_check import FileOpen
 
 CHECK_FIELDS = ['Max', 'Min', 'Mean']
 OVERFLOW_VALUES = ['inf', '-inf', 'nan']
@@ -52,14 +48,3 @@ def generate_hash(input_string):
     sha256_hash = hashlib.sha256()
     sha256_hash.update(input_string.encode('utf-8'))
     return sha256_hash.hexdigest()
-
-
-def load_json(json_path):
-    try:
-        with FileOpen(json_path, "r") as f:
-            fcntl.flock(f, fcntl.LOCK_SH)
-            data = json.load(f)
-            fcntl.flock(f, fcntl.LOCK_UN)
-    except Exception as e:
-        raise RuntimeError(f"Load json file {json_path} failed.") from e
-    return data

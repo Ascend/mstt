@@ -21,6 +21,8 @@ from msprobe.pytorch.nan_analyse.pre_process_dump_data import process_on_all_ran
 from msprobe.pytorch.nan_analyse.utils import singleton
 
 
+MAX_RECURSIVE_DEPTH = 100
+
 def __is_send_op(op_name: str) -> bool:
     if op_name.startswith('Distributed.') and 'send.' in op_name:
         return True
@@ -115,6 +117,9 @@ class PPAnalyzer:
         visited = set()
 
         def dfs(rank_id: int, stage: int):
+            if stage >= MAX_RECURSIVE_DEPTH:
+                raise ValueError("Recursive depth exceeds the limit")
+
             if rank_id in visited:
                 return
             visited.add(rank_id)
