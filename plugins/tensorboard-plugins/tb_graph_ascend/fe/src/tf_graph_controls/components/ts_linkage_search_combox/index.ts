@@ -33,70 +33,78 @@ class legend extends PolymerElement {
   static get template() {
     return html`
       <style>
+        :host {
+          --select-border-color: #3b5998;
+        }
+        .condition {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          width: 100%;
+        }
 
-      :host {
-        --select-border-color: #3b5998;
-      }
-      .condition {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width:100%;
-      }
+        vaadin-combo-box {
+          flex: 1;
+          font-size: small;
+          width: 100%;
+        }
 
-      vaadin-combo-box {
-        flex:1;
-        font-size: small;
-        width:100%;
-      }
+        vaadin-text-field input {
+          min-height: 0;
+        }
 
-      vaadin-text-field input{
-        min-height: 0;
-      }
+        .result vaadin-combo-box {
+          padding-top: 0;
+        }
+        .vaadin-field-container {
+          width: 100%;
+        }
+        vaadin-combo-box::part(input-field) {
+          background-color: white;
+          border: 1px solid #0d0d0d;
+          height: 30px;
+          border-radius: 0;
+        }
 
-      .result vaadin-combo-box{
-        padding-top:0;
-      }
-      .vaadin-field-container{
-        width: 100%;
-      }
-      vaadin-combo-box::part(input-field) {
-        background-color: white;
-        border: 1px solid #0d0d0d;
-        height: 30px;
-        border-radius: 0;
-      }
+        vaadin-text-field::part(input-field) {
+          background-color: white;
+          border: 1px solid #0d0d0d;
+          height: 30px;
+          border-radius: 0;
+          font-size: 14px;
+        }
 
-      vaadin-text-field::part(input-field) {
-        background-color: white;
-        border: 1px solid #0d0d0d;
-        height: 30px;
-        border-radius: 0;
-        font-size: 14px;
-      }
+        vaadin-select {
+          width: 100px;
+        }
 
-      vaadin-select {
-        width: 100px;
-      }
+        vaadin-select::part(input-field) {
+          background-color: white;
+          border: 1px solid var(--select-border-color);
+          height: 30px;
+          border-radius: 0;
+        }
 
-      vaadin-select::part(input-field) {
-        background-color: white;
-        border: 1px solid var(--select-border-color);
-        height: 30px;
-        border-radius: 0;
-      }
-
-      vaadin-select-item {
-        font-size: smaller;
-      }
+        vaadin-select-item {
+          font-size: smaller;
+        }
       </style>
       <div class="control-holder">
-        <div class='condition'>
-         <vaadin-select label="数据侧" readonly="[[!isCompareGraph]]" items="[[menuSideItem]]" value="{{selectedSide}}"></vaadin-select>
-         <vaadin-text-field label="模糊搜索" value="{{searchText}}" on-change="_onChangeSearchText" clear-button-visible></vaadin-text-field>
-
-        </div> 
-        <div class='result'>
+        <div class="condition">
+          <vaadin-select
+            label="数据侧"
+            readonly="[[!isCompareGraph]]"
+            items="[[menuSideItem]]"
+            value="{{selectedSide}}"
+          ></vaadin-select>
+          <vaadin-text-field
+            label="模糊搜索"
+            value="{{searchText}}"
+            on-change="_onChangeSearchText"
+            clear-button-visible
+          ></vaadin-text-field>
+        </div>
+        <div class="result">
           <vaadin-combo-box
             label="节点列表([[menuItem.length]])"
             items="[[menuItem]]"
@@ -120,7 +128,7 @@ class legend extends PolymerElement {
   @property({ type: Array })
   menu = [];
 
-  @property({ type: String, })
+  @property({ type: String })
   selectedMenuNode = '';
 
   @property({ type: String })
@@ -167,7 +175,7 @@ class legend extends PolymerElement {
   }
 
   _onSelectedMenuNode() {
-    const prefix = this.isCompareGraph ? this.selectedSide === '0' ? NPU_PREFIX : BENCH_PREFIX : '';
+    const prefix = this.isCompareGraph ? (this.selectedSide === '0' ? NPU_PREFIX : BENCH_PREFIX) : '';
     const node = prefix + this.selectedMenuNode;
     this.set('selectedNode', node);
   }
@@ -181,9 +189,8 @@ class legend extends PolymerElement {
     const filterItem = allNodeItems?.filter((item: string) => {
       console.log('item', item);
       return item.indexOf(this.searchText.trim()) !== -1;
-    })
+    });
     console.log(filterItem);
     this.set('menuItem', filterItem);
   }
-
 }

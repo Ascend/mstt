@@ -17,7 +17,7 @@ import '@vaadin/icons';
 import '@vaadin/details';
 import '@vaadin/vaadin-combo-box';
 import '@vaadin/vaadin-select';
-import './components/ts_linkage_search_combox/index'
+import './components/ts_linkage_search_combox/index';
 import * as d3 from 'd3';
 import { customElement, property, observe } from '@polymer/decorators';
 import { html, PolymerElement } from '@polymer/polymer';
@@ -650,7 +650,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         </div>
       </div>
       <div class="container-wrapper">
-        <tf-linkage-search-combox 
+        <tf-linkage-search-combox
           menu="[[menu]]"
           render-hierarchy="[[renderHierarchy]]"
           selected-node="{{selectedNode}}"
