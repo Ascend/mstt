@@ -1,13 +1,10 @@
-declare type LangCode = "en" | "zh-CN"
+type Theme = "light" | "dark"
 
-declare type Language = {
-	code: LangCode
-	label: string
-}
+type LangCode = "enUS" | "zhCN"
 
-declare type LangPart = Record<string, string | LangPart>
+type LangPart = Record<string, string | LangPart>
 
-declare type AppLanguage = {
-	code: LangCode
-	content: LangPart
+type AppLanguage = {
+    code: LangCode
+    content: LangPart
 }

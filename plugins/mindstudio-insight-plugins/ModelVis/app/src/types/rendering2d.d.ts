@@ -1,9 +1,14 @@
-declare type Point = {
+type Point = {
     x: number
     y: number
 }
 
-declare type BoundingRect = {
+type Translate = {
+    x: number,
+    y: number
+}
+
+type BoundingRect = {
     x: number
     y: number
     width: number
