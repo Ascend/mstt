@@ -1,283 +1,245 @@
-import { adjust } from "ModelStructure/adjust"
+/**
+ * ### Breaking changes
+ * Currently using `Canvas API`, later changed to using `WebGL2` and `WebGPU` rendering
+ */
 
-let canvas: OffscreenCanvas | null = null
-let ctx: OffscreenCanvasRenderingContext2D | null = null
-let data: LayoutResult
-let width: number
-let height: number
-let devicePixelRatio: number
+import { generatePath } from "./convex-hull"
+import { getNodeBounds } from "./libs"
+import {
+    Ctx,
+    DisplaySubgraph,
+    DYN_HEIGHT,
+    DYN_WIDTH,
+    Edges,
+    GraphTheme,
+    Height,
+    MarkDynOp,
+    MaxSubgraphs,
+    Nodes,
+    setVisibleEdges,
+    setVisibleNodes,
+    TranslateX,
+    TranslateY,
+    Width,
+    Zoom
+} from "./worker"
 
-self.onmessage = (ev: MessageEvent<Payload>) => {
-	const payload = ev.data
+/**
+ * ## Performance
+ * The current render implementation is relatively simple. In each loop execution,
+ * the state of ctx may be switched. It needs to be changed to add it to a rendering queue,
+ * and then classify the rendering tasks and render them in batches.
+ */
+const render = () => {
+    const sx = 0 - TranslateX / Zoom
+    const sy = 0 - TranslateY / Zoom
+    const ex = (Width - TranslateX) / Zoom
+    const ey = (Height - TranslateY) / Zoom
 
-	switch (payload.type) {
-		case "init":
-			handleInit(payload)
-			break
-		case "new-proj":
-			handleNewProj(payload)
-			break
-		case "update":
-			if (ctx) {
-				handleUpdate(payload)
-			}
-			break
-		case "destroy":
-			handleDestroy()
-			break
-		default:
-			console.warn(`Unknown message: ${payload}`)
-	}
+    if (DisplaySubgraph) renderMaxSubgraphs()
+
+    renderNodes(Nodes, sx, sy, ex, ey)
+    // When the zoom is too small, the edge is hard to see, so it is hidden
+    // directly when the zoom is less than 0.3. In addition, the thumbnail
+    // function is also very important.
+    if (Zoom < 0.3) return
+    renderEdges(Edges, sx, sy, ex, ey)
 }
 
-const handleInit = (payload: InitPayload) => {
-	canvas = payload.offscreenCanvas
-	ctx = canvas.getContext("2d")
-	if (!ctx) {
-		console.error("failed to get CanvasRenderingContext")
-	}
-	ctx.imageSmoothingQuality = "high"
-	ctx.font = "3px 'JetBrains Mono'"
-	ctx.textAlign = "center"
-	ctx.textBaseline = "middle"
+const renderSubgraph = (subgraph: string[]) => {
+    const path = generatePath(subgraph)
+    Ctx.save()
+    Ctx.lineWidth = 2
+    Ctx.strokeStyle = GraphTheme === "dark" ? "#8D98D4" : "#6440B4"
+    Ctx.fillStyle = GraphTheme === "dark" ? "#9575CDA6" : "#1E9CEF33"
+    Ctx.setLineDash([5, 5])
+    Ctx.beginPath()
+    Ctx.moveTo(path[0].x, path[0].y)
 
-	data = payload.data
-	width = payload.width
-	height = payload.height
-	devicePixelRatio = payload.devicePixelRatio
-	const translate = payload.translate
+    for (let i = 1; i < path.length; i++)
+        Ctx.lineTo(path[i].x, path[i].y)
 
-	ctx.scale(devicePixelRatio, devicePixelRatio)
-	ctx.save()
-	ctx.translate(translate.x, translate.y)
-	const nodes = render(ctx, data, width, height, translate)
-	ctx.restore()
-
-	self.postMessage(nodes)
+    Ctx.closePath()
+    Ctx.stroke()
+    Ctx.fill()
+    Ctx.restore()
 }
 
-const handleNewProj = (payload: NewProjectPayload) => {
-	data = payload.data
-	const translate = payload.translate
+const renderMaxSubgraphs = () => MaxSubgraphs.forEach(renderSubgraph)
 
-	ctx.scale(devicePixelRatio, devicePixelRatio)
-	ctx.save()
-	ctx.translate(translate.x, translate.y)
-	const nodes = render(ctx, data, width, height, translate)
-	ctx.restore()
+const MARGIN = 3
+const PADDING_X = 3
+const PADDING_Y = 2
 
-	self.postMessage(nodes)
+/**
+ * ## Performance
+ * Comparing the implementation of `LooseQuadtree` and `iterator`.
+ * `Quadtree` is slower in almost all scenarios. There are several reasons for this:
+ * 1. Arrays have good `Cache Affinity`,
+ * 2. Arrays are pre-sorted, `Branch Prediction` success rate is high,
+ * 3. The dynamic optimization of `JavaScript VM`.
+ * 4. **`Quadtree`** is suitable for scenarios with `Uniform-Distribution`.
+ * Currently, the result of `dagre` layout is directly applied to rendering,
+ * the space utilization is very low, and the distribution is very `Uneven`.
+ * Therefore, even if quadtree is used, a lot of iterators are performed.
+ * 5. **`Quadtree`** has poor `Cache Affinity`, isn't conducive to `Branch Prediction`,
+ * 6. the cost of lots of `ldr`.
+ *
+ * @However
+ * The situation should improve after hacks are applied to improve space utilization.
+ *
+ * @InAddition
+ * Data structures suitable for `Uneven-Distribution` can be used in combination,
+ * such as [R-Tree](https://en.wikipedia.org/wiki/R-tree) and
+ * [KD-Tree](https://en.wikipedia.org/wiki/K-d_tree)
+ * ```ts
+ * const visibleNodes = QuadtreeRoot.queryRange({
+ *     x: sx,
+ *     y: sy,
+ *     width: ex - sx,
+ *     height: ey - sy
+ * })
+ *
+ * for (const node of visibleNodes) {
+ *     const { opType, x, y, width, height } = node
+ *     ctx.fillText(opType, x + width / 2, y + height / 2)
+ *     ctx.strokeRect(x, y, width, height)
+ * }
+ * ```
+ */
+const renderNodes = (
+    nodes: RenderNode[],
+    sx: number,
+    sy: number,
+    ex: number,
+    ey: number
+) => {
+    Ctx.save()
+    Ctx.strokeStyle = "#FF5353"
+    Ctx.fillStyle = GraphTheme === "dark" ? "white" : "black"
+    Ctx.lineWidth = 2
+
+    const visibleNodes = []
+
+    for (const node of nodes) {
+        const { opType, x, y, width, height, dynamic } = node
+        if (!intersects(node, sx, sy, ex, ey)) continue
+
+        visibleNodes.push(node)
+
+        if (MarkDynOp && (dynamic || opType === "Concat")) renderNodeWithDynMark(node)
+        else Ctx.fillText(opType, x + width / 2, y + height / 2)
+
+        Ctx.strokeRect(x, y, width, height)
+    }
+
+    Ctx.restore()
+
+    setVisibleNodes(visibleNodes)
 }
 
 /**
- * The current implementation does not include `Dirty-Matrix-Optimization`.
- * When translating and scaling, most of the content on the canvas remains unchanged.
- * This unchanged content can be reused instead of being completely redrawn.
- * By leveraging `LooseQuadtree` and `Double-Buffering Canvas`, the update cost can be significantly reduced.
+ * The Dynamic OP Mark is a small rectangle with a blue background and white text
+ * @desc
+ *  - DYN_WIDTH: calculated by using Canvas according to the current font
+ *  - DYN_HEIGHT: the font size * 0.7
+ *  - MARGIN: between the operator name and the dynamic marker icon
  *
- * ```ts
- * const prevTranslate = ctx.getTransform()
- * const prevTx = prevTranslate.e
- * const prevTy = prevTranslate.f
- *
- * const tx = translate.x - prevTx
- * const ty = translate.y - prevTy
- *
- * let sx: number
- * let sy: number
- * let ex: number
- * let ey: number
- * let dx: number
- * let dy: number
- *
- * const sw = width - tx
- * const sh = height - ty
- *
- * if (tx < 0) {
- *    sx = 0
- *    ex = width - tx
- *    dx = tx
- * } else {
- *    sx = tx
- *    ex = width
- *    dx = 0
- * }
- *
- * if (ty < 0) {
- *    sy = 0
- *    ey = height - ty
- *    dy = ty
- * } else {
- *   sy = ty
- *   ey = height
- *   dy = 0
- * }
- *
- * ctx.drawImage(canvas, sx, sy, sw, sh, dx, dy, sw, sh)
- * ```
+ * After adding this icon to the name text of the operator,
+ * this method ensures the whole is still centered.
  */
-const handleUpdate = (payload: UpdatePayload) => {
-	const { translate, zoom } = payload
+const renderNodeWithDynMark = (node: RenderNode) => {
+    const { x, y, width, height, opType } = node
 
-	ctx.clearRect(0, 0, width, height)
-	ctx.resetTransform()
+    const midX = x + width / 2
+    const midY = y + height / 2
 
-	ctx.scale(devicePixelRatio, devicePixelRatio)
-	ctx.save()
-	ctx.translate(translate.x, translate.y)
-	ctx.scale(zoom, zoom)
-	const visible = render(ctx, data, width, height, translate, zoom)
-	ctx.restore()
+    const opWidth = Ctx.measureText(opType).width
+    const totalWidth = opWidth + DYN_WIDTH + MARGIN + PADDING_X * 2
+    const opStart = midX - totalWidth / 2
+    const opX = opStart + opWidth / 2
+    const dynX0 = opStart + opWidth + MARGIN
+    const dynY0 = midY - DYN_HEIGHT / 2 - PADDING_Y
+    const dynWidth = DYN_WIDTH + PADDING_X * 2
+    const dynHeight = DYN_HEIGHT + PADDING_Y * 2
+    const dynX = opStart + opWidth + DYN_WIDTH / 2 + PADDING_X * 2
+    Ctx.save()
+    Ctx.fillStyle = "#1E9CEF"
+    Ctx.fillRect(dynX0, dynY0, dynWidth, dynHeight)
+    Ctx.fillStyle = "white"
+    Ctx.font = "6px 'JetBrains Mono'"
+    Ctx.fillText("Dyn", dynX, midY)
+    Ctx.restore()
 
-	self.postMessage(visible)
-}
-
-const handleDestroy = () => {
-	canvas = null
-	ctx = null
-	data = null
-	width = null
-	height = null
-	devicePixelRatio = null
-}
-
-const render = (
-	ctx: OffscreenCanvasRenderingContext2D,
-	coordData: LayoutResult,
-	cw: number,
-	ch: number,
-	translate: Point,
-	zoom = 1
-) => {
-	const { nodes, edges } = coordData
-
-	const visibleNodes = renderNodes(ctx, nodes, cw, ch, translate, zoom)
-	// If `zoom` is less than 0.4, the edges are not rendered.
-	// This is a threshold value. When the zoom level is too small,
-	// both text and edges become difficult to see. As for the specific threshold,
-	// it should be determined based on the screen resolution and window size.
-	if (zoom < 0.4) return { visibleNodes, visibleEdges: [] }
-
-	const visibleEdges = renderEdges(ctx, edges, visibleNodes, zoom)
-
-	return { visibleNodes, visibleEdges }
-}
-
-const renderNodes = (
-	ctx: OffscreenCanvasRenderingContext2D,
-	nodes: RenderNode[],
-	cw: number,
-	ch: number,
-	translate: Point,
-	zoom: number
-) => {
-	ctx.save()
-	ctx.strokeStyle = "#ff5353"
-	ctx.lineWidth = 2
-	ctx.setLineDash([3, 2])
-
-	const visibleNodes = []
-
-	for (const node of nodes) {
-		const { opType, x, y, width, height } = node
-		if (overlap(node, translate, zoom, 0, 0, cw, ch)) {
-			visibleNodes.push(node)
-			ctx.fillText(opType, x, y)
-			ctx.strokeRect(x - width / 2, y - height / 2, width, height)
-		}
-	}
-
-	ctx.restore()
-
-	return visibleNodes
+    Ctx.fillText(opType, opX, midY)
 }
 
 const renderEdges = (
-	ctx: OffscreenCanvasRenderingContext2D,
-	edges: RenderEdge[],
-	visibleNodes: RenderNode[],
-	zoom: number
+    edges: RenderEdge[],
+    sx: number,
+    sy: number,
+    ex: number,
+    ey: number
 ) => {
-	const arrowLength = 10
-	const arrowAngle = Math.PI / 6
-	const visibleEdges = []
+    const visibleEdges = []
 
-	ctx.save()
-	ctx.strokeStyle = "#10dfbe"
-	ctx.lineWidth = 1
+    Ctx.save()
+    Ctx.strokeStyle = "#10DFBE"
+    Ctx.lineWidth = 1
 
-	for (const edge of edges) {
-		const { head, tail, points, path } = edge
-		if (!head || !tail || !(isVisible(head.id, visibleNodes) || isVisible(tail.id, visibleNodes)))
-			continue
+    for (const edge of edges) {
+        const { points, path } = edge
+        if (!intersects(edge, sx, sy, ex, ey)) continue
 
-		ctx.save()
-		if (points.length > 3) {
-			ctx.lineWidth = 2
-			ctx.strokeStyle = "#cb7bff"
-			ctx.setLineDash([3, 3])
-		}
-		const path2d = new Path2D(path)
-		ctx.stroke(path2d)
+        Ctx.save()
 
-		drawArrow(ctx, points, arrowLength, arrowAngle)
+        const path2d = new Path2D(path)
+        Ctx.stroke(path2d)
 
-		visibleEdges.push(edge)
+        drawArrow(points)
 
-		ctx.restore()
-	}
+        visibleEdges.push(edge)
 
-	ctx.restore()
+        Ctx.restore()
+    }
 
-	return visibleEdges
+    Ctx.restore()
+
+    setVisibleEdges(visibleEdges)
 }
 
-const drawArrow = (
-	ctx: OffscreenCanvasRenderingContext2D,
-	points: Point[],
-	arrowLength: number,
-	arrowAngle: number
-) => {
-	const lastPoint = points[points.length - 1]
-	const secondLastPoint = points[points.length - 2]
+const ArrowLength = 10
+const ArrowAngle = Math.PI / 6
 
-	if (secondLastPoint) {
-		const dx = lastPoint.x - secondLastPoint.x
-		const dy = lastPoint.y - secondLastPoint.y
-		const angle = Math.atan2(dy, dx)
+const drawArrow = (points: Point[]) => {
+    const lastPoint = points[points.length - 1]
+    const secondLastPoint = points[points.length - 2]
 
-		ctx.beginPath()
-		ctx.moveTo(lastPoint.x, lastPoint.y)
-		ctx.lineTo(
-			lastPoint.x - arrowLength * Math.cos(angle - arrowAngle),
-			lastPoint.y - arrowLength * Math.sin(angle - arrowAngle)
-		)
-		ctx.moveTo(lastPoint.x, lastPoint.y)
-		ctx.lineTo(
-			lastPoint.x - arrowLength * Math.cos(angle + arrowAngle),
-			lastPoint.y - arrowLength * Math.sin(angle + arrowAngle)
-		)
-		ctx.closePath()
-		ctx.stroke()
-	}
+    if (secondLastPoint) {
+        const dx = lastPoint.x - secondLastPoint.x
+        const dy = lastPoint.y - secondLastPoint.y
+        const angle = Math.atan2(dy, dx)
+
+        Ctx.beginPath()
+        Ctx.moveTo(lastPoint.x, lastPoint.y)
+        Ctx.lineTo(
+            lastPoint.x - ArrowLength * Math.cos(angle - ArrowAngle),
+            lastPoint.y - ArrowLength * Math.sin(angle - ArrowAngle)
+        )
+        Ctx.moveTo(lastPoint.x, lastPoint.y)
+        Ctx.lineTo(
+            lastPoint.x - ArrowLength * Math.cos(angle + ArrowAngle),
+            lastPoint.y - ArrowLength * Math.sin(angle + ArrowAngle)
+        )
+        Ctx.closePath()
+        Ctx.stroke()
+    }
 }
 
-const overlap = (
-	node: RenderNode,
-	translate: Point,
-	zoom: number,
-	sx: number,
-	sy: number,
-	ex: number,
-	ey: number
-) => {
-	const [x0, x1, y0, y1] = adjust(node, translate, zoom)
+const intersects = (node: BoundingRect, sx: number, sy: number, ex: number, ey: number) => {
+    const [x0, x1, y0, y1] = getNodeBounds(node)
 
-	return x1 >= sx && x0 <= ex && y0 >= sy && y1 <= ey
+    return x1 >= sx && x0 <= ex && y0 <= ey && y1 >= sy
 }
 
-const isVisible = (id: string, nodes: RenderNode[]) => {
-	for (const node of nodes) if (node.id === id) return true
-
-	return false
-}
+export default render
