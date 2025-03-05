@@ -23,6 +23,7 @@ from msprobe.pytorch.nan_analyse.utils import singleton
 
 MAX_RECURSIVE_DEPTH = 100
 
+
 def __is_send_op(op_name: str) -> bool:
     if op_name.startswith('Distributed.') and 'send.' in op_name:
         return True
