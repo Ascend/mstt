@@ -121,14 +121,14 @@ public:
         dataType_ = parseDataType;
     }
 
-    uint64_t OffSet() const
+    uint64_t Offset() const
     {
-        return offSet_;
+        return offset_;
     }
 
-    void SetOffSet(uint64_t offSet)
+    void SetOffset(uint64_t offSet)
     {
-        offSet_ = offSet;
+        offset_ = offSet;
     }
 
     bool Empty() const
@@ -182,7 +182,7 @@ protected:
     std::set<std::string> tag_;
     std::string filePath_;
     ParseDataType dataType_;
-    uint64_t offSet_{0};
+    uint64_t offset_{0};
     bool empty_{false};
     bool imported_{true};
 

@@ -90,11 +90,11 @@ private:
     std::unordered_map<std::string, std::set<std::string>> createFileGroupByDir_;
 
     inline static std::map<std::string, Insight::Scalar::ParseDataType> fileTypeMap_ = {
-        {R"(out.tfevent)", Insight::Scalar::ParseDataType::TF_EVENT},
-        {R"(out.events.summary)", Insight::Scalar::ParseDataType::MINDSPORE_SUMMARY},
-        {R"(worker_[0-9]+.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG},
-        {R"(npu_.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG},
-        {R"(rank_.*\.log)", Insight::Scalar::ParseDataType::TEXT_LOG}
+        {R"(^out.tfevent)", Insight::Scalar::ParseDataType::TF_EVENT},
+        {R"(^out.events.summary)", Insight::Scalar::ParseDataType::MINDSPORE_SUMMARY},
+        {R"(^worker_.*\.log$)", Insight::Scalar::ParseDataType::TEXT_LOG},
+        {R"(^npu_.*\.log$)", Insight::Scalar::ParseDataType::TEXT_LOG},
+        {R"(^rank_.*\.log$)", Insight::Scalar::ParseDataType::TEXT_LOG}
     };
     std::mutex mutex_;
 };
