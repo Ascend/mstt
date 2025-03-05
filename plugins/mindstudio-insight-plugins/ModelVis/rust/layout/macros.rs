@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
+
 #[macro_export]
 macro_rules! measure_time {
     ($func:expr) => {{
