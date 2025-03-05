@@ -371,6 +371,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
         json_data = self._read_json_file(file_path)
         if json_data.get('Colors', {}):
             response_data['Colors'] = json_data.get('Colors', {})
+        if 'OverflowCheck' in json_data:
+            response_data['OverflowCheck'] = json_data['OverflowCheck']
         return http_util.Respond(request, response_data, "application/json")
 
     # 设置新的精度误差颜色

@@ -155,173 +155,177 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
           border-radius: 0;
         }
       </style>
-      <div class='container-wrapper'>
-        <template is="dom-if" if="[[_colorSetting]]">
-          <div>
-            <template is="dom-if" if="[[!_filterSetting]]">
-              <div class="toolbar">
-                <div style="font-size: 15px">精度误差</div>
-                <div style="margin-left: auto; display: flex; gap: 8px;">
-                  <vaadin-icon icon="vaadin:cog-o" on-click="_clickSetting"></vaadin-icon>
-                  <vaadin-icon icon="vaadin:exchange" on-click="_selectedTabChanged"></vaadin-icon>
-                </div>
-              </div>
-            </template>
-            <template is="dom-if" if="[[_filterSetting]]">
-              <div class="toolbar">
-                <div style="font-size: 15px">精度溢出</div>
-                <vaadin-icon icon="vaadin:exchange" on-click="_selectedTabChanged"></vaadin-icon>
-              </div>
-            </template>
-            <template is="dom-if" if="[[!_filterSetting]]">
-              <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
-                <template is="dom-repeat" items="[[colorSetChanged]]">
-                  <div class="color-option" style="display: flex; align-items: center;">
-                    <paper-checkbox id="checkbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
-                    <div
-                      style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
-                    ></div>
-                    [[item.1.value]]
-                  </div>
-                </template>
-              </div>
-              <div class="container-search">
-                <vaadin-combo-box
-                  label="符合精度误差节点([[precisionmenu.length]])"
-                  items="[[precisionmenu]]"
-                  value="{{selectedPrecisionNode}}"
-                  on-change="_observePrecsionNode"
-                ></vaadin-combo-box>
-                <vaadin-icon
-                  data-action="previous"
-                  title="搜索上一项"
-                  icon="vaadin:arrow-up"
-                  class="search-arrow"
-                  on-click="_handlePrecisonSearch"
-                ></vaadin-icon>
-                <vaadin-icon
-                  data-action="next"
-                  title="搜索下一项"
-                  icon="vaadin:arrow-down"
-                  class="search-arrow"
-                  on-click="_handlePrecisonSearch"
-                ></vaadin-icon>
-            </template>
-            <template is="dom-if" if="[[_filterSetting]]">
-              <template is="dom-if" if="{{overFlowSet.length}}">
-                <div class="container" style="display: flex; flex-direction: column;">
-                  <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
-                    <template is="dom-repeat" items="[[overFlowSet]]">
-                      <div class="color-option" style="display: flex; align-items: center;">
-                        <paper-checkbox id="overflowCheckbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
-                        <div
-                          style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
-                        ></div>
-                        [[item.1]]
-                      </div>
+      <template is="dom-if" if="[[hiddenAll]]">
+        <div class='container-wrapper'>
+          <template is="dom-if" if="[[_colorSetting]]">
+            <div>
+              <template is="dom-if" if="[[!_filterSetting]]">
+                <div class="toolbar">
+                  <div style="font-size: 15px">精度误差</div>
+                  <div style="margin-left: auto; display: flex; gap: 8px;">
+                    <vaadin-icon icon="vaadin:cog-o" on-click="_clickSetting"></vaadin-icon>
+                    <template is="dom-if" if="[[hiddenTabChanged]]">
+                      <vaadin-icon icon="vaadin:exchange" on-click="_selectedTabChanged"></vaadin-icon>
                     </template>
                   </div>
                 </div>
               </template>
-              <div class="container-search">
-                <vaadin-combo-box
-                  label="溢出筛选节点([[overflowmenu.length]])"
-                  items="[[overflowmenu]]"
-                  value="{{selectedPrecisionNode}}"
-                  on-change="_observePrecsionNode"
-                ></vaadin-combo-box>
-                <vaadin-icon
-                  data-action="previous"
-                  title="搜索上一项"
-                  icon="vaadin:arrow-up"
-                  class="search-arrow"
-                  on-click="_handleOverflowSearch"
-                ></vaadin-icon>
-                <vaadin-icon
-                  data-action="next"
-                  title="搜索下一项"
-                  icon="vaadin:arrow-down"
-                  class="search-arrow"
-                  on-click="_handleOverflowSearch"
-                ></vaadin-icon>
-              </div>
-            </template>
-          </div>
-        </template>
-        <template is="dom-if" if="[[!_colorSetting]]">
-          <div class="toolbar" id="colorSetting-toolbar" style="width: auto; cursor: default;">
-            <span class="toggle-legend-text">
-              颜色设置
-              <div class="legend-clarifier">
-                <paper-tooltip animation-delay="0" position="right" offset="0">
-                  <div class="custom-tooltip">
-                    <p>精度区间左闭右开</p>
-                    <p>精度区间至多5个档位</p>
-                    <p>区间内输入至多可保留小数点后5位</p>
-                    <p>不符合输入会被清空</p>
-                  </div>
-                </paper-tooltip>
-              </div>
-            </span>
-            <div style="display: flex; margin-left: auto;">
-              <button on-click="_confirmAction" style="margin-right: 7px;">
-                <span>确认</span>
-              </button>
-              <button on-click="_cancelAction">
-                <span>取消</span>
-              </button>
-            </div>
-          </div>
-          <iron-collapse opened="[[_colors]]" class="legend-content" id="colorSetting-content" style="height: 150px; padding-top: 10px;">
-            <div style="display: flex; align-items: center">
-              <div>颜色选择</div>
-              <div style="margin-left: 17px">左区间</div>
-              <div style="margin-left: 42px">右区间</div>
-              <button style="margin-left: 40px" on-click="_addOption">添加区间</button>
-            </div>
-            <!-- 动态生成的隐藏选项 -->
-            <template is="dom-repeat" items="[[hiddenSelects]]" as="item">
-              <div style="display: flex; align-items: center; margin-top: 2px;">
-                <!-- 自定义颜色选择框 -->
-                <div class="custom-select">
-                  <div class="select-box" style="background-color: [[item.key]];" on-click="_toggleDropdown">
-                    <span></span>
-                  </div>
-                  <div class="dropdown" hidden>
-                    <template is="dom-repeat" items="[[colorList]]" as="color">
-                      <div class="option" 
-                        style="background-color: [[color]]" 
-                        on-mouseover="_onOptionHover"
-                        on-mouseout="_outOptionHover" 
-                        on-click="_changeColor" 
-                        value="[[color]]">
-                      </div>
-                    </template>
-                  </div>
+              <template is="dom-if" if="[[_filterSetting]]">
+                <div class="toolbar">
+                  <div style="font-size: 15px">精度溢出</div>
+                  <vaadin-icon icon="vaadin:exchange" on-click="_selectedTabChanged"></vaadin-icon>
                 </div>
-                <div style="display: flex; margin-right: 10px;">
-                  <!-- 输入框 左 -->
-                  <input
-                    id="input-left"
-                    on-change="_validateInputs"
-                    style="display: inline-block; width: 60px; margin-right: 10px;"
-                    value="[[_formatValue(item.values.0)]]"
-                  />
-                  <!-- 输入框 右 -->
-                  <input
-                    id="input-right"
-                    on-change="_validateInputs"
-                    style="display: inline-block; width: 60px;"
-                    value="[[_formatValue(item.values.1)]]"
-                  />
+              </template>
+              <template is="dom-if" if="[[!_filterSetting]]">
+                <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
+                  <template is="dom-repeat" items="[[colorSetChanged]]">
+                    <div class="color-option" style="display: flex; align-items: center;">
+                      <paper-checkbox id="checkbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
+                      <div
+                        style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
+                      ></div>
+                      [[item.1.value]]
+                    </div>
+                  </template>
                 </div>
-                <!-- 删除按钮 -->
-                <button on-click="_removeOption">-</button>
+                <div class="container-search">
+                  <vaadin-combo-box
+                    label="符合精度误差节点([[precisionmenu.length]])"
+                    items="[[precisionmenu]]"
+                    value="{{selectedPrecisionNode}}"
+                    on-change="_observePrecsionNode"
+                  ></vaadin-combo-box>
+                  <vaadin-icon
+                    data-action="previous"
+                    title="搜索上一项"
+                    icon="vaadin:arrow-up"
+                    class="search-arrow"
+                    on-click="_handlePrecisonSearch"
+                  ></vaadin-icon>
+                  <vaadin-icon
+                    data-action="next"
+                    title="搜索下一项"
+                    icon="vaadin:arrow-down"
+                    class="search-arrow"
+                    on-click="_handlePrecisonSearch"
+                  ></vaadin-icon>
+              </template>
+              <template is="dom-if" if="[[_filterSetting]]">
+                <template is="dom-if" if="{{overFlowSet.length}}">
+                  <div class="container" style="display: flex; flex-direction: column;">
+                    <div class="run-dropdown" style="margin-top: 8px; display: flex; flex-direction: column;">
+                      <template is="dom-repeat" items="[[overFlowSet]]">
+                        <div class="color-option" style="display: flex; align-items: center;">
+                          <paper-checkbox id="overflowCheckbox-[[index]]" on-click="_toggleCheckbox"></paper-checkbox>
+                          <div
+                            style="width: 12px; height: 12px; background-color: [[item.0]]; margin-right: 8px; border: 1px solid gray;"
+                          ></div>
+                          [[item.1]]
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+                <div class="container-search">
+                  <vaadin-combo-box
+                    label="溢出筛选节点([[overflowmenu.length]])"
+                    items="[[overflowmenu]]"
+                    value="{{selectedPrecisionNode}}"
+                    on-change="_observePrecsionNode"
+                  ></vaadin-combo-box>
+                  <vaadin-icon
+                    data-action="previous"
+                    title="搜索上一项"
+                    icon="vaadin:arrow-up"
+                    class="search-arrow"
+                    on-click="_handleOverflowSearch"
+                  ></vaadin-icon>
+                  <vaadin-icon
+                    data-action="next"
+                    title="搜索下一项"
+                    icon="vaadin:arrow-down"
+                    class="search-arrow"
+                    on-click="_handleOverflowSearch"
+                  ></vaadin-icon>
+                </div>
+              </template>
+            </div>
+          </template>
+          <template is="dom-if" if="[[!_colorSetting]]">
+            <div class="toolbar" id="colorSetting-toolbar" style="width: auto; cursor: default;">
+              <span class="toggle-legend-text">
+                颜色设置
+                <div class="legend-clarifier">
+                  <paper-tooltip animation-delay="0" position="right" offset="0">
+                    <div class="custom-tooltip">
+                      <p>精度区间左闭右开</p>
+                      <p>精度区间至多5个档位</p>
+                      <p>区间内输入至多可保留小数点后5位</p>
+                      <p>不符合输入会被清空</p>
+                    </div>
+                  </paper-tooltip>
+                </div>
+              </span>
+              <div style="display: flex; margin-left: auto;">
+                <button on-click="_confirmAction" style="margin-right: 7px;">
+                  <span>确认</span>
+                </button>
+                <button on-click="_cancelAction">
+                  <span>取消</span>
+                </button>
               </div>
-            </template>
-          </iron-collapse>
-        </template>
-      </div>
+            </div>
+            <iron-collapse opened="[[_colors]]" class="legend-content" id="colorSetting-content" style="height: 150px; padding-top: 10px;">
+              <div style="display: flex; align-items: center">
+                <div>颜色选择</div>
+                <div style="margin-left: 17px">左区间</div>
+                <div style="margin-left: 42px">右区间</div>
+                <button style="margin-left: 40px" on-click="_addOption">添加区间</button>
+              </div>
+              <!-- 动态生成的隐藏选项 -->
+              <template is="dom-repeat" items="[[hiddenSelects]]" as="item">
+                <div style="display: flex; align-items: center; margin-top: 2px;">
+                  <!-- 自定义颜色选择框 -->
+                  <div class="custom-select">
+                    <div class="select-box" style="background-color: [[item.key]];" on-click="_toggleDropdown">
+                      <span></span>
+                    </div>
+                    <div class="dropdown" hidden>
+                      <template is="dom-repeat" items="[[colorList]]" as="color">
+                        <div class="option" 
+                          style="background-color: [[color]]" 
+                          on-mouseover="_onOptionHover"
+                          on-mouseout="_outOptionHover" 
+                          on-click="_changeColor" 
+                          value="[[color]]">
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                  <div style="display: flex; margin-right: 10px;">
+                    <!-- 输入框 左 -->
+                    <input
+                      id="input-left"
+                      on-change="_validateInputs"
+                      style="display: inline-block; width: 60px; margin-right: 10px;"
+                      value="[[_formatValue(item.values.0)]]"
+                    />
+                    <!-- 输入框 右 -->
+                    <input
+                      id="input-right"
+                      on-change="_validateInputs"
+                      style="display: inline-block; width: 60px;"
+                      value="[[_formatValue(item.values.1)]]"
+                    />
+                  </div>
+                  <!-- 删除按钮 -->
+                  <button on-click="_removeOption">-</button>
+                </div>
+              </template>
+            </iron-collapse>
+          </template>
+        </div>
+      </template>
     `;
   }
 
@@ -363,7 +367,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   dropdownIndex;
 
   @property({ type: Object })
-  renderHierarchy: tf_graph_render.MergedRenderGraphInfo = {} as any;
+  renderHierarchy: tf_graph_render.MergedRenderGraphInfo;
 
   @property({ type: Object })
   colors: any;
@@ -385,6 +389,12 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   overflowLevel: any = [];
   @property({ type: Object })
   overflowmenu: any = [];
+  @property({ type: Boolean })
+  overflowcheck;
+
+  @property({ type: Boolean })
+  hiddenAll = true;
+  hiddenTabChanged = true;
 
   @property({ type: Object })
   selection: object;
@@ -407,6 +417,23 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
       this.colorSetChanged = colorsets;
     } else {
       return;
+    }
+  }
+
+  @observe('renderHierarchy')
+  observeColorSetting() {
+    // 判断单双图
+    if (this.renderHierarchy.bench) {
+      if (!this.overflowcheck) {
+        this.set('hiddenTabChanged', false);
+      }
+    } else {
+      if (this.overflowcheck) {
+        this._selectedTabChanged();
+        this.set('hiddenTabChanged', false);
+      } else {
+        this.set('hiddenAll', false);
+      }
     }
   }
 
