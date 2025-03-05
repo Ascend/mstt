@@ -21,7 +21,6 @@ import time
 import argparse
 from collections import namedtuple
 
-import tqdm
 import torch
 import torch_npu
 import torch.distributed as dist
@@ -43,6 +42,7 @@ from msprobe.pytorch.api_accuracy_checker.common.utils import extract_basic_api_
 from msprobe.pytorch.api_accuracy_checker.common.config import CheckerConfig
 
 
+os.environ['HCCL_DETERMINISTIC'] = str(True)
 current_time = time.strftime("%Y%m%d%H%M%S")
 RESULT_FILE_NAME = "accuracy_checking_result_" + current_time + ".csv"
 RESULT_CSV_HEADER = [['API_NAME', 'RANK', 'COMPARE_RESULT', 'MESSAGE']]
