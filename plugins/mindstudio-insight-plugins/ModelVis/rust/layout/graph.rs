@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
+ */
+
 use std::{fmt::Debug, hash::Hash};
 
 /// The Rust standard library's `HashMap` uses a cryptographically secure hash function rather than
