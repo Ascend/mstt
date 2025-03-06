@@ -638,6 +638,8 @@ class DistributedCheckConst:
     GROUP_INDEX = "group_index"
     SRC = "src"
     SRC_INDEX = "src_index"
+    OP= "op"
+    SCATTER_LIST = "scatter_list"
     TORCH_PROCESS_GROUP = "torch.ProcessGroup"
     ALL_ARGS = "all_args"
     ALL_KWARGS = "all_kwargs"
@@ -649,8 +651,20 @@ class DistributedCheckConst:
     HCCL = "hccl"
     TCP = "tcp"
     BROADCAST = "broadcast"
+    REDUCE = "reduce"
+    ALL_REDUCE = "all_reduce"
+    SCATTER = "scatter"
     BROADCAST_SRC_INDEX = 1
     FIRST_TENSOR_INDEX = 0
+    
+    RedOpType_SUM = "RedOpType.SUM"
+    RedOpType_PRODUCT = "RedOpType.PRODUCT"
+    RedOpType_MIN = "RedOpType.MIN"
+    RedOpType_MAX = "RedOpType.MAX"
+    RedOpType_BAND = "RedOpType.BAND"
+    RedOpType_BOR = "RedOpType.BOR"
+    RedOpType_BXOR = "RedOpType.BXOR"
+    
     API_ARGS_INDEX = {
         "broadcast": {
             "group": 2,

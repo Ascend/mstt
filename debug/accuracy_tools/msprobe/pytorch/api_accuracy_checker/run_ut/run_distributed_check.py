@@ -202,7 +202,7 @@ def run_hccl(rank, distributed_config):
     distributed_func.get(api_name)(*device_args)
 
     compare_function = distributed_func_registry.get_compare_function(api_name)
-    status = compare_function(device_args, benchmark_result)
+    status = compare_function(device_args, benchmark_result, local_rank)
     message = ''
     result_rows = []
     df_row = list([api_full_name, local_rank, status, message])

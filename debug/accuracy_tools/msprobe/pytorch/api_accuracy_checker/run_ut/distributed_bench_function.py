@@ -15,6 +15,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import torch
+
 from msprobe.core.common.const import DistributedCheckConst
 from msprobe.pytorch.api_accuracy_checker.common.utils import check_object_type
 from msprobe.pytorch.api_accuracy_checker.run_ut.run_ut_utils import get_distributed_args
@@ -39,3 +41,61 @@ def mock_broadcast(api_name, input_args, input_kwargs):
     return input_args[real_src][0]
 
 
+def mock_reduce(api_name, input_args, input_kwargs):
+    check_object_type(input_args, list)
+    check_object_type(input_kwargs, list)
+    if len(input_args) < 1 or len(input_kwargs) < 1:
+        raise ValueError("input_args and input_kwargs should have at least 1 element")
+    
+    reduce_op = get_distributed_args(api_name, input_args[0], input_kwargs[0], DistributedCheckConst.OP)
+    tensors = []
+    for i in range(len(input_args)):
+        if len(input_args[i]) > 0:
+            tensors.append(input_args[i][0])
+    reduce_tensor = None
+    if not tensors:
+        return reduce_tensor
+    if reduce_op == DistributedCheckConst.RedOpType_SUM:
+        reduce_tensor = torch.stack(tensors).sum(dim=0)
+    elif reduce_op == DistributedCheckConst.RedOpType_PRODUCT:
+        reduce_tensor = torch.stack(tensors).prod(dim=0)
+    elif reduce_op == DistributedCheckConst.RedOpType_MIN:
+        reduce_tensor = torch.stack(tensors).min(dim=0).values
+    elif reduce_op == DistributedCheckConst.RedOpType_MAX:
+        reduce_tensor = torch.stack(tensors).max(dim=0).values
+    elif reduce_op == DistributedCheckConst.RedOpType_BAND:
+        reduce_tensor = tensors[0].clone()
+        if len(tensors) > 1:
+            for t in tensors[1:]:
+                reduce_tensor &= t
+    elif reduce_op == DistributedCheckConst.RedOpType_BOR:
+        reduce_tensor = tensors[0].clone()
+        if len(tensors) > 1:
+            for t in tensors[1:]:
+                reduce_tensor |= t
+    elif reduce_op == DistributedCheckConst.RedOpType_BXOR:
+        reduce_tensor = tensors[0].clone()
+        if len(tensors) > 1:
+            for t in tensors[1:]:
+                reduce_tensor ^= t
+        
+    return reduce_tensor
+
+
+def mock_scatter(api_name, input_args, input_kwargs):
+    check_object_type(input_args, list)
+    check_object_type(input_kwargs, list)
+    if len(input_args) < 1 or len(input_kwargs) < 1:
+        raise ValueError("input_args and input_kwargs should have at least 1 element")
+    
+    src = get_distributed_args(api_name, input_args[0], input_kwargs[0], DistributedCheckConst.SRC)
+    group = get_distributed_args(api_name, input_args[0], input_kwargs[0], DistributedCheckConst.GROUP)
+    group_ranks = group.get(DistributedCheckConst.GROUP_RANKS, [])
+    if not group_ranks:
+        raise ValueError("group_ranks should not be empty")
+    real_src = src - min(group_ranks)
+    if len(input_args) <= real_src:
+        raise ValueError("input_args should have at least {} element".format(real_src + 1))
+    scatter_list = get_distributed_args(api_name, input_args[real_src], input_kwargs[real_src], 
+                                        DistributedCheckConst.SCATTER_LIST)
+    return scatter_list
