@@ -68,3 +68,29 @@ def compare_gather(device_out, bench_out, rank):
     else:
         compare_result = device_out[1] is None
     return CompareConst.PASS if compare_result else CompareConst.ERROR
+
+
+def compare_all_gather(device_out, bench_out, rank):
+    if len(device_out) < 1:
+        raise ValueError("device_out should not be empty")
+    device_out_cpu = [tensor.cpu() for tensor in device_out[0]]
+    compare_result = all(torch.equal(a, b) for a, b in zip(device_out_cpu, bench_out))
+
+    return CompareConst.PASS if compare_result else CompareConst.ERROR
+
+
+def compare_all_to_all(device_out, bench_out, rank):
+    if len(device_out) < 1:
+        raise ValueError("device_out should not be empty")
+    device_out_cpu = [tensor.cpu() for tensor in device_out[0]]
+    compare_result = all(torch.equal(a, b) for a, b in zip(device_out_cpu, bench_out[rank]))
+
+    return CompareConst.PASS if compare_result else CompareConst.ERROR
+
+
+def compare_all_to_all_single(device_out, bench_out, rank):
+    if len(device_out) < 1:
+        raise ValueError("device_out should not be empty")
+    compare_result = torch.equal(device_out[0].cpu(), bench_out[rank])
+
+    return CompareConst.PASS if compare_result else CompareConst.ERROR

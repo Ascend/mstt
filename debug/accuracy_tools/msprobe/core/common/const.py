@@ -655,6 +655,9 @@ class DistributedCheckConst:
     ALL_REDUCE = "all_reduce"
     SCATTER = "scatter"
     GATHER = "gather"
+    ALL_GATHER = "all_gather"
+    ALL_TO_ALL = "all_to_all"
+    ALL_TO_ALL_SINGLE = "all_to_all_single"
     BROADCAST_SRC_INDEX = 1
     FIRST_TENSOR_INDEX = 0
     
