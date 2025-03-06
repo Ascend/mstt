@@ -18,9 +18,9 @@
 from typing import Callable
 
 from msprobe.pytorch.api_accuracy_checker.run_ut.distributed_bench_function import \
-    mock_broadcast, mock_reduce, mock_scatter
+    mock_broadcast, mock_reduce, mock_scatter, mock_gather
 from msprobe.pytorch.api_accuracy_checker.run_ut.distributed_compare_function import \
-    compare_broadcast, compare_reduce, compare_all_reduce, compare_scatter
+    compare_broadcast, compare_reduce, compare_all_reduce, compare_scatter, compare_gather
 from msprobe.core.common.const import DistributedCheckConst
 
 
@@ -55,4 +55,5 @@ distributed_func_registry.register_bench_function(DistributedCheckConst.ALL_REDU
 distributed_func_registry.register_compare_function(DistributedCheckConst.ALL_REDUCE, compare_all_reduce)
 distributed_func_registry.register_bench_function(DistributedCheckConst.SCATTER, mock_scatter)
 distributed_func_registry.register_compare_function(DistributedCheckConst.SCATTER, compare_scatter)
-
+distributed_func_registry.register_bench_function(DistributedCheckConst.GATHER, mock_gather)
+distributed_func_registry.register_compare_function(DistributedCheckConst.GATHER, compare_gather)

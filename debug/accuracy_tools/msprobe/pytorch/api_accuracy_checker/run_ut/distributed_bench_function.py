@@ -99,3 +99,11 @@ def mock_scatter(api_name, input_args, input_kwargs):
     scatter_list = get_distributed_args(api_name, input_args[real_src], input_kwargs[real_src], 
                                         DistributedCheckConst.SCATTER_LIST)
     return scatter_list
+
+
+def mock_gather(api_name, input_args, input_kwargs):
+    gather_tensor = []
+    for data in input_args:
+        if len(data) > 0:
+            gather_tensor.append(data[0])
+    return gather_tensor
