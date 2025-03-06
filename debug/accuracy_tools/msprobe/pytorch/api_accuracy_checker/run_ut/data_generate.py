@@ -30,8 +30,7 @@ from msprobe.core.common.const import Const, FileCheckConst, CompareConst, Distr
 from msprobe.pytorch.hook_module.wrap_distributed import get_distributed_ops
 
 
-distribute_api_set = get_distributed_ops()
-distribute_api_list = list(distribute_api_set)
+distribute_api_list = list(get_distributed_ops())
 
 
 TORCH_TYPE = ["torch.device", "torch.dtype"]
