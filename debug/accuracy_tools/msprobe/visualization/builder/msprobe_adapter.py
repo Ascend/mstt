@@ -78,18 +78,15 @@ def run_real_data_single(op_names, op_name_mapping_dict, input_param, framework,
         return []
     mode_config = ModeConfig(stack_mode=False, auto_analyze=True, fuzzy_match=False, dump_mode=Const.ALL)
     set_dump_path(input_param)
-    bench_data = load_json(input_param.get("bench_json_path")).get('data')
 
     if framework == Const.PT_FRAMEWORK:
         from msprobe.pytorch.compare.pt_compare import PTComparator
-        return PTComparator(mode_config).compare_by_op(op_names[0], op_names[1], op_name_mapping_dict, input_param,
-                                                       bench_data)
+        return PTComparator(mode_config).compare_by_op(op_names[0], op_names[1], op_name_mapping_dict, input_param)
     else:
         from msprobe.mindspore.compare.ms_compare import MSComparator, MappingConfig
         ms_comparator = MSComparator(mode_config, MappingConfig())
         ms_comparator.cross_frame = is_cross_frame
-        return ms_comparator.compare_by_op(op_names[0], op_names[1], op_name_mapping_dict, input_param,
-                                           bench_data)
+        return ms_comparator.compare_by_op(op_names[0], op_names[1], op_name_mapping_dict, input_param)
 
 
 def get_input_output(node_data, node_id):
