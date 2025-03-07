@@ -13,11 +13,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from dataclasses import dataclass
+
 from msprobe.core.common.const import Const
 from msprobe.core.common.log import logger
 from msprobe.visualization.utils import GraphConst
-from msprobe.visualization.graph.graph import NodeOp
+from msprobe.visualization.graph.graph import NodeOp, BaseNode
 from msprobe.core.compare.utils import get_name_and_state
+
+
+@dataclass
+class MergedItems:
+    multi_node: BaseNode = None
+    start_node: BaseNode = None
+    end_node: BaseNode = None
 
 
 class MultiMapping:
@@ -67,15 +76,24 @@ class MultiMapping:
 
     @staticmethod
     def merge_nodes(node_ids, graph):
-        if not node_ids:
-            return None
+        """
+        根据传入的节点名称列表，将列表中的节点合并为一个节点，并取列表中的首节点输入数据作为融合节点的输入，尾节点的输出数据作为融合节点的输出
+        Args:
+            node_ids: 节点名称列表
+            graph: 图
+
+        Returns: 融合节点，首节点，尾节点
+
+        """
+        if not node_ids or not isinstance(node_ids, (list, tuple)):
+            return MergedItems()
         if len(node_ids) == 1:
-            return graph.get_node(node_ids[0])
+            return MergedItems(graph.get_node(node_ids[0]))
         # 根据映射文件中配置的首尾节点id，得到首尾节点id之间的所有节点id列表
         node0 = graph.get_node(node_ids[0])
         node1 = graph.get_node(node_ids[-1])
         if not node0 or not node1:
-            return None
+            return MergedItems()
         current_node_list = node0.upnode.subnodes
 
         start_index = end_index = 0
@@ -88,7 +106,7 @@ class MultiMapping:
         if start_index > end_index:
             logger.warning(f'{node_ids[0]} and {node_ids[-1]} are in the wrong order, {node_ids[0]} should come first, '
                            f'and the mapping is not effective.')
-            return None
+            return MergedItems()
 
         current_node_list = current_node_list[start_index:end_index + 1]
 
@@ -106,7 +124,7 @@ class MultiMapping:
 
         multi_node.upnode.subnodes[start_index:end_index + 1] = [multi_node]
 
-        # 给节点添加输入输出数据, parameters信息不添加, 因为多对多节点之间的shape会不一致导致无法比对
+        # 给节点添加输入输出数据, parameters信息不添加, 因为多对多节点之间的parameters的shape会不一致导致无法比对
         input_data = {}
         output_data = {}
         for key, value in node0.input_data.items():
@@ -117,7 +135,7 @@ class MultiMapping:
         multi_node.input_data = input_data
         multi_node.output_data = output_data
 
-        return multi_node
+        return MergedItems(multi_node, node0, node1)
 
     @staticmethod
     def _split_mapping_str(x: str):

@@ -84,23 +84,23 @@ class TestMultiMapping(unittest.TestCase):
         graph.add_node(NodeOp.module, 'Module.layer3.Linear.forward.0', graph.root)
         result = MultiMapping.merge_nodes(['Module.layer1.Linear.forward.0', 'Module.layer3.Linear.forward.0'],
                                           graph)
-        self.assertTrue(isinstance(result, BaseNode))
-        self.assertEqual(result.subnodes, [graph.get_node('Module.layer1.Linear.forward.0'),
+        self.assertTrue(isinstance(result.multi_node, BaseNode))
+        self.assertEqual(result.multi_node.subnodes, [graph.get_node('Module.layer1.Linear.forward.0'),
                                            graph.get_node('Module.layer2.Linear.forward.0'),
                                            graph.get_node('Module.layer3.Linear.forward.0')])
-        self.assertEqual(result.upnode, graph.get_node('graph'))
-        self.assertEqual(result.id, GraphConst.MERGE_NODES + '.forward.0')
+        self.assertEqual(result.multi_node.upnode, graph.get_node('graph'))
+        self.assertEqual(result.multi_node.id, GraphConst.MERGE_NODES + '.forward.0')
 
         result = MultiMapping.merge_nodes(['Module.layer1.Linear.forward.0'], graph)
-        self.assertEqual(result, graph.get_node('Module.layer1.Linear.forward.0'))
+        self.assertEqual(result.multi_node, graph.get_node('Module.layer1.Linear.forward.0'))
 
         result = MultiMapping.merge_nodes(['Module.layer5.Linear.forward.0', 'Module.layer6.Linear.forward.0'],
                                           graph)
-        self.assertIsNone(result)
+        self.assertIsNone(result.multi_node)
 
         result = MultiMapping.merge_nodes(['Module.layer3.Linear.forward.0', 'Module.layer1.Linear.forward.0'],
                                           graph)
-        self.assertIsNone(result)
+        self.assertIsNone(result.multi_node)
 
     def test_split_mapping_str(self):
         result = MultiMapping._split_mapping_str('a, b,c, d')

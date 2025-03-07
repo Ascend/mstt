@@ -1,4 +1,4 @@
-# Copyright (c) 2024, Huawei Technologies Co., Ltd.
+# Copyright (c) 2025, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -24,6 +24,7 @@ from msprobe.core.common.const import Const, CompareConst
 from msprobe.core.common.log import logger
 from msprobe.core.common.file_utils import load_yaml
 from msprobe.visualization.compare.multi_mapping import MultiMapping
+from msprobe.core.compare.utils import get_name_and_state
 
 
 class GraphComparator:
@@ -202,9 +203,11 @@ class GraphComparator:
                 continue
             if not MultiMapping.validate_ids_in_graph(node_b_ids, self.graph_b, GraphConst.JSON_BENCH_KEY):
                 continue
-            node_n = MultiMapping.merge_nodes(node_n_ids, self.graph_n)
+            merged_items_n = MultiMapping.merge_nodes(node_n_ids, self.graph_n)
+            merged_items_b = MultiMapping.merge_nodes(node_b_ids, self.graph_b)
+            node_n = merged_items_n.multi_node
             node_n_data = self.data_n_dict
-            node_b = MultiMapping.merge_nodes(node_b_ids, self.graph_b)
+            node_b = merged_items_b.multi_node
             node_b_data = self.data_b_dict
 
             if node_n.op == NodeOp.multi_collection:
@@ -224,9 +227,10 @@ class GraphComparator:
                     # 准备真实数据比对接口需要的参数
                     full_param_name_n = compare_result[0]
                     full_param_name_b = compare_result[1]
-                    data_path_n = self._get_data_path(node_n, full_param_name_n)
-                    data_path_b = self._get_data_path(node_b, full_param_name_b)
-                    op_name_mapping_dict = {full_param_name_n: [data_path_n, data_path_b]}
+
+                    data_name_n = self._get_dump_data_name(merged_items_n, full_param_name_n)
+                    data_name_b = self._get_dump_data_name(merged_items_b, full_param_name_b)
+                    op_name_mapping_dict = {full_param_name_n: [data_name_n, data_name_b]}
 
                     real_compare_result = run_real_data_single([full_param_name_n, full_param_name_b],
                                                                op_name_mapping_dict, self.dump_path_param,
@@ -247,12 +251,27 @@ class GraphComparator:
                 self.add_compare_result_to_node(node_n, compare_result_list)
 
     @staticmethod
-    def _get_data_path(node, full_param_name):
+    def _get_dump_data_name(merged_items, full_param_name):
         """
-        根据节点参数名称，从节点中获取此参数的真实数据路径
-        node: 节点
-        full_param_name: 参数名称，例如Module.layer.Linear.forward.0.input.0
+        根据节点参数名称，从融合节点信息中获取此参数的真实数据名称
+        Args:
+            merged_items: 融合节点信息
+            full_param_name: 参数名称，例如Module.layer.Linear.forward.0.input.0
+
+        Returns: 真实数据名称，例如Module.layer.Linear.forward.0.input.0.pt
+
         """
-        return node.output_data.get(full_param_name, {}).get("data_name") \
-            if Const.SEP + Const.OUTPUT + Const.SEP in full_param_name \
-            else node.input_data.get(full_param_name, {}).get("data_name")
+        try:
+            _, state = get_name_and_state(full_param_name)
+        except Exception:
+            return "-1"
+        node = merged_items.multi_node
+        # 如果是融合节点，那么其真实数据的存盘data_name需要从融合节点的首节点和尾节点中获取
+        if node.op == NodeOp.multi_collection:
+            return merged_items.end_node.output_data.get(full_param_name, {}).get("data_name", "-1") \
+                if Const.OUTPUT == state in full_param_name \
+                else merged_items.start_node.input_data.get(full_param_name, {}).get("data_name", "-1")
+        else:
+            return node.output_data.get(full_param_name, {}).get("data_name", "-1") \
+                if Const.OUTPUT == state in full_param_name \
+                else node.input_data.get(full_param_name, {}).get("data_name", "-1")
