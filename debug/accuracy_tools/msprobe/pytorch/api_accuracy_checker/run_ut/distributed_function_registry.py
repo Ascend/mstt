@@ -30,6 +30,9 @@ class DistributedFunctionRegistry:
     def __init__(self):
         self.compare_functions = {}
         self.bench_functions = {}
+        self.support_api_list = [DistributedCheckConst.BROADCAST, DistributedCheckConst.ALL_REDUCE,
+                                 DistributedCheckConst.SCATTER, DistributedCheckConst.ALL_GATHER,
+                                 DistributedCheckConst.ALL_TO_ALL, DistributedCheckConst.ALL_TO_ALL_SINGLE]
         
     def register_compare_function(self, api_name: str, function: Callable):
         self.compare_functions[api_name] = function

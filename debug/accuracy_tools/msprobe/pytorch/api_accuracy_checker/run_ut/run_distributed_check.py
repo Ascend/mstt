@@ -130,6 +130,15 @@ def run_distributed_check(forward_contents, real_data_paths, result_file_path, c
         
         for api_full_name, api_info_dict in forward_content.items():
             _, api_name = extract_basic_api_segments(api_full_name)
+            
+            if api_name not in distributed_func_registry.support_api_list:
+                message = "The api {} doesn't support distributed check.".format(api_full_name)
+                logger.warning(message)
+                result_rows = []
+                df_row = list([api_full_name, rank, CompareConst.SKIP, message])
+                result_rows.append(df_row)
+                write_csv(result_rows, result_file_path)
+                continue
 
             if api_info_dict.get('used'):
                 continue
