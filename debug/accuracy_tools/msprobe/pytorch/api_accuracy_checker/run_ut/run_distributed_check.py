@@ -48,6 +48,9 @@ RESULT_FILE_NAME = "accuracy_checking_result_" + current_time + ".csv"
 RESULT_CSV_HEADER = [['API_NAME', 'RANK', 'COMPARE_RESULT', 'MESSAGE']]
 DistributedCheckParams = namedtuple("DistributedCheckParams", ["api_full_name", "all_args", "all_kwargs", 
                                        "group_ranks", "result_file_path", "checker_config"])
+special_rank_api_list = [DistributedCheckConst.SCATTER, 
+                         DistributedCheckConst.ALL_TO_ALL, 
+                         DistributedCheckConst.ALL_TO_ALL_SINGLE]
 
 
 def cleanup():
@@ -200,7 +203,8 @@ def run_hccl(rank, distributed_config):
     device_args, _ = generate_device_params(rank_args, rank_kwargs, False, api_name)
     logger.info("Start to check distributed api {} in rank {}.".format(api_full_name, local_rank))
     distributed_func.get(api_name)(*device_args)
-
+    if api_name in special_rank_api_list:
+        local_rank = rank
     compare_function = distributed_func_registry.get_compare_function(api_name)
     status = compare_function(device_args, benchmark_result, local_rank)
     message = ''
