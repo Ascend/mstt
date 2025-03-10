@@ -16,11 +16,16 @@ import os
 from msprobe.mindspore.common.log import logger
 from msprobe.mindspore.debugger.debugger_config import DebuggerConfig
 import mindspore as ms
-from mindspore._c_expression import _tensordump_set_step
 from mindspore.ops.primitive import _run_op
 from mindspore import hal, ops
 import msprobe.mindspore.dump.cell_dump_process as cellDumper
 from msprobe.mindspore.common.const import Const
+
+tensordump_flag = True
+try:
+    from mindspore._c_expression import _tensordump_set_step
+except ImportError:
+    tensordump_flag = False
 
 
 class GraphModeCellDump:
@@ -35,6 +40,7 @@ class GraphModeCellDump:
         self.list = config.list
         self.data_mode = config.data_mode
         self.file_format = config.file_format
+        self.td_config_path = config.td_config_path
         self.check_config()
         self.set_step()
 
@@ -62,8 +68,19 @@ class GraphModeCellDump:
         return True
 
     def set_step(self):
-        _tensordump_set_step(self.step)
+        if tensordump_flag:
+            _tensordump_set_step(self.step)
+        else:
+            raise Exception(
+                "Importing _tensordump_set_step failed, "
+                "please use the latest version package of MindSpore."
+            )
 
     def handle(self):
         os.environ['MS_JIT_MODULES'] = 'msprobe'
-        cellDumper.start(net=self.net, dump_path=self.dump_path, data_mode=self.data_mode[0])
+        cellDumper.start(
+            net=self.net,
+            dump_path=self.dump_path,
+            data_mode=self.data_mode[0],
+            td_config_path=self.td_config_path
+        )
