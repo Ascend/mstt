@@ -28,18 +28,6 @@ def compare_broadcast(device_out, bench_out, rank):
     return CompareConst.PASS if compare_result else CompareConst.ERROR
 
 
-def compare_reduce(device_out, bench_out, rank):
-    if len(device_out) < 2:
-        raise ValueError("Api reduce should have at least 2 outputs")
-    dst = device_out[1]
-    if rank == dst:
-        compare_result = torch.equal(device_out[0].cpu(), bench_out)
-    else:
-        compare_result = torch.equal(device_out[0], device_out[0])
-
-    return CompareConst.PASS if compare_result else CompareConst.ERROR
-    
-
 def compare_all_reduce(device_out, bench_out, rank):
     if len(device_out) < 1:
         raise ValueError("device_out should not be empty")
@@ -55,18 +43,6 @@ def compare_scatter(device_out, bench_out, rank):
         raise ValueError("bench_out should have at least rank+1 outputs")
     compare_result = torch.equal(device_out[0].cpu(), bench_out[rank])
 
-    return CompareConst.PASS if compare_result else CompareConst.ERROR
-
-
-def compare_gather(device_out, bench_out, rank):
-    if len(device_out) < 3:
-        raise ValueError("Api gather should have at least 3 outputs")
-    dst = device_out[2]
-    if rank == dst:
-        device_out_cpu = [tensor.cpu() for tensor in device_out[1]]
-        compare_result = all(torch.equal(a, b) for a, b in zip(device_out_cpu, bench_out))
-    else:
-        compare_result = device_out[1] is None
     return CompareConst.PASS if compare_result else CompareConst.ERROR
 
 

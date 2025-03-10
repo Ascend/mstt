@@ -101,16 +101,6 @@ def mock_scatter(api_name, input_args, input_kwargs):
     return scatter_list
 
 
-def mock_gather(api_name, input_args, input_kwargs):
-    check_object_type(input_args, list)
-    check_object_type(input_kwargs, list)
-    gather_tensor = []
-    for data in input_args:
-        if len(data) > 0:
-            gather_tensor.append(data[0])
-    return gather_tensor
-
-
 def mock_all_gather(api_name, input_args, input_kwargs):
     check_object_type(input_args, list)
     check_object_type(input_kwargs, list)
