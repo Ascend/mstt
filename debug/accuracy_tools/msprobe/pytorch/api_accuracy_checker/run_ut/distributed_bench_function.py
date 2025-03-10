@@ -50,7 +50,7 @@ def mock_reduce(api_name, input_args, input_kwargs):
     reduce_op = get_distributed_args(api_name, input_args[0], input_kwargs[0], DistributedCheckConst.OP)
     tensors = []
     for arg in input_args:
-        if len(arg) > 1:
+        if len(arg) > 0:
             tensors.append(arg[0])
     reduce_tensor = None
     if not tensors:
