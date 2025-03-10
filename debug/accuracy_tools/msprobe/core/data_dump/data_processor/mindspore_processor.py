@@ -163,7 +163,7 @@ class MindsporeDataProcessor(BaseDataProcessor):
         }
 
         # 如果配置了延迟 CPU 搬运，则将统计值存入全局 buffer，并返回占位索引
-        if self.config.use_delayed_cpu_transfer:
+        if tensor_atat.stack_tensor_stat is None:
             stat_values = [
                 tensor_stat.max,
                 tensor_stat.min,
@@ -175,11 +175,7 @@ class MindsporeDataProcessor(BaseDataProcessor):
 
             tensor_json.update({"tensor_stat_index": placeholder_index})
         else:
-            # 原有逻辑，立即转换成 CPU 数值（调用 transfer_type 会执行 .item()）
-            tensor_json.update({'Max': self.transfer_type(tensor_stat.max)})
-            tensor_json.update({'Min': self.transfer_type(tensor_stat.min)})
-            tensor_json.update({'Mean': self.transfer_type(tensor_stat.mean)})
-            tensor_json.update({'Norm': self.transfer_type(tensor_stat.norm)})
+            tensor_json.update({'tensor_stat': tensor_stat.stack_tensor_stat})
         if self.config.summary_mode == Const.MD5 and not self.config.async_dump:
             tensor_md5 = self.get_md5_for_tensor(tensor)
             tensor_json.update({Const.MD5: tensor_md5})
