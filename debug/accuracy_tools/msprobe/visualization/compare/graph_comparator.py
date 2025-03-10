@@ -48,6 +48,69 @@ class GraphComparator:
             self._compare_nodes(self.graph_n.root)
         self._postcompare()
 
+    def multi_compare(self, multi_yaml_path):
+        multi_mapping = MultiMapping.validate_yaml(load_yaml(multi_yaml_path))
+        if not multi_mapping:
+            logger.warning(
+                f'The multi mapping file {multi_yaml_path} content is incorrect, and the mapping is not effective.')
+            return
+        if self.ma.compare_mode == GraphConst.REAL_DATA_COMPARE:
+            # 获取真实数据指标在真实数据表头的索引
+            id_list = [CompareConst.COMPARE_RESULT_HEADER.index(x) for x in CompareConst.ALL_COMPARE_INDEX]
+        for node_n_ids, node_b_ids in multi_mapping.items():
+            if not MultiMapping.validate_ids_in_graph(node_n_ids, self.graph_n):
+                continue
+            if not MultiMapping.validate_ids_in_graph(node_b_ids, self.graph_b, GraphConst.JSON_BENCH_KEY):
+                continue
+            merged_items_n = MultiMapping.merge_nodes(node_n_ids, self.graph_n)
+            merged_items_b = MultiMapping.merge_nodes(node_b_ids, self.graph_b)
+            node_n = merged_items_n.multi_node
+            node_n_data = self.data_n_dict
+            node_b = merged_items_b.multi_node
+            node_b_data = self.data_b_dict
+
+            if node_n.op == NodeOp.multi_collection:
+                node_n_data = MultiMapping.get_merged_nodes_data(node_n_ids, self.data_n_dict, node_n.id)
+            if node_b.op == NodeOp.multi_collection:
+                node_b_data = MultiMapping.get_merged_nodes_data(node_b_ids, self.data_b_dict, node_b.id)
+
+            node = self._compare_node_with_mapping(node_n, {node_n.id: node_b.id})
+            if not node:
+                continue
+            compare_result_list = compare_node([node_n.id, node_b.id],
+                                               [node_n_data, node_b_data],
+                                               self.stack_json_data, self.ma.compare_mode)
+            if not compare_result_list:
+                continue
+            # 真实数据模式，compare_result_list里没有精度指标，需要调用真实数据的比对接口得到指标
+            if self.ma.compare_mode == GraphConst.REAL_DATA_COMPARE:
+                for compare_result in compare_result_list:
+                    # 准备真实数据比对接口需要的参数
+                    full_param_name_n = compare_result[0]
+                    full_param_name_b = compare_result[1]
+
+                    data_name_n = MultiMapping.get_dump_data_name(merged_items_n, full_param_name_n)
+                    data_name_b = MultiMapping.get_dump_data_name(merged_items_b, full_param_name_b)
+                    op_name_mapping_dict = {full_param_name_n: [data_name_n, data_name_b]}
+
+                    real_compare_result = run_real_data_single([full_param_name_n, full_param_name_b],
+                                                               op_name_mapping_dict, self.dump_path_param,
+                                                               self.framework, self.is_cross_frame)
+                    if len(real_compare_result) < len(id_list):
+                        continue
+                    for i, index in enumerate(id_list):
+                        # 根据索引，将真实数据指标插入表头相应位置
+                        compare_result[index] = real_compare_result[i]
+                compare_dict = {}
+                for item in compare_result_list:
+                    if not isinstance(item, (list, tuple)) or not item:
+                        continue
+                    compare_dict[MultiMapping.replace_param_name(item[0], node_n.id)] = item
+                precision_index, _ = self.ma.parse_result(node_n, [compare_dict])
+                node_n.data[GraphConst.JSON_INDEX_KEY] = precision_index
+            else:
+                self.add_compare_result_to_node(node_n, compare_result_list)
+
     def add_compare_result_to_node(self, node, compare_result_list):
         """
         将比对结果添加到节点的输入输出数据中
@@ -188,90 +251,3 @@ class GraphComparator:
         node_n.matched_node_link = ancestors_b
         node_b.matched_node_link = ancestors_n
         self._get_and_add_result(node_n, node_b)
-
-    def do_multi_mapping(self, multi_yaml_path):
-        multi_mapping = MultiMapping.validate_yaml(load_yaml(multi_yaml_path))
-        if not multi_mapping:
-            logger.warning(
-                f'The multi mapping file {multi_yaml_path} content is incorrect, and the mapping is not effective.')
-            return
-        if self.ma.compare_mode == GraphConst.REAL_DATA_COMPARE:
-            # 获取真实数据指标在真实数据表头的索引
-            id_list = [CompareConst.COMPARE_RESULT_HEADER.index(x) for x in CompareConst.ALL_COMPARE_INDEX]
-        for node_n_ids, node_b_ids in multi_mapping.items():
-            if not MultiMapping.validate_ids_in_graph(node_n_ids, self.graph_n):
-                continue
-            if not MultiMapping.validate_ids_in_graph(node_b_ids, self.graph_b, GraphConst.JSON_BENCH_KEY):
-                continue
-            merged_items_n = MultiMapping.merge_nodes(node_n_ids, self.graph_n)
-            merged_items_b = MultiMapping.merge_nodes(node_b_ids, self.graph_b)
-            node_n = merged_items_n.multi_node
-            node_n_data = self.data_n_dict
-            node_b = merged_items_b.multi_node
-            node_b_data = self.data_b_dict
-
-            if node_n.op == NodeOp.multi_collection:
-                node_n_data = MultiMapping.get_merged_nodes_data(node_n_ids, self.data_n_dict, node_n.id)
-            if node_b.op == NodeOp.multi_collection:
-                node_b_data = MultiMapping.get_merged_nodes_data(node_b_ids, self.data_b_dict, node_b.id)
-
-            self._compare_node_with_mapping(node_n, {node_n.id: node_b.id})
-            compare_result_list = compare_node([node_n.id, node_b.id],
-                                               [node_n_data, node_b_data],
-                                               self.stack_json_data, self.ma.compare_mode)
-            if not compare_result_list:
-                continue
-            # 真实数据模式，compare_result_list里没有精度指标，需要调用真实数据的比对接口得到指标
-            if self.ma.compare_mode == GraphConst.REAL_DATA_COMPARE:
-                for compare_result in compare_result_list:
-                    # 准备真实数据比对接口需要的参数
-                    full_param_name_n = compare_result[0]
-                    full_param_name_b = compare_result[1]
-
-                    data_name_n = self._get_dump_data_name(merged_items_n, full_param_name_n)
-                    data_name_b = self._get_dump_data_name(merged_items_b, full_param_name_b)
-                    op_name_mapping_dict = {full_param_name_n: [data_name_n, data_name_b]}
-
-                    real_compare_result = run_real_data_single([full_param_name_n, full_param_name_b],
-                                                               op_name_mapping_dict, self.dump_path_param,
-                                                               self.framework, self.is_cross_frame)
-                    if len(real_compare_result) < len(id_list):
-                        continue
-                    for i, index in enumerate(id_list):
-                        # 根据索引，将真实数据指标插入表头相应位置
-                        compare_result[index] = real_compare_result[i]
-                compare_dict = {}
-                for item in compare_result_list:
-                    if not isinstance(item, (list, tuple)) or not item:
-                        continue
-                    compare_dict[MultiMapping.replace_param_name(item[0], node_n.id)] = item
-                precision_index, _ = self.ma.parse_result(node_n, [compare_dict])
-                node_n.data[GraphConst.JSON_INDEX_KEY] = precision_index
-            else:
-                self.add_compare_result_to_node(node_n, compare_result_list)
-
-    @staticmethod
-    def _get_dump_data_name(merged_items, full_param_name):
-        """
-        根据节点参数名称，从融合节点信息中获取此参数的真实数据名称
-        Args:
-            merged_items: 融合节点信息
-            full_param_name: 参数名称，例如Module.layer.Linear.forward.0.input.0
-
-        Returns: 真实数据名称，例如Module.layer.Linear.forward.0.input.0.pt
-
-        """
-        try:
-            _, state = get_name_and_state(full_param_name)
-        except Exception:
-            return "-1"
-        node = merged_items.multi_node
-        # 如果是融合节点，那么其真实数据的存盘data_name需要从融合节点的首节点和尾节点中获取
-        if node.op == NodeOp.multi_collection:
-            return merged_items.end_node.output_data.get(full_param_name, {}).get("data_name", "-1") \
-                if Const.OUTPUT == state in full_param_name \
-                else merged_items.start_node.input_data.get(full_param_name, {}).get("data_name", "-1")
-        else:
-            return node.output_data.get(full_param_name, {}).get("data_name", "-1") \
-                if Const.OUTPUT == state in full_param_name \
-                else node.input_data.get(full_param_name, {}).get("data_name", "-1")

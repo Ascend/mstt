@@ -138,6 +138,32 @@ class MultiMapping:
         return MergedItems(multi_node, node0, node1)
 
     @staticmethod
+    def get_dump_data_name(merged_items, full_param_name):
+        """
+        根据节点参数名称，从融合节点信息中获取此参数的真实数据名称
+        Args:
+            merged_items: 融合节点信息
+            full_param_name: 参数名称，例如Module.layer.Linear.forward.0.input.0
+
+        Returns: 真实数据名称，例如Module.layer.Linear.forward.0.input.0.pt
+
+        """
+        try:
+            _, state = get_name_and_state(full_param_name)
+        except Exception:
+            return "-1"
+        node = merged_items.multi_node
+        # 如果是融合节点，那么其真实数据的存盘data_name需要从融合节点的首节点和尾节点中获取
+        if node.op == NodeOp.multi_collection:
+            return merged_items.end_node.output_data.get(full_param_name, {}).get("data_name", "-1") \
+                if Const.OUTPUT == state in full_param_name \
+                else merged_items.start_node.input_data.get(full_param_name, {}).get("data_name", "-1")
+        else:
+            return node.output_data.get(full_param_name, {}).get("data_name", "-1") \
+                if Const.OUTPUT == state in full_param_name \
+                else node.input_data.get(full_param_name, {}).get("data_name", "-1")
+
+    @staticmethod
     def _split_mapping_str(x: str):
         if Const.COMMA in x:
             split_list = x.split(Const.COMMA)

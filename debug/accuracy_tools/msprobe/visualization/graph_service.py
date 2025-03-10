@@ -76,7 +76,7 @@ def _compare_graph(input_param, args):
         graph_b.overflow_check()
 
     if args.multi_mapping:
-        graph_comparator.do_multi_mapping(args.multi_mapping)
+        graph_comparator.multi_compare(args.multi_mapping)
 
     return CompareGraphResult(graph_n, graph_b, graph_comparator, micro_steps)
 
