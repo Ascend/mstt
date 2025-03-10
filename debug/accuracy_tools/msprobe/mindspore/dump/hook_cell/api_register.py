@@ -47,7 +47,7 @@ else:
             Const.PT_API_TYPE_TENSOR: (torch.Tensor, (torch.Tensor,)),
             Const.PT_API_TYPE_TORCH: (torch, (torch,)),
             Const.PT_API_TYPE_NPU: (torch_npu, (torch_npu,)),
-            Const.PT_API_TYPE_DIST: (torch.distributed, (torch.distributed, torch.distributed.distributed_c10d)),
+            Const.PT_API_TYPE_DIST: (torch.distributed, (torch.distributed, torch.distributed.distributed_c10d))
         }
     }
 
@@ -104,22 +104,28 @@ class ApiTemplate(HOOKCell):
 
 
 api_register = None
+stub_tensor_set = False
 
 
-def get_api_register():
-    global api_register
+def get_api_register(return_new=False):
+    global stub_tensor_set
 
     def stub_method(method):
         def wrapped_method(*args, **kwargs):
             return method(*args, **kwargs)
         return wrapped_method
+    if not is_mindtorch() and not stub_tensor_set:
+        for attr_name in dir(StubTensor):
+            attr = getattr(StubTensor, attr_name)
+            api_names = load_yaml(_supported_api_list_path[0]).get(Const.MS_API_TYPE_TENSOR, [])
+            if attr_name in api_names and callable(attr):
+                setattr(StubTensor, attr_name, stub_method(attr))
+        stub_tensor_set = True
 
+    if return_new:
+        return ApiRegistry(_api_types, _inner_used_api, _supported_api_list_path, ApiTemplate)
+
+    global api_register
     if api_register is None:
-        if not is_mindtorch():
-            for attr_name in dir(StubTensor):
-                attr = getattr(StubTensor, attr_name)
-                api_names = load_yaml(_supported_api_list_path[0]).get(Const.MS_API_TYPE_TENSOR, [])
-                if attr_name in api_names and callable(attr):
-                    setattr(StubTensor, attr_name, stub_method(attr))
         api_register = ApiRegistry(_api_types, _inner_used_api, _supported_api_list_path, ApiTemplate)
     return api_register
