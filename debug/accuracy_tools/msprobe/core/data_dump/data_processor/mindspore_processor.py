@@ -45,7 +45,6 @@ class MindsporeDataProcessor(BaseDataProcessor):
         }
         self._async_dump_cache = {}
         self.stat_stack_list = []
-        self.config.use_delayed_cpu_transfer = True
 
     @staticmethod
     def get_md5_for_tensor(x):
