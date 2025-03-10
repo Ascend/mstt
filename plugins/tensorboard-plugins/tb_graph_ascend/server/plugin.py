@@ -259,11 +259,11 @@ class GraphsPlugin(base_plugin.TBPlugin):
             )
             inaccuracy = node_data.get(screen) if node_data is not None else None
             # 如果 inaccuracy 为 None，直接检查是否符合条件
+            if inaccuracy is None and precision_none == 0: 
+                continue  # 跳过后续的处理，进入下一个 node
             if inaccuracy is None and precision_none == 1:
                 if (node_data is None or node_data.get('overflow_level', False)) and not matched:
                     inaccuracy_node_ids.append(node)
-                continue  # 跳过后续的处理，进入下一个 node
-            elif inaccuracy is None and precision_none == 0: 
                 continue  # 跳过后续的处理，进入下一个 node
 
             # 对于 inaccuracy 是数字类型，检查是否在某个子范围内，精度误差
@@ -369,10 +369,10 @@ class GraphsPlugin(base_plugin.TBPlugin):
             response_data[key] = json_data.get(key, {})
         file_path = self._get_first_visFilePath()
         json_data = self._read_json_file(file_path)
-        if json_data.get('Colors', {}):
+        if 'Colors' in json_data:
             response_data['Colors'] = json_data.get('Colors', {})
         if 'OverflowCheck' in json_data:
-            response_data['OverflowCheck'] = json_data['OverflowCheck']
+            response_data['OverflowCheck'] = json_data.get('OverflowCheck', {})
         return http_util.Respond(request, response_data, "application/json")
 
     # 设置新的精度误差颜色
