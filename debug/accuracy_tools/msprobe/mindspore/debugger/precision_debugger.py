@@ -22,7 +22,7 @@ from mindspore._c_expression import MSContext
 from msprobe.core.common.const import Const, FileCheckConst, MsgConst
 from msprobe.core.common.exceptions import MsprobeException
 from msprobe.core.common.file_utils import FileChecker
-from msprobe.core.common.utils import get_real_step_or_rank
+from msprobe.core.common.utils import get_real_step_or_rank, check_init_step
 from msprobe.mindspore.cell_processor import CellProcessor
 from msprobe.mindspore.common.const import Const as MsConst
 from msprobe.mindspore.common.utils import set_register_backward_hook_functions, check_save_param
@@ -34,6 +34,7 @@ from msprobe.mindspore.ms_config import parse_json_config
 from msprobe.mindspore.runtime import Runtime
 from msprobe.mindspore.service import Service
 from msprobe.mindspore.task_handler_factory import TaskHandlerFactory
+from msprobe.mindspore.dump.graph_mode_cell_dump import GraphModeCellDump
 
 try:
     from msprobe.lib import _msprobe_c
@@ -164,7 +165,7 @@ class PrecisionDebugger:
         else:
             if not instance.first_start:
                 api_register.api_set_ori_func()
-                handler = TaskHandlerFactory.create(instance.config)
+                handler = TaskHandlerFactory.create(instance.config, model)
                 handler.handle()
 
         instance.first_start = True
@@ -199,6 +200,9 @@ class PrecisionDebugger:
             _msprobe_c._PrecisionDebugger().step()
         if instance.task in PrecisionDebugger.task_not_need_service:
             return
+        if instance.config.execution_mode != MsConst.PYNATIVE_MODE and instance.config.level == MsConst.CELL:
+            GraphModeCellDump.step()
+            return
         if instance.service:
             instance.service.step()
         HOOKCell.cell_count = defaultdict(int)
@@ -232,6 +236,14 @@ class PrecisionDebugger:
             if not instance.service:
                 instance.service = Service(instance.config)
             instance.service.save(variable, name, save_backward)
+
+    @classmethod
+    def set_init_step(cls, step):
+        instance = cls._instance
+        if not instance:
+            raise Exception(MsgConst.NOT_CREATED_INSTANCE)
+        check_init_step(step)
+        instance.service.init_step = step
 
     @classmethod
     def _need_service(cls):
