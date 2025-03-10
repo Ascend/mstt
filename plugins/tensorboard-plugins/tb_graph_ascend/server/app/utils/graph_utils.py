@@ -111,8 +111,7 @@ class GraphUtils:
         # 检查 tag 是否为合法文件名
         if not re.match(r'^[a-zA-Z0-9_\-\.]+$', tag):
             raise ValueError(
-                f"Invalid tag: {tag}. Tag can only contain alphanumeric characters, underscores, hyphens, and periods.\n"
-                f"无效的标签: {tag}。标签只能包含字母、数字、下划线、连字符和句点。"
+                f"Invalid tag: {tag}. \n" f"无效的标签: {tag}。标签只能包含字母、数字、下划线、连字符和句点。"
             )
 
         # 检查 run 目录是否存在，如果不存在则创建
@@ -123,7 +122,7 @@ class GraphUtils:
         try:
             json.dumps(data, ensure_ascii=False, indent=4)
         except (TypeError, ValueError) as e:
-            raise ValueError(f"Invalid data: {e}\n" f"无效的数据: {e}")
+            raise ValueError(f"Invalid data: {e}\n" f"无效的数据: {e}") from e
 
         # 构建文件路径并标准化
         file_path = os.path.join(run, f"{tag}.vis")
@@ -138,7 +137,7 @@ class GraphUtils:
 
         # 权限校验：检查目录是否有写权限
         if not os.access(run, os.W_OK):
-            raise PermissionError(f"No write permission for directory: {run}\n" f"目录没有写权限: {run}")
+            raise PermissionError(f"No write permission for directory: {run}\n" f"目录没有写权限: {run}") from e
 
         # 尝试写入文件
         try:
@@ -147,7 +146,7 @@ class GraphUtils:
             # 设置文件权限为仅所有者可读写 (0o600)
             os.chmod(file_path, stat.S_IRUSR | stat.S_IWUSR)
         except IOError as e:
-            raise IOError(f"Failed to write to file {file_path}: {e}\n" f"写入文件失败 {file_path}: {e}")
+            raise IOError(f"Failed to write to file {file_path}: {e}\n" f"写入文件失败 {file_path}: {e}") from e
 
     @staticmethod
     def remove_prefix(node_data, prefix):

@@ -177,7 +177,6 @@ class legend extends PolymerElement {
   _onSelectedMenuNode = () => {
     const prefix = this.isCompareGraph ? (this.selectedSide === '0' ? NPU_PREFIX : BENCH_PREFIX) : '';
     const node = prefix + this.selectedMenuNode;
-    console.log('node', node);
     this.set('selectedNode', node);
   }
 
@@ -188,10 +187,8 @@ class legend extends PolymerElement {
       this.set('menuItem', allNodeItems);
     }
     const filterItem = allNodeItems?.filter((item: string) => {
-      console.log('item', item);
       return item.indexOf(this.searchText.trim()) !== -1;
     });
-    console.log(filterItem);
     this.set('menuItem', filterItem);
   }
 }
