@@ -166,7 +166,9 @@ class legend extends PolymerElement {
     const isCompareGraphTemp = this.renderHierarchy.bench?.renderedOpNames.some((name: string) =>
       name.startsWith(BENCH_PREFIX),
     );
-    this.updateStyles(isCompareGraphTemp ? { '--select-border-color': '#0d0d0d' } : { '--select-border-color': 'white' });
+
+    this.updateStyles({ '--select-border-color': isCompareGraphTemp ? '#0d0d0d' : 'white' });
+
     this.set('isCompareGraph', isCompareGraphTemp);
   }
 
@@ -176,7 +178,6 @@ class legend extends PolymerElement {
     this.set('selectedNode', node);
   }
 
-  @observe('searchText')
   _onChangeSearchText() {
     const allNodeItems = this.menu[Number(this.selectedSide)] as Array<string>;
     if (!this.searchText) {
