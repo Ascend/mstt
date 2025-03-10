@@ -23,7 +23,7 @@ import { PolymerElement, html } from '@polymer/polymer';
 import { customElement, property, observe } from '@polymer/decorators';
 import '@vaadin/progress-bar';
 import * as tf_graph_render from '../../../tf_graph_common/render';
-
+import '../tf_search_combox/index';
 @customElement('tf-linkage-search-combox')
 class legend extends PolymerElement {
   static get shadowRootOptions() {
@@ -105,12 +105,12 @@ class legend extends PolymerElement {
           ></vaadin-text-field>
         </div>
         <div class="result">
-          <vaadin-combo-box
+          <tf-search-combox
             label="节点列表([[menuItem.length]])"
             items="[[menuItem]]"
-            value="{{selectedMenuNode}}"
-            on-change="_onSelectedMenuNode"
-          ></vaadin-combo-box>
+            selected-value="{{selectedMenuNode}}"
+            on-select-change="[[_onSelectedMenuNode]]"
+          ></tf-search-combox>
         </div>
       </div>
     `;
@@ -174,9 +174,10 @@ class legend extends PolymerElement {
     this.set('isCompareGraph', isCompareGraphTemp);
   }
 
-  _onSelectedMenuNode() {
+  _onSelectedMenuNode = () => {
     const prefix = this.isCompareGraph ? (this.selectedSide === '0' ? NPU_PREFIX : BENCH_PREFIX) : '';
     const node = prefix + this.selectedMenuNode;
+    console.log('node', node);
     this.set('selectedNode', node);
   }
 

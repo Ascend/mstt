@@ -14,9 +14,12 @@
 # limitations under the License.
 # ==============================================================================
 
-import json
 import math
 import os
+import json
+import re
+import stat
+
 from tensorboard.util import tb_logging
 from .global_state import get_global_value, set_global_value
 
@@ -104,10 +107,47 @@ class GraphUtils:
 
     @staticmethod
     def save_data(data, run, tag):
+
+        # 检查 tag 是否为合法文件名
+        if not re.match(r'^[a-zA-Z0-9_\-\.]+$', tag):
+            raise ValueError(
+                f"Invalid tag: {tag}. Tag can only contain alphanumeric characters, underscores, hyphens, and periods.\n"
+                f"无效的标签: {tag}。标签只能包含字母、数字、下划线、连字符和句点。"
+            )
+
+        # 检查 run 目录是否存在，如果不存在则创建
+        if not os.path.exists(run):
+            os.makedirs(run, exist_ok=True)
+
+        # 检查 data 是否为有效的 JSON 可序列化对象
+        try:
+            json.dumps(data, ensure_ascii=False, indent=4)
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"Invalid data: {e}\n" f"无效的数据: {e}")
+
+        # 构建文件路径并标准化
         file_path = os.path.join(run, f"{tag}.vis")
-        file_path = os.path.normpath(file_path)  # 标准化路径
-        with open(file_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, ensure_ascii=False, indent=4)
+        file_path = os.path.normpath(file_path)
+
+        # 检查文件路径是否合法，防止路径遍历攻击
+        if not file_path.startswith(os.path.abspath(run)):
+            raise ValueError(
+                f"Invalid file path: {file_path}. Potential path traversal attack.\n"
+                f"无效的文件路径: {file_path}。可能存在路径遍历攻击。"
+            )
+
+        # 权限校验：检查目录是否有写权限
+        if not os.access(run, os.W_OK):
+            raise PermissionError(f"No write permission for directory: {run}\n" f"目录没有写权限: {run}")
+
+        # 尝试写入文件
+        try:
+            with open(file_path, "w", encoding="utf-8") as file:
+                json.dump(data, file, ensure_ascii=False, indent=4)
+            # 设置文件权限为仅所有者可读写 (0o600)
+            os.chmod(file_path, stat.S_IRUSR | stat.S_IWUSR)
+        except IOError as e:
+            raise IOError(f"Failed to write to file {file_path}: {e}\n" f"写入文件失败 {file_path}: {e}")
 
     @staticmethod
     def remove_prefix(node_data, prefix):

@@ -89,5 +89,8 @@ class GraphService:
 
         run = meta_data.get('run')
         tag = meta_data.get('tag')
-        GraphUtils.save_data(graph_data, run, tag)
+        try:
+            GraphUtils.save_data(graph_data, run, tag)
+        except (ValueError, IOError, PermissionError) as e:
+            return {'success': False, 'error': f"Error: {e}"}
         return {'success': True}
