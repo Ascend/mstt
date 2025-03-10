@@ -49,6 +49,11 @@ class GraphComparator:
         self._postcompare()
 
     def multi_compare(self, multi_yaml_path):
+        """
+        多对多节点比对，需建立数量n与数量m节点之间的映射关系
+        Args:
+            multi_yaml_path: 映射文件路径
+        """
         multi_mapping = MultiMapping.validate_yaml(load_yaml(multi_yaml_path))
         if not multi_mapping:
             logger.warning(
