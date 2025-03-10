@@ -41,10 +41,6 @@ class DataWriter:
         self.cache_construct = {}
         self.cache_debug = {}
         self.MindsporeDataProcessor = MindsporeDataProcessor
-
-        # 预分配统计值 buffer，注意这里以 float32 为例，且数据仍在 NPU 上
-        self.stat_buffer = ms.Tensor(np.zeros((4, self.flush_size), dtype=np.float32))
-        self.stat_buffer_index = 0
         self.stat_stack_list = []
 
     @staticmethod
@@ -57,7 +53,7 @@ class DataWriter:
             spawn_writer = csv.writer(csv_file)
             if not is_exists:
                 spawn_writer.writerow(result_header)
-            spawn_writer.writerows([result, ])
+            spawn_writer.writerows([result,])
         is_new_file = not is_exists
         if is_new_file:
             change_mode(file_path, FileCheckConst.DATA_FILE_AUTHORITY)
