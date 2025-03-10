@@ -27,6 +27,8 @@ class Const:
 
     ipv4_pattern = "([1-9]?\d|1\d{2}|2[0-4]\d|25[0-5])(\.([1-9]?\d|1\d{2}|2[0-4]\d|25[0-5])){3}$"
     SEP = "."
+    COLON = ":"
+    DOUBLE_SLASH = "//"
     REGEX_PREFIX_MAX_LENGTH = 20
     REGEX_PREFIX_PATTERN = r"^[a-zA-Z0-9_-]+$"
     REGEX_FORWARD_BACKWARD = r'\.(forward|backward)\.'
@@ -206,12 +208,14 @@ class Const:
     TORCH_FLOAT32 = "torch.float32"
     TORCH_BFLOAT16 = "torch.bfloat16"
 
+    TYPE = 'type'
     DTYPE = 'dtype'
     SHAPE = 'shape'
     MAX = 'Max'
     MIN = 'Min'
     MEAN = 'Mean'
     NORM = 'Norm'
+    DATA_NAME = 'data_name'
 
     CODE_STACK = 'Code Stack'
     OP_NAME = 'Op Name'
@@ -223,6 +227,9 @@ class Const:
     # 分隔符常量
     SCOPE_SEPARATOR = "/"
     REPLACEMENT_CHARACTER = "_"
+
+    FORWARD_PATTERN = SEP + FORWARD + SEP
+    BACKWARD_PATTERN = SEP + BACKWARD + SEP
 
     OPTIMIZER = "optimizer"
     CLIP_GRAD = "clip_grad"
@@ -450,13 +457,10 @@ class CompareConst:
                              MAX_RELATIVE_ERR, MIN_RELATIVE_ERR, MEAN_RELATIVE_ERR, NORM_RELATIVE_ERR]
 
     # dtype match
-    MS_TYPE = [
-        [Const.FLOAT16, Const.FLOAT32], [Const.FLOAT32, Const.FLOAT16],
-        [Const.FLOAT16, Const.BFLOAT16], [Const.BFLOAT16, Const.FLOAT16]
-    ]
-    TORCH_TYPE = [
-        [Const.TORCH_FLOAT16, Const.TORCH_FLOAT32], [Const.TORCH_FLOAT32, Const.TORCH_FLOAT16],
-        [Const.TORCH_FLOAT16, Const.TORCH_BFLOAT16], [Const.TORCH_BFLOAT16, Const.TORCH_FLOAT16]
+
+    DTYPE_MATCH_GROUPS = [
+        {Const.FLOAT16, Const.FLOAT32, Const.BFLOAT16},
+        {Const.TORCH_FLOAT16, Const.TORCH_FLOAT32, Const.TORCH_BFLOAT16}
     ]
 
     # read_op
@@ -707,3 +711,33 @@ class MonitorConst:
     CSV = "csv"
     API = "api"
     HEADER_NAME = 'name'
+
+
+class DistributedCheckConst:
+    API_FULL_NAME = "api_full_name"
+    API_NAME = "api_name"
+    GROUP = "group"
+    GROUP_RANKS = "group_ranks"
+    GROUP_INDEX = "group_index"
+    SRC = "src"
+    SRC_INDEX = "src_index"
+    TORCH_PROCESS_GROUP = "torch.ProcessGroup"
+    ALL_ARGS = "all_args"
+    ALL_KWARGS = "all_kwargs"
+    RESULT_FILE_PATH = "result_file_path"
+    BENCHMARK_RESULT = "benchmark_result"
+    MASTER_IP = "master_ip"
+    MASTER_PORT = "master_port"
+    WORLD_SIZE = "world_size"
+    HCCL = "hccl"
+    TCP = "tcp"
+    BROADCAST = "broadcast"
+    BROADCAST_SRC_INDEX = 1
+    FIRST_TENSOR_INDEX = 0
+    API_ARGS_INDEX = {
+        "broadcast": {
+            "group": 2,
+            "src": 1
+        }
+    }
+    
