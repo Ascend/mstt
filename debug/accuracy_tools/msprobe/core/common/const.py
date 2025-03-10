@@ -638,7 +638,7 @@ class DistributedCheckConst:
     GROUP_INDEX = "group_index"
     SRC = "src"
     SRC_INDEX = "src_index"
-    OP= "op"
+    OP = "op"
     SCATTER_LIST = "scatter_list"
     TORCH_PROCESS_GROUP = "torch.ProcessGroup"
     ALL_ARGS = "all_args"
