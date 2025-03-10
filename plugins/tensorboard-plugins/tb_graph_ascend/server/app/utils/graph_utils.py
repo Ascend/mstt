@@ -21,7 +21,7 @@ import re
 import stat
 
 from tensorboard.util import tb_logging
-from .global_state import get_global_value, set_global_value
+from .global_state import get_global_value, set_global_value, FILE_NAME_REGEX
 
 logger = tb_logging.get_logger()
 MAX_FILE_SIZE = 1024 * 1024 * 1024  # 最大文件大小限制为1GB
@@ -109,20 +109,21 @@ class GraphUtils:
     def save_data(data, run, tag):
 
         # 检查 tag 是否为合法文件名
-        if not re.match(r'^[a-zA-Z0-9_\-\.]+$', tag):
-            raise ValueError(
-                f"Invalid tag: {tag}. \n" f"无效的标签: {tag}。标签只能包含字母、数字、下划线、连字符和句点。"
-            )
+        if not re.match(FILE_NAME_REGEX, tag):
+            raise ValueError(f"Invalid tag: {tag}.") from e
 
         # 检查 run 目录是否存在，如果不存在则创建
         if not os.path.exists(run):
-            os.makedirs(run, exist_ok=True)
+            try:
+                os.makedirs(run, exist_ok=True)
+            except OSError as e:
+                raise PermissionError(f"Failed to create directory: {run}. Error: {e}\n") from e
 
         # 检查 data 是否为有效的 JSON 可序列化对象
         try:
             json.dumps(data, ensure_ascii=False, indent=4)
         except (TypeError, ValueError) as e:
-            raise ValueError(f"Invalid data: {e}\n" f"无效的数据: {e}") from e
+            raise ValueError(f"Invalid data: {e}") from e
 
         # 构建文件路径并标准化
         file_path = os.path.join(run, f"{tag}.vis")
@@ -130,14 +131,11 @@ class GraphUtils:
 
         # 检查文件路径是否合法，防止路径遍历攻击
         if not file_path.startswith(os.path.abspath(run)):
-            raise ValueError(
-                f"Invalid file path: {file_path}. Potential path traversal attack.\n"
-                f"无效的文件路径: {file_path}。可能存在路径遍历攻击。"
-            )
+            raise ValueError(f"Invalid file path: {file_path}. Potential path traversal attack.\n")
 
         # 权限校验：检查目录是否有写权限
         if not os.access(run, os.W_OK):
-            raise PermissionError(f"No write permission for directory: {run}\n" f"目录没有写权限: {run}") from e
+            raise PermissionError(f"No write permission for directory: {run}\n") from e
 
         # 尝试写入文件
         try:
@@ -146,7 +144,7 @@ class GraphUtils:
             # 设置文件权限为仅所有者可读写 (0o600)
             os.chmod(file_path, stat.S_IRUSR | stat.S_IWUSR)
         except IOError as e:
-            raise IOError(f"Failed to write to file {file_path}: {e}\n" f"写入文件失败 {file_path}: {e}") from e
+            raise IOError(f"Failed to write to file {file_path}: {e}\n") from e
 
     @staticmethod
     def remove_prefix(node_data, prefix):

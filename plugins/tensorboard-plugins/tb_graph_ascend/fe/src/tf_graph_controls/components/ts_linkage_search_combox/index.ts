@@ -166,11 +166,7 @@ class legend extends PolymerElement {
     const isCompareGraphTemp = this.renderHierarchy.bench?.renderedOpNames.some((name: string) =>
       name.startsWith(BENCH_PREFIX),
     );
-    if (!isCompareGraphTemp) {
-      this.updateStyles({ '--select-border-color': 'white' });
-    } else {
-      this.updateStyles({ '--select-border-color': '#0d0d0d' });
-    }
+    this.updateStyles(isCompareGraphTemp ? { '--select-border-color': '#0d0d0d' } : { '--select-border-color': 'white' });
     this.set('isCompareGraph', isCompareGraphTemp);
   }
 
