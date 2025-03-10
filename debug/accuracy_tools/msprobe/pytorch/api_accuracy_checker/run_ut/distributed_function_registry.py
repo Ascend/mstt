@@ -18,9 +18,11 @@
 from typing import Callable
 
 from msprobe.pytorch.api_accuracy_checker.run_ut.distributed_bench_function import \
-    mock_broadcast
+    mock_broadcast, mock_reduce, mock_scatter, mock_all_gather, mock_all_to_all, \
+    mock_all_to_all_single
 from msprobe.pytorch.api_accuracy_checker.run_ut.distributed_compare_function import \
-    compare_broadcast
+    compare_broadcast, compare_all_reduce, compare_scatter, \
+    compare_all_gather, compare_all_to_all, compare_all_to_all_single
 from msprobe.core.common.const import DistributedCheckConst
 
 
@@ -28,6 +30,9 @@ class DistributedFunctionRegistry:
     def __init__(self):
         self.compare_functions = {}
         self.bench_functions = {}
+        self.support_api_list = [DistributedCheckConst.BROADCAST, DistributedCheckConst.ALL_REDUCE,
+                                 DistributedCheckConst.SCATTER, DistributedCheckConst.ALL_GATHER,
+                                 DistributedCheckConst.ALL_TO_ALL, DistributedCheckConst.ALL_TO_ALL_SINGLE]
         
     def register_compare_function(self, api_name: str, function: Callable):
         self.compare_functions[api_name] = function
@@ -49,4 +54,13 @@ class DistributedFunctionRegistry:
 distributed_func_registry = DistributedFunctionRegistry()
 distributed_func_registry.register_bench_function(DistributedCheckConst.BROADCAST, mock_broadcast)
 distributed_func_registry.register_compare_function(DistributedCheckConst.BROADCAST, compare_broadcast)
-
+distributed_func_registry.register_bench_function(DistributedCheckConst.ALL_REDUCE, mock_reduce)
+distributed_func_registry.register_compare_function(DistributedCheckConst.ALL_REDUCE, compare_all_reduce)
+distributed_func_registry.register_bench_function(DistributedCheckConst.SCATTER, mock_scatter)
+distributed_func_registry.register_compare_function(DistributedCheckConst.SCATTER, compare_scatter)
+distributed_func_registry.register_bench_function(DistributedCheckConst.ALL_GATHER, mock_all_gather)
+distributed_func_registry.register_compare_function(DistributedCheckConst.ALL_GATHER, compare_all_gather)
+distributed_func_registry.register_bench_function(DistributedCheckConst.ALL_TO_ALL, mock_all_to_all)
+distributed_func_registry.register_compare_function(DistributedCheckConst.ALL_TO_ALL, compare_all_to_all)
+distributed_func_registry.register_bench_function(DistributedCheckConst.ALL_TO_ALL_SINGLE, mock_all_to_all_single)
+distributed_func_registry.register_compare_function(DistributedCheckConst.ALL_TO_ALL_SINGLE, compare_all_to_all_single)
