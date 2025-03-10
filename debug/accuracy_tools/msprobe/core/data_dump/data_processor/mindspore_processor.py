@@ -163,7 +163,7 @@ class MindsporeDataProcessor(BaseDataProcessor):
         }
 
         # 如果配置了延迟 CPU 搬运，则将统计值存入全局 buffer，并返回占位索引
-        if tensor_atat.stack_tensor_stat is None:
+        if tensor_stat.stack_tensor_stat is None:
             stat_values = [
                 tensor_stat.max,
                 tensor_stat.min,
