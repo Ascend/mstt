@@ -22,6 +22,8 @@ from msprobe.core.common.const import Const, FileCheckConst
 from msprobe.core.common.file_utils import change_mode, FileOpen, save_json, load_json
 from msprobe.core.common.log import logger
 from msprobe.core.common.exceptions import MsprobeException
+from msprobe.core.data_dump.data_processor.mindspore_processor import MindsporeDataProcessor
+import mindspore as ms
 
 
 class DataWriter:
@@ -38,6 +40,12 @@ class DataWriter:
         self.cache_stack = {}
         self.cache_construct = {}
         self.cache_debug = {}
+        self.MindsporeDataProcessor = MindsporeDataProcessor
+
+        # 预分配统计值 buffer，注意这里以 float32 为例，且数据仍在 NPU 上
+        self.stat_buffer = ms.Tensor(np.zeros((4, self.flush_size), dtype=np.float32))
+        self.stat_buffer_index = 0
+        self.stat_stack_list = []
 
     @staticmethod
     def write_data_to_csv(result: list, result_header: tuple, file_path: str):
@@ -49,7 +57,7 @@ class DataWriter:
             spawn_writer = csv.writer(csv_file)
             if not is_exists:
                 spawn_writer.writerow(result_header)
-            spawn_writer.writerows([result,])
+            spawn_writer.writerows([result, ])
         is_new_file = not is_exists
         if is_new_file:
             change_mode(file_path, FileCheckConst.DATA_FILE_AUTHORITY)
@@ -126,7 +134,37 @@ class DataWriter:
     def write_debug_info_json(self, file_path):
         save_json(file_path, self.cache_debug, indent=1)
 
+    def append_stat_to_buffer(self, stat_vector):
+        """
+        直接使用 Python list 存储 stat_vector,
+        将 stat_vector 存入 self.stat_stack_list 的方式
+        """
+        # stat_vector 是一个已经经过 ensure_nonzero_rank 包裹的 tensor 列表，形如 [max, min, mean, norm]
+        self.stat_stack_list.append(stat_vector)
+        return len(self.stat_stack_list) - 1
+
+    def flush_stat_stack(self):
+        """
+        在 flush 阶段，将所有存储的统计值从设备搬到 CPU，
+        这里返回一个列表，每个元素是 [Max, Min, Mean, Norm] 的数值列表
+        """
+        if not self.stat_stack_list:
+            return []
+        result = [
+            [
+                x.asnumpy().tolist() if hasattr(x, "asnumpy") else x
+                for x in stat_values
+            ]
+            for stat_values in self.stat_stack_list
+        ]
+        self.stat_stack_list = []
+        return result
+
     def write_json(self):
+        # 在写 JSON 前，统一获取统计值
+        stat_result = self.flush_stat_stack()
+        # 遍历 cache_data，将占位符替换为最终统计值
+        self._replace_stat_placeholders(self.cache_data, stat_result)
         if self.cache_data:
             self.write_data_json(self.dump_file_path)
         if self.cache_stack:
@@ -135,6 +173,32 @@ class DataWriter:
             self.write_construct_info_json(self.construct_file_path)
         if self.cache_debug:
             self.write_debug_info_json(self.debug_file_path)
+
+    def _replace_stat_placeholders(self, data, stat_result):
+        """
+        递归搜索 data 中所有包含 'tensor_stat_index' 键的字典，
+        用 stat_result 中对应下标的统计值替换，并删除占位键。
+        同时打印调试信息，帮助检查哪些占位索引越界了。
+        """
+        if isinstance(data, dict):
+            for key, value in list(data.items()):
+                if key == "tensor_stat_index" and isinstance(value, int):
+                    idx = value
+                    # 打印当前占位索引和统计列表长度
+                    print(f"DEBUG: Found tensor_stat_index = {idx}, stat_result length = {len(stat_result)}")
+                    if idx < len(stat_result):
+                        stat_values = stat_result[idx]
+                        print(f"DEBUG: Replacing index {idx} with values: {stat_values}")
+                        data["Max"], data["Min"], data["Mean"], data["Norm"] = stat_values
+                    else:
+                        print(f"ERROR: Index out of range! idx = {idx}, but stat_result length = {len(stat_result)}")
+                        data["Max"], data["Min"], data["Mean"], data["Norm"] = None, None, None, None
+                    del data["tensor_stat_index"]
+                else:
+                    self._replace_stat_placeholders(value, stat_result)
+        elif isinstance(data, list):
+            for item in data:
+                self._replace_stat_placeholders(item, stat_result)
 
     def fill_stack_tensor_data(self):
         self.process_stat_data_recursive(self.cache_data)

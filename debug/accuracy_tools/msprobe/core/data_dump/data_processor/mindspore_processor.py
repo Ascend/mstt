@@ -44,6 +44,8 @@ class MindsporeDataProcessor(BaseDataProcessor):
             "dtype": self.analyze_dtype_in_kwargs
         }
         self._async_dump_cache = {}
+        self.stat_stack_list = []
+        self.config.use_delayed_cpu_transfer = True
 
     @staticmethod
     def get_md5_for_tensor(x):
@@ -60,11 +62,11 @@ class MindsporeDataProcessor(BaseDataProcessor):
     def get_stat_info_sync(data):
         tensor_stat = TensorStatInfo()
         if data.dtype == ms.bool_:
-            data_np = data.asnumpy()
-            tensor_stat.max = np.max(data_np).item()
-            tensor_stat.min = np.min(data_np).item()
+            # 如果是 bool 类型，可以直接用算子在 NPU 上运算
+            tensor_stat.max = ops.ReduceMax()(data)
+            tensor_stat.min = ops.ReduceMin()(data)
         elif not data.shape:
-            tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data.item()
+            tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data
         elif data.dtype == ms.complex64 or data.dtype == ms.complex128:
             data_abs = np.abs(data.asnumpy())
             tensor_stat.max = np.max(data_abs).item()
@@ -72,6 +74,7 @@ class MindsporeDataProcessor(BaseDataProcessor):
             tensor_stat.mean = np.mean(data_abs).item()
             tensor_stat.norm = np.linalg.norm(data_abs).item()
         else:
+            # 对于其它数据，确保为浮点类型（避免立即搬运到 CPU）
             if not ops.is_floating_point(data) or data.dtype == ms.float64:
                 data = data.to(ms.float32)
             api_register.norm_inner_op_set_ori_func()
@@ -82,10 +85,10 @@ class MindsporeDataProcessor(BaseDataProcessor):
                 get_norm_value = api_register.mint_ops_ori_attr.get("norm", mint.norm)
             else:
                 get_norm_value = api_register.functional_ori_attr.get("norm", ops.norm)
-            tensor_stat.max = get_max_value(data).item()
-            tensor_stat.min = get_min_value(data).item()
-            tensor_stat.mean = get_mean_value(data).item()
-            tensor_stat.norm = get_norm_value(data).item()
+            tensor_stat.max = get_max_value(data)
+            tensor_stat.min = get_min_value(data)
+            tensor_stat.mean = get_mean_value(data)
+            tensor_stat.norm = get_norm_value(data)
             api_register.norm_inner_op_set_hook_func()
         return tensor_stat
 
@@ -159,13 +162,24 @@ class MindsporeDataProcessor(BaseDataProcessor):
             'shape': tensor.shape
         }
 
-        if tensor_stat.stack_tensor_stat is None:
+        # 如果配置了延迟 CPU 搬运，则将统计值存入全局 buffer，并返回占位索引
+        if self.config.use_delayed_cpu_transfer:
+            stat_values = [
+                tensor_stat.max,
+                tensor_stat.min,
+                tensor_stat.mean,
+                tensor_stat.norm
+            ]
+
+            placeholder_index = self.data_writer.append_stat_to_buffer(stat_values)
+
+            tensor_json.update({"tensor_stat_index": placeholder_index})
+        else:
+            # 原有逻辑，立即转换成 CPU 数值（调用 transfer_type 会执行 .item()）
             tensor_json.update({'Max': self.transfer_type(tensor_stat.max)})
             tensor_json.update({'Min': self.transfer_type(tensor_stat.min)})
             tensor_json.update({'Mean': self.transfer_type(tensor_stat.mean)})
             tensor_json.update({'Norm': self.transfer_type(tensor_stat.norm)})
-        else:
-            tensor_json.update({'tensor_stat': tensor_stat.stack_tensor_stat})
         if self.config.summary_mode == Const.MD5 and not self.config.async_dump:
             tensor_md5 = self.get_md5_for_tensor(tensor)
             tensor_json.update({Const.MD5: tensor_md5})
@@ -191,7 +205,7 @@ class TensorDataProcessor(MindsporeDataProcessor):
         else:
             save_tensor_as_npy(tensor, file_path)
         return single_arg
-    
+
     def _analyze_numpy(self, ndarray, suffix):
         dump_data_name, file_path = self.get_save_file_path(suffix)
         save_npy(ndarray, file_path)
