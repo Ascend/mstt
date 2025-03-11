@@ -16,7 +16,7 @@ limitations under the License.
  * Package for the Render Hierarchy for TensorFlow graph.
  */
 import * as d3 from 'd3';
-import { graphlib } from '@dagrejs/dagre';
+import { graphlib } from 'dagre';
 import * as _ from 'lodash';
 import { NPU_PREFIX, BENCH_PREFIX, EDGE_WIDTH_SIZE_BASED_SCALE } from './common';
 import * as tf_graph from './graph';
