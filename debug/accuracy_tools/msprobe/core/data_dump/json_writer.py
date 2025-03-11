@@ -158,7 +158,8 @@ class DataWriter:
         # 在写 JSON 前，统一获取统计值
         stat_result = self.flush_stat_stack()
         # 遍历 cache_data，将占位符替换为最终统计值
-        self._replace_stat_placeholders(self.cache_data, stat_result)
+        if stat_result:
+            self._replace_stat_placeholders(self.cache_data, stat_result)
         if self.cache_data:
             self.write_data_json(self.dump_file_path)
         if self.cache_stack:
@@ -172,7 +173,6 @@ class DataWriter:
         """
         递归搜索 data 中所有包含 'tensor_stat_index' 键的字典，
         用 stat_result 中对应下标的统计值替换，并删除占位键。
-        同时打印调试信息，帮助检查哪些占位索引越界了。
         """
         if isinstance(data, dict):
             for key, value in list(data.items()):
