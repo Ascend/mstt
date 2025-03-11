@@ -62,7 +62,7 @@ functions_map = {
     DistributedCheckConst.SCATTER: (mock_scatter, compare_scatter),
     DistributedCheckConst.ALL_GATHER: (mock_all_gather, compare_all_gather),
     DistributedCheckConst.ALL_TO_ALL: (mock_all_to_all, compare_all_to_all),
-    DistributedCheckConst.ALL_TO_ALL_SINGLE: (mock_all_to_all_single, compare_all_to_all_single),
+    DistributedCheckConst.ALL_TO_ALL_SINGLE: (mock_all_to_all_single, compare_all_to_all_single)
 }
 distributed_func_registry = DistributedFunctionRegistry()
 distributed_func_registry.register_functions(functions_map)
