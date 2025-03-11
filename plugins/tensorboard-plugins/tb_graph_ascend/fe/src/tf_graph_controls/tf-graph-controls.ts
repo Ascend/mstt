@@ -584,6 +584,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         unmatched="[[unmatched]]"
         render-hierarchy="[[renderHierarchy]]"
         colors="[[colors]]"
+        overflowcheck="[[overflowcheck]]"
         selected-node="{{selectedNode}}"
         selection="[[selection]]"
         colorset="[[colorset]]"
@@ -681,6 +682,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   // 颜色图例
   @property({ type: Object })
   colorset;
+
+  // 溢出检测标志
+  @property({ type: Boolean })
+  overflowcheck;
 
   // 节点匹配，未匹配部分节点
   @property({ type: Object })
