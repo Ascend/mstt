@@ -641,7 +641,8 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   @property({ type: Number })
   _selectedMicroStep: number = -1;
   _selectedStep: number = -1;
-  @property({ type: Object, observer: '_newMenu' })
+
+  @property({ type: Object })
   microsteps: any;
   steplist: any;
 
@@ -854,38 +855,5 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       });
       document.dispatchEvent(event);
     }
-  }
-  _getdata(this, event) {
-    const { batch, step } = this.selection;
-    var nodeName = event.currentTarget.getAttribute('id');
-    if (nodeName !== 'root') {
-      this.triggerMenuExpandEvent(nodeName);
-    }
-    const run = this.datasets[this._selectedRunIndex].name;
-    const tag = this.datasets[this._selectedRunIndex].tags[this._selectedTagIndex].tag;
-    const params = new URLSearchParams();
-    params.set('run', run);
-    if (tag) params.set('tag', tag);
-    params.set('node', nodeName);
-    params.set('batch', String(batch === -1 ? -1 : batch - 1));
-    params.set('step', String(step === -1 ? -1 : step - 1));
-    const subnode_list = 'subgraph?' + String(params);
-    fetchPbTxt(subnode_list).then((arrayBuffer: ArrayBuffer) => {
-      parseGraphPbTxt(arrayBuffer).then((graphDef) => {
-        return graphDef;
-      });
-    });
-  }
-  _newMenu() {
-    let menubox;
-    menubox = this.shadowRoot?.getElementById('menubox');
-    menubox.innerHTML = '';
-    const summary = document.createElement('summary');
-    const detail = document.createElement('details');
-    summary.id = 'root';
-    summary.textContent = 'Root';
-    summary.addEventListener('click', this._getdata.bind(this));
-    detail.appendChild(summary);
-    menubox?.appendChild(detail);
   }
 }
