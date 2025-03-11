@@ -392,14 +392,14 @@ def load_json(json_path):
 def save_json(json_path, data, indent=None, mode="w"):
     check_path_before_create(json_path)
     json_path = os.path.realpath(json_path)
-    try:
-        with FileOpen(json_path, mode) as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
-            json.dump(data, f, indent=indent)
-            fcntl.flock(f, fcntl.LOCK_UN)
-    except Exception as e:
-        logger.error(f'Save json file "{os.path.basename(json_path)}" failed.')
-        raise RuntimeError(f"Save json file {json_path} failed.") from e
+    # try:
+    with FileOpen(json_path, mode) as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        json.dump(data, f, indent=indent)
+        fcntl.flock(f, fcntl.LOCK_UN)
+    # except Exception as e:
+    #     logger.error(f'Save json file "{os.path.basename(json_path)}" failed.')
+    #     raise RuntimeError(f"Save json file {json_path} failed.") from e
     change_mode(json_path, FileCheckConst.DATA_FILE_AUTHORITY)
 
 
