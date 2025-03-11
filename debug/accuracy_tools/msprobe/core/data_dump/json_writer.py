@@ -178,14 +178,10 @@ class DataWriter:
             for key, value in list(data.items()):
                 if key == "tensor_stat_index" and isinstance(value, int):
                     idx = value
-                    # 打印当前占位索引和统计列表长度
-                    print(f"DEBUG: Found tensor_stat_index = {idx}, stat_result length = {len(stat_result)}")
                     if idx < len(stat_result):
                         stat_values = stat_result[idx]
-                        print(f"DEBUG: Replacing index {idx} with values: {stat_values}")
                         data["Max"], data["Min"], data["Mean"], data["Norm"] = stat_values
                     else:
-                        print(f"ERROR: Index out of range! idx = {idx}, but stat_result length = {len(stat_result)}")
                         data["Max"], data["Min"], data["Mean"], data["Norm"] = None, None, None, None
                     del data["tensor_stat_index"]
                 else:
