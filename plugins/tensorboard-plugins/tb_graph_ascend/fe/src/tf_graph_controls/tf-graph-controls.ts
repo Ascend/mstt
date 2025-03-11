@@ -594,13 +594,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         selected-node="{{selectedNode}}"
         selection="[[selection]]"
       ></tf-manual-match>
-      <vaadin-details class="vaadin-details" summary="节点目录" opened>
-        <div id="menubox" class="directory-list">
-          <details>
-            <summary id="root" on-click="_getdata">Root</summary>
-          </details>
-        </div>
-      </vaadin-details>
     </div>
   `;
   // 核心part
