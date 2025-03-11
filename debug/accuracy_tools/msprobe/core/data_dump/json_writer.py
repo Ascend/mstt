@@ -23,7 +23,6 @@ from msprobe.core.common.file_utils import change_mode, FileOpen, save_json, loa
 from msprobe.core.common.log import logger
 from msprobe.core.common.exceptions import MsprobeException
 from msprobe.core.data_dump.data_processor.mindspore_processor import MindsporeDataProcessor
-import mindspore as ms
 
 
 class DataWriter:
@@ -40,7 +39,6 @@ class DataWriter:
         self.cache_stack = {}
         self.cache_construct = {}
         self.cache_debug = {}
-        self.MindsporeDataProcessor = MindsporeDataProcessor
         self.stat_stack_list = []
 
     @staticmethod
