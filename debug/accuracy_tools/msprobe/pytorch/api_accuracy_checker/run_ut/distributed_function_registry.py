@@ -56,7 +56,7 @@ class DistributedFunctionRegistry:
         return self.bench_functions.get(api_name)
 
 
-functions_dict = {
+functions_map = {
     DistributedCheckConst.BROADCAST: (mock_broadcast, compare_broadcast),
     DistributedCheckConst.ALL_REDUCE: (mock_reduce, compare_all_reduce),
     DistributedCheckConst.SCATTER: (mock_scatter, compare_scatter),
@@ -65,4 +65,4 @@ functions_dict = {
     DistributedCheckConst.ALL_TO_ALL_SINGLE: (mock_all_to_all_single, compare_all_to_all_single),
 }
 distributed_func_registry = DistributedFunctionRegistry()
-distributed_func_registry.register_functions(functions_dict)
+distributed_func_registry.register_functions(functions_map)
