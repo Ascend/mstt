@@ -213,6 +213,7 @@ def run_hccl(rank, distributed_config):
     device_args, _ = generate_device_params(rank_args, rank_kwargs, False, api_name)
     logger.info("Start to check distributed api {} in rank {}.".format(api_full_name, local_rank))
     distributed_func.get(api_name)(*device_args)
+    dist.barrier()
     if api_name in special_rank_api_list:
         local_rank = rank
     compare_function = distributed_func_registry.get_compare_function(api_name)
