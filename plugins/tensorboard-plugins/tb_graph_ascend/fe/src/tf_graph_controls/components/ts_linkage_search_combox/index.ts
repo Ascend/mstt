@@ -17,6 +17,7 @@
 import '@vaadin/button';
 import '@vaadin/details';
 import '@vaadin/combo-box';
+import '@vaadin/vaadin-select';
 import '@vaadin/text-field';
 import { NPU_PREFIX, BENCH_PREFIX } from '../../../tf_graph_common/common';
 import { PolymerElement, html } from '@polymer/polymer';
@@ -98,7 +99,7 @@ class legend extends PolymerElement {
             value="{{selectedSide}}"
           ></vaadin-select>
           <vaadin-text-field
-            label="模糊搜索"
+            label="节点搜索"
             value="{{searchText}}"
             on-change="_onChangeSearchText"
             clear-button-visible
@@ -166,32 +167,28 @@ class legend extends PolymerElement {
     const isCompareGraphTemp = this.renderHierarchy.bench?.renderedOpNames.some((name: string) =>
       name.startsWith(BENCH_PREFIX),
     );
-    if (!isCompareGraphTemp) {
-      this.updateStyles({ '--select-border-color': 'white' });
-    } else {
-      this.updateStyles({ '--select-border-color': '#0d0d0d' });
-    }
+    this.updateStyles({ '--select-border-color': isCompareGraphTemp ? '#0d0d0d' : 'white' });
     this.set('isCompareGraph', isCompareGraphTemp);
   }
+
 
   _onSelectedMenuNode = () => {
     const prefix = this.isCompareGraph ? (this.selectedSide === '0' ? NPU_PREFIX : BENCH_PREFIX) : '';
     const node = prefix + this.selectedMenuNode;
-    console.log('node', node);
     this.set('selectedNode', node);
   }
 
-  @observe('searchText')
   _onChangeSearchText() {
     const allNodeItems = this.menu[Number(this.selectedSide)] as Array<string>;
     if (!this.searchText) {
       this.set('menuItem', allNodeItems);
+      return
     }
+    const searchTextLower = this.searchText.trim().toLowerCase(); // 将搜索文本转换为小写
     const filterItem = allNodeItems?.filter((item: string) => {
-      console.log('item', item);
-      return item.indexOf(this.searchText.trim()) !== -1;
+      return item.toLowerCase().indexOf(searchTextLower) !== -1; // 将目标文本转换为小写
     });
-    console.log(filterItem);
+    this.set('selectedMenuNode', '');
     this.set('menuItem', filterItem);
   }
 }
