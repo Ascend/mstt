@@ -20,6 +20,19 @@ import torch
 from msprobe.core.common.const import DistributedCheckConst
 from msprobe.pytorch.api_accuracy_checker.common.utils import check_object_type
 from msprobe.pytorch.api_accuracy_checker.run_ut.run_ut_utils import get_distributed_args
+from msprobe.pytorch.api_accuracy_checker.compare.algorithm import reduce_sum, reduce_product, reduce_min, \
+    reduce_max, reduce_band, reduce_bor, reduce_bxor
+
+
+reduce_ops = {
+    DistributedCheckConst.REDOPTYPE_SUM: reduce_sum,
+    DistributedCheckConst.REDOPTYPE_PRODUCT: reduce_product,
+    DistributedCheckConst.REDOPTYPE_MIN: reduce_min,
+    DistributedCheckConst.REDOPTYPE_MAX: reduce_max,
+    DistributedCheckConst.REDOPTYPE_BAND: reduce_band,
+    DistributedCheckConst.REDOPTYPE_BOR: reduce_bor,
+    DistributedCheckConst.REDOPTYPE_BXOR: reduce_bxor,
+}
 
 
 def mock_broadcast(api_name, input_args, input_kwargs):
@@ -55,30 +68,10 @@ def mock_reduce(api_name, input_args, input_kwargs):
     reduce_tensor = None
     if not tensors:
         return reduce_tensor
-    if reduce_op == DistributedCheckConst.RedOpType_SUM:
-        reduce_tensor = torch.stack(tensors).sum(dim=0)
-    elif reduce_op == DistributedCheckConst.RedOpType_PRODUCT:
-        reduce_tensor = torch.stack(tensors).prod(dim=0)
-    elif reduce_op == DistributedCheckConst.RedOpType_MIN:
-        reduce_tensor = torch.stack(tensors).min(dim=0).values
-    elif reduce_op == DistributedCheckConst.RedOpType_MAX:
-        reduce_tensor = torch.stack(tensors).max(dim=0).values
-    elif reduce_op == DistributedCheckConst.RedOpType_BAND:
-        reduce_tensor = tensors[0].clone()
-        if len(tensors) > 1:
-            for t in tensors[1:]:
-                reduce_tensor &= t
-    elif reduce_op == DistributedCheckConst.RedOpType_BOR:
-        reduce_tensor = tensors[0].clone()
-        if len(tensors) > 1:
-            for t in tensors[1:]:
-                reduce_tensor |= t
-    elif reduce_op == DistributedCheckConst.RedOpType_BXOR:
-        reduce_tensor = tensors[0].clone()
-        if len(tensors) > 1:
-            for t in tensors[1:]:
-                reduce_tensor ^= t
-        
+    if reduce_op not in reduce_ops:
+        raise ValueError(f"Unsupported reduce operation: {reduce_op}")
+    reduce_tensor = reduce_ops[reduce_op](tensors)
+
     return reduce_tensor
 
 
