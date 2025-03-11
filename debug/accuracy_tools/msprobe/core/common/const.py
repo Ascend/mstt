@@ -744,13 +744,13 @@ class DistributedCheckConst:
     BROADCAST_SRC_INDEX = 1
     FIRST_TENSOR_INDEX = 0
     
-    RedOpType_SUM = "RedOpType.SUM"
-    RedOpType_PRODUCT = "RedOpType.PRODUCT"
-    RedOpType_MIN = "RedOpType.MIN"
-    RedOpType_MAX = "RedOpType.MAX"
-    RedOpType_BAND = "RedOpType.BAND"
-    RedOpType_BOR = "RedOpType.BOR"
-    RedOpType_BXOR = "RedOpType.BXOR"
+    REDOPTYPE_SUM = "RedOpType.SUM"
+    REDOPTYPE_PRODUCT = "RedOpType.PRODUCT"
+    REDOPTYPE_MIN = "RedOpType.MIN"
+    REDOPTYPE_MAX = "RedOpType.MAX"
+    REDOPTYPE_BAND = "RedOpType.BAND"
+    REDOPTYPE_BOR = "RedOpType.BOR"
+    REDOPTYPE_BXOR = "RedOpType.BXOR"
     
     API_ARGS_INDEX = {
         "broadcast": {

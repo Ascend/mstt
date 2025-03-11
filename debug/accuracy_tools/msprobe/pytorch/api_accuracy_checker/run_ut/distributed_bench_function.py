@@ -55,25 +55,25 @@ def mock_reduce(api_name, input_args, input_kwargs):
     reduce_tensor = None
     if not tensors:
         return reduce_tensor
-    if reduce_op == DistributedCheckConst.RedOpType_SUM:
+    if reduce_op == DistributedCheckConst.REDOPTYPE_SUM:
         reduce_tensor = torch.stack(tensors).sum(dim=0)
-    elif reduce_op == DistributedCheckConst.RedOpType_PRODUCT:
+    elif reduce_op == DistributedCheckConst.REDOPTYPE_PRODUCT:
         reduce_tensor = torch.stack(tensors).prod(dim=0)
-    elif reduce_op == DistributedCheckConst.RedOpType_MIN:
+    elif reduce_op == DistributedCheckConst.REDOPTYPE_MIN:
         reduce_tensor = torch.stack(tensors).min(dim=0).values
-    elif reduce_op == DistributedCheckConst.RedOpType_MAX:
+    elif reduce_op == DistributedCheckConst.REDOPTYPE_MAX:
         reduce_tensor = torch.stack(tensors).max(dim=0).values
-    elif reduce_op == DistributedCheckConst.RedOpType_BAND:
+    elif reduce_op == DistributedCheckConst.REDOPTYPE_BAND:
         reduce_tensor = tensors[0].clone()
         if len(tensors) > 1:
             for t in tensors[1:]:
                 reduce_tensor &= t
-    elif reduce_op == DistributedCheckConst.RedOpType_BOR:
+    elif reduce_op == DistributedCheckConst.REDOPTYPE_BOR:
         reduce_tensor = tensors[0].clone()
         if len(tensors) > 1:
             for t in tensors[1:]:
                 reduce_tensor |= t
-    elif reduce_op == DistributedCheckConst.RedOpType_BXOR:
+    elif reduce_op == DistributedCheckConst.REDOPTYPE_BXOR:
         reduce_tensor = tensors[0].clone()
         if len(tensors) > 1:
             for t in tensors[1:]:

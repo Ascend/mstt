@@ -48,7 +48,7 @@ current_time = time.strftime("%Y%m%d%H%M%S")
 RESULT_FILE_NAME = "accuracy_checking_result_" + current_time + ".csv"
 RESULT_CSV_HEADER = [['API_NAME', 'RANK', 'COMPARE_RESULT', 'MESSAGE']]
 DistributedCheckParams = namedtuple("DistributedCheckParams", ["api_full_name", "all_args", "all_kwargs", 
-                                       "group_ranks", "result_file_path", "checker_config"])
+                                                                "group_ranks", "result_file_path", "checker_config"])
 special_rank_api_list = [DistributedCheckConst.SCATTER, 
                          DistributedCheckConst.ALL_TO_ALL, 
                          DistributedCheckConst.ALL_TO_ALL_SINGLE]
