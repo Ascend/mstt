@@ -116,6 +116,7 @@ class GraphUtils:
         if not os.path.exists(run):
             try:
                 os.makedirs(run, exist_ok=True)
+                os.chmod(run, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP)
             except OSError as e:
                 raise PermissionError(f"Failed to create directory: {run}. Error: {e}\n") from e
 
