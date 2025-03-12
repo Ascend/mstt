@@ -132,7 +132,6 @@ class DataWriter:
         直接使用 Python list 存储 stat_vector,
         将 stat_vector 存入 self.stat_stack_list 的方式
         """
-        # stat_vector 是一个已经经过 ensure_nonzero_rank 包裹的 tensor 列表，形如 [max, min, mean, norm]
         self.stat_stack_list.append(stat_vector)
         return len(self.stat_stack_list) - 1
 

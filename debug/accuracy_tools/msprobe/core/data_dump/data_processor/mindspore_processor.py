@@ -258,12 +258,21 @@ class OverflowCheckDataProcessor(MindsporeDataProcessor):
                             f"current overflow times: {self.real_overflow_nums}.")
         self.cached_tensors_and_file_paths = {}
 
+    @staticmethod
+    def convert_to_numpy(self, value):
+        return value.asnumpy() if hasattr(value, "asnumpy") else value
+
     def _analyze_maybe_overflow_tensor(self, tensor_json):
         if self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index']) is None:
             return
-        if ops.isinf(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])):
+        max_value = self.convert_to_numpy(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index']))
+        min_value = self.convert_to_numpy(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']))
+        # if ops.isinf(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])):
+        if np.isinf(max_value) or np.isnan(max_value):
             self.has_overflow = True
-        if ops.isinf(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])):
+
+        # if ops.isinf(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])):
+        if np.isinf(min_value) or np.isnan(min_value):
             self.has_overflow = True
 
     def _analyze_tensor(self, tensor, suffix):
