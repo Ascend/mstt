@@ -207,7 +207,6 @@ def load_infos(args):
             args.version_framework = Version.MindSpeed_LLM_1_0_rc3
         else:
             args.version_profiler = data['version_profiler']
-            args.version_framework = version_parse(data['version'])
         args.model_name = data.get('model_name')
         args.model_size = data.get('model_size')
         if args.pretrain_script_path_search is None:
