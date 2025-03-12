@@ -260,6 +260,7 @@ class DeepSpeedZeroOptimizerStage0Mon(OptimizerMon):
                 monitor.ratio_heatmap_visualizer[name].pre_cal(ratio_dict[name])
         return MVResult(exp_avg=exp_avg_dict, exp_avg_sq=exp_avg_sq_dict, update=update_dict, ratio=ratio_dict)
 
+
 class DeepSpeedZeroOptimizerStage3Mon(OptimizerMon):
     def get_param_index(self, params2name, name2index, torch_opt):
         fp16_groups = torch_opt.fp16_partitioned_groups
