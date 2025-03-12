@@ -136,6 +136,13 @@ class DataWriter:
         self.stat_stack_list.append(stat_vector)
         return len(self.stat_stack_list) - 1
 
+    def get_buffer_values_max(self, index):
+        return self.stat_stack_list[index][0]
+
+    def get_buffer_values_min(self, index):
+        print(f"self.stat_stack_list[index]:{self.stat_stack_list[index]}")
+        return self.stat_stack_list[index][1]
+
     def flush_stat_stack(self):
         """
         在 flush 阶段，将所有存储的统计值从设备搬到 CPU，

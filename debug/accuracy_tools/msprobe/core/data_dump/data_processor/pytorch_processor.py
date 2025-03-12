@@ -65,7 +65,6 @@ class PytorchDataProcessor(BaseDataProcessor):
             "dtype": self.analyze_dtype_in_kwargs
         }
         self._async_dump_cache = {}
-        self.stat_stack_list = []
 
     @staticmethod
     def get_md5_for_tensor(x):
@@ -415,12 +414,15 @@ class OverflowCheckDataProcessor(PytorchDataProcessor):
             raise RuntimeError(f"overflow check failed") from e
 
     def _analyze_maybe_overflow_tensor(self, tensor_json):
-        if tensor_json['Max'] is None or tensor_json['Min'] is None:
+        print(f"tensor_json['tensor_stat_index']:{tensor_json['tensor_stat_index']}")
+        print(f"self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']):{self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])}")
+        print(f"tensor_json:{tensor_json}")
+        if self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index']) is None or self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']) is None :
+
             return
 
-            stat_stack_list
-        self.has_overflow = torch.isinf(tensor_json['Max']) or torch.isnan(tensor_json['Max']) or \
-                            torch.isinf(tensor_json['Min']) or torch.isnan(tensor_json['Min'])
+        self.has_overflow = torch.isinf(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or torch.isnan(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or \
+                            torch.isinf(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])) or torch.isnan(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']))
 
     def _analyze_tensor(self, tensor, suffix):
         dump_data_name, file_path = self.get_save_file_path(suffix)
@@ -433,7 +435,6 @@ class OverflowCheckDataProcessor(PytorchDataProcessor):
         if not self.has_overflow and self.support_inf_nan:
             self._analyze_maybe_overflow_tensor(single_arg)
         return single_arg
-
 
 class FreeBenchmarkDataProcessor(PytorchDataProcessor):
 

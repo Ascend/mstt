@@ -259,11 +259,11 @@ class OverflowCheckDataProcessor(MindsporeDataProcessor):
         self.cached_tensors_and_file_paths = {}
 
     def _analyze_maybe_overflow_tensor(self, tensor_json):
-        if tensor_json['Max'] is None:
+        if self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index']) is None:
             return
-        if np.isinf(tensor_json['Max']) or np.isnan(tensor_json['Max']):
+        if ops.isinf(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])):
             self.has_overflow = True
-        if np.isinf(tensor_json['Min']) or np.isnan(tensor_json['Min']):
+        if ops.isinf(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])):
             self.has_overflow = True
 
     def _analyze_tensor(self, tensor, suffix):
