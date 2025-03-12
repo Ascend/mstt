@@ -100,7 +100,7 @@ class TestGenModellinkPlan(unittest.TestCase):
                     '-cpus', f'{cpus}', '-profiled',
                     os.path.join(ST_DATA_PATH, 'standard_profiled_data', 'llama2-7b'), '-output', save_path]
 
-        patch = mock.patch('mstt.msprof_analyze.tinker.search.arguments.print_args').start()
+        patch = mock.patch('profiler.msprof_analyze.tinker.search.arguments.print_args').start()
         gen_modellink_plan.run(parse_args())
         log_file_path = patch.call_args[0][0].log_file
         log_output = read_file(log_file_path)
