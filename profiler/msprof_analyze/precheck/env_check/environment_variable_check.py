@@ -22,7 +22,7 @@ import yaml
 from msprof_analyze.precheck.distributed_cluster.distributed_cluster_base import DistributedClusterBase
 from msprof_analyze.precheck.common.constant import Constant
 from msprof_analyze.precheck.env_check.environment_check import SoftwareCheck
-from msprof_analyze.precheck.env_check.utils.file import File, FileOpen, FdOpen
+from msprof_analyze.precheck.common.file import File, FileOpen, FdOpen
 
 
 class EnvironmentVariableCheck(SoftwareCheck):
@@ -33,27 +33,29 @@ class EnvironmentVariableCheck(SoftwareCheck):
         self.output_path = args.output
         self.nproc_per_node = args.nproc_per_node
         self.world_size = args.world_size
-        self.nnodes = args.world_size / self.nproc_per_node
+        self.nnodes = args.nnodes
         self.rank = args.rank
         self.node_rank = args.node_rank
         self.local_rank = args.local_rank
         self.no_shared_storage = args.no_shared_storage
 
-        if self.local_rank == 0:
-            self.data_file_path = os.path.join(self.output_path, f"data/{self.CHECK_TYPE}_{self.node_rank}.txt")
-            File.create_file(self.data_file_path)
-            self.logger = logging.getLogger(f"{self.CHECK_TYPE}_node_{self.node_rank}")
+        if self.local_rank != 0:
+            return
+        self.data_file_path = os.path.join(self.output_path, Constant.DATA_DIR, f"{self.CHECK_TYPE}_{self.node_rank}.txt")
+        File.create_file(self.data_file_path)
+        self.logger = logging.getLogger(f"{self.CHECK_TYPE}_node_{self.node_rank}")
 
     def collect(self):
-        if self.local_rank == 0:
-            target_variables = self.__get_target_variables()
-            env_variables = self.__get_env_variables()
-            mismatched = self.__check_env_variables(target_variables, env_variables)
-            self.__log_result(mismatched)
+        if self.local_rank != 0:
+            return
+        target_variables = self.__get_target_variables()
+        env_variables = self.__get_env_variables()
+        mismatched = self.__check_env_variables(target_variables, env_variables)
+        self.__log_result(mismatched)
 
     def analyze(self):
         if self.rank == 0:
-            file_path_list = glob.glob(os.path.join(self.output_path, f"data/{self.CHECK_TYPE}_*.txt"))
+            file_path_list = glob.glob(os.path.join(self.output_path, Constant.DATA_DIR, f"{self.CHECK_TYPE}_*.txt"))
             while len(file_path_list) < self.nnodes:
                 self.logger.info(f"Waiting for other nodes to finish checking Python libraries.")
                 file_path_list = glob.glob(os.path.join(self.output_path, f"data/{self.CHECK_TYPE}_*.txt"))
