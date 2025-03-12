@@ -67,8 +67,9 @@ def find_source_code(location_list: List[List[str]]) -> Tuple[List[str], List]:
                 module_obj_list.append(module_obj)
             except (ImportError, AttributeError):
                 logger.debug('location: %s is error', location, exc_info=True)
-            logger.info(f'Successfully find location {location}')
-            break
+            else:
+                logger.info(f'Successfully find location {location}')
+                break
         else:
             location_text = "\n".join(locations)
             raise RuntimeError(f'The package is not supported in the current version:\n{location_text}')
@@ -212,9 +213,16 @@ def error_free_import():
     module_names = ['modellink', 'mindspeed_llm', 'ascendspeed.megatron_adaptor']
     for module_name in module_names:
         try:
-            __import__(module_name)
+            logger.debug(f'try to import {module_name}')
+            importlib.import_module(module_name)
+            if module_name == 'mindspeed_llm':
+                sys.modules['modellink'] = sys.modules['mindspeed_llm']
+            logger.debug(f'import {module_name} success')
+            break
         except ImportError:
-            pass
+            logger.debug(f'import {module_name} failed', exc_info=True)
+    else:
+        raise RuntimeError(f'No available patch framework')
 
 
 def gen_block_adapter(version, use_mcore_models):

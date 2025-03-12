@@ -16,7 +16,7 @@
 import os
 import sys
 
-from tinker.utils.logger import LOGGER
+from tinker.utils.logger import logger
 
 
 def modellink_import():

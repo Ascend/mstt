@@ -35,8 +35,7 @@ from tinker.framework_adapter.modellink_adapter import get_adapter, ModelLinkAda
 from tinker.megatron_patch.arguments import get_num_layers
 from tinker.megatron_patch.microbatches import rebuild_num_microbatches_calculator
 from tinker.model.block_infos import get_model_block_infos, BlockInfo
-from tinker.model.observation_block import gen_block
-from tinker.utils.logger import init_profile_log, PROFILE_LOGGER
+from tinker.utils.logger import init_profile_log, profile_logger
 from tinker.utils.npu_timer import NPUTimer
 from tinker.utils.profile_args import ProfileArgs
 from tinker.utils.utils import byte_to_mb
@@ -154,7 +153,7 @@ class TinkerProfiler:
         with open(dump_file_path, 'w') as f:
             json.dump(dump_dict, f, indent=4)
 
-    def infer_data_size(self, block_infos: BlockInfo):
+    def infer_data_size(self, block_infos: List[BlockInfo]):
         """
         仅剩余 weight_size 部分的计算逻辑
         :param block_infos:
@@ -185,12 +184,12 @@ class TinkerProfiler:
                 continue
             if "mask" in input_name:
                 inputs[input_name] = (
-                        torch.rand(input_info.shape, requires_grad=input_info.requires_grad, device=input_info.device,
-                                   dtype=input_info.dtype) < 0.5)
+                    torch.rand(input_info.shape, requires_grad=input_info.requires_grad, device=input_info.device,
+                                dtype=input_info.dtype) < 0.5)
             else:
                 inputs[input_name] = (
                     torch.rand(input_info.shape, requires_grad=input_info.requires_grad, device=input_info.device,
-                               dtype=input_info.dtype))
+                                dtype=input_info.dtype))
         return inputs
 
     def get_outputs_and_grads(self, output_tensors):
@@ -215,7 +214,7 @@ class TinkerProfiler:
 
     def profile_block(self, block_info: BlockInfo):
         gc.collect()
-        block = self.adapter.wrap_block(block_info.gen_block())
+        block = self.adapter.wrap_block(block_info.get_block())
         self.adapter.pre_profile_block()
         input_data = self.get_inputs(block_info.name)
 
@@ -373,7 +372,7 @@ class TinkerProfiler:
         if torch.distributed.get_rank() != 0:
             return
         args = self.args
-        PROFILE_LOGGER.info(f"====== PROFILING RESULTS ({self.profile_args.model}{self.profile_args.hint}) ======")
+        profile_logger.info(f"====== PROFILING RESULTS ({self.profile_args.model}{self.profile_args.hint}) ======")
         result_title = ["block_name", "forward-compute", "backward-compute", "input_size", "output_size", "weights",
                         "activations", "fwd_reserved", "bwd_reserved"]
         with open(os.path.join(args.prof_path, self.profile_args.file_name), 'w') as f_result:
@@ -411,7 +410,7 @@ class TinkerProfiler:
             first_input = self._get_first_input()
             block_tensor_map = {}
             for block_info in block_infos:
-                genned_block = block_info.gen_block()
+                genned_block = block_info.get_block()
                 wrapped_block = self.adapter.wrap_block(genned_block)
                 # 拿到当前 block 的 input_tensors_info 和 input_extra_tensors_info
                 input_tensors = block_info.get_input_tensors(first_input, forward_output)
@@ -457,7 +456,7 @@ class TinkerProfiler:
             self.update_micro_batch_size(task["mbs"])
         except AssertionError:
             traceback.print_exc()
-            PROFILE_LOGGER.error(
+            profile_logger.error(
                 f"Invalid GBS MBS DP pair: [{args.global_batch_size, args.micro_batch_size, args.data_parallel_size}]")
             return False
 
@@ -471,14 +470,14 @@ class TinkerProfiler:
         for block_info in block_infos:
             if oom:
                 # 因profile_space的日志监控会在block_profiler发生oom时kill进程，因此该处逻辑不会进行；但保留该处以防kill失败
-                PROFILE_LOGGER.info(f'[results] already oom, skip {block_info.name}')
+                profile_logger.info(f'[results] already oom, skip {block_info.name}')
                 self.profiled_results[block_info.name] = [EXCEPTIONAL_VALUE, EXCEPTIONAL_VALUE,
                                                           self.input_size_dict[block_info.name],
                                                           self.output_size_dict[block_info.name],
                                                           self.weight_size_dict[block_info.name],
                                                           EXCEPTIONAL_VALUE, EXCEPTIONAL_VALUE, EXCEPTIONAL_VALUE]
                 continue
-            PROFILE_LOGGER.info(f"working on {block_info.name}{self.profile_args.hint} ... ")
+            profile_logger.info(f"working on {block_info.name}{self.profile_args.hint} ... ")
             try:
                 fwd_time, bwd_time, reserved_fwd, reserved_bwd, allocated_fwd = self.profile_block(block_info)
             except RuntimeError as e:
@@ -597,12 +596,12 @@ def main():
             oom_record = True
         run_well = tinker_profiler.run_profile(prof_task, oom_record)
         if not run_well and not oom_record:
-            PROFILE_LOGGER.info(f"[Tinker-Profiler] OOM when mbs={prof_task['mbs']}")
+            profile_logger.info(f"[Tinker-Profiler] OOM when mbs={prof_task['mbs']}")
             oom_record = True
 
     end_profiling_time = time.time()
 
-    PROFILE_LOGGER.info(f"[TOTAL PROFILING TIME] {end_profiling_time - start_profiling_time:2f} s")
+    profile_logger.info(f"[TOTAL PROFILING TIME] {end_profiling_time - start_profiling_time:2f} s")
 
 
 if __name__ == "__main__":

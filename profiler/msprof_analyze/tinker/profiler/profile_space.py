@@ -29,7 +29,7 @@ import datetime
 from typing import List, Optional, Tuple
 
 from tinker.profiler import gen_model_structure
-from profiler.msprof_analyze.tinker.model.adapter_utils import gen_block_adapter
+from tinker.model.adapter_utils import gen_block_adapter
 from tinker.utils.config import TINKER_DIR
 from tinker.utils.logger import init_log, logger
 from tinker.utils.utils import extract_and_format_model_size
@@ -366,7 +366,7 @@ def run(args: argparse.Namespace):
     abs_dir_path = os.path.abspath(dir_path)
     log_file = os.path.join(abs_dir_path, 'script.log')
     ensure_dir_exists(log_file, pre_logging_text)
-    init_log(log_file, logging.DEBUG)
+    init_log(log_file, logging.INFO)
     dump_task_info(dir_path, vars(args))
     # (待改进)规划客户使用时的suffix使用逻辑
     pre_log(pre_logging_text)
