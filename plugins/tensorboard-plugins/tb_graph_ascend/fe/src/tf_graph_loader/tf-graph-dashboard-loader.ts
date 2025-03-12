@@ -124,10 +124,10 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
     notify: true,
   })
   colors: any;
-  @property({ 
+  @property({
     type: Array,
     notify: true,
-   })
+  })
   overflowcheck;
   @property({
     type: Object,
@@ -194,7 +194,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
           } else {
             dataTracker.setMessage('File data too large, still reading');
           }
-          await new Promise((resolve) => setTimeout(resolve, 100));
+          await new Promise((resolveTimer) => setTimeout(resolveTimer, 100));
           timer++;
         }
       }.bind(this);
@@ -305,7 +305,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
       value: 0,
       msg: '',
     });
-    var tracker = tf_graph_util.getTracker(this);
+    let tracker = tf_graph_util.getTracker(this);
     tf_graph_parser.fetchAndParseMetadata(path, tracker).then(
       function (stats) {
         this._setOutStats(stats);
@@ -335,7 +335,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
   }
   @observe('selectedFile')
   _selectedFileChanged() {
-    var e = this.selectedFile;
+    let e = this.selectedFile;
     if (!e) {
       return;
     }

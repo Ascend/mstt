@@ -296,14 +296,14 @@ function parsePbtxtFile(
    * @param obj The host object that holds the attribute.
    * @param name The attribute name (key).
    * @param value The attribute value.
-   * @param path A path that identifies the attribute. Used to check if
+   * @param pathAtt A path that identifies the attribute. Used to check if
    *     an attribute is an array or not.
    */
-  function addAttribute(obj: Object, name: string, value: Object | string | number | boolean, path: string[]): void {
+  function addAttribute(obj: Object, name: string, value: Object | string | number | boolean, pathAtt: string[]): void {
     // We treat 'node' specially since it is done so often.
     let existingValue = obj[name];
     if (existingValue == null) {
-      obj[name] = path.join('.') in repeatedFields ? [value] : value;
+      obj[name] = pathAtt.join('.') in repeatedFields ? [value] : value;
     } else if (Array.isArray(existingValue)) {
       existingValue.push(value);
     } else {

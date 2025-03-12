@@ -73,8 +73,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     // Stop the event from propagating further.
     event.preventDefault();
     event.stopPropagation();
-    function maybeCloseMenu(event?: any) {
-      if (event && event.composedPath().includes(menuNode)) {
+    function maybeCloseMenu(closeEvent?: any) {
+      if (closeEvent && closeEvent.composedPath().includes(menuNode)) {
         return;
       }
       menuSelection.style('display', 'none');
@@ -92,8 +92,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     menuSelection.text('');
     const { name } = nodeData.node;
     let nodePrefix = name.substring(0, 4);
-    let side = '',
-      nodeName = name;
+    let side = '';
+    let nodeName = name;
     if (nodePrefix === NPU_PREFIX) {
       side = 'NPU';
       nodeName = name.substring(4);
@@ -173,8 +173,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
           for (const [key, value] of Object.entries(nodeInfo)) {
             const rank = `rank${key}`;
             const screen = getColorByPrecisionIndex(String(value[0]));
-            const name = value[1];
-            subMenuOptions.push({ text: rank, action: name, color: screen });
+            const menuName = value[1];
+            subMenuOptions.push({ text: rank, action: menuName, color: screen });
           }
           // 定义一个函数来设置样式，减少重复代码
           const setStyle = (element, styles) => {
@@ -229,8 +229,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
             .data(subMenuOptions)
             .enter()
             .append('li')
-            .text((d) => d.text)
-            .style('background-color', (d) => d.color)
+            .text((dText) => dText.text)
+            .style('background-color', (dColor) => dColor.color)
             .call(setStyle, normalStyles)
             .on('mouseover', function () {
               d3.select(this).call(setStyle, hoverStyles);

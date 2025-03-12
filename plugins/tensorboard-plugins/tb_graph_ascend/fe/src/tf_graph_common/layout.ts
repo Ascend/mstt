@@ -701,7 +701,8 @@ function intersectPointAndNode(point: render.Point, node: render.RenderNodeInfo)
   let dy = point.y - cy;
   let w = node.expanded ? node.width : node.coreBox.width;
   let h = node.expanded ? node.height : node.coreBox.height;
-  let deltaX, deltaY;
+  let deltaX;
+  let deltaY;
   if ((Math.abs(dy) * w) / 2 > (Math.abs(dx) * h) / 2) {
     // The intersection is above or below the rectangle.
     if (dy < 0) {

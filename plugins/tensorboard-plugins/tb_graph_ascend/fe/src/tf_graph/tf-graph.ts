@@ -211,7 +211,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   }
   @observe('graphHierarchy', 'edgeWidthFunction', 'handleNodeSelected', 'edgeLabelFunction', 'handleEdgeSelected')
   _buildNewRenderHierarchy() {
-    var graphHierarchy = this.graphHierarchy;
+    let graphHierarchy = this.graphHierarchy;
     if (!graphHierarchy) return;
     this._buildRenderHierarchy(graphHierarchy);
   }
@@ -328,7 +328,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   // Called when the selected node changes, ie there is a new selected node or
   // the current one is unselected.
   _selectedNodeChanged() {
-    var selectedNode = this.selectedNode;
+    let selectedNode = this.selectedNode;
     if (this.handleNodeSelected) {
       // A higher-level component provided a callback. Run it.
       this.handleNodeSelected(selectedNode);
@@ -341,14 +341,14 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
         ? [this.renderHierarchy.bench, this.renderHierarchy.npu]
         : [this.renderHierarchy.npu, this.renderHierarchy.bench]
     ) as tf_graph_render.RenderGraphInfo[];
-    var node = selectedHierarchy.hierarchy.node(selectedNode);
+    let node = selectedHierarchy.hierarchy.node(selectedNode);
     if (!node) {
       return;
     }
     const linkNodes = node.nodeAttributes['_linked_node'];
     if (Array.isArray(linkNodes)) {
       let tempNode = '';
-      let lastRenderNode: tf_graph_render.RenderNodeInfo | undefined = undefined;
+      let lastRenderNode: tf_graph_render.RenderNodeInfo | undefined;;
       let lastExpandStatus = false;
       for (let linkNode of linkNodes) {
         const renderLinkedNode = linkedHierarchy.getRenderNodeByName(linkNode);
@@ -431,7 +431,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   // Called when the selected edge changes, ie there is a new selected edge or
   // the current one is unselected.
   _selectedEdgeChanged() {
-    var selectedEdge = this.selectedEdge;
+    let selectedEdge = this.selectedEdge;
     this._deselectPreviousEdge();
     // Visually mark this new edge as selected.
     if (selectedEdge) {
@@ -588,7 +588,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
 
   _nodeToggleExtract(event) {
     // Toggle the include setting of the specified node appropriately.
-    var nodeName = event.detail.name;
+    const nodeName = event.detail.name;
     this.nodeToggleExtract(nodeName);
   }
   nodeToggleExtract(nodeName: string) {

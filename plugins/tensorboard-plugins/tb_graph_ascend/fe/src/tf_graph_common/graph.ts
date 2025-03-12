@@ -778,7 +778,6 @@ function extractOutputShapes(
 ): {
   [key: string]: TensorShape;
 } {
-  let result = null;
   // We don't know anything about the output tensors.
   if (!attr) {
     return null!;

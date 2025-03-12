@@ -65,9 +65,9 @@ export function buildGroup(sceneGroup, graph: graphlib.Graph, sceneElement: TfGr
   let edges: EdgeData[] = [];
   edges = _.reduce(
     graph.edges(),
-    (edges, edgeObj) => {
+    (edgesAcc, edgeObj) => {
       let edgeLabel = graph.edge(edgeObj);
-      edges.push({
+      edgesAcc.push({
         v: edgeObj.v,
         w: edgeObj.w,
         id: edgeObj.name,
@@ -98,24 +98,24 @@ export function buildGroup(sceneGroup, graph: graphlib.Graph, sceneElement: TfGr
       sceneComponent._edgeGroupIndex[getEdgeKey(d)] = edgeGroup;
 
       edgeGroup
-        .on('click', (d) => {
+        .on('click', (dClick) => {
           // Stop this event's propagation so that it isn't also considered
           // a graph-select.
           (<Event>d3.event).stopPropagation();
           sceneComponent.fire('edge-select', {
-            edgeData: d,
+            edgeData: dClick,
             edgeGroup: edgeGroup,
           });
         })
-        .on('mouseover', (d) => {
+        .on('mouseover', (dMouseOver) => {
           sceneElement.fire('edge-highlight', {
-            edgeData: d,
+            edgeData: dMouseOver,
             edgeGroup: edgeGroup,
           });
         })
-        .on('mouseout', (d) => {
+        .on('mouseout', (dMouseOut) => {
           sceneElement.fire('edge-unhighlight', {
-            edgeData: d,
+            edgeData: dMouseOut,
             edgeGroup: edgeGroup,
           });
         });

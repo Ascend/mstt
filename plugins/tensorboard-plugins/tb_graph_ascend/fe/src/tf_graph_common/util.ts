@@ -331,7 +331,7 @@ export function removeCommonPrefix(strings: string[]) {
  * how long ago the timestamp was.
  */
 export function computeHumanFriendlyTime(timeInMicroseconds: number) {
-  var timeDifferenceInMs = +new Date() - +new Date(timeInMicroseconds / 1000);
+  let timeDifferenceInMs = +new Date() - +new Date(timeInMicroseconds / 1000);
   if (timeDifferenceInMs < 30000) {
     return 'just now';
   } else if (timeDifferenceInMs < 60000) {

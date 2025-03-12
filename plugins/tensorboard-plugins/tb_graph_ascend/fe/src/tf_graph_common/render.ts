@@ -462,15 +462,15 @@ export class RenderGraphInfo {
       if (!childNode.isGroupNode) {
         _.each((<OpNode>childNode).inEmbeddings, (embedding) => {
           let renderMetaedgeInfo = new RenderMetaedgeInfo(null!);
-          let renderNodeInfo = new RenderNodeInfo(embedding);
-          addInAnnotation(childRenderInfo, embedding, renderNodeInfo, renderMetaedgeInfo, AnnotationType.CONSTANT);
-          this.index[embedding.name] = renderNodeInfo;
+          let renderNodeData = new RenderNodeInfo(embedding);
+          addInAnnotation(childRenderInfo, embedding, renderNodeData, renderMetaedgeInfo, AnnotationType.CONSTANT);
+          this.index[embedding.name] = renderNodeData;
         });
         _.each((<OpNode>childNode).outEmbeddings, (embedding) => {
           let renderMetaedgeInfo = new RenderMetaedgeInfo(null!);
-          let renderNodeInfo = new RenderNodeInfo(embedding);
-          addOutAnnotation(childRenderInfo, embedding, renderNodeInfo, renderMetaedgeInfo, AnnotationType.SUMMARY);
-          this.index[embedding.name] = renderNodeInfo;
+          let renderNodeData = new RenderNodeInfo(embedding);
+          addOutAnnotation(childRenderInfo, embedding, renderNodeData, renderMetaedgeInfo, AnnotationType.SUMMARY);
+          this.index[embedding.name] = renderNodeData;
         });
       }
     });
@@ -1519,10 +1519,10 @@ function extractHighInOrOutDegree(renderNode: RenderGroupNodeInfo) {
     // from the core graph, unless the node is only used for control.
     let inDegree = _.reduce(
       graph.predecessors(currentNode),
-      (inDegree, pred) => {
+      (inDegreeAcc, pred) => {
         let edgeObj = _.find(graph.edges(), (item) => item.v === pred && item.w === currentNode);
         let metaedge = edgeObj ? graph.edge(edgeObj).metaedge : {};
-        return inDegree + (metaedge.numRegularEdges ? 1 : 0);
+        return inDegreeAcc + (metaedge.numRegularEdges ? 1 : 0);
       },
       0,
     );
@@ -1531,10 +1531,10 @@ function extractHighInOrOutDegree(renderNode: RenderGroupNodeInfo) {
     }
     let outDegree = _.reduce(
       graph.successors(currentNode),
-      (outDegree, succ) => {
+      (outDegreeAcc, succ) => {
         let edgeObj = _.find(graph.edges(), (item) => item.v === currentNode && item.w === succ);
         let metaedge = edgeObj ? graph.edge(edgeObj).metaedge : {};
-        return outDegree + (metaedge.numRegularEdges ? 1 : 0);
+        return outDegreeAcc + (metaedge.numRegularEdges ? 1 : 0);
       },
       0,
     );

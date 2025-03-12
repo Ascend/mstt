@@ -144,11 +144,12 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
     if (groupNode.bridgegraph) {
       return groupNode.bridgegraph;
     }
-    let bridgegraph = (groupNode.bridgegraph = createGraph<GroupNode | OpNode, Metaedge>(
+    let bridgegraph = createGraph<GroupNode | OpNode, Metaedge>(
       'BRIDGEGRAPH',
       GraphType.BRIDGE,
       this.graphOptions,
-    ));
+    );
+    groupNode.bridgegraph = bridgegraph;
     if (!node.parentNode || !('metagraph' in node.parentNode)) {
       return bridgegraph;
     }
@@ -361,7 +362,8 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
     // Seed the queue with true sources (those that are not destinations).
     let queue: string[] = _.difference(_.keys(successors), _.keys(destinations));
     // Produce an ordering by traversing the graph breadth first.
-    let ordering = (this.orderings[nodeName] = {});
+    this.orderings[nodeName] = {};
+    let ordering = this.orderings[nodeName];
     let index = 0;
     while (queue.length) {
       let childName = queue.shift();
@@ -903,7 +905,7 @@ function detectSeriesAnywhereInNodeName(
      * which is an array that contains objects with name, id, prefix, suffix,
      * and parent properties.
      */
-    var candidatesDict: {
+    let candidatesDict: {
       [seriesName: string]: SeriesNode[];
     } = {};
     // For each of the member, put it into the maximum possible series,
@@ -912,13 +914,13 @@ function detectSeriesAnywhereInNodeName(
       seriesNameIdArray.sort(function (a, b) {
         return forwardDict[b[0]].ids.length - forwardDict[a[0]].ids.length;
       });
-      var seriesName = seriesNameIdArray[0][0];
-      var id = seriesNameIdArray[0][1];
+      let seriesName = seriesNameIdArray[0][0];
+      let id = seriesNameIdArray[0][1];
       candidatesDict[seriesName] = candidatesDict[seriesName] || [];
       const namepath = name.split('/');
       const leaf = namepath[namepath.length - 1];
       const parent = namepath.slice(0, namepath.length - 1).join('/');
-      var seriesNode = createSeriesNode(
+      let seriesNode = createSeriesNode(
         forwardDict[seriesName].prefix,
         forwardDict[seriesName].suffix,
         parent,

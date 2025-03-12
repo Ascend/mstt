@@ -207,11 +207,11 @@ function addButton(selection, d: render.RenderNodeInfo, sceneElement) {
   tf_graph_common.selectOrCreateChild(group, 'circle', Class.Node.BUTTON_CIRCLE);
   tf_graph_common.selectOrCreateChild(group, 'path', Class.Node.EXPAND_BUTTON).attr('d', 'M0,-2.2 V2.2 M-2.2,0 H2.2');
   tf_graph_common.selectOrCreateChild(group, 'path', Class.Node.COLLAPSE_BUTTON).attr('d', 'M-2.2,0 H2.2');
-  (group as any).on('click', (d: any) => {
+  (group as any).on('click', (dGroup: any) => {
     // Stop this event's propagation so that it isn't also considered a
     // node-select.
     (<Event>d3.event).stopPropagation();
-    sceneElement.fire('node-toggle-expand', { name: d.node.name });
+    sceneElement.fire('node-toggle-expand', { name: dGroup.node.name });
   });
   tf_graph_scene.positionButton(group, d);
 }
@@ -232,28 +232,29 @@ function addInteraction(selection, d: render.RenderNodeInfo, sceneElement: TfGra
   let time = 0;
   let timeOut;
   let mouseMoved = false;
-  let startX, startY;
+  let startX;
+  let startY;
   const movementThreshold = 5;
   selection
-    .on('dblclick', (d) => {
+    .on('dblclick', (dDbClick) => {
       clearTimeout(timeOut);
-      sceneElement.fire('node-toggle-expand', { name: d.node.name });
+      sceneElement.fire('node-toggle-expand', { name: dDbClick.node.name });
     })
-    .on('mouseover', (d) => {
+    .on('mouseover', (dMouseover) => {
       // don't send mouseover over expanded group,
       // otherwise it is causing too much glitches
-      if (sceneElement.isNodeExpanded(d)) {
+      if (sceneElement.isNodeExpanded(dMouseover)) {
         return;
       }
-      sceneElement.fire('node-highlight', { name: d.node.name });
+      sceneElement.fire('node-highlight', { name: dMouseover.node.name });
     })
-    .on('mouseout', (d) => {
+    .on('mouseout', (dMouseOut) => {
       // don't send mouseover over expanded group,
       // otherwise it is causing too much glitches
-      if (sceneElement.isNodeExpanded(d)) {
+      if (sceneElement.isNodeExpanded(dMouseOut)) {
         return;
       }
-      sceneElement.fire('node-unhighlight', { name: d.node.name });
+      sceneElement.fire('node-unhighlight', { name: dMouseOut.node.name });
     })
     .on('mousedown', () => {
       startX = d3.event.clientX;
@@ -270,20 +271,20 @@ function addInteraction(selection, d: render.RenderNodeInfo, sceneElement: TfGra
       }
     })
 
-    .on('click', (d) => {
+    .on('click', (dClick) => {
       clearTimeout(timeOut); // 清除第一个单击事件
       if (mouseMoved) {
         mouseMoved = false; // 重置标志变量
         return;
       }
       timeOut = setTimeout(function () {
-        sceneElement.fire('node-select', { name: d.node.name });
+        sceneElement.fire('node-select', { name: dClick.node.name });
       }, time);
     })
 
-    .on('contextmenu', (d, i) => {
-      sceneElement.fire('node-select', { name: d.node.name });
-      contextMenuFunction.call(d, i);
+    .on('contextmenu', (dCtx, i) => {
+      sceneElement.fire('node-select', { name: dCtx.node.name });
+      contextMenuFunction.call(dCtx, i);
     });
 }
 /**
@@ -482,9 +483,9 @@ function labelPosition(nodeGroup, cx: number, cy: number, yOffset: number) {
  * @param nodeClass class for the element.
  * @return Selection of the shape.
  */
-export function buildShape(nodeGroup, d, nodeClass: string): d3.Selection<any, any, any, any> {
+export function buildShape(nodeGroup, d, nodeClassName: string): d3.Selection<any, any, any, any> {
   // Create a group to house the underlying visual elements.
-  let shapeGroup = tf_graph_common.selectOrCreateChild(nodeGroup, 'g', nodeClass);
+  let shapeGroup = tf_graph_common.selectOrCreateChild(nodeGroup, 'g', nodeClassName);
   // TODO: DOM structure should be templated in HTML somewhere, not JS.
   switch (d.node.type) {
     case NodeType.OP:
@@ -609,22 +610,22 @@ function position(nodeGroup, d: render.RenderNodeInfo) {
       break;
     }
     case NodeType.MULTI_COLLECTION:
-    case NodeType.API_LIST: 
-    {
-      // position shape
-      let shapes = shapeGroup.selectAll('rect');
-      if (d.expanded) {
-        tf_graph_scene.positionRect(shapes, d.x, d.y, d.width, d.height);
-        subscenePosition(nodeGroup, d);
-        // Put the label on top.
-        labelPosition(nodeGroup, cx, d.y, -d.height / 2 + d.labelHeight / 2);
-      } else {
-        tf_graph_scene.positionRect(shapes, cx, d.y, d.coreBox.width, d.coreBox.height);
-        // Place the label in the middle.
-        labelPosition(nodeGroup, cx, d.y, 0);
+    case NodeType.API_LIST:
+      {
+        // position shape
+        let shapes = shapeGroup.selectAll('rect');
+        if (d.expanded) {
+          tf_graph_scene.positionRect(shapes, d.x, d.y, d.width, d.height);
+          subscenePosition(nodeGroup, d);
+          // Put the label on top.
+          labelPosition(nodeGroup, cx, d.y, -d.height / 2 + d.labelHeight / 2);
+        } else {
+          tf_graph_scene.positionRect(shapes, cx, d.y, d.coreBox.width, d.coreBox.height);
+          // Place the label in the middle.
+          labelPosition(nodeGroup, cx, d.y, 0);
+        }
+        break;
       }
-      break;
-    }
     default: {
       throw Error('Unrecognized node type: ' + d.node.type);
     }
@@ -764,12 +765,12 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
  * Modify node style by toggling class and assign attributes (only for things
  * that can't be done in css).
  */
-export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneElement: TfGraphScene, nodeClass?) {
-  nodeClass = nodeClass || Class.Node.SHAPE || Class.Node.OUTER;
+export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneElement: TfGraphScene, nodeClassName?) {
+  nodeClassName = nodeClassName || Class.Node.SHAPE || Class.Node.OUTER;
   const isHighlighted = sceneElement.isNodeHighlighted(renderInfo.node.name);
   const isSelected = sceneElement.isNodeSelected(renderInfo.node.name);
   const isExtract = renderInfo.isInExtract || renderInfo.isOutExtract || renderInfo.isLibraryFunction;
-  const isExpanded = renderInfo.expanded && nodeClass !== Class.Annotation.NODE;
+  const isExpanded = renderInfo.expanded && nodeClassName !== Class.Annotation.NODE;
   const isFadedOut = renderInfo.isFadedOut;
   const isLinked = sceneElement.isNodeLinked(renderInfo.node.name);
   nodeGroup.classed('highlighted', isHighlighted);
@@ -780,11 +781,11 @@ export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneEleme
   nodeGroup.classed('linked', isLinked);
   // Main node always exists here and it will be reached before subscene,
   // so d3 selection is fine here.OLOR_TARGET)
-  const node = nodeGroup.select(`.${nodeClass} .${Class.Node.COLOR_TARGET}`);
+  const node = nodeGroup.select(`.${nodeClassName} .${Class.Node.COLOR_TARGET}`);
   const outerNode = nodeGroup.select(`.${Class.Node.OUTER} .${Class.Node.COLOR_TARGET}`);
-  const text = nodeGroup.select(`.${nodeClass}`);
+  const text = nodeGroup.select(`.${nodeClassName}`);
   const fillColor = getFillForNode(renderInfo);
-  if (renderInfo.node.type === tf_graph.NodeType.META 
+  if (renderInfo.node.type === tf_graph.NodeType.META
     || renderInfo.node.type === tf_graph.NodeType.MULTI_COLLECTION
     || renderInfo.node.type === tf_graph.NodeType.API_LIST) {
     node.style('fill', 'white');
@@ -1154,8 +1155,8 @@ export function buildGroupForAnnotation(
       // (It's not listed in the d3 wiki.)
       return this.childNodes;
     })
-    .data(annotationData.list, (d) => {
-      return d.node.name;
+    .data(annotationData.list, (dNode) => {
+      return dNode.node.name;
     });
   annotationGroups
     .enter()
@@ -1313,9 +1314,9 @@ function update(aGroup, d: render.RenderNodeInfo, a: render.Annotation, sceneEle
   aGroup
     .select('path.' + Class.Annotation.EDGE)
     .transition()
-    .attr('d', (a) => {
+    .attr('d', (aItem) => {
       // map relative position to absolute position
-      let points = a.points.map((p) => {
+      let points = aItem.points.map((p) => {
         return { x: p.dx + cx, y: p.dy + d.y };
       });
       return edge.interpolate(points);
