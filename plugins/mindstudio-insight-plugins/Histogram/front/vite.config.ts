@@ -24,7 +24,4 @@ export default defineConfig({
   build: {
     manifest: true,
   },
-  // esbuild: {
-  //   drop: ['console', 'debugger']
-  // },
 });
