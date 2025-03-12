@@ -281,10 +281,10 @@ class PytorchDataProcessor(BaseDataProcessor):
             tensor_json.update({"tensor_stat_index": placeholder_index})
             tensor_json.update({"requires_grad": tensor.requires_grad})
             if tensor_stat.max is not None:
-                if np.isinf(tensor_stat.max) or np.isnan(tensor_stat.max):
+                if torch.isinf(tensor_stat.max) or torch.isnan(tensor_stat.max):
                     tensor_json['Max_except_inf_nan'] = self.handle_tensor_extremum_nan_inf(tensor, "max")
             if tensor_stat.min is not None:
-                if np.isinf(tensor_stat.min) or np.isnan(tensor_stat.min):
+                if torch.isinf(tensor_stat.min) or torch.isnan(tensor_stat.min):
                     tensor_json['Min_except_inf_nan'] = self.handle_tensor_extremum_nan_inf(tensor, "min")
 
         else:
@@ -317,7 +317,7 @@ class TensorDataProcessor(PytorchDataProcessor):
             saved_tensor = tensor.clone().contiguous().detach()
             save_pt(saved_tensor, file_path)
         return single_arg
-    
+
     def _analyze_numpy(self, ndarray, suffix):
         dump_data_name, file_path = self.get_save_file_path(suffix)
         save_pt(torch.tensor(ndarray), file_path)
@@ -417,8 +417,10 @@ class OverflowCheckDataProcessor(PytorchDataProcessor):
     def _analyze_maybe_overflow_tensor(self, tensor_json):
         if tensor_json['Max'] is None or tensor_json['Min'] is None:
             return
-        self.has_overflow = np.isinf(tensor_json['Max']) or np.isnan(tensor_json['Max']) or \
-                            np.isinf(tensor_json['Min']) or np.isnan(tensor_json['Min'])
+
+            stat_stack_list
+        self.has_overflow = torch.isinf(tensor_json['Max']) or torch.isnan(tensor_json['Max']) or \
+                            torch.isinf(tensor_json['Min']) or torch.isnan(tensor_json['Min'])
 
     def _analyze_tensor(self, tensor, suffix):
         dump_data_name, file_path = self.get_save_file_path(suffix)

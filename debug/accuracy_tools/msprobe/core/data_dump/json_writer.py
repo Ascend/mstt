@@ -50,7 +50,7 @@ class DataWriter:
             spawn_writer = csv.writer(csv_file)
             if not is_exists:
                 spawn_writer.writerow(result_header)
-            spawn_writer.writerows([result,])
+            spawn_writer.writerows([result, ])
         is_new_file = not is_exists
         if is_new_file:
             change_mode(file_path, FileCheckConst.DATA_FILE_AUTHORITY)
@@ -145,6 +145,7 @@ class DataWriter:
             return []
         result = [
             [
+                x.cpu().detach().numpy().tolist() if hasattr(x, "cpu") else
                 x.asnumpy().tolist() if hasattr(x, "asnumpy") else x
                 for x in stat_values
             ]
@@ -156,9 +157,11 @@ class DataWriter:
     def write_json(self):
         # 在写 JSON 前，统一获取统计值
         stat_result = self.flush_stat_stack()
+        print(f"before:{self.cache_data}")
         # 遍历 cache_data，将占位符替换为最终统计值
         if stat_result:
             self._replace_stat_placeholders(self.cache_data, stat_result)
+        print(f"after:{self.cache_data}")
         if self.cache_data:
             self.write_data_json(self.dump_file_path)
         if self.cache_stack:
@@ -169,20 +172,36 @@ class DataWriter:
             self.write_debug_info_json(self.debug_file_path)
 
     def _replace_stat_placeholders(self, data, stat_result):
-        """
-        递归搜索 data 中所有包含 'tensor_stat_index' 键的字典，
-        用 stat_result 中对应下标的统计值替换，并删除占位键。
-        """
         if isinstance(data, dict):
-            for key, value in list(data.items()):
+            keys = list(data.keys())  # 获取当前所有键
+            for key in keys:  # 避免遍历时修改字典
+                value = data[key]
                 if key == "tensor_stat_index" and isinstance(value, int):
                     idx = value
-                    if idx < len(stat_result):
-                        stat_values = stat_result[idx]
-                        data["Max"], data["Min"], data["Mean"], data["Norm"] = stat_values
-                    else:
-                        data["Max"], data["Min"], data["Mean"], data["Norm"] = None, None, None, None
-                    del data["tensor_stat_index"]
+                    stat_values = stat_result[idx] if idx < len(stat_result) else [None] * 4
+
+                    # 构建新字段并删除旧键
+                    new_entries = {
+                        "type": data["type"],
+                        "dtype": data["dtype"],
+                        "shape": data["shape"],
+                        "Max": stat_values[0],
+                        "Min": stat_values[1],
+                        "Mean": stat_values[2],
+                        "Norm": stat_values[3]
+                    }
+                    del data[key]
+
+                    # 重构字典顺序
+                    updated_dict = {}
+                    # 先插入统计字段
+                    updated_dict.update(new_entries)
+                    # 保留原字典其他字段（排除已删除的tensor_stat_index）
+                    for k in data:
+                        if k not in new_entries:
+                            updated_dict[k] = data[k]
+                    data.clear()
+                    data.update(updated_dict)
                 else:
                     self._replace_stat_placeholders(value, stat_result)
         elif isinstance(data, list):
