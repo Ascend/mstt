@@ -15,7 +15,7 @@ using namespace Insight::Scalar;
 namespace Dic::Core {
 struct FileMergeRequest
 {
-    bool merge_; // true-合并， false-取消合并
+    bool isMerge_; // true-合并， false-取消合并
     std::string name_;
     std::vector<std::string> files_;
 };

@@ -35,9 +35,9 @@ bool ScalarVisuallyFileMergeHandler::run(std::string_view data, std::string& res
         return false;
     }
     FileMergeResponse response;
-    response.action_ = request.merge_ ? "merge" : "unset";
+    response.action_ = request.isMerge_ ? "merge" : "unset";
     response.name_ = request.name_;
-    if (request.merge_) {
+    if (request.isMerge_) {
         auto fileInfo = FileMerge(std::move(request.files_), request.name_);
         if (fileInfo == nullptr) {
             SetResponseError(ErrCode::REQUEST_INVALID_PARAM, "Merge failed", result);
@@ -76,7 +76,7 @@ ErrCode ScalarVisuallyFileMergeHandler::ParseRequestFromJson(std::string_view da
     }
     auto& param = document.value();
     std::string action = param["action"].GetString();
-    request.merge_ = (action == "merge");
+    request.isMerge_ = (action == "merge");
     request.name_ = param["name"].GetString();
     std::transform(param["fileList"].Begin(), param["fileList"].End(), std::back_inserter(request.files_),
                    [](const auto& item) {
@@ -117,7 +117,6 @@ void ScalarVisuallyFileMergeHandler::SetResponse(FileMergeResponse&& response, s
 std::shared_ptr<FileInfo::File> ScalarVisuallyFileMergeHandler::FileMerge(
     std::vector<std::string>&& subFiles, const std::string& name)
 {
-    std::string fileName = !name.empty() ? name : GeneratorFileName();
     auto fileInfo = std::make_shared<VirtualFile>(name);
     fileInfo->AddSubFiles(subFiles);
     ScalarVisuallyServer::Instance().AddVirtualFile(fileInfo);

@@ -242,6 +242,7 @@ ScalarVisuallyGetScalarDataHandler::BuildDateIndex(std::vector<ScalarPoint>::ite
 {
     std::vector<std::tuple<uint64_t, double, std::string>> res;
     std::string lastDate;
+    // 将日期发生变化的点记录下来
     for (auto it = begin; it != end; it++) {
         auto pos = it->localTime_.find(',');
         std::string date = it->localTime_.substr(0, pos - 9);
