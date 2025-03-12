@@ -41,7 +41,8 @@ class EnvironmentVariableCheck(SoftwareCheck):
 
         if self.local_rank != 0:
             return
-        self.data_file_path = os.path.join(self.output_path, Constant.DATA_DIR, f"{self.CHECK_TYPE}_{self.node_rank}.txt")
+        self.data_file_path = os.path.join(self.output_path, Constant.DATA_DIR,
+                                           f"{self.CHECK_TYPE}_{self.node_rank}.txt")
         File.create_file(self.data_file_path)
         self.logger = logging.getLogger(f"{self.CHECK_TYPE}_node_{self.node_rank}")
 
