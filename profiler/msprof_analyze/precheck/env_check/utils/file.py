@@ -16,7 +16,7 @@ import os
 import stat
 import logging
 
-from msprof_analyze.precheck.env_check.utils.constant import Constant
+from msprof_analyze.precheck.common.constant import Constant
 
 logger = logging.getLogger()
 
