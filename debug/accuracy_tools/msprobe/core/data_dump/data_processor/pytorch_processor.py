@@ -414,15 +414,30 @@ class OverflowCheckDataProcessor(PytorchDataProcessor):
             raise RuntimeError(f"overflow check failed") from e
 
     def _analyze_maybe_overflow_tensor(self, tensor_json):
-        print(f"tensor_json['tensor_stat_index']:{tensor_json['tensor_stat_index']}")
-        print(f"self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']):{self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])}")
-        print(f"tensor_json:{tensor_json}")
-        if self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index']) is None or self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']) is None :
+        max_tensor = self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])
+        min_tensor = self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])
 
+        if max_tensor is None or min_tensor is None :
             return
 
-        self.has_overflow = torch.isinf(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or torch.isnan(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or \
-                            torch.isinf(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])) or torch.isnan(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']))
+        if torch.isinf(max_tensor) or torch.isnan(max_tensor):
+            self.has_overflow = True
+
+        if torch.isinf(min_tensor) or torch.isnan(min_tensor):
+            self.has_overflow = True
+
+    def _analyze_tensor(self, tensor, suffix):
+        dump_data_name, file_path = self.get_save_file_path(suffix)
+        if not path_len_exceeds_limit(file_path):
+            self.cached_tensors_and_file_paths.update({file_path: tensor})
+        else:
+            logger.warning(f'The file path {file_path} length exceeds limit.')
+        single_arg = super()._analyze_tensor(tensor, suffix)
+        single_arg.update({"data_name": dump_data_name})
+        if not self.has_overflow and self.support_inf_nan:
+            self._analyze_maybe_overflow_tensor(single_arg)
+        return single_arg
+
 
     def _analyze_tensor(self, tensor, suffix):
         dump_data_name, file_path = self.get_save_file_path(suffix)

@@ -63,9 +63,8 @@ class MindsporeDataProcessor(BaseDataProcessor):
     def get_stat_info_sync(data):
         tensor_stat = TensorStatInfo()
         if data.dtype == ms.bool_:
-            # 如果是 bool 类型，可以直接用算子在 NPU 上运算
-            tensor_stat.max = ops.ReduceMax()(data)
-            tensor_stat.min = ops.ReduceMin()(data)
+            tensor_stat.max = mint.any(data)
+            tensor_stat.min = mint.all(data)
         elif not data.shape:
             tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data
         elif data.dtype == ms.complex64 or data.dtype == ms.complex128:
@@ -75,7 +74,6 @@ class MindsporeDataProcessor(BaseDataProcessor):
             tensor_stat.mean = np.mean(data_abs).item()
             tensor_stat.norm = np.linalg.norm(data_abs).item()
         else:
-            # 对于其它数据，确保为浮点类型（避免立即搬运到 CPU）
             if not ops.is_floating_point(data) or data.dtype == ms.float64:
                 data = data.to(ms.float32)
             get_norm_value = mint.norm if hasattr(mint, "norm") else ops.norm
@@ -263,16 +261,15 @@ class OverflowCheckDataProcessor(MindsporeDataProcessor):
         return value.asnumpy() if hasattr(value, "asnumpy") else value
 
     def _analyze_maybe_overflow_tensor(self, tensor_json):
-        if self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index']) is None:
+        max_tensor = self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])
+        min_tensor = self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])
+        if max_tensor is None or min_tensor is None:
             return
-        max_value = self.convert_to_numpy(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index']))
-        min_value = self.convert_to_numpy(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index']))
-        # if ops.isinf(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])):
-        if np.isinf(max_value) or np.isnan(max_value):
+
+        if mint.isinf(max_tensor) or mint.isnan(max_tensor):
             self.has_overflow = True
 
-        # if ops.isinf(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])) or ops.isnan(self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])):
-        if np.isinf(min_value) or np.isnan(min_value):
+        if mint.isinf(min_tensor) or mint.isnan(min_tensor):
             self.has_overflow = True
 
     def _analyze_tensor(self, tensor, suffix):
