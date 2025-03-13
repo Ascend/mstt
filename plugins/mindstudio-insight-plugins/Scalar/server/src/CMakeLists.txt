@@ -24,7 +24,6 @@ include_directories(${SRC_HOME_DIR}
         ${PROJECT_ROOT_DIR}/proto
         ${PROJECT_ROOT_DIR}
 )
-set(LIBRARY_OUTPUT_PATH ${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME})
 add_library(${PROJECT_NAME} SHARED ${${PROJECT_NAME}_SRC})
 target_include_directories(${PROJECT_NAME} PRIVATE ${${PROJECT_NAME}_H})
 target_include_directories(${PROJECT_NAME} PRIVATE ${rapidjson_INC})

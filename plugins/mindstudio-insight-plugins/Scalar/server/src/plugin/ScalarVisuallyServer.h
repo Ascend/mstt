@@ -46,7 +46,7 @@ public:
     bool IsImportedDir(const std::string& path);
     std::vector<std::string> GetFileHierarchy(const std::string &path);
     // 文件增删改查
-    std::shared_ptr<FileInfo::FileInfo> AddFile(const std::string &file);
+    std::shared_ptr<FileInfo::File> AddFile(const std::string &file);
     bool IsFileImported(std::string_view path);
     void AddFileWatch(const std::vector<std::string> &fileList);
     bool IsFileWatched(std::string &&path);
@@ -54,6 +54,7 @@ public:
     void GetFileTags(std::set<std::string> &tags, std::string &path);
     std::unordered_map<std::string, std::set<std::string> > GetCreatedFileGroupByDir();
     std::shared_ptr<FileInfo::File> GetFileInfo(const std::string &file);
+    void AddVirtualFile(std::shared_ptr<FileInfo::File> fileInfo);
     void DelVirtualFile(std::shared_ptr<FileInfo::File> file);
 
     // Parse file func
