@@ -273,7 +273,7 @@ function parsePbtxtFile(
       value = JSON.parse((value as string).replace(/'/g, '"')) as string[];
     } else if (name === 'suggestions') {
       value = JSON.parse((value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"')) as object;
-    }
+    } else { }
     if (name === 'attr') {
       const valueObj = JSON.parse((value as string).replace(/'/g, '"')) as object;
       value = Object.keys(valueObj).map((key) => {
@@ -317,7 +317,7 @@ function parsePbtxtFile(
       return;
     }
     switch (line[line.length - 1]) {
-      case '{': // create new object
+      case '{': {// create new object
         let name = line.substring(0, line.length - 2).trim();
         let newValue: {
           [name: string]: any;
@@ -327,6 +327,7 @@ function parsePbtxtFile(
         addAttribute(current, name, newValue, path);
         current = newValue;
         break;
+      }
       case '}':
         current = stack.pop()!;
         path.pop();

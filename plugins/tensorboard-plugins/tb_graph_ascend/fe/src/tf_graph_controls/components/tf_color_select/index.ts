@@ -595,10 +595,14 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     const [left, right] = isLeftInput ? [value, otherSide] : [otherSide, value];
 
     // 检查输入值是否有效
-    if ((isLeftInput && left > right) || (!isLeftInput && right < left)) {
+    const isLeftInputGreater = isLeftInput && left > right;
+    const isRightInputGreater = !isLeftInput && right < left;
+
+    if (isLeftInputGreater || isRightInputGreater) {
       this._clearInput(event, index);
       return;
     }
+
 
     // 检查输入值是否与其他区间冲突
     const isConflict = this.hiddenSelects.some((item, i) => {

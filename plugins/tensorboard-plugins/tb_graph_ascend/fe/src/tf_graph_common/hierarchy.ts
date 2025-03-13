@@ -597,10 +597,12 @@ function addEdgesInVis(h: Hierarchy, graph: SlimGraph, nodeName: string) {
   }
   _.each(graph.edges, (baseEdge) => {
     if (!(baseEdge.w?.includes(tf_graph.NAMESPACE_DELIM) || baseEdge.v?.includes(tf_graph.NAMESPACE_DELIM))) {
-      if (
-        !(baseEdge.v! in graph.nodes || baseEdge.v! in graph.metaNodes) ||
-        !(baseEdge.w! in graph.nodes || baseEdge.w! in graph.metaNodes)
-      ) {
+      const isVInNodes = baseEdge.v! in graph.nodes;
+      const isVInMetaNodes = baseEdge.v! in graph.metaNodes;
+      const isWInNodes = baseEdge.w! in graph.nodes;
+      const isWInMetaNodes = baseEdge.w! in graph.metaNodes;
+      const shouldSkip = !(isVInNodes || isVInMetaNodes) || !(isWInNodes || isWInMetaNodes);
+      if (shouldSkip) {
         return;
       }
     }
@@ -773,7 +775,8 @@ function detectSeriesUsingNumericSuffixes(
       const namepath = name.split('/');
       const leaf = namepath[namepath.length - 1];
       const parent = namepath.slice(0, namepath.length - 1).join('/');
-      const matches = leaf.match(/^(\D*)(\d+)$/);
+      const matches = leaf.match(/^((?<nonDigits>\D*))(\d+)$/);
+
       let prefix;
       let id;
       let suffix = '';
@@ -865,7 +868,7 @@ function detectSeriesAnywhereInNodeName(
       let namepath = name.split('/');
       let leaf = namepath[namepath.length - 1];
       let parent = namepath.slice(0, namepath.length - 1).join('/');
-      const numRegex = /(\d+)/g;
+      const numRegex = /(?<number>\d+)/g;
       let matches = [];
       let matchResult;
       let prefix;

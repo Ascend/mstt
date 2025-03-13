@@ -828,8 +828,7 @@ function extractOutputShapes(
  * - <node_name>:<tensor_index>
  * - <node_name>:<tensor_name>:<tensor_index>
  */
-const INPUT_NAME_PART_MATCHER = /^([^:]+):((\w+:|)\d+)$/;
-
+const INPUT_NAME_PART_MATCHER = /^(?<name>[^:]+):((?<type>\w+:|)\d+)$/;
 /**
  * Normalizes the inputs and extracts associated metadata:
  * 1) Inputs can contain a colon followed by a suffix of characters.
@@ -889,7 +888,9 @@ function addEdgeToGraph(
 function addEdgeToGraphByAttr(graph: SlimGraph, node: OpNode | Metanode, edgeInfo: any) {
   const { shape, source, target, ...attr } = edgeInfo;
   // Don't allow loops in the graph.
-  if ((!target && !source) || edgeInfo.target === node.name || edgeInfo.source === node.name) {
+  const isTargetAndSourceEmpty = !target && !source;
+  const isNodeRelated = edgeInfo.target === node.name || edgeInfo.source === node.name;
+  if (isTargetAndSourceEmpty || isNodeRelated) {
     return;
   }
   let outputTensorKey = shape;

@@ -341,7 +341,7 @@ function getContainingSeries(node: Node) {
     s = <SeriesNode>node;
   } else if (node.parentNode && node.parentNode.type === NodeType.SERIES) {
     s = <SeriesNode>node.parentNode;
-  }
+  } else { }
   return s;
 }
 /**
@@ -383,6 +383,8 @@ function labelBuild(nodeGroup, renderNodeInfo: render.RenderNodeInfo, sceneEleme
       break;
     case NodeType.OP:
       fontSize = FontSizeInPx.Node.OP_LABEL;
+      break;
+    default:
       break;
   }
 
@@ -443,7 +445,7 @@ export function enforceLabelWidth(
     default:
       break;
   }
-  if (maxLength === null) return;
+  if (maxLength === null) return null;
 
   txtNode.textContent = tf_graph_util.maybeTruncateString(txtNode.textContent!, fontSize, maxLength);
   // Add tooltip with full name and return.
@@ -488,11 +490,12 @@ export function buildShape(nodeGroup, d, nodeClassName: string): d3.Selection<an
   let shapeGroup = tf_graph_common.selectOrCreateChild(nodeGroup, 'g', nodeClassName);
   // TODO: DOM structure should be templated in HTML somewhere, not JS.
   switch (d.node.type) {
-    case NodeType.OP:
+    case NodeType.OP: {
       const opNode = d.node as OpNode;
       tf_graph_common.selectOrCreateChild(shapeGroup, 'ellipse', Class.Node.COLOR_TARGET);
       break;
-    case NodeType.SERIES:
+    }
+    case NodeType.SERIES: {
       // Choose the correct stamp to use to represent this series.
       let stampType = 'annotation';
       let groupNodeInfo = <render.RenderGroupNodeInfo>d;
@@ -511,6 +514,7 @@ export function buildShape(nodeGroup, d, nodeClassName: string): d3.Selection<an
         .attr('rx', d.radius)
         .attr('ry', d.radius);
       break;
+    }
     case NodeType.META:
     case NodeType.MULTI_COLLECTION:
     case NodeType.API_LIST:
@@ -681,7 +685,10 @@ export function getColorByPrecisionIndex(precisionStr: string): string {
         return '#7E96F0';
       case 'critical':
         return '#4668B8';
+      default:
+        break;
     }
+
   }
   const precision = Number(precisionStr);
   if (isNaN(precision)) {
@@ -692,13 +699,15 @@ export function getColorByPrecisionIndex(precisionStr: string): string {
       const detailsArray: any[] = [details];
       const [start, end] = detailsArray[0].value;
       //进入md5模式
+      const isPrecisionInRange = precision >= start && precision < end;
+      const isPrecisionAtEnd = precision === end && end === 1;
       if (start === end) {
         if (precision === start) {
           return color;
         }
       }
       //其他区间模式, 最后一个区间的右侧一定为1，所以特化precision == 1的情况
-      else if ((precision >= start && precision < end) || (precision === end && end === 1)) {
+      else if (isPrecisionInRange || isPrecisionAtEnd) {
         return color;
       }
     }
@@ -1088,18 +1097,19 @@ function _markParentsOfNodes(
   _.forOwn(visibleNodes, function (nodeInstance: Node) {
     // Mark all parents of the node as input-parents.
     let currentNode = nodeInstance;
+    function shouldSkip(renderedElementSelection: any): boolean {
+      return (
+        !renderedElementSelection.nodes().length ||
+        renderedElementSelection.classed('input-highlight') ||
+        renderedElementSelection.classed('selected') ||
+        renderedElementSelection.classed('op')
+      );
+    }
     while (currentNode.name !== tf_graph.ROOT_NAME) {
       const renderedElementSelection = d3.select(svgRoot).select(`.node[data-name="${currentNode.name}"]`);
       // Only mark the element as a parent node to an input if it is not
       // marked as input node itself.
-      if (
-        renderedElementSelection.nodes().length &&
-        !renderedElementSelection.classed('input-highlight') &&
-        !renderedElementSelection.classed('selected') &&
-        // OpNode only parent if start node is embedded node, in which case
-        // the OpNode should be faded as well.
-        !renderedElementSelection.classed('op')
-      ) {
+      if (shouldSkip(renderedElementSelection)) {
         renderedElementSelection.classed('input-parent', true);
       }
       currentNode = currentNode.parentNode;

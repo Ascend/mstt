@@ -493,9 +493,8 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     let functionLibraryTitleStyle = (this.$$('.functionLibraryTitle') as HTMLElement).style;
     const root = d3.select(this.$.svg);
     let core = root.select(`.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.CORE}`).node();
-
-    // Only show labels if the graph is fully loaded.
-    if (showLabels && core && this.progress && this.progress.value === 100) {
+    const isProgressComplete = showLabels && this.progress && this.progress.value === 100 && core;
+    if (isProgressComplete) {
       let aux =
         root.select(`.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.INEXTRACT}`).node() ||
         root.select(`.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.OUTEXTRACT}`).node();

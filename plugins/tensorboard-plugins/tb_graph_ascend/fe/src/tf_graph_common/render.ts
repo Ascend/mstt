@@ -430,12 +430,13 @@ export class RenderGraphInfo {
     this.hasSubhierarchy[nodeName] = true;
     let renderNodeInfo = this.index[nodeName];
     // If it is not a meta node or a series node, don't do anything.
-    if (
-      renderNodeInfo.node.type !== NodeType.META &&
-      renderNodeInfo.node.type !== NodeType.MULTI_COLLECTION &&
-      renderNodeInfo.node.type !== NodeType.API_LIST &&
-      renderNodeInfo.node.type !== NodeType.SERIES
-    ) {
+    const excludedTypes = [
+      NodeType.META,
+      NodeType.MULTI_COLLECTION,
+      NodeType.API_LIST,
+      NodeType.SERIES
+    ];
+    if (!excludedTypes.includes(renderNodeInfo.node.type)) {
       return;
     }
     // At this point we know the rendering information is about a group node.
@@ -1053,6 +1054,7 @@ function setGraphDepth(graph: graphlib.Graph, depth: number) {
         case NodeType.SERIES:
           setGroupNodeDepth(<RenderGroupNodeInfo>child, depth - 1);
           break;
+        default:
         // Do nothing for leaf
       }
     }
@@ -1120,13 +1122,12 @@ function createShortcut(graph: graphlib.Graph, v: string, w: string) {
   // If either of the nodes is explicitly included in the main graph and
   // both nodes are in the main graph then do not create the shortcut
   // and instead keep the real edge.
-  if (
-    (src.node.include === InclusionType.INCLUDE || sink.node.include === InclusionType.INCLUDE) &&
-    src.node.include !== InclusionType.EXCLUDE &&
-    sink.node.include !== InclusionType.EXCLUDE
-  ) {
+  const isInclude = src.node.include === InclusionType.INCLUDE || sink.node.include === InclusionType.INCLUDE;
+  const isExclude = src.node.include === InclusionType.EXCLUDE || sink.node.include === InclusionType.EXCLUDE;
+  if (isInclude && !isExclude) {
     return;
   }
+
   // Add each annotation.
   addOutAnnotation(src, sink.node, sink, edge, AnnotationType.SHORTCUT);
   addInAnnotation(sink, src.node, src, edge, AnnotationType.SHORTCUT);
@@ -1403,7 +1404,7 @@ export function mapIndexToHue(id: number): number {
 export function expandUntilNodeIsShown(scene, renderHierarchy, tensorName: string) {
   const splitTensorName = tensorName.split('/');
   // Graph names do not take into account the output slot. Strip it.
-  const lastNodeNameMatch = splitTensorName[splitTensorName.length - 1].match(/(.*):\w+/);
+  const lastNodeNameMatch = splitTensorName[splitTensorName.length - 1].match(/(?<name>.*)\w+/);
   if (lastNodeNameMatch?.length === 2) {
     splitTensorName[splitTensorName.length - 1] = lastNodeNameMatch?.[1];
   }

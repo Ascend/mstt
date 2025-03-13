@@ -248,7 +248,7 @@ export function layoutScene(renderNodeInfo: render.RenderGroupNodeInfo): void {
     layoutMetanode(renderNodeInfo, 10);
   } else if (renderNodeInfo.node.type === NodeType.API_LIST) {
     layoutMetanode(renderNodeInfo, 32);
-  }
+  } else { }
 }
 /**
  * Updates the total width of an unexpanded node which includes the size of its
@@ -655,6 +655,8 @@ function sizeAnnotation(a: render.Annotation): void {
       break;
     case render.AnnotationType.SUMMARY:
       _.extend(a, PARAMS.constant.size);
+      break;
+    default:
       break;
   }
 }

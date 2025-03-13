@@ -371,12 +371,14 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   }
   @observe('selectedNode')
   async _menuSelectedNodeExpand() {
-    if (
-      !this.renderHierarchy ||
-      this.renderHierarchy.npu.renderedOpNames.includes(this.selectedNode) ||
-      this.renderHierarchy.bench?.renderedOpNames.includes(this.selectedNode) ||
-      !this.selectedNode
-    ) {
+    function shouldSkip(renderHierarchy: any, selectedNode: any): boolean {
+      const hasRenderHierarchy = !!renderHierarchy;
+      const isNodeRendered = renderHierarchy.npu.renderedOpNames.includes(selectedNode) || renderHierarchy.bench?.renderedOpNames.includes(selectedNode);
+      const hasSelectedNode = !!selectedNode;
+
+      return !hasRenderHierarchy || isNodeRendered || !hasSelectedNode;
+    }
+    if (shouldSkip(this.renderHierarchy, this.selectedNode)) {
       return;
     } else {
       const current = this.selectedNode;
@@ -449,19 +451,18 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   _highlightedEdgeChange() {
     let highlightedEdge = this.highlightedEdge;
     this._lastHighlightedEdgeGroup.classed(tf_graph_scene.Class.Edge.HIGHLIGHTED, !!highlightedEdge);
+
     if (highlightedEdge) {
       this._updateMarkerOfSelectedEdge(highlightedEdge, false);
     } else {
       this._lastHighlightedEdgeGroup
         .selectAll(`path.${tf_graph_scene.Class.Edge.LINE}`)
         .each((d: tf_graph_render.EdgeData, i) => {
+          function areEdgesEqual(edge1: any, edge2: any): boolean {
+            return edge1.v === edge2.v && edge1.w === edge2.w && edge1.id === edge2.id;
+          }
           // Reset its marker.
-          if (
-            d.label &&
-            (d.v !== (this.selectedEdge as any)?.v ||
-              d.w !== (this.selectedEdge as any)?.w ||
-              d.id !== (this.selectedEdge as any)?.id)
-          ) {
+          if (d.label && !areEdgesEqual(d, this.selectedEdge)) {
             const paths = this._lastHighlightedEdgeGroup.selectAll('path.edgeline');
             if (d.label.startMarkerId) {
               paths.style('marker-start', `url(#${d.label.startMarkerId.replace('highlighted', 'dataflow')})`);
@@ -618,7 +619,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
     const selectedEdge = this.$.scene.shadowRoot?.querySelector(selectedSelector);
     const selectedPaths = this.$.scene.shadowRoot?.querySelectorAll('path.edgeline');
     // Visually mark the previously selected edge (if any) as deselected.
-    !!selectedEdge &&
+    if (!!selectedEdge) {
       d3
         .select(selectedEdge)
         .classed(tf_graph_scene.Class.Edge.SELECTED, false)
@@ -634,6 +635,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
             }
           }
         });
+    }
   }
   _updateMarkerOfSelectedEdge(selectedEdge, isSelected) {
     if (selectedEdge.label) {

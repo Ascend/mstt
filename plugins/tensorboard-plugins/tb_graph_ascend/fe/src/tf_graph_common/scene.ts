@@ -483,35 +483,47 @@ export function addHealthPill(
   healthPillGroup.appendChild(titleSvg);
   // Center this health pill just right above the node for the op.
   let shouldRoundOnesDigit = false;
-  if (nodeInfo != null) {
+
+  function calculateHealthPillPosition(nodeInfo, healthPillWidth, healthPillHeight) {
     let healthPillX = nodeInfo.x - (healthPillWidth / 2);
     let healthPillY = nodeInfo.y - healthPillHeight - (nodeInfo.height / 2) - 2;
+
     if (nodeInfo.labelOffset < 0) {
-      // The label is positioned above the node. Do not occlude the label.
       healthPillY += nodeInfo.labelOffset;
     }
-    healthPillGroup.setAttribute('transform', `translate(${healthPillX}, ${healthPillY})`);
-    if (
-      lastHealthPillElementsBreakdown[2] ||
+
+    return { healthPillX, healthPillY };
+  }
+
+  function hasNonInfOrNaNValue(lastHealthPillElementsBreakdown) {
+    return lastHealthPillElementsBreakdown[2] ||
       lastHealthPillElementsBreakdown[3] ||
-      lastHealthPillElementsBreakdown[4]
-    ) {
-      // At least 1 "non-Inf and non-NaN" value exists (a -, 0, or + value). Show
-      // stats on tensor values.
-      // Determine if we should display the output range as integers.
-      let node = nodeInfo.node as OpNode;
-      let attributes = node.attr;
-      if (attributes && attributes.length) {
-        // Find the attribute for output type if there is one.
-        for (let i = 0; i < attributes.length; i++) {
-          if (attributes[i].key === 'T') {
-            // Note whether the output type is an integer.
-            let outputType = attributes[i].value['type'];
-            shouldRoundOnesDigit = outputType && /^DT_(?<type>BOOL|INT|UINT)/.test(outputType);
-            break;
-          }
-        }
+      lastHealthPillElementsBreakdown[4];
+  }
+
+  function isIntegerOutputType(attributes) {
+    if (!attributes || !attributes.length) {
+      return false;
+    }
+
+    for (let i = 0; i < attributes.length; i++) {
+      if (attributes[i].key === 'T') {
+        let outputType = attributes[i].value['type'];
+        return outputType && /^DT_(?<type>BOOL|INT|UINT)/.test(outputType);
       }
+    }
+
+    return false;
+  }
+
+  // 主逻辑
+  if (nodeInfo != null) {
+    let { healthPillX, healthPillY } = calculateHealthPillPosition(nodeInfo, healthPillWidth, healthPillHeight);
+    healthPillGroup.setAttribute('transform', `translate(${healthPillX}, ${healthPillY})`);
+
+    if (hasNonInfOrNaNValue(lastHealthPillElementsBreakdown)) {
+      let node = nodeInfo.node as OpNode;
+      shouldRoundOnesDigit = isIntegerOutputType(node.attr);
     }
   }
   let statsSvg = document.createElementNS(SVG_NAMESPACE, 'text');

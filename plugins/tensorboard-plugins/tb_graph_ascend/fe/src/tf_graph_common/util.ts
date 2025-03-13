@@ -179,20 +179,20 @@ export function runAsyncTask<T>(
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     // Update the progress message to say the current running task.
-    tracker && tracker.setMessage(msg);
+    if (tracker) { tracker.setMessage(msg); }
     // Run the expensive task with a delay that gives enough time for the
     // UI to update.
     setTimeout(function () {
       try {
         let result = time(msg, task, debugEventId);
         // Update the progress value.
-        tracker && tracker.updateProgress(incProgressValue);
+        if (tracker) { tracker.updateProgress(incProgressValue); }
         // Return the result to be used by other tasks.
         resolve(result);
       } catch (e: any) {
         // Errors that happen inside asynchronous tasks are
         // reported to the tracker using a user-friendly message.
-        tracker && tracker.reportError(`Failed${msg}`, e);
+        if (tracker) { tracker.reportError(`Failed${msg}`, e); }
       }
     }, ASYNC_TASK_DELAY);
   });
@@ -247,7 +247,7 @@ export function runAsyncPromiseTask<T>(
  * allowed in a query selector.
  */
 export function escapeQuerySelector(querySelector: string): string {
-  return querySelector.replace(/([:.\[\],/\\\(\)])/g, '\\$1');
+  return querySelector.replace(/(?<specialChar>[:.\[\],/\\\(\)])/g, '\\$<specialChar>');
 }
 interface Unit {
   symbol: string;
@@ -344,8 +344,9 @@ export function computeHumanFriendlyTime(timeInMicroseconds: number) {
     return `${Math.floor(timeDifferenceInMs / 3600000)} hours ago`;
   } else if (timeDifferenceInMs < 172800000) {
     return 'yesterday';
+  } else {
+    return `${Math.floor(timeDifferenceInMs / 86400000)} days ago`;
   }
-  return `${Math.floor(timeDifferenceInMs / 86400000)} days ago`;
 }
 
 const canvas = document.createElement('canvas');
