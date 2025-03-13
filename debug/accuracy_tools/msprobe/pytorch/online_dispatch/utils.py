@@ -26,7 +26,7 @@ except ImportError:
 else:
     pta_cpu_device = torch.device("cpu")
 
-from msprobe.core.common.const import CompareConst, Const
+from msprobe.core.common.const import CompareConst
 from msprobe.core.common.utils import recursion_depth_decorator
 from msprobe.pytorch.common.log import logger
 
