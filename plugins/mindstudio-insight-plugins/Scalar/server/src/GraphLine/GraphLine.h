@@ -9,9 +9,7 @@
 #include <unordered_map>
 #include <queue>
 #include <tuple>
-#include "Util/ScalaryProtocolUtil.h"
-#include "LineOp/LineOp.h"
-
+#include <Util/ScalaryProtocolUtil.h>
 
 namespace Insight::Scalar {
 /**
@@ -77,7 +75,7 @@ struct LineBasicInfo
 /**
  * @brief abstract factory
  */
-
+class LineOp;
 class GraphLine
 {
 public:

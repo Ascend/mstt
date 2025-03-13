@@ -18,6 +18,7 @@ namespace fs = std::experimental::filesystem;
 #include <iomanip>      // std::get_time
 #include <ctime>        // struct std::tm
 #include <algorithm>
+#include <mutex>
 #include "rapidjson.h"
 #include "document.h"
 
@@ -89,6 +90,82 @@ struct ScalarPoint
         std::tm* tm_info = std::gmtime(&seconds);
         std::ostringstream oss;
         oss << std::put_time(tm_info, "%Y-%m-%d %H:%M:%S") << "," << std::setfill('0') << std::setw(precision) << milliseconds;
+        return oss.str();
+    }
+
+    static double CastLocalTimeToWallTime(const std::string& localTime)
+    {
+        std::tm tm_info = {};
+        std::istringstream ss(localTime);
+        // 解析日期和时间部分 (不使用 std::get_time)
+        constexpr int widthYear = 4;
+        constexpr int widthOthers = 2;
+        char dash; // 用于解析分隔符
+        ss >> std::setw(widthYear) >> tm_info.tm_year >> dash // 解析年份
+            >> std::setw(widthOthers) >> tm_info.tm_mon >> dash // 解析月份
+            >> std::setw(widthOthers) >> tm_info.tm_mday >> std::ws // 解析日，跳过空白字符
+            >> std::setw(widthOthers) >> tm_info.tm_hour >> dash // 解析小时
+            >> std::setw(widthOthers) >> tm_info.tm_min >> dash // 解析分钟
+            >> std::setw(widthOthers) >> tm_info.tm_sec; // 解析秒
+
+        // 处理毫秒部分
+        size_t dot_pos = localTime.find(',');
+        int milliseconds = 0;
+        constexpr int precision = 3;
+        if (dot_pos != std::string::npos && localTime.length() >= dot_pos + 1 + precision) {
+            milliseconds = std::stoi(localTime.substr(dot_pos + 1, precision)); // 获取毫秒部分
+        }
+
+        // tm_year 从1900年开始，需要减去1900
+        tm_info.tm_year -= 1900;
+        // tm_mon 是从0开始的，需要减去1
+        tm_info.tm_mon -= 1;
+
+        // 将 tm 结构转换为 time_t
+        std::time_t time_seconds = std::mktime(&tm_info);
+        if (time_seconds == -1) {
+            return 0.0;
+        }
+
+        // 将时间戳加上毫秒部分（毫秒转为秒）
+        double timestamp = static_cast<double>(time_seconds) + milliseconds / 1000.0;
+        return timestamp;
+    }
+
+    {
+    };
+
+    ScalarPoint(const int64_t step, const float value, const double wallTime) : ScalarPoint(step, value)
+    {
+        wallTime_ = wallTime;
+        localTime_ = CastWallTimeToLocalTime(wallTime_);
+    };
+
+    ScalarPoint(const int64_t step, const float value, const std::string& localTime) : ScalarPoint(step, value)
+    {
+        localTime_ = localTime;
+        wallTime_ = CastLocalTimeToWallTime(localTime_);
+    }
+
+    [[nodiscard]] const std::string& GetLocalTime() const
+    {
+        return localTime_;
+    }
+
+    static std::string CastWallTimeToLocalTime(double wallTime)
+    {
+        if (wallTime == -1) {
+            return "";
+        }
+        static std::mutex m;
+
+        auto seconds = static_cast<time_t>(wallTime);
+        int millseconds = static_cast<int>((wallTime - seconds) * 1000);
+        std::tm tmInfo{};
+        std::unique_lock lock(m);
+        gmtime_r(&seconds, &tmInfo);
+        std::ostringstream oss;
+        oss << std::put_time(&tmInfo, "%Y-%m-%d %H:%M:%S") << "," << std::setfill('0') << std::setw(3) << millseconds;
         return oss.str();
     }
 
