@@ -5,7 +5,7 @@
 import { message } from 'antd';
 
 export class PollRequest {
-    private timer: NodeJS.Timeout | null = null;
+    private timer: NodeJS.Timeout | undefined = undefined;
 
     constructor(step: number, request: (params?: object) => Promise<any>, callback: (data: any) => void) {
         this.start(step, request, callback);
@@ -32,7 +32,7 @@ export class PollRequest {
     async poll(step: number, f: () => Promise<void>): Promise<void> {
         this.timer = setTimeout(async () => {
             await f();
-            this.timer = null;
+            clearTimeout(this.timer);
             await this.poll(step, f);
         }, step);
     }
@@ -40,7 +40,7 @@ export class PollRequest {
     clear(): void {
         this.poll = async () => { };
         this.start = async () => { };
-        if (this.timer !== null) {
+        if (this.timer !== undefined) {
             clearTimeout(this.timer);
         }
     }
