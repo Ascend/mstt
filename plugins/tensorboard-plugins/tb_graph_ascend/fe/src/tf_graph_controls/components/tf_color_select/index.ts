@@ -422,6 +422,9 @@ class Legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
 
   @observe('renderHierarchy')
   observeColorSetting() {
+    if (_.isEmpty(this.renderHierarchy)) {
+      return;
+    }
     // 判断单双图
     if (this.renderHierarchy.bench) {
       if (!this.overflowcheck) {
@@ -677,6 +680,7 @@ class Legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   _toggleOverflowLevelOpen(): void {
     this.set('_overFlowLevel', !this._overFlowLevel);
   }
+  
   showDynamicDialog(message) {
     // 检查是否已经有显示的对话框，避免重复添加
     let existingDialog = this.shadowRoot?.querySelector('#dynamicDialog');

@@ -275,18 +275,23 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
   override attached() {
     this.set('_isAttached', true);
   }
+
   override detached() {
     this.set('_isAttached', false);
   }
+
   ready() {
     super.ready();
   }
+
   _fit() {
     (this.$$('#graphboard') as any).fit();
   }
+
   _onDownloadImageRequested(event: CustomEvent) {
     (this.$$('#graphboard') as any).downloadAsImage(event.detail as string);
   }
+
   _getGraphDisplayClassName(_selectedFile: any, _datasets: any[]) {
     const isDataValid = _selectedFile || _datasets.length;
     return isDataValid ? '' : 'no-graph';
@@ -297,6 +302,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     polymerProperty: 'run',
     useLocalStorage: false,
   });
+
   _fetchDataset() {
     return this._requestManager.request('info');
   }
@@ -367,6 +373,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     if (datasets.length <= selectedDataset) return;
     this.set('run', datasets[selectedDataset].name);
   }
+  
   _datasetsState(datasetsFetched, datasets, state) {
     if (!datasetsFetched) return state === 'NOT_LOADED';
     if (!datasets || !datasets.length) return state === 'EMPTY';

@@ -105,6 +105,7 @@ class Legend extends PolymerElement {
   _onChange() {
     this.onSelectChange();
   }
+
   // 选择列表中的下一个节点
   _selectNext() {
     if (isEmpty(this.items)) {
@@ -133,6 +134,7 @@ class Legend extends PolymerElement {
     }
     this.onSelectChange();
   }
+  
   // 选择列表中的上一个节点
   _selectPrevious() {
     if (isEmpty(this.items)) {

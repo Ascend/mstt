@@ -243,6 +243,7 @@ class Legend extends PolymerElement {
       this.set('selectedBenchUnMatchedNode', this.selectedNode.replace(BENCH_PREFIX, ''));
     }
   }
+
   // 一定要写箭头函数，不然父子组件传值this指向有问题
   _changeNpuUnMatchedNode = () => {
     if (this.isCompareGraph) {
@@ -256,6 +257,7 @@ class Legend extends PolymerElement {
       });
     }
   };
+
   _changeBenchUnMatchedNode = () => {
     if (this.isCompareGraph) {
       const node = BENCH_PREFIX + this.selectedBenchUnMatchedNode;
@@ -268,6 +270,7 @@ class Legend extends PolymerElement {
       });
     }
   };
+
   _changeNpuMatchedNode = () => {
     if (this.isCompareGraph) {
       const node = NPU_PREFIX + this.selectedNpuMatchedNode;
@@ -282,6 +285,7 @@ class Legend extends PolymerElement {
       });
     }
   };
+
   _changeBenchMatchedNode = () => {
     if (this.isCompareGraph) {
       const node = BENCH_PREFIX + this.selectedBenchMatchedNode;
@@ -296,6 +300,7 @@ class Legend extends PolymerElement {
       });
     }
   };
+
   // 取消匹配
   async _deletelMatchedNodesLink() {
     const result = await this.useMatched.deleteMatchedNodesLink(
@@ -384,6 +389,7 @@ class Legend extends PolymerElement {
       });
     }
   }
+  
   // 保存
   async _saveMatchedNodesLink() {
     this.set('saveLoading', true);

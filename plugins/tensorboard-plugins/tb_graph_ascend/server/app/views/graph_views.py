@@ -24,7 +24,7 @@ class GraphView:
 
     # 获取当前节点对应节点的信息看板数据
     @wrappers.Request.application
-    def get_node_info(self, request):
+    def get_node_info(request):
         node_info = json.loads(request.args.get("nodeInfo"))
         meta_data = json.loads(request.args.get("metaData"))
         node_detail = GraphService.get_node_info(node_info, meta_data)
@@ -32,7 +32,7 @@ class GraphView:
 
     # 添加匹配节点
     @wrappers.Request.application
-    def add_match_nodes(self, request):
+    def add_match_nodes(request):
         npu_node_name = json.loads(request.args.get("npuNodeName"))
         beach_node_name = json.loads(request.args.get("beachNodeName"))
         meta_data = json.loads(request.args.get("metaData"))
@@ -40,7 +40,7 @@ class GraphView:
         return http_util.Respond(request, match_result, "application/json")
 
     @wrappers.Request.application
-    def delete_match_nodes(self, request):
+    def delete_match_nodes(request):
         npu_node_name = json.loads(request.args.get("npuNodeName"))
         beach_node_name = json.loads(request.args.get("beachNodeName"))
         meta_data = json.loads(request.args.get("metaData"))
@@ -49,14 +49,14 @@ class GraphView:
 
     # 获取匹配节点列表
     @wrappers.Request.application
-    def get_matched_state_list(self, request):
+    def get_matched_state_list(request):
         meta_data = json.loads(request.args.get("metaData"))
         matched_state_list = GraphService.get_matched_state_list(meta_data)
         return http_util.Respond(request, matched_state_list, "application/json")
 
     # 获取匹配节点列表
     @wrappers.Request.application
-    def save_data(self, request):
+    def save_data(request):
         meta_data = json.loads(request.args.get("metaData"))
         save_result = GraphService.save_data(meta_data)
         return http_util.Respond(request, save_result, "application/json")
