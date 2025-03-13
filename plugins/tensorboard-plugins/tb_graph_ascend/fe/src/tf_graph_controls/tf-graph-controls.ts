@@ -796,7 +796,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     _selectedMicroStep: number,
     _selectedStep: number,
   ) {
-    // _selectedStep = this.steplist[_selectedStep]
     if (!datasets[_selectedRunIndex] || !datasets[_selectedRunIndex].tags[_selectedTagIndex]) {
       return null;
     }

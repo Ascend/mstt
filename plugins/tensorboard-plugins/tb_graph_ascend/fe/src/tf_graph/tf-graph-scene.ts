@@ -430,8 +430,8 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
       const translateX = (mouseX - currentTransform.x) / k;
       const translateY = (mouseY - currentTransform.y) / k;
       const newScale = currentTransform.k * scaleFactor;
-      this.x = mouseX - translateX * newScale;
-      this.y = mouseY - translateY * newScale;
+      this.x = (mouseX - translateX) * newScale;
+      this.y = (mouseY - translateY) * newScale;
       const newTransform = d3.zoomIdentity.translate(this.x, this.y).scale(newScale);
       d3.select(this.$.svg).call(d3.zoom().transform, newTransform);
       d3.select(this.$.root).attr('transform', newTransform.toString());
@@ -639,7 +639,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     (this.minimap as any).update();
     let nodeParents: string[] = [];
     // Create list of all metanode parents of the selected node.
-    while (node.parentNode != null && node.parentNode.name != tf_graph.ROOT_NAME) {
+    while (node.parentNode !== null && node.parentNode.name !== tf_graph.ROOT_NAME) {
       node = (node as any).parentNode;
       nodeParents.push(node.name);
     }

@@ -172,8 +172,9 @@ export function panToNode(nodeName: String, svg, zoomG, d3zoom): boolean {
     // by this logic.
     let centerX = (pointTL.x + pointBR.x) / 2;
     let centerY = (pointTL.y + pointBR.y) / 2;
-    let dx = svgRect.left + svgRect.width / 2 - centerX;
-    let dy = svgRect.top + svgRect.height / 2 - centerY;
+    let dx = (svgRect.left + svgRect.width / 2) - centerX;
+    let dy = (svgRect.top + svgRect.height / 2) - centerY;
+
     // We translate by this amount. We divide the X and Y translations by the
     // scale to undo how translateBy scales the translations (in d3 v4).
     const svgTransform = d3.zoomTransform(svg);
@@ -215,10 +216,9 @@ export function position(sceneGroup, renderNode: render.RenderGroupNodeInfo) {
   if (hasInExtract) {
     let inExtractX = renderNode.coreBox.width;
     if (auxWidth < layout.MIN_AUX_WIDTH) {
-      inExtractX = inExtractX - layout.MIN_AUX_WIDTH + renderNode.inExtractBox.width / 2;
+      inExtractX = (inExtractX - layout.MIN_AUX_WIDTH) + (renderNode.inExtractBox.width / 2);
     } else {
-      inExtractX =
-        inExtractX - renderNode.inExtractBox.width / 2 - renderNode.outExtractBox.width - (hasOutExtract ? offset : 0);
+      inExtractX = inExtractX - (renderNode.inExtractBox.width / 2) - renderNode.outExtractBox.width - (hasOutExtract ? offset : 0);
     }
     inExtractX = inExtractX - renderNode.libraryFunctionsBox.width - (hasLibraryFunctions ? offset : 0);
     translate(selectChild(sceneGroup, 'g', Class.Scene.INEXTRACT), inExtractX, yTranslate);
@@ -227,15 +227,15 @@ export function position(sceneGroup, renderNode: render.RenderGroupNodeInfo) {
   if (hasOutExtract) {
     let outExtractX = renderNode.coreBox.width;
     if (auxWidth < layout.MIN_AUX_WIDTH) {
-      outExtractX = outExtractX - layout.MIN_AUX_WIDTH + renderNode.outExtractBox.width / 2;
+      outExtractX = (outExtractX - layout.MIN_AUX_WIDTH) + (renderNode.outExtractBox.width / 2);
     } else {
-      outExtractX -= renderNode.outExtractBox.width / 2;
+      outExtractX -= (renderNode.outExtractBox.width / 2);
     }
     outExtractX = outExtractX - renderNode.libraryFunctionsBox.width - (hasLibraryFunctions ? offset : 0);
     translate(selectChild(sceneGroup, 'g', Class.Scene.OUTEXTRACT), outExtractX, yTranslate);
   }
   if (hasLibraryFunctions) {
-    let libraryFunctionsExtractX = renderNode.coreBox.width - renderNode.libraryFunctionsBox.width / 2;
+    let libraryFunctionsExtractX = renderNode.coreBox.width - (renderNode.libraryFunctionsBox.width / 2);
     translate(selectChild(sceneGroup, 'g', Class.Scene.FUNCTION_LIBRARY), libraryFunctionsExtractX, yTranslate);
   }
 }
@@ -264,8 +264,8 @@ export function translate(selection, x0: number, y0: number) {
 export function positionRect(rect, cx: number, cy: number, width: number, height: number) {
   rect
     .transition()
-    .attr('x', cx - width / 2)
-    .attr('y', cy - height / 2)
+    .attr('x', cx - (width / 2))
+    .attr('y', cy - (height / 2))
     .attr('width', width)
     .attr('height', height);
 }
@@ -299,8 +299,9 @@ export function positionButton(button, renderNode: render.RenderNodeInfo) {
   // with space given the draw the button inside of the corner.
   let width = renderNode.expanded ? renderNode.width : renderNode.coreBox.width;
   let height = renderNode.expanded ? renderNode.height : renderNode.coreBox.height;
-  let x = cx + width / 2 - 6;
-  let y = renderNode.y - height / 2 + 6;
+  let x = cx + (width / 2) - 6;
+  let y = renderNode.y - (height / 2) + 6;
+
   // For unexpanded series nodes, the button has special placement due
   // to the unique visuals of this group node.
   if (renderNode.node.type === NodeType.SERIES && !renderNode.expanded) {
@@ -483,8 +484,8 @@ export function addHealthPill(
   // Center this health pill just right above the node for the op.
   let shouldRoundOnesDigit = false;
   if (nodeInfo != null) {
-    let healthPillX = nodeInfo.x - healthPillWidth / 2;
-    let healthPillY = nodeInfo.y - healthPillHeight - nodeInfo.height / 2 - 2;
+    let healthPillX = nodeInfo.x - (healthPillWidth / 2);
+    let healthPillY = nodeInfo.y - healthPillHeight - (nodeInfo.height / 2) - 2;
     if (nodeInfo.labelOffset < 0) {
       // The label is positioned above the node. Do not occlude the label.
       healthPillY += nodeInfo.labelOffset;
@@ -506,7 +507,7 @@ export function addHealthPill(
           if (attributes[i].key === 'T') {
             // Note whether the output type is an integer.
             let outputType = attributes[i].value['type'];
-            shouldRoundOnesDigit = outputType && /^DT_(BOOL|INT|UINT)/.test(outputType);
+            shouldRoundOnesDigit = outputType && /^DT_(?<type>BOOL|INT|UINT)/.test(outputType);
             break;
           }
         }

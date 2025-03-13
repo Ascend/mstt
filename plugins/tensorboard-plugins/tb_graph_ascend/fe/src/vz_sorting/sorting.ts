@@ -102,7 +102,7 @@ function consumeNumber(s: string, i: number): number {
 }
 
 function isDigit(c: string): boolean {
-  return '0' <= c && c <= '9';
+  return c >= '0' && c <= '9';
 }
 
 function isBreak(c: string): boolean {

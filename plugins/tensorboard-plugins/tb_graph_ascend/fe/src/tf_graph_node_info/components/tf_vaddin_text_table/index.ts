@@ -118,7 +118,6 @@ class TfVaadinTable extends PolymerElement {
   override connectedCallback() {
     super.connectedCallback();
     this.renderDefaultValue = this._renderDefaultValue.bind(this);
-    // this.tooltipGenerator = this._tooltipGenerator.bind(this);
   }
   /**
    * 计算表头（所有唯一的键）
@@ -151,7 +150,6 @@ class TfVaadinTable extends PolymerElement {
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
     const propertyName = column.path;
     const titleName = rowData.item['title'];
-    //  root.textContent = rowData.item[column.path] || 'null';
     if (!root.firstElementChild) {
       switch (titleName) {
         case 'stackInfo':

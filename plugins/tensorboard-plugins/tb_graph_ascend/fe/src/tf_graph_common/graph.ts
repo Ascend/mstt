@@ -990,8 +990,8 @@ export function build(
             metaNode.stackData = rawNode.stack_info;
             metaNode.matchedNodeLink = rawNode.matched_node_link;
             metaNode.suggestions = rawNode.suggestions;
-            if (Number(rawNode.node_type) == 1) {
-              metaNode.type == 0;
+            if (Number(rawNode.node_type) === 1) {
+              metaNode.type = 0;
             } else {
               metaNode.type = Number(rawNode.node_type);
             }

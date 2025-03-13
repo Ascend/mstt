@@ -311,7 +311,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
     // click seen during a zoom/pan is part of the zooming and does not
     // indicate a user desire to click on a specific section of the graph.
     if (this._allowGraphSelect) {
-      // this.set('selectedNode', null);
       this.set('selectedEdge', null);
     }
     // Reset this variable as a bug in d3 zoom behavior can cause zoomend
@@ -538,9 +537,9 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       ? this.renderHierarchy.bench?.getRenderNodeByName(nodeName)
       : this.renderHierarchy.npu.getRenderNodeByName(nodeName);
     if (renderNode) {
-      if (!renderNode.expanded && open == 'expand') {
+      if (!renderNode.expanded && open === 'expand') {
         this._nodeToggleExpand({ detail: { name: nodeName } });
-      } else if (renderNode.expanded && open == 'unexpand') {
+      } else if (renderNode.expanded && open === 'unexpand') {
         this._nodeToggleExpand({ detail: { name: nodeName } });
       }
     }
@@ -548,7 +547,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   }
   async _nodeToggleExpand(event) {
     // Immediately select the node that is about to be expanded.
-    // this._nodeSelected(event);
     // Compute the sub-hierarchy scene.
     const nodeName = event.detail.name;
     const isBench = nodeName.startsWith(BENCH_PREFIX);
@@ -597,9 +595,9 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       nodeName.startsWith(BENCH_PREFIX) ? this.renderHierarchy.bench : this.renderHierarchy.npu
     ) as tf_graph_render.RenderGraphInfo;
     const renderNode = tempHierarchy.getRenderNodeByName(nodeName);
-    if (renderNode.node.include == tf_graph.InclusionType.INCLUDE) {
+    if (renderNode.node.include === tf_graph.InclusionType.INCLUDE) {
       renderNode.node.include = tf_graph.InclusionType.EXCLUDE;
-    } else if (renderNode.node.include == tf_graph.InclusionType.EXCLUDE) {
+    } else if (renderNode.node.include === tf_graph.InclusionType.EXCLUDE) {
       renderNode.node.include = tf_graph.InclusionType.INCLUDE;
     } else {
       renderNode.node.include = tempHierarchy.isNodeAuxiliary(renderNode)

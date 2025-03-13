@@ -338,7 +338,7 @@ export function computeHumanFriendlyTime(timeInMicroseconds: number) {
     return 'a minute ago';
   } else if (timeDifferenceInMs < 3600000) {
     return `${Math.floor(timeDifferenceInMs / 60000)} minutes ago`;
-  } else if (Math.floor(timeDifferenceInMs / 3600000) == 1) {
+  } else if (Math.floor(timeDifferenceInMs / 3600000) === 1) {
     return 'an hour ago';
   } else if (timeDifferenceInMs < 86400000) {
     return `${Math.floor(timeDifferenceInMs / 3600000)} hours ago`;

@@ -234,7 +234,7 @@ function adjustPathPointsForMarker(
   if (isStart) {
     // The edge flows downwards. Do not make the edge go the whole way, lest we
     // clobber the arrowhead.
-    const fractionStickingOut = 1 - refX / viewBoxWidth;
+    const fractionStickingOut = 1 - (refX / viewBoxWidth);
     const length = markerWidth * fractionStickingOut;
     const point = pathNode.getPointAtLength(length);
     // Figure out how many segments of the path we need to remove in order
@@ -248,8 +248,8 @@ function adjustPathPointsForMarker(
   } else {
     // The edge flows upwards. Do not make the edge go the whole way, lest we
     // clobber the arrowhead.
-    const fractionStickingOut = 1 - refX / viewBoxWidth;
-    const length = pathNode.getTotalLength() - markerWidth * fractionStickingOut;
+    const fractionStickingOut = 1 - (refX / viewBoxWidth);
+    const length = pathNode.getTotalLength() - (markerWidth * fractionStickingOut);
     const point = pathNode.getPointAtLength(length);
     // Figure out how many segments of the path we need to remove in order
     // to shorten the path.
@@ -421,7 +421,6 @@ function position(component: HTMLElement, edgeGroup: HTMLElement) {
  * d's label property will be a RenderMetaedgeInfo object.
  */
 export function stylize(edgeGroup, d: EdgeData, sceneElement: TfGraphScene) {
-  // const isHighlighted = sceneElement.isEdgeHighlighted(d);
   edgeGroup.classed('faded', d.label.isFadedOut);
   let metaedge = d.label.metaedge;
   edgeGroup.select(`path.${Class.Edge.LINE}`).classed('control-dep', metaedge && !metaedge.numRegularEdges);
