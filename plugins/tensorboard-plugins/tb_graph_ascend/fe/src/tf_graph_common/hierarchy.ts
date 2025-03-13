@@ -503,7 +503,7 @@ function addNodesInVis(h: Hierarchy, graph: SlimGraph, parentName: string) {
     _.each(nodes, (node) => {
       node.parentNode = parentNode;
       orderedNodes.push({
-        idx: node.nodeAttributes['_order'] ?? 0,
+        idx: node.nodeAttributes._order ?? 0,
         name: node.name,
         node,
       });
@@ -937,11 +937,11 @@ function detectSeriesAnywhereInNodeName(
     });
     // In each group of nodes, group nodes in bunches that have monotonically
     // increasing numbers in their names.  Each of these bunches is a series.
-    _.each(candidatesDict, function (seriesInfoArray: SeriesNode[], seriesName) {
+    _.each(candidatesDict, (seriesInfoArray: SeriesNode[], seriesName) => {
       if (seriesInfoArray.length < 2) {
         return;
       }
-      seriesInfoArray.sort(function (a, b) {
+      seriesInfoArray.sort((a, b) => {
         return Number(a.clusterId) - Number(b.clusterId);
       });
       // Loop through the nodes sorted by its detected series number, grouping
@@ -996,7 +996,7 @@ function addSeriesToDict(
       curSeriesName,
       graphOptions,
     );
-    _.each(seriesNodes, function (node) {
+    _.each(seriesNodes, (node) => {
       curSeriesNode.ids.push(node.clusterId);
       curSeriesNode.metagraph.setNode(node.name, metagraph.node(node.name));
     });

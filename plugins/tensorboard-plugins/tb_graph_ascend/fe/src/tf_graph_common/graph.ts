@@ -647,10 +647,11 @@ export class MetaedgeImpl implements Metaedge {
     // Compute the size of the tensor flowing through this
     // base edge.
     this.totalSize += (JSON.parse(edge.outputTensorKey) as number[]).reduce((accumulated, currSize) => {
+      let currSizeNew = currSize;
       if (currSize === -1) {
-        currSize = 1;
+        currSizeNew = 1;
       }
-      return accumulated * currSize;
+      return accumulated * currSizeNew;
     }, 1);
     h.maxMetaEdgeSize = Math.max(h.maxMetaEdgeSize, this.totalSize);
   }
@@ -678,10 +679,11 @@ export class MetaedgeImpl implements Metaedge {
           // If this particular dimension is unknown, treat
           // it as 1 when computing total size. This gives a lower bound
           // for the total size.
+          let currSizeNew = currSize;
           if (currSize === -1) {
-            currSize = 1;
+            currSizeNew = 1;
           }
-          return accumulated * currSize;
+          return accumulated * currSizeNew;
         }, 1);
       });
     return _.sum(values);
@@ -982,9 +984,9 @@ export function build(
           if (!rawNode.isLeaf) {
             let metaNode = new MetanodeImpl(rawNode.name);
             metaNode.attr = rawNode.attr;
-            metaNode.nodeAttributes['_order'] = index;
+            metaNode.nodeAttributes._order = index;
             if (rawNode.matched_node_link && rawNode.matched_node_link.length > 0) {
-              metaNode.nodeAttributes['_linked_node'] = rawNode.matched_node_link;
+              metaNode.nodeAttributes._linked_node = rawNode.matched_node_link;
             }
             metaNode.inputData = rawNode.input_data;
             metaNode.outputData = rawNode.output_data;
@@ -1002,9 +1004,9 @@ export function build(
             return metaNode;
           } else {
             let opNode = new OpNodeImpl(rawNode);
-            opNode.nodeAttributes['_order'] = index;
+            opNode.nodeAttributes._order = index;
             if (rawNode.matched_node_link && rawNode.matched_node_link.length > 0) {
-              opNode.nodeAttributes['_linked_node'] = rawNode.matched_node_link;
+              opNode.nodeAttributes._linked_node = rawNode.matched_node_link;
             }
             if (isInEmbeddedPred(opNode)) {
               embeddingNodeNames.push(opNode.name);
@@ -1188,7 +1190,7 @@ function mapStrictHierarchy(
  * Returns a list of the degrees of each node in the graph.
  */
 function degreeSequence(graph: graphlib.Graph): number[] {
-  let degrees = graph.nodes().map(function (name) {
+  let degrees = graph.nodes().map((name) => {
     return graph.neighbors(name)?.length!;
   });
   degrees.sort();

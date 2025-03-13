@@ -91,7 +91,7 @@ export function fetchAndParseGraphData(
       async () => {
         const start = Date.now();
         if (pbTxtFile) {
-          const result = await new Promise<ArrayBuffer>(function (resolve, reject) {
+          const result = await new Promise<ArrayBuffer>((resolve, reject) => {
             let fileReader = new FileReader();
             fileReader.onload = () => resolve(fileReader.result as ArrayBuffer);
             fileReader.onerror = () => reject(fileReader.error);
@@ -141,7 +141,7 @@ export function streamParse(
   chunkSize: number = 1000000,
   delim: string = '\n',
 ): Promise<boolean> {
-  return new Promise<boolean>(function (resolve, reject) {
+  return new Promise<boolean>((resolve, reject) => {
     function readChunk(oldData: string, newData: string, offset: number) {
       const doneReading = offset >= arrayBuffer.byteLength;
       const parts = newData.split(delim);
@@ -237,7 +237,7 @@ export function parseGraphPbTxt(input: ArrayBuffer): Promise<tf_graph_proto.Grap
  * Parses an ArrayBuffer of a proto txt file into a StepStats object.
  */
 export function parseStatsPbTxt(input: ArrayBuffer): Promise<tf_graph_proto.StepStats> {
-  return parsePbtxtFile(input, METADATA_REPEATED_FIELDS).then((obj) => obj['step_stats']);
+  return parsePbtxtFile(input, METADATA_REPEATED_FIELDS).then((obj) => obj.step_stats);
 }
 /**
  * Parses a ArrayBuffer of a proto txt file into javascript object.
@@ -311,14 +311,14 @@ function parsePbtxtFile(
     }
   }
   // Run through the file a line at a time.
-  return streamParse(input, function (line: string) {
-    line = line.trim();
-    if (!line) {
+  return streamParse(input, (line: string) => {
+    let lineNew = line.trim();
+    if (!lineNew) {
       return;
     }
-    switch (line[line.length - 1]) {
+    switch (lineNew[lineNew.length - 1]) {
       case '{': {// create new object
-        let name = line.substring(0, line.length - 2).trim();
+        let name = lineNew.substring(0, lineNew.length - 2).trim();
         let newValue: {
           [name: string]: any;
         } = {};
@@ -333,11 +333,11 @@ function parsePbtxtFile(
         path.pop();
         break;
       default:
-        let x = splitNameAndValueInAttribute(line);
+        let x = splitNameAndValueInAttribute(lineNew);
         addAttribute(current, x.name, x.value, path.concat(x.name));
         break;
     }
-  }).then(function () {
+  }).then(() => {
     return output;
   });
 }

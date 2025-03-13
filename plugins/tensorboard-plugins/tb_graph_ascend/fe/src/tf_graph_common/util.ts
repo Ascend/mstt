@@ -41,7 +41,7 @@ interface DebugActionEvent {
 export type DebugEvent = DebugTimingEvent | DebugActionEvent;
 
 function isDebugTimingEvent(debugEvent: DebugEvent): debugEvent is DebugTimingEvent {
-  return debugEvent.hasOwnProperty('timingId');
+  return Object.prototype.hasOwnProperty.call(debugEvent, 'timingId');
 }
 
 export function notifyDebugEvent(debugEvent: DebugEvent) {

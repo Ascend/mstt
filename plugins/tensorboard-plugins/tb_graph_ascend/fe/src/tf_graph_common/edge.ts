@@ -278,17 +278,17 @@ export function appendEdge(
   },
   edgeClass?: string,
 ) {
-  edgeClass = edgeClass || Class.Edge.LINE; // set default type
+  let edgeClassNew = edgeClass || Class.Edge.LINE; // set default type
   if (d.label && d.label.structural) {
-    edgeClass += ` ${Class.Edge.STRUCTURAL}`;
+    edgeClassNew += ` ${Class.Edge.STRUCTURAL}`;
 
   }
   if (d.label && d.label.metaedge && d.label.metaedge.numRefEdges) {
-    edgeClass += ` ${Class.Edge.REFERENCE_EDGE}`;
+    edgeClassNew += ` ${Class.Edge.REFERENCE_EDGE}`;
   }
   if (sceneElement.handleEdgeSelected) {
     // The user has opted to make edges selectable.
-    edgeClass += ` ${Class.Edge.SELECTABLE}`;
+    edgeClassNew += ` ${Class.Edge.SELECTABLE}`;
   }
   // Give the path a unique id, which will be used to link
   // the textPath (edge label) to this path.
@@ -304,7 +304,7 @@ export function appendEdge(
   let path = edgeGroup
     .append('path')
     .attr('id', pathId)
-    .attr('class', edgeClass)
+    .attr('class', edgeClassNew)
     .style('stroke-width', `${strokeWidth}px`);
   // Check if there is a reference edge and add an arrowhead of the right size.
   if (d.label && d.label.metaedge) {
@@ -341,7 +341,7 @@ export function appendEdge(
     .attr('dominant-baseline', 'central')
     .text(labelForEdge);
 }
-export let interpolate: d3.Line<{
+export const interpolate: d3.Line<{
   x: number;
   y: number;
 }> = d3

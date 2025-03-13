@@ -277,7 +277,7 @@ function addInteraction(selection, d: render.RenderNodeInfo, sceneElement: TfGra
         mouseMoved = false; // 重置标志变量
         return;
       }
-      timeOut = setTimeout(function () {
+      timeOut = setTimeout(() => {
         sceneElement.fire('node-select', { name: dClick.node.name });
       }, time);
     })

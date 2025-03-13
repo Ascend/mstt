@@ -252,26 +252,26 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     }
     tf_graph_util.time(
       'tf-graph-scene (layout):',
-      function () {
+      () => {
         // layout the scene for this meta / series node
         tf_graph_layout.layoutScene(renderHierarchy.root);
-      }.bind(this),
+      },
       tb_debug.GraphDebugEventId.RENDER_SCENE_LAYOUT,
     );
     tf_graph_util.time(
       'tf-graph-scene (build scene):',
-      function () {
+      () => {
         tf_graph_scene_node.buildGroupForScene(d3.select(this.$.root), renderHierarchy.root, this);
         tf_graph_scene.addGraphClickListener(this.$.svg, this);
         this._updateInputTrace();
-      }.bind(this),
+      },
       tb_debug.GraphDebugEventId.RENDER_SCENE_BUILD_SCENE,
     );
     // Update the minimap again when the graph is done animating.
     setTimeout(
-      function () {
+      () => {
         this.minimap.update();
-      }.bind(this),
+      },
       tf_graph_layout.PARAMS.animation.duration,
     );
   }

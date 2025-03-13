@@ -396,10 +396,12 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       return 0;
     }
     for (let nodeName in nodeNamesToHealthPills) {
-      // All nodes have the same number of steps stored, so only examine 1 node. We cannot
-      // directly index into the nodeNamesToHealthPills object because we do not have a key.
-      // If all steps mode is enabled, we only have 1 step to show.
-      return nodeNamesToHealthPills[nodeName][healthPillStepIndex].step.toFixed(0);
+      if (Object.prototype.hasOwnProperty.call(nodeNamesToHealthPills, nodeName)) {
+        // All nodes have the same number of steps stored, so only examine 1 node. 
+        // We do not directly index into the nodeNamesToHealthPills object because we do not have a key.
+        // If all steps mode is enabled, we only have 1 step to show.
+        return nodeNamesToHealthPills[nodeName][healthPillStepIndex].step.toFixed(0);
+      }
     }
     // The current step could not be computed.
     return 0;
@@ -410,11 +412,13 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
   get _biggestStepEverSeen(): number {
     let nodeNamesToHealthPills = this.nodeNamesToHealthPills;
     for (let nodeName in nodeNamesToHealthPills) {
-      // All nodes have the same number of steps stored, so only examine 1 node.
-      // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
-      // of the array will be greater than 1.
-      let healthPills = nodeNamesToHealthPills[nodeName];
-      return Math.max(this._biggestStepEverSeen, healthPills[healthPills.length - 1].step);
+      if (Object.prototype.hasOwnProperty.call(nodeNamesToHealthPills, nodeName)) {
+        // All nodes have the same number of steps stored, so only examine 1 node.
+        // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
+        // of the array will be greater than 1.
+        let healthPills = nodeNamesToHealthPills[nodeName];
+        return Math.max(this._biggestStepEverSeen, healthPills[healthPills.length - 1].step);
+      }
     }
     // No steps seen so far. Default to 0.
     return this._biggestStepEverSeen || 0;
@@ -423,10 +427,12 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
   get _maxStepIndex(): number {
     let nodeNamesToHealthPills = this.nodeNamesToHealthPills;
     for (let nodeName in nodeNamesToHealthPills) {
-      // All nodes have the same number of steps stored, so only examine 1 node.
-      // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
-      // of the array will be greater than 1.
-      return nodeNamesToHealthPills[nodeName].length - 1;
+      if (Object.prototype.hasOwnProperty.call(nodeNamesToHealthPills, nodeName)) {
+        // All nodes have the same number of steps stored, so only examine 1 node.
+        // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
+        // of the array will be greater than 1.
+        return nodeNamesToHealthPills[nodeName].length - 1;
+      }
     }
     // Return a falsy value. The slider should be hidden.
     return 0;

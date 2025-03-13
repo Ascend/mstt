@@ -54,7 +54,7 @@ export type Point = {
 /**
  * Color parameters for op nodes.
  */
-export let OpNodeColors = {
+export const OpNodeColors = {
   DEFAULT_FILL: '#ffffff',
   DEFAULT_STROKE: '#b2b2b2',
 };
@@ -102,7 +102,7 @@ export let MetanodeColors = {
 /**
  * Color parameters for op nodes.
  */
-export let SeriesNodeColors = {
+export const SeriesNodeColors = {
   DEFAULT_FILL: 'white',
   DEFAULT_STROKE: '#b2b2b2',
 };
@@ -535,7 +535,7 @@ export class RenderGraphInfo {
             _.each(edgeObj.baseEdgeList, (baseEdge) => {
               let name = inbound ? baseEdge.v : baseEdge.w;
               if (baseEdge.attr) {
-                baseEdge.attr['_path'] = name;
+                baseEdge.attr._path = name;
               } else {
                 baseEdge.attr = { _path: name };
               }

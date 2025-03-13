@@ -344,7 +344,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
     if (!node) {
       return;
     }
-    const linkNodes = node.nodeAttributes['_linked_node'];
+    const linkNodes = node.nodeAttributes._linked_node;
     if (Array.isArray(linkNodes)) {
       let tempNode = '';
       let lastRenderNode: tf_graph_render.RenderNodeInfo | undefined;;

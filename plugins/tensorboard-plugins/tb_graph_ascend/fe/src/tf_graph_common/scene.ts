@@ -61,7 +61,7 @@ export interface HealthPillEntry {
   background_color: string;
   label: string;
 }
-export let healthPillEntries: HealthPillEntry[] = [
+export const healthPillEntries: HealthPillEntry[] = [
   {
     background_color: '#CC2F2C',
     label: 'NaN',
@@ -248,10 +248,11 @@ export function addGraphClickListener(graphGroup, sceneElement) {
 /** Helper for adding transform: translate(x0, y0) */
 export function translate(selection, x0: number, y0: number) {
   // If it is already placed on the screen, make it a transition.
+  let selectionTemp = selection;
   if (selection.attr('transform') != null) {
-    selection = selection.transition('position');
+    selectionTemp = selection.transition('position');
   }
-  selection.attr('transform', `translate(${x0},${y0})`);
+  selectionTemp.attr('transform', `translate(${x0},${y0})`);
 }
 /**
  * Helper for setting position of a svg rect
@@ -400,6 +401,8 @@ export function addHealthPill(
   healthPillYOffset = 0,
   textXOffset?: number,
 ) {
+  let healthPillWidthTemp = healthPillWidth;
+  let healthPillHeightTemp = healthPillHeight;
   // Check if text already exists at location.
   d3.select(nodeGroupElement.parentNode as any)
     .selectAll('.health-pill')
@@ -421,19 +424,20 @@ export function addHealthPill(
     mean: lastHealthPillData[10],
     stddev: Math.sqrt(lastHealthPillData[11]),
   };
-  if (healthPillWidth == null) {
-    healthPillWidth = 60;
+
+  if (healthPillWidthTemp == null) {
+    healthPillWidthTemp = 60;
   }
-  if (healthPillHeight == null) {
-    healthPillHeight = 10;
+  if (healthPillHeightTemp == null) {
+    healthPillHeightTemp = 10;
   }
   if (healthPillYOffset == null) {
     healthPillYOffset = 0;
   }
   if (nodeInfo != null && nodeInfo.node.type === NodeType.OP) {
     // Use a smaller health pill for op nodes (rendered as smaller ellipses).
-    healthPillWidth /= 2;
-    healthPillHeight /= 2;
+    healthPillWidthTemp /= 2;
+    healthPillHeightTemp /= 2;
   }
   let healthPillGroup = document.createElementNS(SVG_NAMESPACE, 'g');
   healthPillGroup.classList.add('health-pill');
@@ -468,8 +472,8 @@ export function addHealthPill(
   // Create the rectangle for the health pill.
   let rect = document.createElementNS(SVG_NAMESPACE, 'rect');
   rect.setAttribute('fill', `url(#${healthPillGradientId})`);
-  rect.setAttribute('width', String(healthPillWidth));
-  rect.setAttribute('height', String(healthPillHeight));
+  rect.setAttribute('width', String(healthPillWidthTemp));
+  rect.setAttribute('height', String(healthPillHeightTemp));
   rect.setAttribute('y', String(healthPillYOffset));
   healthPillGroup.appendChild(rect);
   // Show a title with specific counts on hover.
@@ -508,7 +512,7 @@ export function addHealthPill(
 
     for (let i = 0; i < attributes.length; i++) {
       if (attributes[i].key === 'T') {
-        let outputType = attributes[i].value['type'];
+        let outputType = attributes[i].value.type;
         return outputType && /^DT_(?<type>BOOL|INT|UINT)/.test(outputType);
       }
     }
@@ -518,7 +522,7 @@ export function addHealthPill(
 
   // 主逻辑
   if (nodeInfo != null) {
-    let { healthPillX, healthPillY } = calculateHealthPillPosition(nodeInfo, healthPillWidth, healthPillHeight);
+    let { healthPillX, healthPillY } = calculateHealthPillPosition(nodeInfo, healthPillWidthTemp, healthPillHeightTemp);
     healthPillGroup.setAttribute('transform', `translate(${healthPillX}, ${healthPillY})`);
 
     if (hasNonInfOrNaNValue(lastHealthPillElementsBreakdown)) {
@@ -554,13 +558,15 @@ export function addHealthPill(
   }
   statsSvg.classList.add('health-pill-stats');
   if (textXOffset == null) {
-    textXOffset = healthPillWidth / 2;
+    textXOffset = healthPillWidthTemp / 2;
   }
   statsSvg.setAttribute('x', String(textXOffset));
   statsSvg.setAttribute('y', String(healthPillYOffset - 2));
   healthPillGroup.appendChild(statsSvg);
   (PolymerDom.dom(nodeGroupElement.parentNode) as any).appendChild(healthPillGroup);
 }
+
+
 /**
  * Adds health pills (which visualize tensor summaries) to a graph group.
  * @param svgRoot The root SVG element of the graph to add heath pills to.

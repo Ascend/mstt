@@ -149,7 +149,7 @@ class TfVaadinTable extends PolymerElement {
 
   _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
     const propertyName = column.path;
-    const titleName = rowData.item['title'];
+    const titleName = rowData.item.title;
     if (!root.firstElementChild) {
       switch (titleName) {
         case 'stackInfo':

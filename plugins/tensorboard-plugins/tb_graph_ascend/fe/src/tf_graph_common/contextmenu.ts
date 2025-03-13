@@ -19,7 +19,7 @@ import { getColorByPrecisionIndex } from './node';
 import { setRankJump } from '../tf_graph/tf-graph';
 import { BENCH_PREFIX, NPU_PREFIX, EXPAND_NODE, DATA_SEND, DATA_RECEIVE, DATA_SEND_RECEIVE } from './common';
 
-export let selectedNode = '';
+export const selectedNode = '';
 
 export interface TitleFunction {
   (data: any): string;

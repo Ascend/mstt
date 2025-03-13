@@ -293,7 +293,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             this._graphRunTag = { run, tag }; // 图形构建完成后执行
           });
         });
-        return;
+        return null;
       }
       default:
         return Promise.reject(new Error(`Unknown selection type: ${selectionType}`));
