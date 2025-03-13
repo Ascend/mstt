@@ -205,51 +205,49 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
   /**
    * @type {!Array<!RunItem>}
    */
-  @property({
-    type: Array,
-  })
+
+  @property({ type: Array })
   _datasets: any[] = [];
-  @property({
-    type: Boolean,
-  })
+
+  @property({ type: Boolean })
   _datasetsFetched: boolean = false;
-  @property({
-    type: Number,
-  })
+
+  @property({ type: Number })
   _selectedDataset: number = 0;
+
   @property({ type: Object })
   _renderHierarchy: tf_graph_render.RenderGraphInfo;
-  @property({
-    type: Object,
-  })
+
+  @property({ type: Object })
   _requestManager: RequestManager = new RequestManager();
-  @property({
-    type: Object,
-  })
+
+  @property({ type: Object })
   _canceller: Canceller = new Canceller();
+
   @property({ type: Boolean })
   _debuggerDataEnabled: boolean;
+
   @property({ type: Boolean })
   allStepsModeEnabled: boolean;
-  @property({
-    type: String,
-    notify: true,
-  })
+
+  @property({ type: String, notify: true })
   selectedNode: string;
+
   @property({ type: Boolean })
   _isAttached: boolean;
+
   // Whether this dashboard is initialized. This dashboard should only be initialized once.
   @property({ type: Boolean })
   _initialized: boolean;
+
   // An array of alerts (in chronological order) provided by debugging libraries on when bad
   // values (NaN, +/- Inf) appear.
-  @property({
-    type: Array,
-    notify: true,
-  })
+  @property({ type: Array, notify: true })
   _debuggerNumericAlerts: unknown[] = [];
+
   @property({ type: Array })
   runs: unknown[];
+
   @property({
     type: String,
     notify: true,
@@ -261,16 +259,19 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
       useLocalStorage: false,
     })
     .call(this);
-  @property({
-    type: Object,
-  })
+
+  @property({ type: Object })
   _selection: object;
+
   @property({ type: Boolean })
   _traceInputs: boolean;
+
   @property({ type: Boolean })
   _autoExtractNodes: boolean;
+
   @property({ type: Object })
   _selectedFile: any;
+
   override attached() {
     this.set('_isAttached', true);
   }
@@ -290,6 +291,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     const isDataValid = _selectedFile || _datasets.length;
     return isDataValid ? '' : 'no-graph';
   }
+
   _runObserver = tf_storage.getStringObserver(RUN_STORAGE_KEY, {
     defaultValue: '',
     polymerProperty: 'run',
@@ -298,6 +300,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
   _fetchDataset() {
     return this._requestManager.request('info');
   }
+
   @observe('_isAttached')
   _maybeInitializeDashboard() {
     var isAttached = this._isAttached;
@@ -327,6 +330,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
       this._datasetsFetched = true;
     });
   }
+
   @observe('_datasetsFetched', '_datasets', 'run')
   _determineSelectedDataset() {
     var datasetsFetched = this._datasetsFetched;
@@ -352,6 +356,7 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
     }
     this.set('_selectedDataset', dataset);
   }
+  
   @observe('_datasetsFetched', '_datasets', '_selectedDataset')
   _updateSelectedDatasetName() {
     var datasetsFetched = this._datasetsFetched;

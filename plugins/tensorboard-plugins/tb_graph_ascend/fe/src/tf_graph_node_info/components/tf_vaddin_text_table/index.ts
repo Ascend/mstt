@@ -120,6 +120,7 @@ class TfVaadinTable extends PolymerElement {
     this.renderDefaultValue = this._renderDefaultValue.bind(this);
     // this.tooltipGenerator = this._tooltipGenerator.bind(this);
   }
+  
   /**
    * 计算表头（所有唯一的键）
    * @param {Array<Object>} data 数据源

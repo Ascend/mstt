@@ -33,12 +33,12 @@ const useNodeInfo = () => {
     metaData: any,
   ): Promise<MatchNodeInfo> => {
     if (sessionStorage.getItem(JSON.stringify(nodeInfo))) {
-      //缓存中存在
+      // 缓存中存在
       return JSON.parse(sessionStorage.getItem(JSON.stringify(nodeInfo)) || '') as MatchNodeInfo;
     }
     const mactchResult = await useNodeInfoService.getMatchNodeInfo(nodeInfo, metaData);
-    mactchResult.data = convertNodeInfo(mactchResult.data); //提取有效数据，统一命名
-    sessionStorage.setItem(JSON.stringify(nodeInfo), JSON.stringify(mactchResult)); //缓存
+    mactchResult.data = convertNodeInfo(mactchResult.data); // 提取有效数据，统一命名
+    sessionStorage.setItem(JSON.stringify(nodeInfo), JSON.stringify(mactchResult)); // 缓存
     return mactchResult;
   };
 
@@ -95,7 +95,7 @@ const useNodeInfo = () => {
    */
   const converMatchArrayToObject = (resArray: Array<any>): Array<MactchResult['result']> => {
     if (resArray.length == 0) return [];
-    //内部函数，将二维数组转换为对象
+    // 内部函数，将二维数组转换为对象
     const _covertIo = (arrayData: Array<any>) => {
       if (isEmpty(arrayData)) return undefined;
       const inputItems = {};
@@ -110,7 +110,7 @@ const useNodeInfo = () => {
       return inputItems;
     };
 
-    //将数组转换为对象
+    // 将数组转换为对象
     const matchedeDataset = resArray.map((item) => {
       return {
         NPU_node_name: item?.[0],

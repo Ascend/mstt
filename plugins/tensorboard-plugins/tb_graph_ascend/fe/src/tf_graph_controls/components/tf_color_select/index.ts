@@ -28,7 +28,7 @@ import { DarkModeMixin } from '../../../polymer/dark_mode_mixin';
 import { LegacyElementMixin } from '../../../polymer/legacy_element_mixin';
 
 @customElement('tf-color-select')
-class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
+class Legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   // 定义模板
   static get template() {
     return html`

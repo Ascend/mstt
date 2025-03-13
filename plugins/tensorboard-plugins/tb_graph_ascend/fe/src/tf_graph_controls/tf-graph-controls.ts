@@ -32,10 +32,8 @@ import * as tf_graph_proto from '../tf_graph_common/proto';
 import * as tf_graph_render from '../tf_graph_common/render';
 import '../tf_graph_common/tf-graph-icon';
 import * as tf_graph_util from '../tf_graph_common/util';
-import '../tf_graph_node_search/tf-graph-node-search';
 import { fetchPbTxt, parseGraphPbTxt } from '../tf_graph_common/parser';
 import '../tf_graph_loader/tf-graph-dashboard-loader';
-
 
 export interface Selection {
   run: string;
@@ -44,7 +42,6 @@ export interface Selection {
   batch: number;
   step: number;
 }
-// TODO(stephanwlee): Move this to tf-graph-dashboard
 export interface TagItem {
   tag: string | null;
   displayName: string;
@@ -52,12 +49,10 @@ export interface TagItem {
   opGraph: boolean;
   profile: boolean;
 }
-// TODO(stephanwlee): Move this to tf-graph-dashboard
 export interface RunItem {
   name: string;
   tags: TagItem[];
 }
-// TODO(stephanwlee): Move this to tf-graph-dashboard
 export type Dataset = Array<RunItem>;
 @customElement('tf-graph-controls')
 class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
@@ -336,12 +331,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
         pointer-events: auto !important;
       }
 
-      /** Otherwise, polymer UI controls appear atop node search. */
-      tf-graph-node-search {
-        z-index: 1;
-        width: 100%;
-      }
-
       paper-dropdown-menu {
         flex-grow: 1;
       }
@@ -608,14 +597,17 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       </vaadin-details>
     </div>
   `;
+
   // 核心part
   @property({ type: Array, observer: '_datasetsChanged' })
   datasets: any = [];
+
   /**
    * @type {tf_graph_render.MergedRenderGraphInfo}
    */
   @property({ type: Object })
   renderHierarchy: tf_graph_render.MergedRenderGraphInfo;
+
   /**
    * @type {!Selection}
    */
@@ -627,11 +619,13 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
       '_computeSelection(datasets, _selectedRunIndex, _selectedTagIndex, _selectedGraphType, _selectedMicroStep, _selectedStep)',
   })
   selection: object;
+
   /**
    * @type {SelectionType}
    */
   @property({ type: String })
   _selectedGraphType: string = SelectionType.OP_GRAPH;
+
   @property({ type: Object })
   graphDef: any;
 
@@ -646,6 +640,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   // Tag选择
   @property({ type: Number, observer: '_selectedTagIndexChanged' })
   _selectedTagIndex: number = 0;
+
   @property({ type: Boolean })
   showSessionRunsDropdown: boolean = true;
 
@@ -653,6 +648,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   @property({ type: Number })
   _selectedMicroStep: number = -1;
   _selectedStep: number = -1;
+
   @property({ type: Object, observer: '_newMenu' })
   microsteps: any;
   steplist: any;
@@ -668,6 +664,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     { label: '调试侧', value: '0' },
     { label: '标杆侧', value: '1' },
   ];
+
   @property({ type: String, notify: true })
   selectedMenuNode: string = '';
 
@@ -694,8 +691,10 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   // 上传文件
   @property({ type: Object, notify: true })
   selectedFile: object;
+
   @property({ type: Boolean })
   showUploadButton: boolean = false;
+  
   // trace input to off-state
   @property({ type: Boolean, notify: true })
   traceInputs: boolean = false;
@@ -767,6 +766,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   _observeMenuSideItem() {
     this.set('selectedMenuNode', '');
   }
+
   @observe('menu', 'selectedSide')
   _getMenuItem() {
     if (this.menu) {

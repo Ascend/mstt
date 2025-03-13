@@ -24,7 +24,7 @@ import { PolymerElement, html } from '@polymer/polymer';
 import { customElement, property, observe } from '@polymer/decorators';
 import '@vaadin/progress-bar';
 @customElement('tf-search-combox')
-class legend extends PolymerElement {
+class Legend extends PolymerElement {
   static get shadowRootOptions() {
     return { mode: 'open' }; // 确保启用了 Shadow DOM
   }

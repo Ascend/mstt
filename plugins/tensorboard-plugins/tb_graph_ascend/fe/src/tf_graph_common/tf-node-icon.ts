@@ -121,9 +121,11 @@ class TfNodeIcon extends LegacyElementMixin(PolymerElement) {
     }
     return inputFill;
   }
+
   _getStrokeOverride(fillOverride) {
     return fillOverride ? tf_graph_scene_node.getStrokeForFill(fillOverride) : null;
   }
+
   /**
    * Returns graph-icon type from input, type, and summary.
    */
@@ -133,8 +135,6 @@ class TfNodeIcon extends LegacyElementMixin(PolymerElement) {
       switch (inputNode.type) {
         case tf_graph.NodeType.OP: {
           const opName = inputNode.op;
-          // TODO(tensorboarad-team): `op` should have a predictable type.
-          // Remove the type check.
           if (typeof opName !== 'string') return GraphIconType.OP;
           if (opName === 'Const' || isConst) return GraphIconType.CONST;
           if (opName.endsWith('Summary') || isSummary) {
@@ -150,6 +150,7 @@ class TfNodeIcon extends LegacyElementMixin(PolymerElement) {
     }
     return inputType;
   }
+
   /**
    * Test whether the specified node should be represented as a vertical
    * series. Defaults to the value of the vertical property if node is
@@ -161,9 +162,11 @@ class TfNodeIcon extends LegacyElementMixin(PolymerElement) {
     }
     return !!inputVertical;
   }
+
   _getFaded(itemRenderInfo) {
     return itemRenderInfo && itemRenderInfo.isFadedOut;
   }
+  
   _onFillOverrideChanged(newFill, oldFill) {
     const { node, renderInfo } = this;
     if (newFill !== oldFill) {

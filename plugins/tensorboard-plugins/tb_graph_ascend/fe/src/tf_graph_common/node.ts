@@ -485,7 +485,6 @@ function labelPosition(nodeGroup, cx: number, cy: number, yOffset: number) {
 export function buildShape(nodeGroup, d, nodeClass: string): d3.Selection<any, any, any, any> {
   // Create a group to house the underlying visual elements.
   let shapeGroup = tf_graph_common.selectOrCreateChild(nodeGroup, 'g', nodeClass);
-  // TODO: DOM structure should be templated in HTML somewhere, not JS.
   switch (d.node.type) {
     case NodeType.OP:
       const opNode = d.node as OpNode;
@@ -689,13 +688,13 @@ export function getColorByPrecisionIndex(precisionStr: string): string {
     for (const [color, details] of Object.entries(colorStorage)) {
       const detailsArray: any[] = [details];
       const [start, end] = detailsArray[0].value;
-      //进入md5模式
+      // 进入md5模式
       if (start === end) {
         if (precision === start) {
           return color;
         }
       }
-      //其他区间模式, 最后一个区间的右侧一定为1，所以特化precision == 1的情况
+      // 其他区间模式, 最后一个区间的右侧一定为1，所以特化precision == 1的情况
       else if ((precision >= start && precision < end) || (precision === end && end === 1)) {
         return color;
       }
@@ -727,7 +726,7 @@ export function getFillForNode(renderInfo: render.RenderNodeInfo): string {
   if (renderInfo.node instanceof OpNodeImpl || renderInfo.node instanceof MetanodeImpl) {
     const precisionItem = renderInfo.node.attr.find((item) => item.key === tf_graph.PRECISION_INDEX);
     const overflowLevelItem = renderInfo.node.attr.find((item) => item.key === tf_graph.OVERFLOW_LEVEL);
-    const matchedNodeLink = renderInfo.node.matchedNodeLink; //标杆侧没有任何颜色
+    const matchedNodeLink = renderInfo.node.matchedNodeLink; // 标杆侧没有任何颜色
     // 以前缀来判断是单图节点还是对比图节点
     if (
       renderInfo.node.name.startsWith(tf_graph_common.BENCH_PREFIX) ||
@@ -784,9 +783,9 @@ export function stylize(nodeGroup, renderInfo: render.RenderNodeInfo, sceneEleme
   const outerNode = nodeGroup.select(`.${Class.Node.OUTER} .${Class.Node.COLOR_TARGET}`);
   const text = nodeGroup.select(`.${nodeClass}`);
   const fillColor = getFillForNode(renderInfo);
-  if (renderInfo.node.type === tf_graph.NodeType.META 
-    || renderInfo.node.type === tf_graph.NodeType.MULTI_COLLECTION
-    || renderInfo.node.type === tf_graph.NodeType.API_LIST) {
+  if (renderInfo.node.type === tf_graph.NodeType.META || 
+    renderInfo.node.type === tf_graph.NodeType.MULTI_COLLECTION || 
+    renderInfo.node.type === tf_graph.NodeType.API_LIST) {
     node.style('fill', 'white');
     outerNode.style('fill', fillColor);
   } else {
@@ -1139,7 +1138,6 @@ export function getVisibleParent(renderGraphInfo: render.RenderGraphInfo, curren
 /**
  * Annotations.
  */
-
 export function buildGroupForAnnotation(
   container,
   annotationData: render.AnnotationList,

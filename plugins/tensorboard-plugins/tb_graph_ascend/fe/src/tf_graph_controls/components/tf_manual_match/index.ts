@@ -29,7 +29,7 @@ import type { useMatchedType } from './useMatched';
 import '@vaadin/progress-bar';
 import '../tf_search_combox/index';
 @customElement('tf-manual-match')
-class legend extends PolymerElement {
+class Legend extends PolymerElement {
   // 定义模板
   static get template() {
     return html`
@@ -384,7 +384,7 @@ class legend extends PolymerElement {
       });
     }
   }
-  //保存
+  // 保存
   async _saveMatchedNodesLink() {
     this.set('saveLoading', true);
     const result = await this.useMatched.saveMatchedNodesLink(this.selection);

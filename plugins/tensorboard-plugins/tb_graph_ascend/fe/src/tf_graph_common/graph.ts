@@ -397,6 +397,7 @@ export class EllipsisNodeImpl implements EllipsisNode {
     this.setNumMoreNodes(numNodes);
     this.include = InclusionType.UNSPECIFIED;
   }
+
   setNumMoreNodes(numNodes: number) {
     this.numMoreNodes = numNodes;
     this.name = '... ' + numNodes + ' more';
@@ -544,9 +545,11 @@ export class MetanodeImpl implements Metanode {
     this.suggestions = {};
     this.nodeAttributes = {};
   }
+
   getFirstChild(): GroupNode | OpNode {
     return this.metagraph.node(this.metagraph.nodes()[0]) as any;
   }
+
   /**
    * Returns the op node associated with the metanode.
    * For example, if the metanode is 'sgd', the associated
@@ -557,6 +560,7 @@ export class MetanodeImpl implements Metanode {
     let rootOpName = this.name + '/(' + nameSplit[nameSplit.length - 1] + ')';
     return this.metagraph.node(rootOpName) as any;
   }
+
   /**
    * Return an array of the names of all the leaves (non-GroupNodes) inside
    * this metanode. This performs a breadth-first search of the tree, so
@@ -638,6 +642,7 @@ export class MetaedgeImpl implements Metaedge {
     this.numRefEdges = 0;
     this.totalSize = 0;
   }
+  
   addBaseEdge(edge: BaseEdge, h: Hierarchy): void {
     this.baseEdgeList.push(edge);
     this.numRegularEdges += 1;
@@ -653,38 +658,6 @@ export class MetaedgeImpl implements Metaedge {
       return accumulated * currSize;
     }, 1);
     h.maxMetaEdgeSize = Math.max(h.maxMetaEdgeSize, this.totalSize);
-  }
-  private static computeSizeOfEdge(edge: BaseEdge, h: Hierarchy): number {
-    let opNode = <OpNode>h.node(edge.v!);
-    if (!opNode.outputShapes) {
-      // No shape information. Asssume a single number. This gives
-      // a lower bound for the total size.
-      return 1;
-    }
-    h.hasShapeInfo = true;
-    // Sum the sizes of all output tensors.
-    // TODO(stephanwlee): Use Object.values after es2017.
-    const values = Object.keys(opNode.outputShapes)
-      .map((k) => opNode.outputShapes[k])
-      .map((shape: number[]) => {
-        // If the shape is unknown, treat it as 1 when computing
-        // total size. This gives a lower bound for the total size.
-        if (shape == null) {
-          return 1;
-        }
-        // Multiply all shapes to get the total size of the tensor.
-        // E.g. The total size of [4, 2, 1] is 4 * 2 * 1.
-        return shape.reduce((accumulated, currSize) => {
-          // If this particular dimension is unknown, treat
-          // it as 1 when computing total size. This gives a lower bound
-          // for the total size.
-          if (currSize === -1) {
-            currSize = 1;
-          }
-          return accumulated * currSize;
-        }, 1);
-      });
-    return _.sum(values);
   }
 }
 export function createSeriesNode(

@@ -166,8 +166,6 @@ export function makeBindings<T>(
         }
       };
       const addListener = fullOptions.useLocalStorage ? addStorageListener : addHashListener;
-      // TODO(stephanwlee): When using fakeHash, it _should not_ listen to the
-      //                    window.hashchange.
       const listenKey = addListener(() => setComponentValue());
       if (fullOptions.useLocalStorage) {
         storageListeners.push(listenKey);
