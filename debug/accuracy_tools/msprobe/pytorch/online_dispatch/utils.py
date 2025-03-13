@@ -30,6 +30,7 @@ from msprobe.core.common.const import CompareConst
 from msprobe.core.common.utils import recursion_depth_decorator
 from msprobe.pytorch.common.log import logger
 
+
 cpu_device = torch._C.device("cpu")
 COLOR_RED = '\033[31m'
 COLOR_GREEN = '\033[32m'
