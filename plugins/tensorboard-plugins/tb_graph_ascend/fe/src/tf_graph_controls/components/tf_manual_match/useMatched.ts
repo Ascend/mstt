@@ -28,7 +28,7 @@ const useMatched = () => {
     params.set('beachNodeName', JSON.stringify(beachNodeName));
     params.set('metaData', JSON.stringify(metaData));
     // 接口请求
-    const precisionPath = 'addMatchNodes?' + String(params);
+    const precisionPath = `addMatchNodes?${String(params)}`;
     const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
@@ -43,7 +43,7 @@ const useMatched = () => {
     params.set('beachNodeName', JSON.stringify(beachNodeName));
     params.set('metaData', JSON.stringify(metaData));
     // 接口请求
-    const precisionPath = 'deleteMatchNodes?' + String(params);
+    const precisionPath = `deleteMatchNodes?${String(params)}`;
     const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
@@ -56,7 +56,7 @@ const useMatched = () => {
     const params = new URLSearchParams();
     params.set('metaData', JSON.stringify(metaData));
     // 接口请求
-    const precisionPath = 'getMatchedStateList?' + String(params);
+    const precisionPath = `getMatchedStateList?${String(params)}`;
     const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串
@@ -82,7 +82,7 @@ const useMatched = () => {
     const params = new URLSearchParams();
     params.set('metaData', JSON.stringify(metaData));
     // 接口请求
-    const precisionPath = 'saveData?' + String(params);
+    const precisionPath = `saveData?${String(params)}`;
     const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串

@@ -78,7 +78,7 @@ export const {
   getObserver: getNumberObserver,
   disposeBinding: disposeNumberBinding,
 } = makeBindings(
-  (s) => +s,
+  (s) => Number(s),
   (n) => n.toString(),
 );
 export const {

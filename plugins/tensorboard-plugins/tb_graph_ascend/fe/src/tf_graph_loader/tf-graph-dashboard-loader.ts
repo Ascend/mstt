@@ -284,9 +284,9 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         if (tag) params.set('tag', tag);
         params.set('batch', String(batch === -1 ? -1 : batch - 1));
         params.set('step', String(step === -1 ? -1 : step - 1));
-        const componentsPath = 'components?' + String(params);
+        const componentsPath = `components?${String(params)}`;
         params.set('node', 'root');
-        const graphPath = 'subgraph?' + String(params);
+        const graphPath = `subgraph?${String(params)}`;
         this._setCompoments(componentsPath).then(() => {
           // _setCompoments 完成后执行此行
           this._fetchAndConstructHierarchicalGraph(graphPath).then(() => {

@@ -68,8 +68,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     const sceneOffset = getOffset(sceneElement);
     menuSelection
       .style('display', 'block')
-      .style('left', event.clientX - sceneOffset.left + 1 + 'px')
-      .style('top', event.clientY - sceneOffset.top + 1 + 'px');
+      .style('left', `${event.clientX - sceneOffset.left + 1}px`)
+      .style('top', `${event.clientY - sceneOffset.top + 1}px`);
     // Stop the event from propagating further.
     event.preventDefault();
     event.stopPropagation();
@@ -110,7 +110,7 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     params.set('node', nodeName);
 
     // 获取侧路径并解析
-    const sidePath = 'rank?' + String(params);
+    const sidePath = `rank?${String(params)}`;
     const sideStr = await tf_graph_parser.fetchPbTxt(sidePath);
     const decodedStr = new TextDecoder().decode(sideStr);
     const decodedObj = JSON.parse(decodedStr);

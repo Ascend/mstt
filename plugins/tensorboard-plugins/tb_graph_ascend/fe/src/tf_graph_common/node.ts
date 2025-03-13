@@ -86,7 +86,7 @@ export function buildGroup(sceneGroup, nodeData: render.RenderNodeInfo[], sceneE
     })
     .data(nodeData, (d) => {
       // make sure that we don't have to swap shape type
-      return d.node.name + ':' + d.node.type;
+      return `${d.node.name}:${d.node.type}`;
     });
   // ENTER
   nodeGroups
@@ -103,7 +103,7 @@ export function buildGroup(sceneGroup, nodeData: render.RenderNodeInfo[], sceneE
     .merge(nodeGroups)
     // ENTER + UPDATE
     .attr('class', (d: render.RenderNodeInfo) => {
-      return Class.Node.GROUP + ' ' + nodeClass(d);
+      return `${Class.Node.GROUP} ${nodeClass(d)}`;
     })
     .each(function (d: render.RenderNodeInfo) {
       let nodeGroup = d3.select(this);
@@ -145,8 +145,8 @@ export function buildGroup(sceneGroup, nodeData: render.RenderNodeInfo[], sceneE
       let nodeGroup = d3.select(this);
       if (d.inAnnotations.list.length > 0) {
         nodeGroup
-          .select('.' + Class.Annotation.INBOX)
-          .selectAll('.' + Class.Annotation.GROUP)
+          .select(`.${Class.Annotation.OUTBOX}`)
+          .selectAll(`.${Class.Annotation.GROUP}`)
           .each((a) => {
             sceneElement.removeAnnotationGroup(a, d);
           });
@@ -388,10 +388,10 @@ function labelBuild(nodeGroup, renderNodeInfo: render.RenderNodeInfo, sceneEleme
 
   if (useFontScale) {
     if (text.length > sceneElement.maxMetanodeLabelLength) {
-      text = text.substr(0, sceneElement.maxMetanodeLabelLength - 2) + '…';
+      text = `${text.substr(0, sceneElement.maxMetanodeLabelLength - 2)}…`;
     }
     let scale = getLabelFontScale(sceneElement);
-    label.attr('font-size', scale(text.length) + 'px');
+    label.attr('font-size', `${scale(text.length)}px`);
     fontSize = scale(text.length);
   }
   let txtElement = <d3.Selection<any, any, any, any>>label.text(text);
@@ -505,7 +505,7 @@ export function buildShape(nodeGroup, d, nodeClassName: string): d3.Selection<an
       }
       tf_graph_common
         .selectOrCreateChild(shapeGroup, 'use', classList)
-        .attr('xlink:href', '#op-series-' + stampType + '-stamp');
+        .attr('xlink:href', `#op-series-${stampType}-stamp`);
       tf_graph_common
         .selectOrCreateChild(shapeGroup, 'rect', Class.Node.COLOR_TARGET)
         .attr('rx', d.radius)
@@ -520,7 +520,7 @@ export function buildShape(nodeGroup, d, nodeClassName: string): d3.Selection<an
         .attr('ry', d.radius);
       break;
     default:
-      throw Error('Unrecognized node type : ' + d.node.type);
+      throw Error(`Unrecognized node type: ${d.node.type}`);
   }
   return shapeGroup;
 }
@@ -627,7 +627,7 @@ function position(nodeGroup, d: render.RenderNodeInfo) {
         break;
       }
     default: {
-      throw Error('Unrecognized node type: ' + d.node.type);
+      throw Error(`Unrecognized node type: ${d.node.type}`);
     }
   }
 }
@@ -647,7 +647,7 @@ function getGradient(
   if (gradientDefs.empty()) {
     gradientDefs = $svgRoot.append('defs').attr('id', '_graph-gradients');
   }
-  let linearGradient = gradientDefs.select('linearGradient#' + escapedId);
+  let linearGradient = gradientDefs.select(`linearGradient#${escapedId}`);
   // If the linear gradient is not there yet, create it.
   if (linearGradient.empty()) {
     linearGradient = gradientDefs.append('linearGradient').attr('id', id);
@@ -1172,11 +1172,11 @@ export function buildGroupForAnnotation(
       let edgeType = Class.Annotation.EDGE;
       let metaedge = a.renderMetaedgeInfo && a.renderMetaedgeInfo.metaedge;
       if (metaedge && !metaedge.numRegularEdges) {
-        edgeType += ' ' + Class.Annotation.CONTROL_EDGE;
+        edgeType += ` ${Class.Annotation.CONTROL_EDGE}`;
       }
       // If any edges are reference edges, add the reference edge class.
       if (metaedge && metaedge.numRefEdges) {
-        edgeType += ' ' + Class.Edge.REF_LINE;
+        edgeType += ` ${Class.Edge.REF_LINE}`;
       }
       edge.appendEdge(aGroup, a, sceneElement, edgeType);
       if (a.annotationType !== render.AnnotationType.ELLIPSIS) {
@@ -1188,7 +1188,7 @@ export function buildGroupForAnnotation(
     })
     .merge(annotationGroups)
     .attr('class', (a) => {
-      return Class.Annotation.GROUP + ' ' + annotationToClassName(a.annotationType) + ' ' + nodeClass(a);
+      return `${Class.Annotation.GROUP} ${annotationToClassName(a.annotationType)} ${nodeClass(a)}`;
     })
     .each(function (a) {
       let aGroup = d3.select(this);
@@ -1230,7 +1230,7 @@ function addAnnotationLabelFromNode(aGroup, a: render.Annotation) {
 function addAnnotationLabel(aGroup, label: string, a: render.Annotation, additionalClassNames) {
   let classNames = Class.Annotation.LABEL;
   if (additionalClassNames) {
-    classNames += ' ' + additionalClassNames;
+    classNames += ` ${additionalClassNames}`;
   }
   let txtElement = aGroup
     .append('text')
@@ -1292,7 +1292,7 @@ function update(aGroup, d: render.RenderNodeInfo, a: render.Annotation, sceneEle
   }
   // label position
   aGroup
-    .select('text.' + Class.Annotation.LABEL)
+    .select(`text.${Class.Annotation.LABEL}`)
     .transition()
     .attr('x', cx + a.dx + (a.isIn ? -1 : 1) * (a.width / 2 + a.labelOffset))
     .attr('y', d.y + a.dy);
@@ -1307,12 +1307,12 @@ function update(aGroup, d: render.RenderNodeInfo, a: render.Annotation, sceneEle
     .attr('x', cx + a.dx - 3)
     .attr('y', d.y + a.dy - 6);
   // Node position (only one of the shape selection will be non-empty.)
-  positionEllipse(aGroup.select('.' + Class.Annotation.NODE + ' ellipse'), cx + a.dx, d.y + a.dy, a.width, a.height);
-  positionRect(aGroup.select('.' + Class.Annotation.NODE + ' rect'), cx + a.dx, d.y + a.dy, a.width, a.height);
-  positionRect(aGroup.select('.' + Class.Annotation.NODE + ' use'), cx + a.dx, d.y + a.dy, a.width, a.height);
+  positionEllipse(aGroup.select(`.${Class.Annotation.NODE} ellipse`), cx + a.dx, d.y + a.dy, a.width, a.height);
+  positionRect(aGroup.select(`.${Class.Annotation.NODE} rect`), cx + a.dx, d.y + a.dy, a.width, a.height);
+  positionRect(aGroup.select(`.${Class.Annotation.NODE} use`), cx + a.dx, d.y + a.dy, a.width, a.height);
   // Edge position
   aGroup
-    .select('path.' + Class.Annotation.EDGE)
+    .select(`path.${Class.Annotation.EDGE}`)
     .transition()
     .attr('d', (aItem) => {
       // map relative position to absolute position

@@ -325,7 +325,8 @@ function layoutChildren(renderNodeInfo: render.RenderGroupNodeInfo): void {
         }
         break;
       default:
-        throw Error('Unrecognized node type: ' + childNodeInfo.node.type);
+        throw Error(`Unrecognized node type: ${childNodeInfo.node.type}`);
+
     }
     // Compute total width of un-expanded nodes. Width of expanded nodes
     // has already been computed.
@@ -648,7 +649,7 @@ function sizeAnnotation(a: render.Annotation): void {
       } else if (a.node.type === NodeType.API_LIST) {
         _.extend(a, PARAMS.shortcutSize.api_list);
       } else {
-        throw Error('Invalid node type: ' + a.node.type);
+        throw Error(`Invalid node type: ${a.node.type}`);
       }
       break;
     case render.AnnotationType.SUMMARY:

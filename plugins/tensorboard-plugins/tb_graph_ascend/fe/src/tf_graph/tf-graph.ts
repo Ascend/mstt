@@ -393,7 +393,8 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('node', this.selectedNode);
       const nodeMap = tempHierarchy.hierarchy.getNodeMap();
-      const expandnodesPath = 'expandnodes?' + String(params);
+      const expandnodesPath = `expandnodes?${String(params)}`;
+
       let nodeName = '';
       try {
         const expandnodeStr = await tf_graph_parser.fetchPbTxt(expandnodesPath);
@@ -453,7 +454,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       this._updateMarkerOfSelectedEdge(highlightedEdge, false);
     } else {
       this._lastHighlightedEdgeGroup
-        .selectAll('path.' + tf_graph_scene.Class.Edge.LINE)
+        .selectAll(`path.${tf_graph_scene.Class.Edge.LINE}`)
         .each((d: tf_graph_render.EdgeData, i) => {
           // Reset its marker.
           if (
@@ -523,7 +524,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('batch', String(this.selection.batch === -1 ? -1 : this.selection.batch - 1));
       params.set('step', String(this.selection.step === -1 ? -1 : this.selection.step - 1));
-      const parentPath = 'parent?' + String(params);
+      const parentPath = `parent?${String(params)}`;
       const parentStr = await tf_graph_parser.fetchPbTxt(parentPath);
       const parentNode = new TextDecoder().decode(parentStr).replace(/'/g, '"');
       this.set('selectedNode', parentNode);
@@ -568,7 +569,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('batch', String(this.selection.batch === -1 ? -1 : this.selection.batch - 1));
       params.set('step', String(this.selection.step === -1 ? -1 : this.selection.step - 1));
-      const graphPath = 'subgraph?' + String(params);
+      const graphPath = `subgraph?${String(params)}`;
       const arrayBuffer = await fetchPbTxt(graphPath); // 等待 fetchPbTxt 完成
       const graphDef = await parseGraphPbTxt(arrayBuffer); // 等待 parseGraphPbTxt 完成
       const slimGraph = await tf_graph.build(graphDef, tf_graph.DefaultBuildParams, undefined); // 等待 tf_graph.build 完成
@@ -615,7 +616,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
     });
   }
   _deselectPreviousEdge() {
-    const selectedSelector = '.' + tf_graph_scene.Class.Edge.SELECTED;
+    const selectedSelector = `.${tf_graph_scene.Class.Edge.SELECTED}`;
     const selectedEdge = this.$.scene.shadowRoot?.querySelector(selectedSelector);
     const selectedPaths = this.$.scene.shadowRoot?.querySelectorAll('path.edgeline');
     // Visually mark the previously selected edge (if any) as deselected.
@@ -644,10 +645,10 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       if (markerId) {
         // Find the corresponding marker for a selected edge.
         const selectedMarkerId = markerId.replace('dataflow-', statsName);
-        let selectedMarker = this.$.scene.shadowRoot?.querySelector('#' + selectedMarkerId) as HTMLElement;
+        let selectedMarker = this.$.scene.shadowRoot?.querySelector(`#${selectedMarkerId}`) as HTMLElement;
         if (!selectedMarker) {
           // The marker for a selected edge of this size does not exist yet. Create it.
-          const originalMarker = this.$.scene.shadowRoot?.querySelector('#' + markerId);
+          const originalMarker = this.$.scene.shadowRoot?.querySelector(`#${markerId}`);
           selectedMarker = originalMarker?.cloneNode(true) as HTMLElement;
           selectedMarker.setAttribute('id', selectedMarkerId);
           selectedMarker.classList.add(`${statsName}arrowhead`);

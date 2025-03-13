@@ -160,7 +160,7 @@ class TfVaadinTable extends PolymerElement {
           break;
         default:
           root.style.fontWeight = 'bold';
-          root.textContent = titleName + '：' + (rowData.item[propertyName] || 'null');
+          root.textContent = `${titleName}：${rowData.item[propertyName] || 'null'}`;
           break;
       }
     } else {
@@ -170,7 +170,8 @@ class TfVaadinTable extends PolymerElement {
           this._updateCopyableTextarea(root, propertyName, rowData);
           break;
         default:
-          root.textContent = titleName + '：' + (rowData.item[propertyName] || 'null');
+          root.textContent = `${titleName}：${rowData.item[propertyName] || 'null'}`;
+
       }
     }
   }
@@ -182,7 +183,7 @@ class TfVaadinTable extends PolymerElement {
     const title = document.createElement('div');
     title.className = 'copyable-input-title';
     title.style.fontWeight = 'bold';
-    title.textContent = rowData.item['title'] + ':';
+    title.textContent = `${rowData.item['title']}:`;
     container.appendChild(title);
 
     const textarea = document.createElement('textarea');
@@ -219,7 +220,7 @@ class TfVaadinTable extends PolymerElement {
 
   _updateCopyableTextarea(root: HTMLElement, propertyName: any, rowData: any) {
     const title = root.querySelector('.copyable-input-title');
-    if (title) title.textContent = rowData.item['title'] + ':';
+    if (title) title.textContent = `${rowData.item['title']}:`;
     const textarea = root.querySelector('textarea');
     if (textarea) textarea.value = rowData.item[propertyName];
   }

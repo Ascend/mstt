@@ -198,7 +198,7 @@ const PARAMS = {
  * __function_library__foo_deadb00f_42.
  */
 const nodeDisplayNameRegex = new RegExp(
-  '^(?:' + tf_graph.FUNCTION_LIBRARY_NODE_PREFIX + ')?(\\w+)_[a-z0-9]{8}(?:_\\d+)?$',
+  `^(?:'${tf_graph.FUNCTION_LIBRARY_NODE_PREFIX}')?(\\w+)_[a-z0-9]{8}(?:_\\d+)?$`,
 );
 // 同时包含npu侧和标杆侧的图渲染信息
 export interface MergedRenderGraphInfo {
@@ -332,7 +332,7 @@ export class RenderGraphInfo {
   }
   // TODO: Delete this an any code it touches (all deprecated).
   setDepth(depth: number): void {
-    setGroupNodeDepth(this.root, +depth);
+    setGroupNodeDepth(this.root, Number(depth));
   }
   /**
    * Returns true if the renderNode is an isolated node within its parent node.
@@ -1664,7 +1664,7 @@ export function expandUntilNodeIsShown(scene, renderHierarchy, tensorName: strin
     renderHierarchy.buildSubhierarchy(nodeName);
     renderNode.expanded = true;
     scene.setNodeExpanded(renderNode);
-    nodeName += '/' + splitTensorName[i];
+    nodeName += `/${splitTensorName[i]}`;
     renderNode = renderHierarchy.getRenderNodeByName(nodeName);
   }
   return renderNode.node.name;

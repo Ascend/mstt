@@ -458,7 +458,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       tensorDeviceTd.appendChild(tensorSection);
       let deviceSection = document.createElement('div');
       deviceSection.classList.add('device-section-within-table');
-      deviceSection.innerText = '(' + alert.device_name + ')';
+      deviceSection.innerText = `(${alert.device_name})`;
       tensorDeviceTd.appendChild(deviceSection);
       tableRow.appendChild(tensorDeviceTd);
       let miniHealthPill = document.createElement('div');
@@ -471,21 +471,21 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
         let negativeInfCountSection = document.createElement('div');
         negativeInfCountSection.classList.add('negative-inf-mini-health-pill-section');
         negativeInfCountSection.innerText = alert.neg_inf_event_count;
-        negativeInfCountSection.setAttribute('title', alert.neg_inf_event_count + ' events with -\u221E');
+        negativeInfCountSection.setAttribute('title', `${alert.neg_inf_event_count} events with -\u221E`);
         miniHealthPill.appendChild(negativeInfCountSection);
       }
       if (alert.pos_inf_event_count) {
         let positiveInfCountSection = document.createElement('div');
         positiveInfCountSection.classList.add('positive-inf-mini-health-pill-section');
         positiveInfCountSection.innerText = alert.pos_inf_event_count;
-        positiveInfCountSection.setAttribute('title', alert.pos_inf_event_count + ' events with +\u221E');
+        positiveInfCountSection.setAttribute('title', `${alert.pos_inf_event_count} events with +\u221E`);
         miniHealthPill.appendChild(positiveInfCountSection);
       }
       if (alert.nan_event_count) {
         let nanCountSection = document.createElement('div');
         nanCountSection.classList.add('nan-mini-health-pill-section');
         nanCountSection.innerText = alert.nan_event_count;
-        nanCountSection.setAttribute('title', alert.nan_event_count + ' events with NaN');
+        nanCountSection.setAttribute('title', `${alert.nan_event_count} events with NaN`);
         miniHealthPill.appendChild(nanCountSection);
       }
       (PolymerDom.dom(alertBody) as any).appendChild(tableRow);

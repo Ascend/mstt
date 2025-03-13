@@ -258,6 +258,6 @@ class TfGraphIcon extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     return type === targetType;
   }
   _fadedClass(faded: boolean, shape: string) {
-    return faded ? 'faded-' + shape : '';
+    return `${faded ? 'faded-' + shape : ''}`;
   }
 }

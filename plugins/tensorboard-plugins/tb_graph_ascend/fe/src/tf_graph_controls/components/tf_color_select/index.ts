@@ -422,14 +422,19 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
 
   @observe('renderHierarchy')
   observeColorSetting() {
-    // 判断单双图
+    if (_.isEmpty(this.renderHierarchy)) {
+      return;
+    }
+
     if (this.renderHierarchy.bench) {
+      this.set('hiddenAll', true);
       if (!this.overflowcheck) {
         this.set('hiddenTabChanged', false);
       }
     } else {
       if (this.overflowcheck) {
         this._selectedTabChanged();
+        this.set('hiddenAll', true);
         this.set('hiddenTabChanged', false);
       } else {
         this.set('hiddenAll', false);
@@ -492,7 +497,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this.set('colorSetChanged', newColorSetChanged);
     const params = new URLSearchParams();
     params.set('colors', JSON.stringify(newColorsList));
-    const colorsPath = 'setNewColors?' + String(params);
+    const colorsPath = `setNewColors?${String(params)}`;
     tf_graph_parser.fetchPbTxt(colorsPath);
     //  根据颜色列表重绘
     let nodeDataSet = Object.entries(this.renderHierarchy.npu.getIndex());
@@ -740,7 +745,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         return;
       }
       params.set('precision_index', this.selectColor.join(','));
-      const screenPath = 'screen?' + String(params);
+      const screenPath = `screen?${String(params)}`;
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
         const precisionmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
@@ -764,7 +769,8 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         return;
       }
       params.set('overflow_level', this.overflowLevel.join(','));
-      const screenPath = 'screen?' + String(params);
+      const screenPath = `screen?${String(params)}`;
+
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
         this.overflowmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;

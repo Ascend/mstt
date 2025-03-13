@@ -399,7 +399,7 @@ export class EllipsisNodeImpl implements EllipsisNode {
   }
   setNumMoreNodes(numNodes: number) {
     this.numMoreNodes = numNodes;
-    this.name = '... ' + numNodes + ' more';
+    this.name = `... ${numNodes} more`;
   }
 }
 /**
@@ -554,7 +554,7 @@ export class MetanodeImpl implements Metanode {
    */
   getRootOp(): OpNode {
     let nameSplit = this.name.split('/');
-    let rootOpName = this.name + '/(' + nameSplit[nameSplit.length - 1] + ')';
+    let rootOpName = `${this.name}/(${nameSplit[nameSplit.length - 1]})`;
     return this.metagraph.node(rootOpName) as any;
   }
   /**
@@ -705,9 +705,11 @@ export function getSeriesNodeName(
   endId?: number,
 ): string {
   let numRepresentation =
-    typeof startId !== 'undefined' && typeof endId !== 'undefined' ? '[' + startId + '-' + endId + ']' : '#';
+    `${typeof startId !== 'undefined' && typeof endId !== 'undefined' ? '[' + startId + '-' + endId + ']' : '#'}`
   let pattern = prefix + numRepresentation + suffix;
-  return (parent ? parent + '/' : '') + pattern;
+  return `${parent ? parent + '/' : ''}${pattern}`;
+
+
 }
 class SeriesNodeImpl implements SeriesNode {
   name: string;
@@ -876,7 +878,7 @@ function addEdgeToGraph(
   }
   // Check if this op type and input number corresponds to a
   // reference edge using the refEdges dictionary in the params.
-  let isRefEdge = params.refEdges[outputNode.op + ' ' + index] === true;
+  let isRefEdge = params.refEdges[`${outputNode.op} ${index}`] === true;
   graph.edges.push({
     v: inputName,
     w: outputNode.name,
@@ -1120,7 +1122,7 @@ function getEmbedPredicate(types: string[]) {
  */
 export function getStrictName(name: string): string {
   let parts = name.split(NAMESPACE_DELIM);
-  return name + NAMESPACE_DELIM + '(' + parts[parts.length - 1] + ')';
+  return `${name}${NAMESPACE_DELIM}(${parts[parts.length - 1]})`;
 }
 /**
  * For each op node (embedding or non-embedding), rename it if there is a

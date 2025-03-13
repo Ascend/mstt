@@ -39,7 +39,7 @@ export interface EdgeSelectionCallback {
   (edgeData: EdgeData): void;
 }
 export function getEdgeKey(edgeObj: EdgeData) {
-  return edgeObj.v + EDGE_KEY_DELIM + edgeObj.w + EDGE_KEY_DELIM + edgeObj.id;
+  return `${edgeObj.v}${EDGE_KEY_DELIM}${edgeObj.w}${EDGE_KEY_DELIM}${edgeObj.id}`;
 }
 /**
  * Select or Create a 'g.edges' group to a given sceneGroup
@@ -175,7 +175,7 @@ export function getLabelForEdge(metaedge: Metaedge, renderInfo: render.RenderGra
   // Compute the label based on either tensor count or size.
   let isMultiEdge = metaedge.baseEdgeList.length > 1;
   return isMultiEdge
-    ? metaedge.baseEdgeList.length + ' tensors'
+    ? `${metaedge.baseEdgeList.length}tensors`
     : getLabelForBaseEdge(metaedge.baseEdgeList[0], renderInfo);
 }
 /**
@@ -226,10 +226,10 @@ function adjustPathPointsForMarker(
     .x((d) => d.x)
     .y((d) => d.y);
   let path = d3.select(document.createElementNS('http://www.w3.org/2000/svg', 'path')).attr('d', lineFunc(points)!);
-  let markerWidth = +marker.attr('markerWidth');
+  let markerWidth = Number(marker.attr('markerWidth'));
   let viewBox = marker.attr('viewBox').split(' ').map(Number);
   let viewBoxWidth = viewBox[2] - viewBox[0];
-  let refX = +marker.attr('refX');
+  let refX = Number(marker.attr('refX'));
   let pathNode = <SVGPathElement>path.node();
   if (isStart) {
     // The edge flows downwards. Do not make the edge go the whole way, lest we
@@ -280,18 +280,19 @@ export function appendEdge(
 ) {
   edgeClass = edgeClass || Class.Edge.LINE; // set default type
   if (d.label && d.label.structural) {
-    edgeClass += ' ' + Class.Edge.STRUCTURAL;
+    edgeClass += ` ${Class.Edge.STRUCTURAL}`;
+
   }
   if (d.label && d.label.metaedge && d.label.metaedge.numRefEdges) {
-    edgeClass += ' ' + Class.Edge.REFERENCE_EDGE;
+    edgeClass += ` ${Class.Edge.REFERENCE_EDGE}`;
   }
   if (sceneElement.handleEdgeSelected) {
     // The user has opted to make edges selectable.
-    edgeClass += ' ' + Class.Edge.SELECTABLE;
+    edgeClass += ` ${Class.Edge.SELECTABLE}`;
   }
   // Give the path a unique id, which will be used to link
   // the textPath (edge label) to this path.
-  let pathId = 'path_' + getEdgeKey(d);
+  let pathId = `path_${getEdgeKey(d)}`;
   let strokeWidth;
   // Encode tensor size within edge thickness.
   let size = 1;
@@ -304,7 +305,7 @@ export function appendEdge(
     .append('path')
     .attr('id', pathId)
     .attr('class', edgeClass)
-    .style('stroke-width', strokeWidth + 'px');
+    .style('stroke-width', `${strokeWidth}px`);
   // Check if there is a reference edge and add an arrowhead of the right size.
   if (d.label && d.label.metaedge) {
     if (d.label.metaedge.numRefEdges) {
@@ -334,7 +335,7 @@ export function appendEdge(
   edgeGroup
     .append('text')
     .append('textPath')
-    .attr('xlink:href', '#' + pathId)
+    .attr('xlink:href', `#${pathId}`)
     .attr('startOffset', '50%')
     .attr('text-anchor', 'middle')
     .attr('dominant-baseline', 'central')
@@ -374,12 +375,12 @@ function getEdgePathInterpolator(
   if (d.label.startMarkerId) {
     points = adjustPathPointsForMarker(
       points,
-      d3.select(shadowRoot?.querySelector('#' + d.label.startMarkerId)!),
+      d3.select(shadowRoot?.querySelector(`#${d.label.startMarkerId}`)!),
       true,
     );
   }
   if (d.label.endMarkerId) {
-    points = adjustPathPointsForMarker(points, d3.select(shadowRoot?.querySelector('#' + d.label.endMarkerId)!), false);
+    points = adjustPathPointsForMarker(points, d3.select(shadowRoot?.querySelector(`#${d.label.endMarkerId}`)!), false);
   }
   if (!adjoiningMetaedge) {
     return d3.interpolate(a, interpolate(points)!);
@@ -406,7 +407,7 @@ function getEdgePathInterpolator(
 }
 function position(component: HTMLElement, edgeGroup: HTMLElement) {
   d3.select(edgeGroup)
-    .select('path.' + Class.Edge.LINE)
+    .select(`path.${Class.Edge.LINE}`)
     .transition()
     // @ts-ignore TS2769: No overload matches this call. complicated return type mismatch issue
     .attrTween('d', function (d: EdgeData, i: number, a: SVGPathElement[]) {
@@ -423,5 +424,6 @@ export function stylize(edgeGroup, d: EdgeData, sceneElement: TfGraphScene) {
   // const isHighlighted = sceneElement.isEdgeHighlighted(d);
   edgeGroup.classed('faded', d.label.isFadedOut);
   let metaedge = d.label.metaedge;
-  edgeGroup.select('path.' + Class.Edge.LINE).classed('control-dep', metaedge && !metaedge.numRegularEdges);
+  edgeGroup.select(`path.${Class.Edge.LINE}`).classed('control-dep', metaedge && !metaedge.numRegularEdges);
+
 }

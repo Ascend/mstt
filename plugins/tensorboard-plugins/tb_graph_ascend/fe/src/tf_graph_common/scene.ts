@@ -251,7 +251,7 @@ export function translate(selection, x0: number, y0: number) {
   if (selection.attr('transform') != null) {
     selection = selection.transition('position');
   }
-  selection.attr('transform', 'translate(' + x0 + ',' + y0 + ')');
+  selection.attr('transform', `translate(${x0},${y0})`);
 }
 /**
  * Helper for setting position of a svg rect
@@ -307,7 +307,7 @@ export function positionButton(button, renderNode: render.RenderNodeInfo) {
     x += 10;
     y -= 2;
   }
-  let translateStr = 'translate(' + x + ',' + y + ')';
+  let translateStr = `translate(${x},${y})`;
   button.selectAll('path').transition().attr('transform', translateStr);
   button.select('circle').transition().attr({ cx: x, cy: y, r: layout.PARAMS.nodeSize.meta.expandButtonRadius });
 }
@@ -351,26 +351,27 @@ function _getHealthPillTextContent(
   elementsBreakdown: number[],
   numericStats: HealthPillNumericStats,
 ) {
-  let text = 'Device: ' + healthPill.device_name + '\n';
-  text += 'dtype: ' + healthPill.dtype + '\n';
+  let text = `Device: ${healthPill.device_name}\n`;
+  text += `dtype: ${healthPill.dtype}\n`;
   let shapeStr = '(scalar)';
   if (healthPill.shape.length > 0) {
-    shapeStr = '(' + healthPill.shape.join(',') + ')';
+    shapeStr = `(${healthPill.shape.join(',')})`;
   }
-  text += '\nshape: ' + shapeStr + '\n\n';
-  text += '#(elements): ' + totalCount + '\n';
+  text += `\nshape: ${shapeStr}\n\n`;
+  text += `#(elements): ${totalCount}\n`;
+
   const breakdownItems: string[] = [];
   for (let i = 0; i < elementsBreakdown.length; i++) {
     if (elementsBreakdown[i] > 0) {
-      breakdownItems.push('#(' + healthPillEntries[i].label + '): ' + elementsBreakdown[i]);
+      breakdownItems.push(`#(${healthPillEntries[i].label}): ${elementsBreakdown[i]}`);
     }
   }
-  text += breakdownItems.join(', ') + '\n\n';
+  text += `${breakdownItems.join(', ')}\n\n`;
   // In some cases (e.g., size-0 tensors; all elements are nan or inf) the
   // min/max and mean/stddev stats are meaningless.
   if (numericStats.max >= numericStats.min) {
-    text += 'min: ' + numericStats.min + ', max: ' + numericStats.max + '\n';
-    text += 'mean: ' + numericStats.mean + ', stddev: ' + numericStats.stddev;
+    text += `min: ${numericStats.min}, max: ${numericStats.max}\n`;
+    text += `mean: ${numericStats.mean}, stddev: ${numericStats.stddev}`;
   }
   return text;
 }
@@ -440,7 +441,7 @@ export function addHealthPill(
   healthPillGroup.appendChild(healthPillDefs);
   let healthPillGradient = document.createElementNS(SVG_NAMESPACE, 'linearGradient');
   // Every element in a web page must have a unique ID.
-  const healthPillGradientId = 'health-pill-gradient-' + healthPillId;
+  const healthPillGradientId = `health-pill-gradient-${healthPillId}`;
   healthPillGradient.setAttribute('id', healthPillGradientId);
   let cumulativeCount = 0;
   let previousOffset = '0%';
@@ -456,7 +457,7 @@ export function addHealthPill(
     stopElement0.setAttribute('stop-color', healthPillEntries[i].background_color);
     healthPillGradient.appendChild(stopElement0);
     let stopElement1 = document.createElementNS(SVG_NAMESPACE, 'stop');
-    let percent = (cumulativeCount * 100) / totalCount + '%';
+    let percent = `${(cumulativeCount * 100) / totalCount}%`;
     stopElement1.setAttribute('offset', percent);
     stopElement1.setAttribute('stop-color', healthPillEntries[i].background_color);
     healthPillGradient.appendChild(stopElement1);
@@ -465,7 +466,7 @@ export function addHealthPill(
   healthPillDefs.appendChild(healthPillGradient);
   // Create the rectangle for the health pill.
   let rect = document.createElementNS(SVG_NAMESPACE, 'rect');
-  rect.setAttribute('fill', 'url(#' + healthPillGradientId + ')');
+  rect.setAttribute('fill', `url(#${healthPillGradientId})`);
   rect.setAttribute('width', String(healthPillWidth));
   rect.setAttribute('height', String(healthPillHeight));
   rect.setAttribute('y', String(healthPillYOffset));
@@ -488,7 +489,7 @@ export function addHealthPill(
       // The label is positioned above the node. Do not occlude the label.
       healthPillY += nodeInfo.labelOffset;
     }
-    healthPillGroup.setAttribute('transform', 'translate(' + healthPillX + ', ' + healthPillY + ')');
+    healthPillGroup.setAttribute('transform', `translate(${healthPillX}, ${healthPillY})`);
     if (
       lastHealthPillElementsBreakdown[2] ||
       lastHealthPillElementsBreakdown[3] ||
@@ -517,7 +518,7 @@ export function addHealthPill(
     const minString = humanizeHealthPillStat(numericStats.min, shouldRoundOnesDigit);
     const maxString = humanizeHealthPillStat(numericStats.max, shouldRoundOnesDigit);
     if (totalCount > 1) {
-      statsSvg.textContent = minString + ' ~ ' + maxString;
+      statsSvg.textContent = `${minString} ~ ${maxString}`;
     } else {
       statsSvg.textContent = minString;
     }
@@ -533,7 +534,7 @@ export function addHealthPill(
       if (posInfCount > 0) {
         badValueStrings.push(`+∞×${posInfCount}`);
       }
-      statsSvg.textContent += badValueStrings.join('; ') + ')';
+      statsSvg.textContent += `${badValueStrings.join('; ')} )`;
     }
   } else {
     statsSvg.textContent = '(No finite elements)';

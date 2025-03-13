@@ -492,27 +492,28 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     let auxTitleStyle = auxTitleElement.style;
     let functionLibraryTitleStyle = (this.$$('.functionLibraryTitle') as HTMLElement).style;
     const root = d3.select(this.$.svg);
-    let core = root.select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.CORE).node();
+    let core = root.select(`.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.CORE}`).node();
+
     // Only show labels if the graph is fully loaded.
     if (showLabels && core && this.progress && this.progress.value === 100) {
       let aux =
-        root.select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.INEXTRACT).node() ||
-        root.select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.OUTEXTRACT).node();
+        root.select(`.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.INEXTRACT}`).node() ||
+        root.select(`.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.OUTEXTRACT}`).node();
       let coreX = (core as any).getCTM().e;
       let auxX = aux ? (aux as any).getCTM().e : null;
       titleStyle.display = 'inline';
-      titleStyle.left = coreX + 'px';
+      titleStyle.left = `${coreX}px`;
       if (auxX !== null && auxX !== coreX) {
         auxTitleStyle.display = 'inline';
         // Make sure that the aux title is positioned rightwards enough so as to
         // prevent overlap with the main graph title.
         auxX = Math.max(coreX + mainGraphTitleElement.getBoundingClientRect().width, auxX);
-        auxTitleStyle.left = auxX + 'px';
+        auxTitleStyle.left = `${auxX}px`;
       } else {
         auxTitleStyle.display = 'none';
       }
       let functionLibrary = root
-        .select('.' + tf_graph_scene.Class.Scene.GROUP + '>.' + tf_graph_scene.Class.Scene.FUNCTION_LIBRARY)
+        .select(`.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.FUNCTION_LIBRARY}`)
         .node();
       let functionLibraryX = functionLibrary ? (functionLibrary as any).getCTM().e : null;
       if (functionLibraryX !== null && functionLibraryX !== auxX) {
@@ -520,7 +521,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
         // Make sure that the function library title is positioned rightwards
         // enough so as to prevent overlap with other content.
         functionLibraryX = Math.max(auxX + auxTitleElement.getBoundingClientRect().width, functionLibraryX);
-        functionLibraryTitleStyle.left = functionLibraryX + 'px';
+        functionLibraryTitleStyle.left = `${functionLibraryX}px`;
       } else {
         functionLibraryTitleStyle.display = 'none';
       }
@@ -603,13 +604,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
       // is being used.
       let libraryFunctionNodeName = tf_graph.FUNCTION_LIBRARY_NODE_PREFIX + (node.node as any).associatedFunction;
       let functionGroup = d3.select(
-        '.' +
-        tf_graph_scene.Class.Scene.GROUP +
-        '>.' +
-        tf_graph_scene.Class.Scene.FUNCTION_LIBRARY +
-        ' g[data-name="' +
-        libraryFunctionNodeName +
-        '"]',
+        `.${tf_graph_scene.Class.Scene.GROUP}>.${tf_graph_scene.Class.Scene.FUNCTION_LIBRARY} g[data-name="${libraryFunctionNodeName}"]`
       );
       tf_graph_scene_node.stylize(functionGroup, node, this as any);
     }

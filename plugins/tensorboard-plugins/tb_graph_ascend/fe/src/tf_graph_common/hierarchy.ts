@@ -135,7 +135,7 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
   getBridgegraph(nodeName: string): graphlib.Graph {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node in hierarchy: ' + nodeName);
+      throw Error(`Could not find node in hierarchy: ${nodeName}`);
     }
     if (!('metagraph' in node)) {
       return null!;
@@ -217,13 +217,15 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
       }
       currentNode = currentNode.parentNode;
     }
-    throw Error('Could not find immediate child for descendant: ' + descendantName);
+    throw Error(`Could not find immediate child for descendant: ${descendantName}`);
+
   }
   /** Given the name of a node, return its incoming metaedges. */
   getPredecessors(nodeName: string): Edges {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node with name: ' + nodeName);
+      throw Error(`Could not find node with name: ${nodeName}`);
+
     }
     let predecessors = this.getOneWayEdges(node, true);
     // Add embedded predecessors, such as constants.
@@ -259,7 +261,7 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
   getSuccessors(nodeName: string): Edges {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node with name: ' + nodeName);
+      throw Error(`Could not find node with name: ${nodeName}`);
     }
     let successors = this.getOneWayEdges(node, false);
     // Add embedded successors, such as summaries.
@@ -331,7 +333,7 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
   } {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node with name: ' + nodeName);
+      throw Error(`Could not find node with name: ${nodeName}`);
     }
     if (!node.isGroupNode) {
       return null!;
@@ -787,7 +789,7 @@ function detectSeriesUsingNumericSuffixes(
       }
       const seriesName = getSeriesNodeName(prefix, suffix, parent);
       candidatesDict[seriesName] = candidatesDict[seriesName] || [];
-      const seriesNode = createSeriesNode(prefix, suffix, parent, +id, name, graphOptions);
+      const seriesNode = createSeriesNode(prefix, suffix, parent, Number(id), name, graphOptions);
       candidatesDict[seriesName].push(seriesNode);
     });
     // In each group of nodes, group nodes in bunches that have monotonically
@@ -797,7 +799,7 @@ function detectSeriesUsingNumericSuffixes(
         return;
       }
       seriesInfoArray.sort(function (a, b) {
-        return +a.clusterId - +b.clusterId;
+        return Number(a.clusterId) - Number(b.clusterId);
       });
       // Loop through the nodes sorted by its detected series number, grouping
       // all nodes with monotonically-increasing series numbers.
@@ -808,10 +810,10 @@ function detectSeriesUsingNumericSuffixes(
           seriesNodes.push(nextNode);
           continue;
         }
-        addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+        addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
         seriesNodes = [nextNode];
       }
-      addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+      addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
     });
   });
   return seriesDict;
@@ -881,7 +883,7 @@ function detectSeriesAnywhereInNodeName(
         seriesName = getSeriesNodeName(prefix, suffix, parent);
         forwardDict[seriesName] = forwardDict[seriesName];
         if (!forwardDict[seriesName]) {
-          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, +id, name, graphOptions);
+          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, Number(id), name, graphOptions);
         }
         forwardDict[seriesName].ids.push(id);
         reverseDict[name] = reverseDict[name] || [];
@@ -894,7 +896,7 @@ function detectSeriesAnywhereInNodeName(
         seriesName = getSeriesNodeName(prefix, suffix, parent);
         forwardDict[seriesName] = forwardDict[seriesName];
         if (!forwardDict[seriesName]) {
-          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, +id, name, graphOptions);
+          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, Number(id), name, graphOptions);
         }
         forwardDict[seriesName].ids.push(id);
         reverseDict[name] = reverseDict[name] || [];
@@ -924,7 +926,7 @@ function detectSeriesAnywhereInNodeName(
         forwardDict[seriesName].prefix,
         forwardDict[seriesName].suffix,
         parent,
-        +id,
+        Number(id),
         name,
         graphOptions,
       );
@@ -937,7 +939,7 @@ function detectSeriesAnywhereInNodeName(
         return;
       }
       seriesInfoArray.sort(function (a, b) {
-        return +a.clusterId - +b.clusterId;
+        return Number(a.clusterId) - Number(b.clusterId);
       });
       // Loop through the nodes sorted by its detected series number, grouping
       // all nodes with monotonically-increasing series numbers.
@@ -948,10 +950,10 @@ function detectSeriesAnywhereInNodeName(
           seriesNodes.push(nextNode);
           continue;
         }
-        addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+        addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
         seriesNodes = [nextNode];
       }
-      addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+      addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
     });
   });
   return seriesDict;
