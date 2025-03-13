@@ -124,10 +124,10 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
         run_tag_pairs = self._get_run_dirs()
         for run, tag in run_tag_pairs:
-          try:
-              add_row_item(run, tag, is_vis=True)
-          except ValueError as e:
-              print(f"Warning: Skipping invalid run/tag pair ({run}, {tag}). Error: {e}")
+            try:
+                add_row_item(run, tag, is_vis=True)
+            except ValueError as e:
+                logger.error(f"Warning: Skipping invalid run/tag pair ({run}, {tag}). Error: {e}")
               
         return result
 

@@ -378,31 +378,31 @@ class TestGraphsPlugin(unittest.TestCase):
         
         # 调用方法
         (
-            NPU_input_data, 
-            Bench_input_data, 
-            NPU_output_data, 
-            Bench_output_data
+            npu_input_data, 
+            bench_input_data, 
+            npu_output_data, 
+            bench_output_data
         ) = self.instance.get_input_output_data(npu_node_data, bench_node_data)
 
         # 验证返回结果
-        self.assertEqual(NPU_input_data, {'input_1': 'data1', 'input_2': 'data2'})
-        self.assertEqual(Bench_input_data, {'input_1': 'dataA', 'input_2': 'dataB'})
-        self.assertEqual(NPU_output_data, {'output_1': 'data3'})
-        self.assertEqual(Bench_output_data, {'output_1': 'dataC', 'output_2': 'dataD'})
+        self.assertEqual(npu_input_data, {'input_1': 'data1', 'input_2': 'data2'})
+        self.assertEqual(bench_input_data, {'input_1': 'dataA', 'input_2': 'dataB'})
+        self.assertEqual(npu_output_data, {'output_1': 'data3'})
+        self.assertEqual(bench_output_data, {'output_1': 'dataC', 'output_2': 'dataD'})
 
     def test_calculate_min_length(self):
         # 模拟输入输出数据
-        NPU_input_data = {'input_1': 'data1', 'input_2': 'data2'}
-        Bench_input_data = {'input_1': 'dataA', 'input_2': 'dataB', 'input_3': 'dataC'}
-        NPU_output_data = {'output_1': 'data3'}
-        Bench_output_data = {'output_1': 'dataC', 'output_2': 'dataD'}
+        npu_input_data = {'input_1': 'data1', 'input_2': 'data2'}
+        bench_input_data = {'input_1': 'dataA', 'input_2': 'dataB', 'input_3': 'dataC'}
+        npu_output_data = {'output_1': 'data3'}
+        bench_output_data = {'output_1': 'dataC', 'output_2': 'dataD'}
 
         # 调用方法
         input_min_length, output_min_length = self.instance.calculate_min_length(
-            NPU_input_data, 
-            Bench_input_data, 
-            NPU_output_data, 
-            Bench_output_data
+            npu_input_data, 
+            bench_input_data, 
+            npu_output_data, 
+            bench_output_data
         )
 
         # 验证返回值
@@ -411,17 +411,17 @@ class TestGraphsPlugin(unittest.TestCase):
 
     def test_get_keys(self):
         # 模拟 npu 和 bench 数据
-        NPU_data = {
+        npu_data = {
             'input_data': {'input_1': 'data1', 'input_2': 'data2'},
             'output_data': {'output_1': 'data3'}
         }
-        Bench_data = {
+        bench_data = {
             'input_data': {'input_1': 'dataA', 'input_2': 'dataB'},
             'output_data': {'output_1': 'dataC', 'output_2': 'dataD'}
         }
 
         # 调用方法
-        npu_keys, bench_keys = self.instance.get_keys(NPU_data, Bench_data)
+        npu_keys, bench_keys = self.instance.get_keys(npu_data, bench_data)
 
         # 验证返回值
         self.assertEqual(npu_keys, ['input_data', 'output_data'])
@@ -446,20 +446,20 @@ class TestGraphsPlugin(unittest.TestCase):
         results = self.instance.calculate_diff_and_relative_error(npu_data, bench_data)
         
         # 验证返回结果
-        self.assertEqual(results['NPU_Max'], 10.0)
-        self.assertEqual(results['Bench_Max'], 12.0)
+        self.assertEqual(results['npu_Max'], 10.0)
+        self.assertEqual(results['bench_Max'], 12.0)
         self.assertEqual(results['Max_relative_err'], "16.666667%")
 
-        self.assertEqual(results['NPU_Min'], 1.0)
-        self.assertEqual(results['Bench_Min'], 2.0)
+        self.assertEqual(results['npu_Min'], 1.0)
+        self.assertEqual(results['bench_Min'], 2.0)
         self.assertEqual(results['Min_relative_err'], "50.000000%")
 
-        self.assertEqual(results['NPU_Mean'], 5.5)
-        self.assertEqual(results['Bench_Mean'], 5.0)
+        self.assertEqual(results['npu_Mean'], 5.5)
+        self.assertEqual(results['bench_Mean'], 5.0)
         self.assertEqual(results['Mean_relative_err'], "10.000000%")
 
-        self.assertEqual(results['NPU_Norm'], 8.0)
-        self.assertEqual(results['Bench_Norm'], 7.0)
+        self.assertEqual(results['npu_Norm'], 8.0)
+        self.assertEqual(results['bench_Norm'], 7.0)
         self.assertEqual(results['Norm_relative_err'], "14.285714%")
 
     def test_calculate_diff_and_relative_error_with_zero_bench_value(self):
