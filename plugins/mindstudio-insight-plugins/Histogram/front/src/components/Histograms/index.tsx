@@ -48,12 +48,6 @@ export const HistogramsContainer = observer(() => {
     };
 
     useEffect(() => {
-        pollRequest();
-        histogramInfo.addFile([
-            { filePath: 'we/qwe/ewr/dasd.text', tagList: ['tag1', 'tag2', 'tag3'] },
-            { filePath: 'qw/qwe/ewr/dasd.text', tagList: ['tag11', 'tag2', 'tag3'] },
-            { filePath: 'ww/qwe/ewr/dasd.text', tagList: ['tag1', 'tag22', 'tag3'] },
-        ]);
         eventBus.on('refreshData', pollRequest);
 
         return () => {
