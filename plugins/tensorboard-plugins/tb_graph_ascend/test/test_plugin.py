@@ -24,6 +24,16 @@ from server.plugin import GraphsPlugin
 
 class TestGraphsPlugin(unittest.TestCase):
     
+    @property
+    def plugin(self):
+        """提供对受保护实例属性 _plugin 的只读访问"""
+        return self._plugin
+
+    @property
+    def instance(self):
+        """提供对受保护实例属性 _instance 的只读访问"""
+        return self._instance
+    
     def setUp(self):
         """在每个测试之前初始化环境"""
         fake_context = MagicMock()
@@ -66,7 +76,7 @@ class TestGraphsPlugin(unittest.TestCase):
         context.data_provider = mock_data_provider
 
         # 使用 context 创建 GraphsPlugin 实例
-        self.instance = GraphsPlugin(context=context)
+        self._instance = GraphsPlugin(context=context)
 
     def test_get_all_node_name_with_valid_batch_and_step(self):
         # 模拟 request.args

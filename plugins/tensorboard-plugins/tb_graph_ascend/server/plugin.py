@@ -233,7 +233,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
                 precision_set_str = [p for p in precision_set_str if p != '无匹配节点']
                 precision_none = 1
             grouped_screen_set = [
-                list(map(float, precision_set_str[i: i + 2])) for i in range(0, len(precision_set_str), 2)
+                list(map(float, precision_set_str[i: i + 2])) 
+                for i in range(0, len(precision_set_str), 2)
             ]
         else:
             grouped_screen_set = screen_set
