@@ -53,6 +53,7 @@ export enum NodeType {
   SERIES,
   BRIDGE,
   ELLIPSIS,
+  MULTI_COLLECTION = 8,
   API_LIST = 9,
 }
 /** Indicates if a node is to be included in the main graph when rendered. */
@@ -398,7 +399,7 @@ export class EllipsisNodeImpl implements EllipsisNode {
   }
   setNumMoreNodes(numNodes: number) {
     this.numMoreNodes = numNodes;
-    this.name = '... ' + numNodes + ' more';
+    this.name = `... ${numNodes} more`;
   }
 }
 /**
@@ -553,7 +554,7 @@ export class MetanodeImpl implements Metanode {
    */
   getRootOp(): OpNode {
     let nameSplit = this.name.split('/');
-    let rootOpName = this.name + '/(' + nameSplit[nameSplit.length - 1] + ')';
+    let rootOpName = `${this.name}/(${nameSplit[nameSplit.length - 1]})`;
     return this.metagraph.node(rootOpName) as any;
   }
   /**
@@ -646,10 +647,11 @@ export class MetaedgeImpl implements Metaedge {
     // Compute the size of the tensor flowing through this
     // base edge.
     this.totalSize += (JSON.parse(edge.outputTensorKey) as number[]).reduce((accumulated, currSize) => {
+      let currSizeNew = currSize;
       if (currSize === -1) {
-        currSize = 1;
+        currSizeNew = 1;
       }
-      return accumulated * currSize;
+      return accumulated * currSizeNew;
     }, 1);
     h.maxMetaEdgeSize = Math.max(h.maxMetaEdgeSize, this.totalSize);
   }
@@ -677,10 +679,11 @@ export class MetaedgeImpl implements Metaedge {
           // If this particular dimension is unknown, treat
           // it as 1 when computing total size. This gives a lower bound
           // for the total size.
+          let currSizeNew = currSize;
           if (currSize === -1) {
-            currSize = 1;
+            currSizeNew = 1;
           }
-          return accumulated * currSize;
+          return accumulated * currSizeNew;
         }, 1);
       });
     return _.sum(values);
@@ -704,9 +707,11 @@ export function getSeriesNodeName(
   endId?: number,
 ): string {
   let numRepresentation =
-    typeof startId !== 'undefined' && typeof endId !== 'undefined' ? '[' + startId + '-' + endId + ']' : '#';
+    `${typeof startId !== 'undefined' && typeof endId !== 'undefined' ? '[' + startId + '-' + endId + ']' : '#'}`
   let pattern = prefix + numRepresentation + suffix;
-  return (parent ? parent + '/' : '') + pattern;
+  return `${parent ? parent + '/' : ''}${pattern}`;
+
+
 }
 class SeriesNodeImpl implements SeriesNode {
   name: string;
@@ -777,7 +782,6 @@ function extractOutputShapes(
 ): {
   [key: string]: TensorShape;
 } {
-  let result = null;
   // We don't know anything about the output tensors.
   if (!attr) {
     return null!;
@@ -826,8 +830,7 @@ function extractOutputShapes(
  * - <node_name>:<tensor_index>
  * - <node_name>:<tensor_name>:<tensor_index>
  */
-const INPUT_NAME_PART_MATCHER = /^([^:]+):((\w+:|)\d+)$/;
-
+const INPUT_NAME_PART_MATCHER = /^(?<name>[^:]+):((?<type>\w+:|)\d+)$/;
 /**
  * Normalizes the inputs and extracts associated metadata:
  * 1) Inputs can contain a colon followed by a suffix of characters.
@@ -876,7 +879,7 @@ function addEdgeToGraph(
   }
   // Check if this op type and input number corresponds to a
   // reference edge using the refEdges dictionary in the params.
-  let isRefEdge = params.refEdges[outputNode.op + ' ' + index] === true;
+  let isRefEdge = params.refEdges[`${outputNode.op} ${index}`] === true;
   graph.edges.push({
     v: inputName,
     w: outputNode.name,
@@ -887,7 +890,9 @@ function addEdgeToGraph(
 function addEdgeToGraphByAttr(graph: SlimGraph, node: OpNode | Metanode, edgeInfo: any) {
   const { shape, source, target, ...attr } = edgeInfo;
   // Don't allow loops in the graph.
-  if ((!target && !source) || edgeInfo.target === node.name || edgeInfo.source === node.name) {
+  const isTargetAndSourceEmpty = !target && !source;
+  const isNodeRelated = edgeInfo.target === node.name || edgeInfo.source === node.name;
+  if (isTargetAndSourceEmpty || isNodeRelated) {
     return;
   }
   let outputTensorKey = shape;
@@ -979,17 +984,17 @@ export function build(
           if (!rawNode.isLeaf) {
             let metaNode = new MetanodeImpl(rawNode.name);
             metaNode.attr = rawNode.attr;
-            metaNode.nodeAttributes['_order'] = index;
+            metaNode.nodeAttributes._order = index;
             if (rawNode.matched_node_link && rawNode.matched_node_link.length > 0) {
-              metaNode.nodeAttributes['_linked_node'] = rawNode.matched_node_link;
+              metaNode.nodeAttributes._linked_node = rawNode.matched_node_link;
             }
             metaNode.inputData = rawNode.input_data;
             metaNode.outputData = rawNode.output_data;
             metaNode.stackData = rawNode.stack_info;
             metaNode.matchedNodeLink = rawNode.matched_node_link;
             metaNode.suggestions = rawNode.suggestions;
-            if (Number(rawNode.node_type) == 1) {
-              metaNode.type == 0;
+            if (Number(rawNode.node_type) === 1) {
+              metaNode.type = 0;
             } else {
               metaNode.type = Number(rawNode.node_type);
             }
@@ -999,9 +1004,9 @@ export function build(
             return metaNode;
           } else {
             let opNode = new OpNodeImpl(rawNode);
-            opNode.nodeAttributes['_order'] = index;
+            opNode.nodeAttributes._order = index;
             if (rawNode.matched_node_link && rawNode.matched_node_link.length > 0) {
-              opNode.nodeAttributes['_linked_node'] = rawNode.matched_node_link;
+              opNode.nodeAttributes._linked_node = rawNode.matched_node_link;
             }
             if (isInEmbeddedPred(opNode)) {
               embeddingNodeNames.push(opNode.name);
@@ -1120,7 +1125,7 @@ function getEmbedPredicate(types: string[]) {
  */
 export function getStrictName(name: string): string {
   let parts = name.split(NAMESPACE_DELIM);
-  return name + NAMESPACE_DELIM + '(' + parts[parts.length - 1] + ')';
+  return `${name}${NAMESPACE_DELIM}(${parts[parts.length - 1]})`;
 }
 /**
  * For each op node (embedding or non-embedding), rename it if there is a
@@ -1185,7 +1190,7 @@ function mapStrictHierarchy(
  * Returns a list of the degrees of each node in the graph.
  */
 function degreeSequence(graph: graphlib.Graph): number[] {
-  let degrees = graph.nodes().map(function (name) {
+  let degrees = graph.nodes().map((name) => {
     return graph.neighbors(name)?.length!;
   });
   degrees.sort();
