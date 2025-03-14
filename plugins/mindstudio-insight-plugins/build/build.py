@@ -67,6 +67,7 @@ def build_backend(args):
     if ret != 0:
         logging.error("Build failed")
         return False
+    return True
 
 def build_scalar(args):
     # 后端编译
