@@ -27,7 +27,9 @@ namespace Insight::Histogram {
             if (document.HasMember("rootPaths") && document["rootPaths"].IsArray()) {
                 const value_t& pathList = document["rootPaths"];
                 for (size_type_t i = 0; i < pathList.Size(); i++) {
-                    rootPathList.emplace_back(pathList[i].GetString());
+                    if (pathList[i].IsString()) {
+                        rootPathList.emplace_back(pathList[i].GetString());
+                    }
                 }
             }
         }
@@ -50,7 +52,9 @@ namespace Insight::Histogram {
             if (document.HasMember("filePathList") && document["filePathList"].IsArray()) {
                 const value_t& pathList = document["filePathList"];
                 for (size_type_t i = 0; i < pathList.Size(); i++) {
-                    filepathList.emplace_back(pathList[i].GetString());
+                    if (pathList[i].IsString()) {
+                        filepathList.emplace_back(pathList[i].GetString());
+                    }
                 }
             }
         }
