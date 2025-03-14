@@ -6,7 +6,6 @@
 
 #include <unordered_map>
 #include "SmootherBase.h"
-#include <unordered_map>
 
 using namespace Insight::Scalar::Smoothing;
 

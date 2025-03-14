@@ -67,7 +67,8 @@ void WindowMedianSmoother::Sample(const std::vector<ScalarPoint>& original, std:
 
         ScalarPoint result(origin);
         auto mid = window_.begin();
-        std::advance(mid, static_cast<uint64_t>(windowSize_ / 2));   // 将窗口大小的一半作为中间位置
+        constexpr uint64_t div = 2;
+        std::advance(mid, static_cast<uint64_t>(windowSize_ / div));   // 将窗口大小的一半作为中间位置
         if (even_) { //偶数窗口大小
             auto midLow = mid;
             std::advance(midLow, -1);

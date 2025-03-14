@@ -12,13 +12,17 @@ import subprocess
 import sys
 from logging.handlers import TimedRotatingFileHandler
 import platform
+
 BUILD_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.path.join(BUILD_DIR, "log")
 OUTPUT_DIR = os.path.join(BUILD_DIR, "output")
 HOME_DIR = os.path.dirname(BUILD_DIR)
+
+
 def init_log():
     """init log config"""
     logging.basicConfig(format='[%(asctime)s] [%(levelname)s] %(message)s', level=logging.INFO)
+
 
 def execute_cmd(cmd, work_path):
     proc = subprocess.Popen(cmd, cwd=work_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -28,14 +32,13 @@ def execute_cmd(cmd, work_path):
         logging.error(line.decode('utf-8').strip())
     proc.communicate(timeout=600)
     return proc.returncode
-def build_scalar(args):
-    # 后端编译
-    logging.info("Begin build scalar")
+
+def build_backend(args):
     generator = 'Ninja'
     build_dir = os.path.join(BUILD_DIR, 'scalar', 'build')
     if not os.path.exists(build_dir):
         os.makedirs(build_dir)
-    output_dir = os.path.join(OUTPUT_DIR, 'scalar', platform.system(), platform.machine())
+    output_dir = os.path.join(BUILD_DIR, 'scalar','output', platform.system(), platform.machine())
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
     if args.build_release:
@@ -43,13 +46,15 @@ def build_scalar(args):
     else:
         build_type = 'debug'
     load_cmd = [
-        'cmake', '-S', HOME_DIR, '-G', generator, '-DCMAKE_BUILD_TYPE=' + build_type, "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=" + output_dir, '-B', build_dir
+        'cmake', '-S', HOME_DIR, '-G', generator, '-DCMAKE_BUILD_TYPE=' + build_type,
+                                                  '-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=' + output_dir,
+                                                  "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=" + output_dir, '-B', build_dir
     ]
     ret = execute_cmd(load_cmd, BUILD_DIR)
     if ret is None:
         logging.error("Loading cmake timeout")
         return False
-    if ret !=0:
+    if ret != 0:
         logging.error("Loading cmake failed")
         return False
     build_cmd = [
@@ -59,16 +64,23 @@ def build_scalar(args):
     if ret is None:
         logging.error("Build timeout")
         return False
-    if ret !=0:
+    if ret != 0:
         logging.error("Build failed")
         return False
-    # 前端编译
-    frontend_dir = os.path.join(HOME_DIR, 'Scalar', 'front')
 
+def build_scalar(args):
+    # 后端编译
+    logging.info("Begin build scalar")
+    if not build_backend(args):
+        return False
     return True
+
+
 def build_plugins(args):
-    if build_scalar(args) != True:
-        return
+    if not build_scalar(args):
+        sys.exit(-1)
+    sys.exit(0)
+
 
 if __name__ == '__main__':
     init_log()

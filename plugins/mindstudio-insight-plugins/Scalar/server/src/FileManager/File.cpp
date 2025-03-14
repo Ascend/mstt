@@ -78,7 +78,7 @@ std::vector<DataView> File::GetData(std::string_view tag, uint64_t left, uint64_
     }
     if (mode == DataMode::TOKEN_NORMAL || mode == DataMode::TOKEN_SMOOTHING) {
         double tokenCof = GetTokenCof();
-        if (tokenCof < 1.0) {
+        if (tokenCof < 1.0 || tokenCof == 0) {
             tokenCof = 1.0;
         }
         left = std::floor(static_cast<long double>(left) / tokenCof);

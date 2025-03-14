@@ -87,12 +87,14 @@ struct ScalarPoint
         static std::mutex m;
 
         auto seconds = static_cast<time_t>(wallTime);
-        int millseconds = static_cast<int>((wallTime - seconds) * 1000);
+        int millseconds = static_cast<int>((wallTime - seconds) * 1000); // 将秒转化为毫秒
         std::tm tmInfo{};
         std::unique_lock lock(m);
         gmtime_r(&seconds, &tmInfo);
         std::ostringstream oss;
-        oss << std::put_time(&tmInfo, "%Y-%m-%d %H:%M:%S") << "," << std::setfill('0') << std::setw(3) << millseconds;
+        constexpr int precision = 3;
+        oss << std::put_time(&tmInfo, "%Y-%m-%d %H:%M:%S") << "," << std::setfill('0') << std::setw(precision)
+            << millseconds;
         return oss.str();
     }
 
