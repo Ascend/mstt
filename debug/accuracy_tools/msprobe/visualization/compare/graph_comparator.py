@@ -161,15 +161,6 @@ class GraphComparator:
         for subnode in node_n.subnodes:
             self._compare_nodes(subnode)
 
-    def _compare_node_with_mapping(self, node_n, mapping_dict):
-        node_b, ancestors_n, ancestors_b = Graph.mapping_match(node_n, self.graph_b, mapping_dict)
-        if node_b:
-            ancestors_n.append(node_n.id)
-            ancestors_b.append(node_b.id)
-            node_n.matched_node_link = ancestors_b
-            node_b.matched_node_link = ancestors_n
-        return node_b
-
     @recursion_depth_decorator('GraphComparator._compare_nodes_fuzzy', max_depth=MAX_DEPTH)
     def _compare_nodes_fuzzy(self, node_n):
         if node_n.op != NodeOp.function_api:
@@ -190,6 +181,15 @@ class GraphComparator:
                         self._process_matched_nodes(api_node_n, api_node_b, ancestors_n, ancestors_b)
         for sub_node in node_n.subnodes:
             self._compare_nodes_fuzzy(sub_node)
+
+    def _compare_node_with_mapping(self, node_n, mapping_dict):
+        node_b, ancestors_n, ancestors_b = Graph.mapping_match(node_n, self.graph_b, mapping_dict)
+        if node_b:
+            ancestors_n.append(node_n.id)
+            ancestors_b.append(node_b.id)
+            node_n.matched_node_link = ancestors_b
+            node_b.matched_node_link = ancestors_n
+        return node_b
 
     def _parse_param(self, dump_path_param, output_path):
         self.dump_path_param = dump_path_param
