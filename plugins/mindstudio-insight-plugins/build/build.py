@@ -33,12 +33,13 @@ def execute_cmd(cmd, work_path):
     proc.communicate(timeout=600)
     return proc.returncode
 
+
 def build_backend(args):
     generator = 'Ninja'
     build_dir = os.path.join(BUILD_DIR, 'scalar', 'build')
     if not os.path.exists(build_dir):
         os.makedirs(build_dir)
-    output_dir = os.path.join(BUILD_DIR, 'scalar','output', platform.system(), platform.machine())
+    output_dir = os.path.join(BUILD_DIR, 'scalar', 'output', platform.system(), platform.machine())
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
     if args.build_release:
@@ -68,6 +69,7 @@ def build_backend(args):
         logging.error("Build failed")
         return False
     return True
+
 
 def build_scalar(args):
     # 后端编译
