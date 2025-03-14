@@ -55,10 +55,10 @@ using namespace Insight::Histogram::Parser;
     }
 
     // 根据前端请求返回需要的tag数据
-    std::map<std::string, HistogramGraph> GetHistoDataRequestHandler::FilterHistoDataByTag(std::set<std::string> tags, std::map<std::string, HistogramGraph> histoGraphs)
+    std::map<std::string, HistogramGraph> GetHistoDataRequestHandler::FilterHistoDataByTag(const std::set<std::string> &tags, const std::map<std::string, HistogramGraph> histoGraphs)
     {
         std::map<std::string, HistogramGraph> result;
-        for (auto & tag : tags) {
+        for (const auto & tag : tags) {
             if (histoGraphs.find(tag) != histoGraphs.end()) {
                 result[tag] = histoGraphs[tag];
             }
