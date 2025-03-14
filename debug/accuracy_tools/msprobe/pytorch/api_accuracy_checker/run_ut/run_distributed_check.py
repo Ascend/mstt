@@ -18,6 +18,7 @@ import os
 import sys
 import time
 from collections import namedtuple
+import copy
 
 import torch_npu
 import torch.distributed as dist
@@ -211,13 +212,18 @@ def run_hccl(rank, distributed_config):
     result_file_path = distributed_config[DistributedCheckConst.RESULT_FILE_PATH]
     benchmark_result = distributed_config[DistributedCheckConst.BENCHMARK_RESULT]
     device_args, _ = generate_device_params(rank_args, rank_kwargs, False, api_name)
+    origin_args = copy.copy(device_args)
     logger.info("Start to check distributed api {} in rank {}.".format(api_full_name, local_rank))
     distributed_func.get(api_name)(*device_args)
     dist.barrier()
     if api_name in special_rank_api_list:
         local_rank = rank
+    kwargs = {
+        "local_rank": local_rank,
+        "origin_args": origin_args
+    }
     compare_function = distributed_func_registry.get_compare_function(api_name)
-    status = compare_function(device_args, benchmark_result, local_rank)
+    status = compare_function(device_args, benchmark_result, **kwargs)
     message = ''
     result_rows = []
     df_row = list([api_full_name, local_rank, status, message])
