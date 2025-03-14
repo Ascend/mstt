@@ -43,9 +43,8 @@ class EnvironmentVariableCheck(SoftwareCheck):
 
     @staticmethod
     def analyze(data_path: str, **kwargs):
-        CHECK_TYPE = EnvironmentVariableCheck.CHECK_TYPE
-        logger = logging.getLogger(f"{CHECK_TYPE}")
-        file_path_list = glob.glob(os.path.join(data_path, f"{CHECK_TYPE}_*.txt"))
+        logger = logging.getLogger(f"{EnvironmentVariableCheck.CHECK_TYPE}")
+        file_path_list = glob.glob(os.path.join(data_path, f"{EnvironmentVariableCheck.CHECK_TYPE}_*.txt"))
         for file_path in file_path_list:
             with FileOpen(file_path, "r") as file:
                 logger.warning(file.file_reader.read())
