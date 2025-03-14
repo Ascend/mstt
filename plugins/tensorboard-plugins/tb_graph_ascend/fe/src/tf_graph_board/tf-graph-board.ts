@@ -298,7 +298,7 @@ class TfGraphBoard extends LegacyElementMixin(PolymerElement) {
   }
 
   _getContainerClass(progress) {
-    var result = 'container';
+    let result = 'container';
     if (progress.error) {
       result += ' error';
     }
