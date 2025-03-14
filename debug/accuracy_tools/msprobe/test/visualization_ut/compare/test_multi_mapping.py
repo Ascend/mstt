@@ -1,7 +1,8 @@
 import unittest
 from msprobe.visualization.compare.multi_mapping import MultiMapping
 from msprobe.visualization.graph.graph import Graph
-from msprobe.visualization.graph.base_node import BaseNode, NodeOp
+from msprobe.visualization.graph.base_node import BaseNode
+from msprobe.visualization.graph.node_op import NodeOp
 from msprobe.visualization.utils import GraphConst
 
 
