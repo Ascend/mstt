@@ -25,13 +25,22 @@ namespace  Insight::Histogram::util {
             std::cerr << "Error: path does not exist or is not a directory." << std::endl;
             return fileList;
         }
-        for (const auto& entry : fs::recursive_directory_iterator(dirPath)) {
-            const auto& path = entry.path();
-            if (fs::is_regular_file(path)) {
-                fileList.push_back(path.string());
+        ProcessDirectory(dirPath, 0, 10, fileList);
+        return fileList;
+    }
+
+    void ProcessDirectory(const fs::path& forderPath, int depth, int MaxDepth, std::vector<std::string> fileList) {
+        if (depth > MaxDepth) return;
+        for (const auto& entry : fs::directory_iterator(forderPath)) {
+            if (fs::is_symlink(entry)) {
+                continue;
+            }
+            if (fs::is_regular_file(entry)) {
+                fileList.push_back(entry.path().string());
+            } else if (fs::is_directory(entry)) {
+                ProcessDirectory(entry.path(), depth + 1, MaxDepth, fileList);
             }
         }
-        return fileList;
     }
 }
 
