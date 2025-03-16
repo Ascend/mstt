@@ -35,19 +35,19 @@ def sort_all_input(inputs):
 def reduce_sum(tensors):
     min_bound = torch.min(
         kahan_range(tensors, negative=False),
-        kahan_range(tensors[-1::-1], negative=False),
+        kahan_range(tensors[::-1], negative=False),
     )
     max_bound = torch.max(
-        kahan_range(tensors, negative=True), kahan_range(tensors[-1::-1], negative=True)
+        kahan_range(tensors, negative=True), kahan_range(tensors[::-1], negative=True)
     )
     tensors_sorted = sort_all_input(tensors)
     min_sorted_bound = torch.min(
         kahan_range(tensors_sorted, negative=False),
-        kahan_range(tensors_sorted[-1::-1], negative=False),
+        kahan_range(tensors_sorted[::-1], negative=False),
     )
     max_sorted_bound = torch.max(
         kahan_range(tensors_sorted, negative=True),
-        kahan_range(tensors_sorted[-1::-1], negative=True),
+        kahan_range(tensors_sorted[::-1], negative=True),
     )
     return torch.min(min_bound, min_sorted_bound), torch.max(
         max_bound, max_sorted_bound

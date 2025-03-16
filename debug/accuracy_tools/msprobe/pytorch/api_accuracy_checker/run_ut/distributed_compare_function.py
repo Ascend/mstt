@@ -15,12 +15,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import itertools
 import torch
+import tqdm
 
 from msprobe.core.common.const import CompareConst, DistributedCheckConst
-
-import itertools
-import tqdm
 
 
 def cumulative_check(rank, inputs, output, min_bound, max_bound):
@@ -34,11 +33,12 @@ def cumulative_check(rank, inputs, output, min_bound, max_bound):
     if len(out_of_bounds) > DistributedCheckConst.MAX_CUMSUM_CHECK_NUM:
         res = CompareConst.WARNING
         out_of_bounds = out_of_bounds[: DistributedCheckConst.MAX_CUMSUM_CHECK_NUM]
-    for indice in tqdm.tqdm(
+    pbar = tqdm.tqdm(
         out_of_bounds,
         position=rank + 1,
-        desc=f"Suspicious cumulative result check for rank{rank}:",
-    ):
+        desc=f"Suspicious cumulative result check for rank{rank}",
+    )
+    for indice in pbar:
         indice_tuple = tuple(indice)
         input_values = torch.stack([input_[indice_tuple] for input_ in inputs])[perms]
         for i in range(1, len(inputs)):
@@ -46,6 +46,7 @@ def cumulative_check(rank, inputs, output, min_bound, max_bound):
         if output[indice_tuple] not in input_values[:, 0]:
             res = CompareConst.ERROR
             break
+    pbar.close()
     return res
     
 
@@ -62,7 +63,11 @@ def compare_all_reduce(device_out, bench_out, **kwargs):
         raise ValueError("device_out should not be empty")
     if isinstance(bench_out, tuple):
         rank = kwargs.get("local_rank", 0)
-        tensors = kwargs.get("origin_args", [])
+        input_args = kwargs.get("input_args", [])
+        tensors = []
+        for arg in input_args:
+            if len(arg) > 0:
+                tensors.append(arg[0])
         if len(tensors) < 1:
             raise ValueError("input_args should have at least 1 element")
         result = cumulative_check(rank, tensors, device_out[0].cpu(), *bench_out)

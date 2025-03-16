@@ -299,6 +299,8 @@ def kahan_range(tensors, negative=False):
     Returns:
         sum_max: The summation results.
     """
+    if len(tensors) < 1:
+        raise ValueError("tensors should have at least 1 element")
     cumsum_temp = torch.clone(tensors[0]).unsqueeze(dim=0)
     sum_max = torch.clone(tensors[0])
     loss_max = torch.tensor(0)
