@@ -35,7 +35,7 @@ class TfGraphNodeInfo extends PolymerElement {
     <style>
       :host {
         --selected-color: rgb(255, 255, 255); 
-        --matched-color: rgb(255, 198, 46);
+        --matched-color: rgb(201, 201, 201);
       }
       .tab-content-wrapper{
         height: 100%;
@@ -130,10 +130,12 @@ class TfGraphNodeInfo extends PolymerElement {
           <div class='table-wrapper'>
             <div class='node-info-wrapper'>
               <div class='node-info'>
+              <template is="dom-if" if="[[npuNodeName]]">
                 <p class='node-info-item selected-node'>
                   <span class='legend-selected'></span>
                   目标节点：[[npuNodeName]]
                 </p>
+                </template>
                 <template is="dom-if" if="[[benchNodeName]]">
                   <p class='node-info-item match-node' >
                     <span class='legend-matched'></span>
@@ -159,6 +161,7 @@ class TfGraphNodeInfo extends PolymerElement {
                 id='main-table' 
                 class='io-vaadin-table' 
                 io-dataset="[[ioDataset]]"
+                tooltips="[[tooltips]]"
                 handle-cell-click="[[handleGridCellClick]]"
                 is-single-graph-node="[[isSingleGraphNode]]"
               >
@@ -166,7 +169,6 @@ class TfGraphNodeInfo extends PolymerElement {
           </div>
         </tf-resize-height>
       </div>
-    
       <div tab="stack-info-tab" class='vaadin-tab-content'>
         <tf-resize-height height="{{height}}">   
           <div class='table-wrapper'>
@@ -196,7 +198,7 @@ class TfGraphNodeInfo extends PolymerElement {
   _matchedNode: any;
 
   @property({ type: String })
-  selectedNode: string;
+  selectedNode: string = '';
 
   @property({ type: Object })
   selection: any;
@@ -236,7 +238,12 @@ class TfGraphNodeInfo extends PolymerElement {
     if (!isSingleGraphNode) await this._updateMatchedNodeLink(this.selectedNode);
     // 考虑选中的节点是匹配节点的情况
     const npuNode = isNodeStartWithN || isSingleGraphNode ? this._node : this._matchedNode;
-    const benchNode = isSingleGraphNode ? undefined : isNodeStartWithN ? this._matchedNode : this._node;
+    let benchNode;
+    if (!isSingleGraphNode) {
+      benchNode = isNodeStartWithN ? this._matchedNode : this._node;
+    } else {
+      benchNode = undefined;
+    }
     this.set('npuNodeName', npuNode?.name?.replace(NPU_PREFIX, ''));
     this.set('benchNodeName', benchNode?.name?.replace(BENCH_PREFIX, ''));
     const inputDataset = this.useNodeInfo.getIoDataSet(npuNode, benchNode, 'inputData');
