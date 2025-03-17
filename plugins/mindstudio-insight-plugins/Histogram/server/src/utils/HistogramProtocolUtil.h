@@ -1,5 +1,5 @@
 /*
-* Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+* Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
 */
 #ifndef BOARD_PLUGINS_HISTOGRAMVISUALLY_SRC_PROTOCOLUTIL_PROTOCOLUTIL_H_
 #define BOARD_PLUGINS_HISTOGRAMVISUALLY_SRC_PROTOCOLUTIL_PROTOCOLUTIL_H_
@@ -133,22 +133,5 @@ static inline std::string GetBasicResponse() {
     return R"({"body":{}, "msg":"", "errCode":0, "result":true})";
 }
 
-static inline std::string GetReadableFileName(std::string_view path) {
-    if (path.empty()) {
-        return "";
-    }
-    auto curPath = fs::path(path);
-    auto fileName = curPath.filename();
-    if (!curPath.has_parent_path()) {
-        return std::string(path);
-    }
-    auto parentPath = curPath.parent_path();
-    if (!parentPath.has_filename()) {
-        return fileName.string();
-    }
-    auto parentDir = parentPath.filename();
-    auto res = parentDir / fileName;
-    return res.string();
-}
 }
 #endif //BOARD_PLUGINS_HISTOGRAMVISUALLY_SRC_PROTOCOLUTIL_PROTOCOLUTIL_H_

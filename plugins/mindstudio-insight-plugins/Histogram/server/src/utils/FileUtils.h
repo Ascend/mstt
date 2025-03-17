@@ -1,5 +1,5 @@
 /*
-* Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+* Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
 */
 #ifndef FILEUTILS_H
 #define FILEUTILS_H
@@ -25,6 +25,7 @@ namespace  Insight::Histogram::util {
             std::cerr << "Error: path does not exist or is not a directory." << std::endl;
             return fileList;
         }
+        // 0 表示递归深度  10 表示递归深度最大是10
         ProcessDirectory(dirPath, 0, 10, fileList);
         return fileList;
     }
