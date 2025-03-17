@@ -71,7 +71,7 @@ class CommunicationCheck(HardwareCheck):
                 logging.error(f"Error decoding JSON in {file_path}")
             except Exception as e:
                 logging.error(f"An error occurred while processing {file_path}: {e}")
-        with FileOpen(os.path.join(kwargs.get('output'), file_name), 'w', encoding='utf-8') as f:
+        with FdOpen(os.path.join(kwargs.get('output'), file_name), 'w', encoding='utf-8') as f:
             json.dump(result, f, indent=4)
 
 
@@ -250,7 +250,7 @@ class CommunicationCheck(HardwareCheck):
             raise ValueError(f"data is not created by rank {cur_rank}, please check this")
         dump_path = self.get_file_path(save_dir, f"worker_{worker_id}_rank_{cur_rank}.json")
         try:
-            with FileOpen(dump_path, 'w') as f:
+            with FdOpen(dump_path, 'w') as f:
                 json.dump(data, f, indent=4)
         except Exception as e:
             logging.error(f"An error occurred while rank {cur_rank} saving data to {dump_path}: {e}")

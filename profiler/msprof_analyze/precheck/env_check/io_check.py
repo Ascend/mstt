@@ -89,7 +89,7 @@ class IOCheck(HardwareCheck):
             return data
     
         data_to_merge = process_dict(data_to_merge)
-        with FileOpen(os.path.join(kwargs.get('output', 'final.json')), 'w') as f:
+        with FdOpen(os.path.join(kwargs.get('output', 'final.json')), 'w') as f:
             json.dump(data_to_merge, f, indent=4)
 
     def generate_log_message(self, index):
@@ -116,7 +116,7 @@ class IOCheck(HardwareCheck):
     def save_data(self, index, data, file_type='npy'):
         if file_type == 'txt':
             file_path = os.path.join(self.tmp_work_dir, f'worker_{self.global_worker_id}_data_{index}.txt')
-            with FileOpen(file_path, 'w') as f:
+            with FdOpen(file_path, 'w') as f:
                 f.write(str(data))
         elif file_type == 'npy':
             file_path = os.path.join(self.tmp_work_dir, f'worker_{self.global_worker_id}_data_{index}.npy')
@@ -140,7 +140,7 @@ class IOCheck(HardwareCheck):
         start_time = time.time()
         total_data_size = 0
 
-        with FileOpen(file_path, 'w', encoding='utf-8') as file:
+        with FdOpen(file_path, 'w', encoding='utf-8') as file:
             for i in range(iteration):
                 log_message = self.generate_log_message(i) * scaler
                 file.write(log_message)
@@ -181,7 +181,7 @@ class IOCheck(HardwareCheck):
         weight = self.generate_random_weights()
         total_data_size = weight.size * weight.itemsize
         start_time = time.time()
-        with FileOpen(file_path, 'wb') as file:
+        with FdOpen(file_path, 'wb') as file:
             np.save(file, weight)
         end_time = time.time()
         write_speed = self.calculate_speed(start_time, end_time, total_data_size)
@@ -246,7 +246,7 @@ class IOCheck(HardwareCheck):
         """生成临时结果用于分析"""
         file_name = os.path.join(data_path, f"worker_{self.global_worker_id}_{self.local_rank}.json")
         try:
-            with FileOpen(file_name, 'w') as f:
+            with FdOpen(file_name, 'w') as f:
                 json.dump(self.results, f, indent=4)
             logging.info(f"Results have been saved to {data_path}")
         except Exception as e:
