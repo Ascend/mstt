@@ -354,7 +354,7 @@ def get_accuracy(result, n_dict, b_dict, dump_mode):
             result_item = stack_column_process(result_item, has_stack, index, key, npu_stack_info)
             if dump_mode == Const.ALL:
                 npu_data_name = safe_get_value(npu_data_name_list, n_start + index, "npu_data_name_list")
-                bench_data_name = safe_get_value(bench_data_name_list, n_start + index, "bench_data_name_list")
+                bench_data_name = safe_get_value(bench_data_name_list, b_start + index, "bench_data_name_list")
                 result_item.append([npu_data_name, bench_data_name])
 
             result.append(result_item)
@@ -373,7 +373,7 @@ def get_accuracy(result, n_dict, b_dict, dump_mode):
                         continue
                     result_item = [
                         n_name, CompareConst.NAN, n_struct[0], CompareConst.NAN, n_struct[1], CompareConst.NAN,
-                        " ", " ", " ", " ", " "
+                        " ", " ", " ", " ", " ", " "
                     ]
                     summary_data = n_dict.get(CompareConst.SUMMARY)[n_start + index]
                     result_item.extend(summary_data)
@@ -391,8 +391,7 @@ def get_accuracy(result, n_dict, b_dict, dump_mode):
                 result_item = stack_column_process(result_item, has_stack, index, key, npu_stack_info)
                 if dump_mode == Const.ALL:
                     npu_data_name = safe_get_value(npu_data_name_list, n_start + index, "npu_data_name_list")
-                    bench_data_name = safe_get_value(bench_data_name_list, n_start + index, "bench_data_name_list")
-                    result_item.append([npu_data_name, bench_data_name])
+                    result_item.append([npu_data_name, "-1"])
 
                 result.append(result_item)
 
@@ -546,10 +545,17 @@ def get_name_and_state(name):
 
     state type: input, output, kwargs, parameters, parameters_grad
     """
+    if not isinstance(name, str):
+        logger.error(f'Invalid name: {name}, type should be string, please check.')
+        raise CompareException(CompareException.INVALID_API_NAME_ERROR)
+
     if Const.PARAMS_GRAD in name.split(Const.SEP):
         return name.split(Const.PARAMS_GRAD)[0], Const.PARAMS_GRAD
 
     split = re.split(Const.REGEX_FORWARD_BACKWARD, name)
+    if len(split) < 3:
+        logger.error(f'Invalid name string: {name}, can not be split by forward/backward, please check.')
+        raise CompareException(CompareException.INVALID_API_NAME_ERROR)
     api = f'{split[0]}.{split[1]}.'
     state_str = split[2]
     match = re.match(r'^(\d+\.)?(input|output|kwargs|parameters)\..+$', state_str)
