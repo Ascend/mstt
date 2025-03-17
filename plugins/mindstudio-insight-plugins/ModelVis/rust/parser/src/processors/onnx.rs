@@ -21,71 +21,62 @@ pub fn parse_onnx_model(path: &str) -> Option<Model> {
 
 impl From<ModelProto> for Option<Model> {
     fn from(value: ModelProto) -> Self {
-        if let Some(graph) = value.graph {
-            let name = String::from(&graph.name);
-            let mut nodes = HashMap::new();
-            let parameters = HashMap::new();
-            let ops = &graph.node;
+        let Some(graph) = value.graph else { return None };
 
-            let mut node_ids = Vec::new();
-            let mut edges = Vec::new();
+        let name = String::from(&graph.name);
+        let mut nodes = HashMap::new();
+        let parameters = HashMap::new();
+        let ops = &graph.node;
 
-            for (idx, op) in ops.iter().enumerate() {
-                let op_type = String::from(&op.op_type);
-                let node_id: String = format!("{}_{}", op_type, idx).into();
-                let input = String::from_slice(&op.input);
-                let output = String::from_slice(&op.output);
+        let mut node_ids = Vec::new();
+        let mut edges = Vec::new();
 
-                /// The repeated field is mapped to Vec<T> regardless of whether it
-                /// has a value or not.
-                /// However, sometimes the array is actually empty.
-                ///
-                /// ## Note
-                /// Neither HashMap::new nor Vec::new perform memory allocation.
-                /// Memory allocation only be performed when there are elements.
-                /// Therefore, if attrs is empty, there's actually only one if judgment,
-                /// so there's no need
-                /// to perform length judgment at the beginning.
-                let mut flag = false;
-                let mut dyn_shape = false;
-                let mut attributes = HashMap::new();
-                for attr in &op.attribute {
-                    if let Some(value) = parse_attr(attr) {
-                        attributes.insert(String::from(&attr.name), value);
-                    }
+        for (idx, op) in ops.iter().enumerate() {
+            let op_type = String::from(&op.op_type);
+            let node_id: String = format!("{}_{}", op_type, idx).into();
+            let input = String::from_slice(&op.input);
+            let output = String::from_slice(&op.output);
 
-                    if !flag && is_dyn_shape(attr) {
-                        flag = true;
-                        dyn_shape = true
-                    }
+            /// The repeated field is mapped to Vec<T> regardless of whether it
+            /// has a value or not.
+            /// However, sometimes the array is actually empty.
+            ///
+            /// ## Note
+            /// Neither HashMap::new nor Vec::new perform memory allocation.
+            /// Memory allocation only be performed when there are elements.
+            /// Therefore, if attrs is empty, there's actually only one if judgment,
+            /// so there's no need
+            /// to perform length judgment at the beginning.
+            let mut flag = false;
+            let mut dyn_shape = false;
+            let mut attributes = HashMap::new();
+            for attr in &op.attribute {
+                if let Some(value) = parse_attr(attr) {
+                    attributes.insert(String::from(&attr.name), value);
                 }
 
-                let node = Node {
-                    name: node_id.clone(),
-                    opType: op_type,
-                    input,
-                    output,
-                    attributes,
-                    dynamic: dyn_shape,
-                };
-
-                nodes.insert(node_id.clone(), node);
-                node_ids.push(node_id.clone());
-
-                for out_tensor in &op.output {
-                    for (next_idx, next_op) in ops.iter().enumerate() {
-                        if next_op.input.contains(out_tensor) && idx != next_idx {
-                            let target_node_id = format!("{}_{}", next_op.op_type, next_idx).into();
-                            edges.push((node_id.clone(), target_node_id));
-                        }
-                    }
+                if !flag && is_dyn_shape(attr) {
+                    flag = true;
+                    dyn_shape = true
                 }
             }
 
-            return Some(Model { name, nodes, edges, parameters });
+            let node = Node {
+                name: node_id.clone(),
+                opType: op_type,
+                input,
+                output,
+                attributes,
+                dynamic: dyn_shape,
+            };
+
+            nodes.insert(node_id.clone(), node);
+            node_ids.push(node_id.clone());
+
+            detect_edges(op, ops, idx, &node_id, &mut edges);
         }
 
-        None
+        Some(Model { name, nodes, edges, parameters })
     }
 }
 
@@ -185,4 +176,21 @@ fn format_graphs(graphs: &[GraphProto]) -> String {
     s.push(']');
 
     s
+}
+
+fn detect_edges(
+    op: &NodeProto,
+    ops: &[NodeProto],
+    idx: usize,
+    node_id: &String,
+    edges: &mut Vec<(String, String)>,
+) {
+    for out_tensor in &op.output {
+        for (next_idx, next_op) in ops.iter().enumerate() {
+            if next_op.input.contains(out_tensor) && idx != next_idx {
+                let target_node_id = format!("{}_{}", next_op.op_type, next_idx).into();
+                edges.push((node_id.clone(), target_node_id));
+            }
+        }
+    }
 }
