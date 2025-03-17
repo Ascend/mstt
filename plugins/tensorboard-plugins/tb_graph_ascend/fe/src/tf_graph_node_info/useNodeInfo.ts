@@ -15,11 +15,32 @@
  */
 import { isEmpty, cloneDeep } from 'lodash';
 import useNodeInfoDomain from './domain/useNodeInfoDomain';
-import * as tf_graph_node_common from '../tf_graph_common/node';
 import type { MatchNodeInfo } from './type';
 import type { MactchResult } from '../types/service';
 import { BENCH_PREFIX, NPU_PREFIX } from '../tf_graph_common/common';
-const useNodeInfo = () => {
+
+export interface UseNodeInfoType {
+  getNodeInfo: (
+    nodeInfo: {
+      nodeName: string;
+      nodeType: string;
+    },
+    metaData: any,
+  ) => Promise<MatchNodeInfo>;
+  getIoDataSet: (
+    npuNode: any,
+    benchNode: any,
+    type: 'inputData' | 'outputData',
+  ) => {
+    matchedIoDataset: Array<{}>;
+    unMatchedNpuIoDataset: Array<{}>;
+    unMatchedBenchIoDataset: Array<{}>;
+  };
+  getDetailDataSet: (npuNode: any, benchNode: any) => {};
+  converMatchArrayToObject: (resArray: Array<any>) => Array<MactchResult['result']>;
+}
+
+const useNodeInfo = (): UseNodeInfoType => {
   const useNodeInfoService = useNodeInfoDomain();
   /**
    * 获取节点信息
@@ -33,12 +54,12 @@ const useNodeInfo = () => {
     metaData: any,
   ): Promise<MatchNodeInfo> => {
     if (sessionStorage.getItem(JSON.stringify(nodeInfo))) {
-      //缓存中存在
+      // 缓存中存在
       return JSON.parse(sessionStorage.getItem(JSON.stringify(nodeInfo)) || '') as MatchNodeInfo;
     }
     const mactchResult = await useNodeInfoService.getMatchNodeInfo(nodeInfo, metaData);
-    mactchResult.data = convertNodeInfo(mactchResult.data); //提取有效数据，统一命名
-    sessionStorage.setItem(JSON.stringify(nodeInfo), JSON.stringify(mactchResult)); //缓存
+    mactchResult.data = convertNodeInfo(mactchResult.data); // 提取有效数据，统一命名
+    sessionStorage.setItem(JSON.stringify(nodeInfo), JSON.stringify(mactchResult)); // 缓存
     return mactchResult;
   };
 
@@ -94,9 +115,9 @@ const useNodeInfo = () => {
    * }]
    */
   const converMatchArrayToObject = (resArray: Array<any>): Array<MactchResult['result']> => {
-    if (resArray.length == 0) return [];
+    if (resArray.length === 0) return [];
     //内部函数，将二维数组转换为对象
-    const _covertIo = (arrayData: Array<any>) => {
+    const _covertIo = (arrayData: Array<any>): Object | undefined => {
       if (isEmpty(arrayData)) return undefined;
       const inputItems = {};
       arrayData.forEach((inputArray: any) => {
@@ -110,7 +131,7 @@ const useNodeInfo = () => {
       return inputItems;
     };
 
-    //将数组转换为对象
+    // 将数组转换为对象
     const matchedeDataset = resArray.map((item) => {
       return {
         NPU_node_name: item?.[0],
@@ -171,7 +192,7 @@ const useNodeInfo = () => {
       delete benchData[benchKey];
     }
     Object.keys(npuData || {}).forEach((key) => {
-      if (npuData[key] != 'None') {
+      if (npuData[key] !== 'None') {
         unMatchedNpuIoDataset.push({
           name: key.replace(`${npuNodeName}.`, ''),
           ...npuData[key],
@@ -179,7 +200,7 @@ const useNodeInfo = () => {
       }
     });
     Object.keys(benchData || {}).forEach((key) => {
-      if (benchData[key] != 'None') {
+      if (benchData[key] !== 'None') {
         unMatchedBenchIoDataset.push({
           name: key.replace(`${benchNodeName}.`, ''),
           isBench: true,
@@ -220,7 +241,7 @@ const useNodeInfo = () => {
     return detailData;
   };
 
-  const converObjectToString = (obj: any) => {
+  const converObjectToString = (obj: any): string => {
     return Object.entries(obj)
       .map(([key, value]) => `${key}: ${value}`)
       .join('\n');
@@ -235,5 +256,3 @@ const useNodeInfo = () => {
 };
 
 export default useNodeInfo;
-
-export type useNodeInfoType = ReturnType<typeof useNodeInfo>;

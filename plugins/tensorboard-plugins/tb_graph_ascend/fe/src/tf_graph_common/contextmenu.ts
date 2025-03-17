@@ -19,8 +19,6 @@ import { getColorByPrecisionIndex } from './node';
 import { setRankJump } from '../tf_graph/tf-graph';
 import { BENCH_PREFIX, NPU_PREFIX, EXPAND_NODE, DATA_SEND, DATA_RECEIVE, DATA_SEND_RECEIVE } from './common';
 
-export let selectedNode = '';
-
 export interface TitleFunction {
   (data: any): string;
 }
@@ -39,7 +37,7 @@ export interface ContextMenuItem {
  * Returns the top and left distance of the scene element from the top left
  * corner of the screen.
  */
-function getOffset(sceneElement) {
+function getOffset(sceneElement): { left: number; top: number } {
   let leftDistance = 0;
   let topDistance = 0;
   let currentElement = sceneElement;
@@ -58,23 +56,24 @@ function getOffset(sceneElement) {
  * selection.on function. Renders the context menu that is to be displayed
  * in response to the event.
  */
-export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nodeData) {
+export function getMenu(sceneElement: TfGraphScene, nodeData): () => Promise<void> {
+  let selectedNode = '';
   const menuNode = sceneElement.getContextMenu();
   const menuSelection = d3.select(sceneElement.getContextMenu());
   // Function called to populate the context menu.
-  return async function (data, index: number): Promise<void> {
+  return async function (): Promise<void> {
     // Position and display the menu.
     let event = <MouseEvent>d3.event;
     const sceneOffset = getOffset(sceneElement);
     menuSelection
       .style('display', 'block')
-      .style('left', event.clientX - sceneOffset.left + 1 + 'px')
-      .style('top', event.clientY - sceneOffset.top + 1 + 'px');
+      .style('left', `${event.clientX - sceneOffset.left + 1}px`)
+      .style('top', `${event.clientY - sceneOffset.top + 1}px`);
     // Stop the event from propagating further.
     event.preventDefault();
     event.stopPropagation();
-    function maybeCloseMenu(event?: any) {
-      if (event && event.composedPath().includes(menuNode)) {
+    function maybeCloseMenu(closeEvent?: any): void {
+      if (closeEvent?.composedPath().includes(menuNode)) {
         return;
       }
       menuSelection.style('display', 'none');
@@ -92,8 +91,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     menuSelection.text('');
     const { name } = nodeData.node;
     let nodePrefix = name.substring(0, 4);
-    let side = '',
-      nodeName = name;
+    let side = '';
+    let nodeName = name;
     if (nodePrefix === NPU_PREFIX) {
       side = 'NPU';
       nodeName = name.substring(4);
@@ -110,17 +109,16 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
     params.set('node', nodeName);
 
     // 获取侧路径并解析
-    const sidePath = 'rank?' + String(params);
+    const sidePath = `rank?${String(params)}`;
     const sideStr = await tf_graph_parser.fetchPbTxt(sidePath);
     const decodedStr = new TextDecoder().decode(sideStr);
     const decodedObj = JSON.parse(decodedStr);
-
     // 构建菜单选项
     let communicationsType = decodedObj.communications_type;
     const menuOptions = [{ text: EXPAND_NODE, action: 'expand' }];
     if (communicationsType || decodedObj[0]?.communications_type) {
       // 定义一个函数来生成 titleText
-      const getTitleText = (type: string) => {
+      const getTitleText = (type: string): string => {
         if (type === 'send') return DATA_SEND;
         if (type === 'receive') return DATA_RECEIVE;
         return DATA_SEND_RECEIVE;
@@ -173,11 +171,11 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
           for (const [key, value] of Object.entries(nodeInfo)) {
             const rank = `rank${key}`;
             const screen = getColorByPrecisionIndex(String(value[0]));
-            const name = value[1];
-            subMenuOptions.push({ text: rank, action: name, color: screen });
+            const menuName = value[1];
+            subMenuOptions.push({ text: rank, action: menuName, color: screen });
           }
           // 定义一个函数来设置样式，减少重复代码
-          const setStyle = (element, styles) => {
+          const setStyle = (element, styles): void => {
             Object.keys(styles).forEach((key) => {
               element.style(key, styles[key]);
             });
@@ -229,8 +227,8 @@ export function getMenu(sceneElement: TfGraphScene, menu: ContextMenuItem[], nod
             .data(subMenuOptions)
             .enter()
             .append('li')
-            .text((d) => d.text)
-            .style('background-color', (d) => d.color)
+            .text((dText) => dText.text)
+            .style('background-color', (dColor) => dColor.color)
             .call(setStyle, normalStyles)
             .on('mouseover', function () {
               d3.select(this).call(setStyle, hoverStyles);

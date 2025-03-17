@@ -15,13 +15,13 @@
  */
 import { fetchPbTxt } from '../../tf_graph_common/parser';
 
-const useNodeInfoDomain = () => {
-  const getMatchNodeInfo = async (nodeInfo: any, metaData: any) => {
+const useNodeInfoDomain = (): { getMatchNodeInfo: (nodeInfo: any, metaData: any) => Promise<any> } => {
+  const getMatchNodeInfo = async (nodeInfo: any, metaData: any): Promise<any> => {
     const params = new URLSearchParams();
     params.set('nodeInfo', JSON.stringify(nodeInfo));
     params.set('metaData', JSON.stringify(metaData));
     // 接口请求
-    const precisionPath = 'getNodeInfo?' + String(params);
+    const precisionPath = `getNodeInfo?${String(params)}`;
     const precisionStr = await fetchPbTxt(precisionPath); // 获取异步的 ArrayBuffer
     const decoder = new TextDecoder();
     const decodedStr = decoder.decode(precisionStr); // 解码 ArrayBuffer 到字符串

@@ -21,7 +21,7 @@ import '@vaadin/tooltip';
 import type { GridEventContext } from '@vaadin/grid';
 @customElement('tf-vaadin-table')
 class TfVaadinTable extends PolymerElement {
-  static get template() {
+  static get template(): HTMLTemplateElement {
     return html`
       <style>
         :host {
@@ -126,16 +126,17 @@ class TfVaadinTable extends PolymerElement {
   })
   isEmptyGrid!: false;
 
-  override connectedCallback() {
+  override connectedCallback(): void {
     super.connectedCallback();
     this.renderDefaultValue = this._renderDefaultValue.bind(this);
   }
+
   /**
    * 计算表头（所有唯一的键）
    * @param {Array<Object>} data 数据源
    * @return {Array<string>} 表头数组
    */
-  _computeHeaders(data) {
+  _computeHeaders(data): any[] {
     if (this._isEmptyGrid(data)) {
       return [];
     }
@@ -145,7 +146,7 @@ class TfVaadinTable extends PolymerElement {
         // 只取前5个数据项，避免性能问题
         Object.keys(item).forEach((key) => {
           if (!ignoreDataIndex.includes(key)) {
-            keys.add(key + '');
+            keys.add(String(key));
           }
         });
         return keys;
@@ -154,11 +155,11 @@ class TfVaadinTable extends PolymerElement {
     return headers;
   }
 
-  _isEmptyGrid(data) {
+  _isEmptyGrid(data): boolean {
     return !Array.isArray(data) || data.length === 0;
   }
 
-  _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
+  _renderDefaultValue(root: HTMLElement, column: any, rowData: any): void {
     const selectedColor = this._getCssVariable('--selected-color');
     const matchedColor = this._getCssVariable('--matched-color');
     root.classList.remove('splitter');
@@ -172,17 +173,18 @@ class TfVaadinTable extends PolymerElement {
       return;
     }
     let tooltip = rowData.item[column.path] ?? '-';
-    if (this.tooltips && this.tooltips[column.path]) {
-      tooltip = this.tooltips[column.path] + ':\n' + tooltip;
+    if (this.tooltips?.[column.path]) {
+      tooltip = `${this.tooltips[column.path]}:\n${tooltip}`;
     }
     root.title = tooltip;
     root.textContent = rowData.item[column.path] ?? '-';
   }
 
-  handleGridClick(e: MouseEvent) {
+  handleGridClick(e: MouseEvent): void {
     this.handleCellClick(e, this.syncGrid as HTMLElement); // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
   }
-  _getCssVariable(variableName) {
+
+  _getCssVariable(variableName): string {
     const computedStyle = getComputedStyle(this);
     return computedStyle.getPropertyValue(variableName).trim(); // 去掉多余的空格
   }

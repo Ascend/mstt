@@ -197,35 +197,33 @@ class TfGraphIcon extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
       </template>
     </template>
   `;
+
   @property({ type: String })
   type: string;
-  @property({
-    type: Boolean,
-  })
+
+  @property({ type: Boolean })
   vertical: boolean = false;
-  @property({
-    type: String,
-  })
+
+  @property({ type: String })
   fillOverride: string | null = null;
-  @property({
-    type: String,
-  })
+
+  @property({ type: String })
   strokeOverride: string | null = null;
-  @property({
-    type: Number,
-  })
+
+  @property({ type: Number })
   height: number = 20;
-  @property({
-    type: Boolean,
-  })
+
+  @property({ type: Boolean })
   faded: boolean = false;
+
   getSvgDefinableElement(): HTMLElement {
     return this.$.svgDefs as HTMLElement;
   }
+
   @computed('type', 'fillOverride')
   get _fill(): string {
-    var type = this.type;
-    var fillOverride = this.fillOverride;
+    let type = this.type;
+    let fillOverride = this.fillOverride;
     if (fillOverride != null) return fillOverride;
     switch (type) {
       case GraphIconType.META:
@@ -236,10 +234,11 @@ class TfGraphIcon extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         return OpNodeColors.DEFAULT_FILL;
     }
   }
+
   @computed('type', 'strokeOverride')
   get _stroke(): string {
-    var type = this.type;
-    var strokeOverride = this.strokeOverride;
+    let type = this.type;
+    let strokeOverride = this.strokeOverride;
     if (strokeOverride != null) return strokeOverride;
     switch (type) {
       case GraphIconType.META:
@@ -257,7 +256,7 @@ class TfGraphIcon extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   _isType(type: GraphIconType, targetType: GraphIconType): boolean {
     return type === targetType;
   }
-  _fadedClass(faded: boolean, shape: string) {
-    return faded ? 'faded-' + shape : '';
+  _fadedClass(faded: boolean, shape: string): string {
+    return `${faded ? 'faded-' + shape : ''}`;
   }
 }

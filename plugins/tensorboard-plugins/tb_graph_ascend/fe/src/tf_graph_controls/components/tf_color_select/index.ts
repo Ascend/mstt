@@ -28,9 +28,9 @@ import { DarkModeMixin } from '../../../polymer/dark_mode_mixin';
 import { LegacyElementMixin } from '../../../polymer/legacy_element_mixin';
 
 @customElement('tf-color-select')
-class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
+class Legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   // 定义模板
-  static get template() {
+  static get template(): HTMLTemplateElement {
     return html`
       <style>
         /* 定义 CSS 变量 */
@@ -347,9 +347,9 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
 
   // 颜色图例
   @property({ type: Object })
-  colorset
+  colorset;
   colorSetChanged;
-    
+
   // 溢出图例默认数据
   @property({ type: Object })
   overFlowSet: any = [
@@ -363,11 +363,12 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   standardColorList = ['#FFFCF3', '#FFEDBE', '#FFDC7F', '#FFC62E', '#FF9B3D', '#FF704D', '#FF4118'];
   colorList = _.cloneDeep(this.standardColorList);
   hiddenSelects = [{ key: 'NaN', values: [NaN, NaN] }];
+
   @property({ type: Number, notify: true })
   dropdownIndex;
 
   @property({ type: Object })
-  renderHierarchy: tf_graph_render.MergedRenderGraphInfo;
+  renderHierarchy: tf_graph_render.MergedRenderGraphInfo = {} as any;
 
   @property({ type: Object })
   colors: any;
@@ -387,8 +388,10 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   // 溢出筛选
   @property({ type: Array })
   overflowLevel: any = [];
+
   @property({ type: Object })
   overflowmenu: any = [];
+
   @property({ type: Boolean })
   overflowcheck;
 
@@ -397,16 +400,16 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   hiddenTabChanged = true;
 
   @property({ type: Object })
-  selection: object;
+  selection: object = {};
 
   @observe('unmatched')
-  _observeUnmatchedNode() {
+  _observeUnmatchedNode(): void {
     this.set('NPU_unmatched', this.unmatched[0]);
     this.set('Bench_unmatched', this.unmatched[1]);
   }
 
   @observe('colorset')
-  _observe() {
+  _observeColorSet(): void {
     if (this.colorset.length !== 0) {
       const colorsets = this.colorset;
       for (const item of colorsets) {
@@ -421,15 +424,20 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   }
 
   @observe('renderHierarchy')
-  observeColorSetting() {
-    // 判断单双图
+  observeColorSetting(): void {
+    if (_.isEmpty(this.renderHierarchy)) {
+      return;
+    }
+
     if (this.renderHierarchy.bench) {
+      this.set('hiddenAll', true);
       if (!this.overflowcheck) {
         this.set('hiddenTabChanged', false);
       }
     } else {
       if (this.overflowcheck) {
         this._selectedTabChanged();
+        this.set('hiddenAll', true);
         this.set('hiddenTabChanged', false);
       } else {
         this.set('hiddenAll', false);
@@ -441,17 +449,17 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this.set('_colorSetting', !this._colorSetting);
   }
 
-  _clickSetting(event) {
+  _clickSetting(event): void {
     event.stopPropagation();
     this.set('_colors', true);
     this.toggleVisibility();
   }
 
-  _cancelAction() {
+  _cancelAction(): void {
     this.toggleVisibility();
   }
 
-   _confirmAction() {
+  _confirmAction(): void {
     const newColorsList = {};
     const len = this.hiddenSelects.length;
     if (len === 0) {
@@ -492,7 +500,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this.set('colorSetChanged', newColorSetChanged);
     const params = new URLSearchParams();
     params.set('colors', JSON.stringify(newColorsList));
-    const colorsPath = 'setNewColors?' + String(params);
+    const colorsPath = `setNewColors?${String(params)}`;
     tf_graph_parser.fetchPbTxt(colorsPath);
     //  根据颜色列表重绘
     let nodeDataSet = Object.entries(this.renderHierarchy.npu.getIndex());
@@ -507,13 +515,13 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this.toggleVisibility();
   }
 
-  _toggleDropdown(event) {
+  _toggleDropdown(event): void {
     const selectBox = event.target.closest('.select-box'); // 获取最近的父元素 .select-box
     const dropdown = selectBox.nextElementSibling; // 获取下一个兄弟元素，即 .dropdown
     dropdown.hidden = !dropdown.hidden;
     this.dropdownIndex = event.model.index;
-    function maybeCloseMenu(event?: any) {
-      if (event && event.composedPath().includes(selectBox)) {
+    function maybeCloseMenu(eventCloseMenu?: any) {
+      if (eventCloseMenu?.composedPath().includes(selectBox)) {
         return;
       }
       dropdown.hidden = true;
@@ -528,15 +536,15 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     }
   }
 
-  _onOptionHover(event) {
+  _onOptionHover(event): void {
     event.target.style.border = 'solid 1px black';
   }
 
-  _outOptionHover(event) {
+  _outOptionHover(event): void {
     event.target.style.border = '';
   }
 
-  _changeColor(event) {
+  _changeColor(event): void {
     const dropdown = event.target.closest('.dropdown');
     const select = dropdown.previousElementSibling;
     dropdown.hidden = true;
@@ -548,11 +556,11 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   }
 
   // 不显示NaN 而显示空
-  _formatValue(value) {
+  _formatValue(value): string {
     return isNaN(value) ? '' : value;
   }
 
-  _validateInputs(event: any) {
+  _validateInputs(event: any): void {
     const index = event.model.index;
     const { values } = this.hiddenSelects[index];
 
@@ -590,7 +598,10 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     const [left, right] = isLeftInput ? [value, otherSide] : [otherSide, value];
 
     // 检查输入值是否有效
-    if ((isLeftInput && left > right) || (!isLeftInput && right < left)) {
+    const isLeftInputGreater = isLeftInput && left > right;
+    const isRightInputGreater = !isLeftInput && right < left;
+
+    if (isLeftInputGreater || isRightInputGreater) {
       this._clearInput(event, index);
       return;
     }
@@ -620,12 +631,12 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this.set(`hiddenSelects.${index}.values.${isLeftInput ? 0 : 1}`, value);
   }
 
-  _clearInput(event: any, index: number) {
+  _clearInput(event: any, index: number): void {
     event.target.value = ''; // 清空输入框
     this.set(`hiddenSelects.${index}.values.${event.target.id === 'input-left' ? 0 : 1}`, NaN); // 更新 hiddenSelects
   }
 
-  _addOption() {
+  _addOption(): void {
     if (this.hiddenSelects.length < 5) {
       const obj = {
         key: 'NaN',
@@ -639,7 +650,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     }, 0);
   }
 
-  _removeOption(event) {
+  _removeOption(event): void {
     const index = event.model.index;
 
     // 删除项
@@ -654,7 +665,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this._setColorList();
   }
 
-  _setColorList() {
+  _setColorList(): void {
     let colorSelectElements = this.shadowRoot?.querySelectorAll('[id^="color-select"]');
     let backgroundColors: string[] = [];
     this.hiddenSelects.forEach((item) => {
@@ -677,7 +688,8 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   _toggleOverflowLevelOpen(): void {
     this.set('_overFlowLevel', !this._overFlowLevel);
   }
-  showDynamicDialog(message) {
+
+  showDynamicDialog(message): void {
     // 检查是否已经有显示的对话框，避免重复添加
     let existingDialog = this.shadowRoot?.querySelector('#dynamicDialog');
     if (existingDialog) {
@@ -708,10 +720,11 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     dialog.open();
   }
 
-  async _toggleCheckbox(this, event) {
+  async _toggleCheckbox(this, event): Promise<void> {
     const { batch, step, run, tag } = this.selection;
     const item = event.model.item;
-    let checkbox, overflowCheckbox;
+    let checkbox;
+    let overflowCheckbox;
     if (item[1].value) {
       checkbox = this.shadowRoot?.getElementById(`checkbox-${event.model.index}`) as HTMLInputElement;
     } else {
@@ -739,7 +752,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         return;
       }
       params.set('precision_index', this.selectColor.join(','));
-      const screenPath = 'screen?' + String(params);
+      const screenPath = `screen?${String(params)}`;
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
         const precisionmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
@@ -763,7 +776,8 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
         return;
       }
       params.set('overflow_level', this.overflowLevel.join(','));
-      const screenPath = 'screen?' + String(params);
+      const screenPath = `screen?${String(params)}`;
+
       try {
         const screenStr = tf_graph_parser.fetchPbTxt(screenPath);
         this.overflowmenu = JSON.parse(new TextDecoder().decode(await screenStr).replace(/'/g, '"')) as object;
@@ -775,11 +789,11 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     }
   }
 
-  _selectedTabChanged() {
+  _selectedTabChanged(): void {
     this.set('_filterSetting', !this._filterSetting);
   }
-  
-  _observePrecsionNode() {
+
+  _observePrecsionNode(): void {
     let prefix = '';
     const hasBNode = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
     if (hasBNode) {
@@ -789,17 +803,17 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this.set('selectedNode', node);
   }
 
-  _handlePrecisonSearch(event) {
+  _handlePrecisonSearch(event): void {
     this._handleNodeSearch(event, 'precision');
   }
 
-  _handleOverflowSearch(event) {
+  _handleOverflowSearch(event): void {
     this._handleNodeSearch(event, 'overflow');
   }
 
   // 写一个如果切换数据清除所有checkbox和所有this.selectColor
   @observe('selection')
-  _clearAllToggleCheckbox() {
+  _clearAllToggleCheckbox(): void {
     this.set('selectedSide', '0');
     const allCheckboxes = this.shadowRoot?.querySelectorAll('paper-checkbox');
     if (allCheckboxes) {
@@ -813,7 +827,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     this.set('selectedNode', '');
   }
 
-  _handleNodeSearch(event, type: 'precision' | 'overflow') {
+  _handleNodeSearch(event, type: 'precision' | 'overflow'): void {
     const action = event.target.getAttribute('data-action');
     const menuFirstRow = this.menu[0];
     const selectedNode = this.selectedNode;
@@ -832,11 +846,11 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     }
     const prefix = NPU_PREFIX;
     const hasBNode = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
-    const showDialog = (message: string) => {
+    const showDialog = (message: string): void => {
       this.showDynamicDialog(message);
     };
 
-    const setDefaultNode = () => {
+    const setDefaultNode = (): void => {
       const defaultNode = hasBNode ? `${prefix}${nodeList[0]}` : `${prefix}${nodeList[0]}`;
       this.set('selectedNode', defaultNode);
     };
@@ -865,7 +879,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     }
 
     // 查找下一个节点
-    const findNextNode = () => {
+    const findNextNode = (): string | null => {
       if (nodeList.includes(selectedNode)) {
         const currentIndex = nodeList.indexOf(selectedNode);
         if (currentIndex + 1 >= nodeList.length) {
@@ -884,7 +898,7 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     };
 
     // 查找上一个节点
-    const findPreviousNode = () => {
+    const findPreviousNode = (): string | null => {
       if (nodeList.includes(selectedNode)) {
         const currentIndex = nodeList.indexOf(selectedNode);
         if (currentIndex === 0) {
@@ -906,13 +920,8 @@ class legend extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     const nextNode = action === 'next' ? findNextNode() : findPreviousNode();
 
     if (nextNode) {
-      let selectedNode;
-      if (hasBNode) {
-        selectedNode = `${prefix}${nextNode}`;
-      } else {
-        selectedNode = nextNode;
-      }
-      this.set('selectedNode', selectedNode);
+      const nextSelectedNode = hasBNode ? `${prefix}${nextNode}` : nextNode;
+      this.set('selectedNode', nextSelectedNode);
     }
   }
 }
