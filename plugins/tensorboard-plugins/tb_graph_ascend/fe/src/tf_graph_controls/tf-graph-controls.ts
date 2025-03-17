@@ -735,27 +735,6 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
     this.fire('fit-tap');
   }
 
-  _observeMenuNode() {
-    let prefix = '';
-    const hasBNode = this.renderHierarchy.bench?.renderedOpNames.some((name: string) => name.startsWith(BENCH_PREFIX));
-    if (hasBNode) {
-      prefix = this.selectedSide === '0' ? NPU_PREFIX : BENCH_PREFIX;
-    }
-    const node = prefix + this.selectedMenuNode;
-    this.set('selectedNode', node);
-  }
-
-  _observeMenuSideItem() {
-    this.set('selectedMenuNode', '');
-  }
-
-  @observe('menu', 'selectedSide')
-  _getMenuItem() {
-    if (this.menu) {
-      this.set('menuItem', this.menu[Number(this.selectedSide)]);
-    }
-  }
-
   download() {
     this.fire('download-image-requested', this._downloadFilename);
   }
@@ -861,7 +840,7 @@ class TfGraphControls extends LegacyElementMixin(DarkModeMixin(PolymerElement)) 
   }
 
   _setDownloadFilename(name?: string) {
-    this._downloadFilename = `${name || 'graph'}.png`;
+    this._downloadFilename = `${name ?? 'graph'}.png`;
   }
 
   _statsNotNull(stats: tf_graph_proto.StepStats) {

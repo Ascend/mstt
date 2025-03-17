@@ -506,7 +506,7 @@ export function addHealthPill(
   }
 
   function isIntegerOutputType(attributes) {
-    if (!attributes || !attributes.length) {
+    if (!attributes || !attributes?.length) {
       return false;
     }
 

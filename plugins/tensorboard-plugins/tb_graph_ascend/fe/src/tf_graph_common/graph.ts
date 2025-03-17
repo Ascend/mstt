@@ -860,7 +860,7 @@ const INPUT_NAME_PART_MATCHER = /^(?<name>[^:]+):((?<type>\w+:|)\d+)$/;
 function normalizeInputs(inputs: string[] | undefined): NormalizedInput[] {
   const normalizedInputs: NormalizedInput[] = [];
   let lastName: string | null = null;
-  for (let inputName of inputs || []) {
+  for (let inputName of inputs ?? []) {
     let name = inputName;
     let outputTensorKey = '0';
     const match = inputName.includes(':') && inputName.match(INPUT_NAME_PART_MATCHER);
