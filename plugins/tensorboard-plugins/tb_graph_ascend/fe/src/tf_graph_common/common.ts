@@ -31,7 +31,7 @@ export enum SelectionType {
 }
 
 /** Enums element class of objects in the scene */
-export let Class = {
+export const Class = {
   Node: {
     // <g> element that contains nodes.
     CONTAINER: 'nodes',
@@ -89,6 +89,7 @@ export let Class = {
   BRIDGENODE: 'bridge',
   ELLIPSISNODE: 'ellipsis',
   API_LIST: 'api_list',
+  MULTI_COLLECTION: 'multi_collection',
 };
 
 // Please keep this in sync with tf-graph-scene.html.ts.
@@ -203,7 +204,7 @@ export const EDGE_WIDTH_SIZE_BASED_SCALE: d3.ScalePower<number, number> = d3
   .range([MIN_EDGE_WIDTH, MAX_EDGE_WIDTH])
   .clamp(true);
 
-export let globalTooltips: { [key: string]: string } = {};
+export const globalTooltips: { [key: string]: string } = {};
 // NPU侧模型的节点前缀
 export const NPU_PREFIX = 'N___';
 // 标杆侧模型的节点前缀
@@ -212,10 +213,13 @@ export const BENCH_PREFIX = 'B___';
 export const UNMATCHED_COLOR = '#C7C7C7';
 // 展开对应侧节点
 export const EXPAND_NODE = '展开对应侧节点';
-// 数据发送 
+// 数据发送
 export const DATA_SEND = '数据发送';
 // 数据接收
 export const DATA_RECEIVE = '数据接收';
 // 数据发送接收
 export const DATA_SEND_RECEIVE = '数据发送接收';
-
+// 数据读取时间
+export const DATA_LOAD_TIME = 3000;
+// 数据过大提示时间
+export const DATA_NOTICE_TIME = 600;

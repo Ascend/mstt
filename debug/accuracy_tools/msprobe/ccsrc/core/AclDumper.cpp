@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024-2024. Huawei Technologies Co., Ltd. All rights reserved.
+ * Copyright (C) 2024-2025. Huawei Technologies Co., Ltd. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -149,6 +149,26 @@ bool AclDumper::IsCfgEnableAclDumper()
     return (ELE_IN_VECTOR(tasks, DebuggerTaskType::TASK_DUMP_TENSOR) ||
             ELE_IN_VECTOR(tasks, DebuggerTaskType::TASK_DUMP_STATISTICS) ||
             ELE_IN_VECTOR(tasks, DebuggerTaskType::TASK_OVERFLOW_CHECK));
+}
+
+bool AclDumper::IsOverflowCompleted()
+{
+    return overflowNums != -1 && realOverflowNums > overflowNums;
+}
+
+void AclDumper::CountOverflowNumbers(const acldumpChunk* chunk)
+{
+    if (IsOverflowCompleted() || !isOverflowDump || !chunk->isLastChunk) {
+        return;
+    }
+    const std::string fileName = chunk->fileName;
+    auto separator = fileName.rfind("/");
+    auto fileBaseName = fileName.substr(separator + 1);
+    if (fileBaseName.rfind("Opdebug.Node_OpDebug.") == 0) {
+        // count according to the first file: Node_OpDebug
+        realOverflowNums++;
+    }
+    return;
 }
 
 std::string AclDumper::GetDumpPath(uint32_t curStep) const
@@ -357,6 +377,11 @@ DebuggerErrno AclDumper::Initialize()
 void AclDumper::OnAclDumpCallBack(const acldumpChunk* chunk, int32_t len)
 {
     DEBUG_FUNC_TRACE();
+    CountOverflowNumbers(chunk);
+    if (IsOverflowCompleted()) {
+        return;
+    }
+
     std::string dumpPath = FileUtils::GetAbsPath(chunk->fileName);
     auto it = dataProcessors.find(dumpPath);
     if (it == dataProcessors.end()) {
@@ -424,6 +449,8 @@ void AclDumper::SetDump(uint32_t rank, uint32_t curStep, ExtArgs& args)
         ret = AclDumpGenStatJson(statisticsCfg, rank, curStep, kernels);
     } else if (overflowCheckCfg != nullptr) {
         ret = AclDumpGenOverflowJson(overflowCheckCfg, rank, curStep);
+        overflowNums = overflowCheckCfg->overflowNums;
+        isOverflowDump = true;
     }
 
     if (ret != DebuggerErrno::OK) {
@@ -469,5 +496,40 @@ void AclDumper::FinalizeDump(ExtArgs& args)
     aclDumpHasSet = false;
 }
 
+void KernelInitDump() {
+  if (AscendCLApi::LoadAclApi() != DebuggerErrno::OK) {
+    return;
+  }
 
+  DebuggerErrno ret = InitAcl();
+  if (ret != DebuggerErrno::OK) {
+    LOG_ERROR(ret, "Failed to call InitAcl.");
+    return;
+  }
+  auto aclRet = CALL_ACL_API(aclmdlInitDump);
+  if (aclRet != ACL_SUCCESS) {
+    LOG_ERROR(DebuggerErrno::ERROR_EXTERNAL_API_ERROR,
+              "Failed to init acldump(" + std::to_string(aclRet) + ").");
+    return;
+  }
+}
+
+void KernelSetDump(const std::string &filePath) {
+  std::string dumpPath = FileUtils::GetAbsPath(filePath);
+  auto aclRet = CALL_ACL_API(aclmdlSetDump, dumpPath.c_str());
+  if (aclRet != ACL_SUCCESS) {
+    LOG_ERROR(DebuggerErrno::ERROR_EXTERNAL_API_ERROR,
+              "Failed to enable acldump(" + std::to_string(aclRet) + ").");
+    return;
+  }
+}
+
+void KernelFinalizeDump() {
+  CALL_ACL_API(aclrtSynchronizeDevice);
+  auto aclRet = CALL_ACL_API(aclmdlFinalizeDump);
+  if (aclRet != ACL_SUCCESS) {
+    LOG_ERROR(DebuggerErrno::ERROR_EXTERNAL_API_ERROR,
+              "Failed to finalize acldump(" + std::to_string(aclRet) + ").");
+  }
+}
 }
