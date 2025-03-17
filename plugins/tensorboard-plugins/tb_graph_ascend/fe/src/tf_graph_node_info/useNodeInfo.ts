@@ -94,7 +94,7 @@ const useNodeInfo = () => {
    * }]
    */
   const converMatchArrayToObject = (resArray: Array<any>): Array<MactchResult['result']> => {
-    if (resArray.length == 0) return [];
+    if (resArray.length === 0) return [];
     //内部函数，将二维数组转换为对象
     const _covertIo = (arrayData: Array<any>) => {
       if (isEmpty(arrayData)) return undefined;
@@ -171,17 +171,21 @@ const useNodeInfo = () => {
       delete benchData[benchKey];
     }
     Object.keys(npuData || {}).forEach((key) => {
-      unMatchedNpuIoDataset.push({
-        name: key.replace(`${npuNodeName}.`, ''),
-        ...npuData[key],
-      });
+      if (npuData[key] !== 'None') {
+        unMatchedNpuIoDataset.push({
+          name: key.replace(`${npuNodeName}.`, ''),
+          ...npuData[key],
+        });
+      }
     });
     Object.keys(benchData || {}).forEach((key) => {
-      unMatchedBenchIoDataset.push({
-        name: key.replace(`${benchNodeName}.`, ''),
-        isBench: true,
-        ...benchData[key],
-      });
+      if (benchData[key] !== 'None') {
+        unMatchedBenchIoDataset.push({
+          name: key.replace(`${benchNodeName}.`, ''),
+          isBench: true,
+          ...benchData[key],
+        });
+      }
     });
     return { matchedIoDataset, unMatchedNpuIoDataset, unMatchedBenchIoDataset };
   };
@@ -205,7 +209,7 @@ const useNodeInfo = () => {
     }
     // 获取suggestions
     const suggestion: {} = {};
-    const npusuggestion = npuNode.suggestions;
+    const npusuggestion = npuNode?.suggestions;
     const benchsuggestion = benchNode?.suggestions;
     if (!isEmpty(npusuggestion)) suggestion[nodeName] = converObjectToString(npusuggestion);
     if (!isEmpty(benchsuggestion)) suggestion[benchNodeName] = converObjectToString(benchsuggestion);
