@@ -1,4 +1,4 @@
-# Copyright (c) 2024-2024, Huawei Technologies Co., Ltd.
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -252,6 +252,8 @@ class RunUTConfig(BaseConfig):
         self.port = json_config.get("port", -1)
         self.rank_list = json_config.get("rank_list", Const.DEFAULT_LIST)
         self.tls_path = json_config.get("tls_path", "./")
+        self.master_ip = json_config.get("master_ip", "127.0.0.1")
+        self.master_port = json_config.get("master_port", "8888")
         self.check_run_ut_config()
 
     @classmethod
@@ -279,12 +281,27 @@ class RunUTConfig(BaseConfig):
         if tls_path and not os.path.exists(tls_path):
             raise Exception("tls_path: %s does not exist" % tls_path)
 
+    @classmethod
+    def check_master_ip_config(cls, master_ip):
+        if not re.match(Const.ipv4_pattern, master_ip):
+            raise Exception("master_ip: %s is invalid" % master_ip)
+    
+    @classmethod
+    def check_master_port_config(cls, master_port):
+        if not isinstance(master_port, str) or not master_port.isdigit():
+            raise Exception(f"port: {master_port} is invalid. Port must be a numeric string.")
+        port_number = int(master_port)
+        if not (0 < port_number <= 65535):
+            raise Exception(f"port: {master_port} is invalid. Port range must be between 1 and 65535.")
+    
     def check_run_ut_config(self):
         RunUTConfig.check_filter_list_config(Const.WHITE_LIST, self.white_list)
         RunUTConfig.check_filter_list_config(Const.BLACK_LIST, self.black_list)
         RunUTConfig.check_error_data_path_config(self.error_data_path)
         RunUTConfig.check_nfs_path_config(self.nfs_path)
         RunUTConfig.check_tls_path_config(self.tls_path)
+        RunUTConfig.check_master_ip_config(self.master_ip)
+        RunUTConfig.check_master_port_config(self.master_port)
 
 
 class GradToolConfig(BaseConfig):
@@ -303,28 +320,25 @@ class GradToolConfig(BaseConfig):
         check_bounds(self.bounds)
 
 
+class StructureConfig(BaseConfig):
+    def __init__(self, json_config):
+        super().__init__(json_config)
+
+
+TaskDict = {
+    Const.TENSOR: TensorConfig,
+    Const.STATISTICS: StatisticsConfig,
+    Const.OVERFLOW_CHECK: OverflowCheckConfig,
+    Const.FREE_BENCHMARK: FreeBenchmarkCheckConfig,
+    Const.RUN_UT: RunUTConfig,
+    Const.GRAD_PROBE: GradToolConfig,
+    Const.STRUCTURE: StructureConfig
+}
+
+
 def parse_task_config(task, json_config):
-    default_dic = {}
-    if task == Const.TENSOR:
-        config_dic = json_config.get(Const.TENSOR, default_dic)
-        return TensorConfig(config_dic)
-    elif task == Const.STATISTICS:
-        config_dic = json_config.get(Const.STATISTICS, default_dic)
-        return StatisticsConfig(config_dic)
-    elif task == Const.OVERFLOW_CHECK:
-        config_dic = json_config.get(Const.OVERFLOW_CHECK, default_dic)
-        return OverflowCheckConfig(config_dic)
-    elif task == Const.FREE_BENCHMARK:
-        config_dic = json_config.get(Const.FREE_BENCHMARK, default_dic)
-        return FreeBenchmarkCheckConfig(config_dic)
-    elif task == Const.RUN_UT:
-        config_dic = json_config.get(Const.RUN_UT, default_dic)
-        return RunUTConfig(config_dic)
-    elif task == Const.GRAD_PROBE:
-        config_dic = json_config.get(Const.GRAD_PROBE, default_dic)
-        return GradToolConfig(config_dic)
-    else:
-        return StatisticsConfig(default_dic)
+    task_map = json_config.get(task, dict())
+    return TaskDict.get(task)(task_map)
 
 
 def parse_json_config(json_file_path, task):

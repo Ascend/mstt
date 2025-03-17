@@ -1,3 +1,18 @@
+// Copyright (c) 2025, Huawei Technologies Co., Ltd.
+// All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0  (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 /// ## Performance
 /// #### String
 /// it's challenging to avoid a large number of clone operations,
@@ -64,5 +79,21 @@ impl KeyCodecExt for Key {
     }
 }
 
+/// Represents a special marker key in reserved memory space.
+///
+/// # Memory Layout
+/// The key uses the 64-bit memory layout with:
+/// - Higher 16 bits: Reserved space (bits 48-63)
+/// - Lower 48 bits: Usable space (bits 0-47)
+///
+/// This constant specifically:
+/// - Occupies the first bit (bit 48) in the reserved space
+/// - Maintains 16-bit buffer between usable space and reserved markers
+///
+/// # Design Rationale
+/// - Positioned in reserved space to avoid conflicts with valid keys:
+///   - Node keys occupy high 24 bits of usable space (bits 24-47)
+///   - Edge keys occupy full 48 bits (24b source + 24b target)
+/// - Provides safe separation between actual keys and special markers
 pub const EMPTY_KEY: Key = 1 << 48;
 pub const EMPTY_ROOT: Key = EMPTY_KEY + 1;
