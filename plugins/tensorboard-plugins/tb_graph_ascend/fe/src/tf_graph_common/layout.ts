@@ -106,6 +106,17 @@ export const PARAMS = {
       /** The radius of the circle denoting the expand button. */
       expandButtonRadius: 3,
     },
+    multi_collection: {
+      radius: 5,
+      width: 60,
+      maxLabelWidth: 200,
+      /** A scale for the node's height based on number of nodes inside */
+      // Hack - set this as an any type to avoid issues in exporting a type
+      // from an external module.
+      height: (d3 as any).scaleLinear().domain([1, 200]).range([15, 60]).clamp(true),
+      /** The radius of the circle denoting the expand button. */
+      expandButtonRadius: 3,
+    },
     api_list: {
       radius: 5,
       width: 60,
@@ -168,10 +179,8 @@ export const PARAMS = {
     /** Size of shortcuts for meta nodes */
     meta: { width: 12, height: 4, radius: 1 },
     /** Size of shortcuts for series nodes */
-    series: {
-      width: 14,
-      height: 4,
-    },
+    series: { width: 14, height: 4 },
+    multi_collection: { width: 12, height: 4, radius: 1 },
     api_list: { width: 12, height: 4, radius: 1 },
   },
   annotations: {
@@ -235,9 +244,11 @@ export function layoutScene(renderNodeInfo: render.RenderGroupNodeInfo): void {
     layoutMetanode(renderNodeInfo, 10);
   } else if (renderNodeInfo.node.type === NodeType.SERIES) {
     layoutSeriesNode(renderNodeInfo);
+  } else if (renderNodeInfo.node.type === NodeType.MULTI_COLLECTION) {
+    layoutMetanode(renderNodeInfo, 10);
   } else if (renderNodeInfo.node.type === NodeType.API_LIST) {
     layoutMetanode(renderNodeInfo, 32);
-  }
+  } else { }
 }
 /**
  * Updates the total width of an unexpanded node which includes the size of its
@@ -285,6 +296,8 @@ function layoutChildren(renderNodeInfo: render.RenderGroupNodeInfo): void {
         _.extend(childNodeInfo, PARAMS.nodeSize.bridge);
         break;
       case NodeType.META:
+      case NodeType.MULTI_COLLECTION:
+      case NodeType.API_LIST:
         if (!childNodeInfo.expanded) {
           // Set fixed width and scalable height based on cardinality
           _.extend(childNodeInfo, PARAMS.nodeSize.meta);
@@ -311,22 +324,9 @@ function layoutChildren(renderNodeInfo: render.RenderGroupNodeInfo): void {
           _.extend(childNodeInfo, seriesParams);
         }
         break;
-      case NodeType.API_LIST:
-        if (!childNodeInfo.expanded) {
-          // Set fixed width and scalable height based on cardinality
-          _.extend(childNodeInfo, PARAMS.nodeSize.meta);
-          childNodeInfo.height = PARAMS.nodeSize.meta.height(childNodeInfo.node.cardinality);
-          childNodeInfo.width = Math.max(
-            childNodeInfo.width,
-            Math.min(childNodeInfo.displayName.length, MAX_TEXT_LENGTH) * CHARACTER_WIDTH,
-          );
-        } else {
-          let childGroupNodeInfo = <render.RenderGroupNodeInfo>childNodeInfo;
-          layoutScene(childGroupNodeInfo); // Recursively layout its subscene.
-        }
-        break;
       default:
-        throw Error('Unrecognized node type: ' + childNodeInfo.node.type);
+        throw Error(`Unrecognized node type: ${childNodeInfo.node.type}`);
+
     }
     // Compute total width of un-expanded nodes. Width of expanded nodes
     // has already been computed.
@@ -423,7 +423,7 @@ function layoutMetanode(renderNodeInfo: render.RenderGroupNodeInfo, rankSep: num
       let yOffset = i > 0 ? params.extractYOffset : 0;
       // use width/height here to avoid overlaps between extracts
       child.x = 0;
-      child.y = height + yOffset + child.height / 2;
+      child.y = height + yOffset + (child.height / 2);
       return height + yOffset + child.height;
     },
     0,
@@ -546,8 +546,8 @@ function layoutAnnotation(renderNodeInfo: render.RenderNodeInfo): void {
     inAnnotations,
     (height, a, i) => {
       let yOffset = i > 0 ? params.yOffset : 0;
-      a.dx = -(renderNodeInfo.coreBox.width + a.width) / 2 - params.xOffset;
-      a.dy = height + yOffset + a.height / 2;
+      a.dx = -((renderNodeInfo.coreBox.width + a.width) / 2) - params.xOffset;
+      a.dy = height + yOffset + (a.height / 2);
       return height + yOffset + a.height;
     },
     0,
@@ -565,8 +565,8 @@ function layoutAnnotation(renderNodeInfo: render.RenderNodeInfo): void {
     outAnnotations,
     (height, a, i) => {
       let yOffset = i > 0 ? params.yOffset : 0;
-      a.dx = (renderNodeInfo.coreBox.width + a.width) / 2 + params.xOffset;
-      a.dy = height + yOffset + a.height / 2;
+      a.dx = ((renderNodeInfo.coreBox.width + a.width) / 2) + params.xOffset;
+      a.dy = height + yOffset + (a.height / 2);
       return height + yOffset + a.height;
     },
     0,
@@ -579,7 +579,8 @@ function layoutAnnotation(renderNodeInfo: render.RenderNodeInfo): void {
   });
   // Creating scales for touch point between the in-annotation edges
   // and their hosts.
-  let inTouchHeight = Math.min(renderNodeInfo.height / 2 - renderNodeInfo.radius, inboxHeight / 2);
+  let inTouchHeight = Math.min((renderNodeInfo.height / 2) - renderNodeInfo.radius, (inboxHeight / 2));
+
   inTouchHeight = inTouchHeight < 0 ? 0 : inTouchHeight;
   let inY = d3
     .scaleLinear()
@@ -590,7 +591,7 @@ function layoutAnnotation(renderNodeInfo: render.RenderNodeInfo): void {
     a.points = [
       // The annotation node end
       {
-        dx: a.dx + a.width / 2,
+        dx: a.dx + (a.width / 2),
         dy: a.dy,
       },
       // The host node end
@@ -604,7 +605,7 @@ function layoutAnnotation(renderNodeInfo: render.RenderNodeInfo): void {
   });
   // Creating scales for touch point between the out-annotation edges
   // and their hosts.
-  let outTouchHeight = Math.min(renderNodeInfo.height / 2 - renderNodeInfo.radius, outboxHeight / 2);
+  let outTouchHeight = Math.min((renderNodeInfo.height / 2) - renderNodeInfo.radius, outboxHeight / 2);
   outTouchHeight = outTouchHeight < 0 ? 0 : outTouchHeight;
   let outY = d3
     .scaleLinear()
@@ -622,7 +623,7 @@ function layoutAnnotation(renderNodeInfo: render.RenderNodeInfo): void {
       },
       // The annotation node end
       {
-        dx: a.dx - a.width / 2,
+        dx: a.dx - (a.width / 2),
         dy: a.dy,
       },
     ];
@@ -644,14 +645,18 @@ function sizeAnnotation(a: render.Annotation): void {
         _.extend(a, PARAMS.shortcutSize.meta);
       } else if (a.node.type === NodeType.SERIES) {
         _.extend(a, PARAMS.shortcutSize.series);
+      } else if (a.node.type === NodeType.MULTI_COLLECTION) {
+        _.extend(a, PARAMS.shortcutSize.multi_collection);
       } else if (a.node.type === NodeType.API_LIST) {
         _.extend(a, PARAMS.shortcutSize.api_list);
       } else {
-        throw Error('Invalid node type: ' + a.node.type);
+        throw Error(`Invalid node type: ${a.node.type}`);
       }
       break;
     case render.AnnotationType.SUMMARY:
       _.extend(a, PARAMS.constant.size);
+      break;
+    default:
       break;
   }
 }
@@ -664,7 +669,7 @@ export function computeCXPositionOfNodeShape(renderInfo: render.RenderNodeInfo):
     return renderInfo.x;
   }
   let dx = renderInfo.inAnnotations.list.length ? renderInfo.inboxWidth : 0;
-  return renderInfo.x - renderInfo.width / 2 + dx + renderInfo.coreBox.width / 2;
+  return (renderInfo.x - renderInfo.width / 2) + dx + (renderInfo.coreBox.width / 2);
 }
 /** Returns the angle (in degrees) between two points. */
 function angleBetweenTwoPoints(a: render.Point, b: render.Point): number {
@@ -700,7 +705,8 @@ function intersectPointAndNode(point: render.Point, node: render.RenderNodeInfo)
   let dy = point.y - cy;
   let w = node.expanded ? node.width : node.coreBox.width;
   let h = node.expanded ? node.height : node.coreBox.height;
-  let deltaX, deltaY;
+  let deltaX;
+  let deltaY;
   if ((Math.abs(dy) * w) / 2 > (Math.abs(dx) * h) / 2) {
     // The intersection is above or below the rectangle.
     if (dy < 0) {
