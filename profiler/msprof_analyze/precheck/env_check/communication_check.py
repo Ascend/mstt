@@ -24,6 +24,7 @@ import torch_npu
 from torch import distributed as dist
 from msprof_analyze.precheck.distributed_cluster.distributed_cluster_base import DistributedClusterBase
 from msprof_analyze.precheck.env_check.environment_check import HardwareCheck
+from msprof_analyze.precheck.common.file import File, FileOpen, FdOpen
 
 
 class CommunicationCheck(HardwareCheck):
@@ -42,6 +43,38 @@ class CommunicationCheck(HardwareCheck):
         self.tmp_path = '/tmp/p2p_test' 
         self.validate_parallel_strategy()
 
+    @staticmethod
+    def analyze(data_path, **kwargs):
+        """
+        遍历指定路径下的所有JSON文件，并获取指定键对应的value
+        """
+        file_name: str = 'communication_check.json'
+        index_name = ['dp_avg_cost', 'pp_avg_cost', 'tp_avg_cost', 'cp_avg_cost', 'ep_avg_cost']
+        result = {}
+        
+        # 生成所有JSON文件的路径
+        def get_json_files(file_dir):
+            for root, _, files in os.walk(file_dir):
+                for file in files:
+                    if file.endswith('.json'):
+                        yield os.path.join(root, file)
+        json_files = get_json_files(data_path)
+        for file_path in json_files:
+            try:
+                # 打开并加载JSON文件
+                with FileOpen(file_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    for key in data:
+                        if key in index_name:
+                            result.setdefault(key, []).append(data[key])
+            except json.JSONDecodeError:
+                logging.error(f"Error decoding JSON in {file_path}")
+            except Exception as e:
+                logging.error(f"An error occurred while processing {file_path}: {e}")
+        with FileOpen(os.path.join(kwargs.get('output'), file_name), 'w', encoding='utf-8') as f:
+            json.dump(result, f, indent=4)
+
+
     def validate_parallel_strategy(self):
         if self.tp * self.pp * self.cp * self.ep == 0:
             raise ValueError(
@@ -55,8 +88,6 @@ class CommunicationCheck(HardwareCheck):
             self.dcb.initialize_cluster_distributed()
         self.dcb.initialize_communication_group(self.tp, self.pp, self.cp, self.ep)
 
-    def finalize(self):
-        self.dcb.destroy_comm()
     
     def perform_p2p_communication_async(self, comm_ranks, tensor_send, tensor_recv, proc_group):
         """
@@ -109,14 +140,20 @@ class CommunicationCheck(HardwareCheck):
         for op in send_ops + recv_ops:
             op.wait()
 
+    def finalize(self):
+        self.dcb.destroy_comm()
+
+    def get_file_path(self, file_path, file_name):
+        """get the file path of the given file name"""
+        if not os.path.exists(file_path):
+            logging.info(f"path is not exist, creating output dir: {file_path}")
+            os.makedirs(file_path)
+        return os.path.join(file_path, file_name)
+
     # 获取dp大小
     def get_dp_size(self):
         # 返回world_size除以tp、pp、cp、ep的乘积
         return (self.nodes * self.proc_num) // (self.tp * self.pp * self.cp)
-
-    def comm_group_destroy(self):
-        """destroy the communication groups"""
-        self.dcb.destroy_comm()
 
     def get_rank_to_next(self, ranks):
         cur_index = ranks.index(dist.get_rank())
@@ -202,12 +239,6 @@ class CommunicationCheck(HardwareCheck):
         self.dump_tmp_file(local_cost, data_path)
         self.finalize()
             
-    def get_file_path(self, file_path, file_name):
-        """get the file path of the given file name"""
-        if not os.path.exists(file_path):
-            logging.info(f"path is not exist, creating output dir: {file_path}")
-            os.makedirs(file_path)
-        return os.path.join(file_path, file_name)
 
     def dump_tmp_file(self, data, save_dir):
         """save data to file as worker_x_rank_y.json"""
@@ -219,41 +250,12 @@ class CommunicationCheck(HardwareCheck):
             raise ValueError(f"data is not created by rank {cur_rank}, please check this")
         dump_path = self.get_file_path(save_dir, f"worker_{worker_id}_rank_{cur_rank}.json")
         try:
-            with open(dump_path, 'w') as f:
+            with FileOpen(dump_path, 'w') as f:
                 json.dump(data, f, indent=4)
         except Exception as e:
             logging.error(f"An error occurred while rank {cur_rank} saving data to {dump_path}: {e}")
 
-    @staticmethod
-    def analyze(data_path, **kwargs):
-        """
-        遍历指定路径下的所有JSON文件，并获取指定键对应的value
-        """
-        file_name: str = 'communication_check.json'
-        index_name = ['dp_avg_cost', 'pp_avg_cost', 'tp_avg_cost', 'cp_avg_cost', 'ep_avg_cost']
-        result = {}
-        # 生成所有JSON文件的路径
-        def get_json_files(file_dir):
-            for root, _, files in os.walk(file_dir):
-                for file in files:
-                    if file.endswith('.json'):
-                        yield os.path.join(root, file)
-        json_files = get_json_files(data_path)
-        for file_path in json_files:
-            try:
-                # 打开并加载JSON文件
-                with open(file_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-                    for key in data:
-                        if key in index_name:
-                            result.setdefault(key, []).append(data[key])
-            except json.JSONDecodeError:
-                logging.error(f"Error decoding JSON in {file_path}")
-            except Exception as e:
-                logging.error(f"An error occurred while processing {file_path}: {e}")
-        with open(os.path.join(kwargs.get('output'), file_name), 'w', encoding='utf-8') as f:
-            json.dump(result, f, indent=4)
-
+   
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
