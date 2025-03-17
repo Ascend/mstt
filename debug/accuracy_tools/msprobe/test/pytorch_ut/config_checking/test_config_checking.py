@@ -1,5 +1,6 @@
 import os
 import random
+import shutil
 import unittest
 import torch
 import json
@@ -7,7 +8,7 @@ import numpy as np
 import torch.nn as nn
 from multiprocessing import Process
 from time import sleep
-from msprobe.pytroch.config_checking.config_checker import ConfigChecker
+from msprobe.pytorch.config_checking.config_checker import ConfigChecker
 
 testdir = os.path.dirname(__file__)
 config_checking_dir = os.path.dirname(testdir)
@@ -48,8 +49,8 @@ def get_test_model():
     return test_module
 
 
-@unittest.mock.patch("msprobe.pytroch.config_checking.checkers.pip_checker.collect_pip_data")
-@unittest.mock.patch("msprobe.pytroch.config_checking.checkers.env_args_checker.collect_env_data")
+@unittest.mock.patch("msprobe.pytorch.config_checking.checkers.pip_checker.collect_pip_data")
+@unittest.mock.patch("msprobe.pytorch.config_checking.checkers.env_args_checker.collect_env_data")
 def train_test(config_dict, seed, mock_env, mock_pip):
     mock_env.return_value = {"HCCL_DETERMINISTIC": False}
     if seed == 1234:
@@ -65,7 +66,6 @@ def train_test(config_dict, seed, mock_env, mock_pip):
     config_path = os.path.join(temp_dir, "config.json")
     json.dump(config_dict, open(config_path, 'w', encoding='utf-8'))
     ConfigChecker(config_path, test_module)
-    os.remove(config_path)
 
     for input_data, label in get_test_dataset():
         output = test_module(input_data)
@@ -82,6 +82,9 @@ def process_train_test(config_dict, seed=1234):
 
 
 class TestConfigChecker(unittest.TestCase):
+    def tearDown(self):
+        shutil.rmtree(temp_dir)
+
     def test_all(self):
         config_dict1 = {
             "env args": True,
