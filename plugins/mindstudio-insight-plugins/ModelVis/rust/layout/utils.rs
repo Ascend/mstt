@@ -1,7 +1,3 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
-
 use std::convert::Into;
 
 use ahash::{HashMap, HashMapExt};

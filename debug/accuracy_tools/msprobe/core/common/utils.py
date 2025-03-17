@@ -29,6 +29,7 @@ from msprobe.core.common.const import Const, CompareConst
 from msprobe.core.common.log import logger
 from msprobe.core.common.exceptions import MsprobeException
 
+
 device = collections.namedtuple('device', ['type', 'index'])
 prefixes = ['api_stack', 'list', 'range', 'acl']
 
@@ -74,6 +75,7 @@ class MsprobeBaseException(Exception):
     MERGE_COMPARE_RESULT_ERROR = 33
     NAMES_STRUCTS_MATCH_ERROR = 34
     INVALID_STATE_ERROR = 35
+    INVALID_API_NAME_ERROR = 36
 
     def __init__(self, code, error_info: str = ""):
         super(MsprobeBaseException, self).__init__()
@@ -238,12 +240,18 @@ def md5_find(data):
                 for data_detail in data[key_op][api_info]:
                     if data_detail and 'md5' in data_detail:
                         return True
+            if isinstance(data[key_op][api_info], bool):
+                continue
             elif data[key_op][api_info] and 'md5' in data[key_op][api_info]:
                 return True
     return False
 
 
 def detect_framework_by_dump_json(file_path):
+    json_data = load_json(file_path)
+    framework = json_data.get("framework", None)
+    if framework in [Const.PT_FRAMEWORK, Const.MS_FRAMEWORK]:
+        return framework
     pattern_ms = r'"type":\s*"mindspore'
     pattern_pt = r'"type":\s*"torch'
     with FileOpen(file_path, 'r') as file:
@@ -301,6 +309,9 @@ def get_dump_mode(input_param):
 
     if npu_task == Const.TENSOR:
         return Const.ALL
+
+    if npu_task == Const.STRUCTURE:
+        return Const.STRUCTURE
 
     if npu_task == Const.STATISTICS:
         npu_md5_compare = md5_find(npu_json_data['data'])
@@ -406,8 +417,8 @@ def get_real_step_or_rank(step_or_rank_input, obj):
             if not Const.STEP_RANK_MINIMUM_VALUE <= element <= Const.STEP_RANK_MAXIMUM_VALUE:
                 raise MsprobeException(
                     MsprobeException.INVALID_PARAM_ERROR,
-                    f"Each element of {obj} must be between {Const.STEP_RANK_MINIMUM_VALUE} and {Const.STEP_RANK_MAXIMUM_VALUE}, "
-                    f"currently it is {element}."
+                    f"Each element of {obj} must be between {Const.STEP_RANK_MINIMUM_VALUE} and "
+                    f"{Const.STEP_RANK_MAXIMUM_VALUE}, currently it is {element}."
                 )
             real_step_or_rank.append(element)
             continue
@@ -416,6 +427,15 @@ def get_real_step_or_rank(step_or_rank_input, obj):
     real_step_or_rank = list(set(real_step_or_rank))
     real_step_or_rank.sort()
     return real_step_or_rank
+
+
+def check_init_step(step):
+    if not is_int(step):
+        raise MsprobeException(MsprobeException.INVALID_PARAM_ERROR,
+                        f"{step} must be an integer")
+    if not step >= 0:
+        raise MsprobeException(MsprobeException.INVALID_PARAM_ERROR,
+                f"{step} must be greater than or equal to 0")
 
 
 def check_seed_all(seed, mode, rm_dropout):
@@ -466,13 +486,13 @@ recursion_depth = defaultdict(int)
 
 
 # 装饰一个函数，当函数递归调用超过限制时，抛出异常并打印函数信息。
-def recursion_depth_decorator(func_info):
+def recursion_depth_decorator(func_info, max_depth=Const.MAX_DEPTH):
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
             func_id = id(func)
             recursion_depth[func_id] += 1
-            if recursion_depth[func_id] > Const.MAX_DEPTH:
+            if recursion_depth[func_id] > max_depth:
                 msg = f"call {func_info} exceeds the recursion limit."
                 logger.error_log_with_exp(
                     msg,

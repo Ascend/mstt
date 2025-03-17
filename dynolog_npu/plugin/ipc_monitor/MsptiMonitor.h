@@ -21,17 +21,17 @@ public:
     void DisableActivity(msptiActivityKind kind);
     void SetFlushInterval(uint32_t interval);
     bool IsStarted();
+    std::set<msptiActivityKind> GetEnabledActivities();
+    void Uninit();
 
 private:
     static void BufferRequest(uint8_t **buffer, size_t *size, size_t *maxNumRecords);
     static void BufferComplete(uint8_t *buffer, size_t size, size_t validSize);
     static void BufferConsume(msptiActivity *record);
-    static void SendMessage(const std::string &message);
     static std::atomic<uint32_t> allocCnt;
 
 private:
     void Run() override;
-    void Uninit();
 
 private:
     std::atomic<bool> start_;

@@ -13,8 +13,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ==============================================================================
+import re
 
 # 模块级全局变量
+
+ADD_MATCH_KEYS = [
+    'MaxAbsErr',
+    'MinAbsErr',
+    'MeanAbsErr',
+    'NormAbsErr',
+    'MaxRelativeErr',
+    'MinRelativeErr',
+    'MeanRelativeErr',
+    'NormRelativeErr',
+]
+FILE_NAME_REGEX = r'^[a-zA-Z0-9_\-\.]+$'  # 文件名正则表达式
+
 _state = {'logdir': '', "current_tag": '', "current_file_path": '', 'current_file_data': {}}
 
 
