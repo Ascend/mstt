@@ -667,39 +667,6 @@ export class MetaedgeImpl implements Metaedge {
     }, 1);
     h.maxMetaEdgeSize = Math.max(h.maxMetaEdgeSize, this.totalSize);
   }
-  private static computeSizeOfEdge(edge: BaseEdge, h: Hierarchy): number {
-    let opNode = <OpNode>h.node(edge.v!);
-    if (!opNode.outputShapes) {
-      // No shape information. Asssume a single number. This gives
-      // a lower bound for the total size.
-      return 1;
-    }
-    h.hasShapeInfo = true;
-    // Sum the sizes of all output tensors.
-    // TODO(stephanwlee): Use Object.values after es2017.
-    const values = Object.keys(opNode.outputShapes)
-      .map((k) => opNode.outputShapes[k])
-      .map((shape: number[]) => {
-        // If the shape is unknown, treat it as 1 when computing
-        // total size. This gives a lower bound for the total size.
-        if (shape == null) {
-          return 1;
-        }
-        // Multiply all shapes to get the total size of the tensor.
-        // E.g. The total size of [4, 2, 1] is 4 * 2 * 1.
-        return shape.reduce((accumulated, currSize) => {
-          // If this particular dimension is unknown, treat
-          // it as 1 when computing total size. This gives a lower bound
-          // for the total size.
-          let currSizeNew = currSize;
-          if (currSize === -1) {
-            currSizeNew = 1;
-          }
-          return accumulated * currSizeNew;
-        }, 1);
-      });
-    return _.sum(values);
-  }
 }
 export function createSeriesNode(
   prefix: string,
@@ -880,28 +847,6 @@ function normalizeInputs(inputs: string[] | undefined): NormalizedInput[] {
     }
   }
   return normalizedInputs;
-}
-function addEdgeToGraph(
-  graph: SlimGraph,
-  inputName: string,
-  outputNode: OpNode,
-  input: NormalizedInput,
-  params: BuildParams,
-  index: number,
-) {
-  // Don't allow loops in the graph.
-  if (inputName === outputNode.name) {
-    return;
-  }
-  // Check if this op type and input number corresponds to a
-  // reference edge using the refEdges dictionary in the params.
-  let isRefEdge = params.refEdges[`${outputNode.op} ${index}`] === true;
-  graph.edges.push({
-    v: inputName,
-    w: outputNode.name,
-    outputTensorKey: input.outputTensorKey,
-    isReferenceEdge: isRefEdge,
-  });
 }
 function addEdgeToGraphByAttr(graph: SlimGraph, node: OpNode | Metanode, edgeInfo: any) {
   const { shape, source, target, ...attr } = edgeInfo;

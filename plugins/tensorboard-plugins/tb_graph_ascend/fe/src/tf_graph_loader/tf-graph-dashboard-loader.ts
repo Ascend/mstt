@@ -129,7 +129,8 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
     notify: true,
   })
   colors: any;
-  @property({
+
+  @property({ 
     type: Array,
     notify: true,
   })
