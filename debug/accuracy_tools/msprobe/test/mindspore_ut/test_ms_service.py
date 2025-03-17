@@ -21,12 +21,13 @@ from unittest.mock import MagicMock, patch
 from mindspore import nn, ops
 
 from msprobe.core.common.exceptions import MsprobeException
-from msprobe.core.common.utils import Const, DumpPathAggregation
+from msprobe.core.common.utils import Const
+from msprobe.core.data_dump.api_registry import ApiRegistry
 from msprobe.core.data_dump.scope import BaseScope
 from msprobe.mindspore.cell_processor import CellProcessor
 from msprobe.mindspore.common.log import logger
 from msprobe.mindspore.common.utils import register_backward_hook_functions
-from msprobe.mindspore.dump.hook_cell.api_registry import ApiRegistry, api_register
+from msprobe.mindspore.dump.hook_cell.api_register import get_api_register
 from msprobe.mindspore.dump.hook_cell.hook_cell import HOOKCell
 from msprobe.mindspore.dump.jit_dump import JitDump
 from msprobe.mindspore.service import Service
@@ -49,7 +50,7 @@ class TestService(unittest.TestCase):
         self.service.primitive_hook_service = MagicMock()
 
     def tearDown(self) -> None:
-        api_register.api_set_ori_func()
+        get_api_register().restore_all_api()
 
     def test_init(self):
         self.assertEqual(self.service.config.level, "L0")
@@ -60,16 +61,16 @@ class TestService(unittest.TestCase):
 
     def test_check_model_valid_with_valid_cell(self):
         model = nn.Cell()
+        model_list = [model]
         self.assertEqual(self.service.check_model_valid(model), model)
+        self.assertEqual(self.service.check_model_valid(model_list), model_list)
 
     def test_check_model_valid_with_invalid_type(self):
+        model = nn.Cell()
         with self.assertRaises(MsprobeException):
             self.service.check_model_valid("not a cell")
-
-    def test_check_level_valid_with_unsupported_level(self):
-        self.service.config.level = Const.LEVEL_L2
         with self.assertRaises(MsprobeException):
-            self.service.check_level_valid()
+            self.service.check_model_valid(["not a cell", model])
 
     def test_update_primitive_counters(self):
         self.service.primitive_counters = {}
@@ -197,7 +198,7 @@ class TestService(unittest.TestCase):
     @patch.object(Service, 'need_end_service', return_value=False)
     @patch.object(JitDump, 'set_config')
     @patch.object(JitDump, 'set_data_collector')
-    @patch.object(ApiRegistry, 'api_set_hook_func')
+    @patch.object(ApiRegistry, 'register_all_api')
     def test_start_with_jit_dump_enabled(self, mock_api_set_hook_func, mock_set_data_collector,
                                          mock_set_config, mock_need_end_service, mock_register_cell_hook,
                                          mock_register_primitive_hook):
@@ -218,11 +219,10 @@ class TestService(unittest.TestCase):
         HOOKCell.cell_count = {"test_api": 1}
         JitDump.jit_count = {"test_api": 1}
         self.service.primitive_hook_service.primitive_counters = {"test_api": 1}
-        self.service.current_iter = 0
+        self.service.loop  = 0
         self.service.step()
-        self.assertEqual(self.service.current_iter, 1)
-        self.service.data_collector.update_iter.assert_called_once_with(1)
-        self.service.data_collector.data_writer.reset_cache.assert_called_once()
+        self.assertEqual(self.service.loop, 1)
+        self.service.data_collector.reset_status.assert_called_once()
         self.assertEqual(JitDump.jit_count, defaultdict(int))
         self.assertEqual((self.service.primitive_hook_service.primitive_counters), {})
 
@@ -240,7 +240,7 @@ class TestService(unittest.TestCase):
         mock_input = (MagicMock(),)
         mock_output = MagicMock()
 
-        _, forward_hook, backward_hook = self.service.build_hook(BaseScope.Module_Type_Module, "TestHook")
+        _, forward_hook, backward_hook, _ = self.service.build_hook(BaseScope.Module_Type_Module, "TestHook")
 
         forward_hook(mock_cell, mock_input, mock_output)
         self.service.data_collector.update_api_or_module_name.assert_called_with('TestCell')
@@ -269,7 +269,7 @@ class TestService(unittest.TestCase):
                          primitive_combined_name)
 
     @patch.object(ApiRegistry, 'initialize_hook')
-    @patch.object(ApiRegistry, 'api_set_hook_func')
+    @patch.object(ApiRegistry, 'register_all_api')
     @patch("msprobe.mindspore.service.logger.info")
     def test_register_hook_new_with_level_mix(self, mock_logger, mock_api_set_hook_func, mock_initialize_hook):
         self.service.config.level = Const.LEVEL_MIX
