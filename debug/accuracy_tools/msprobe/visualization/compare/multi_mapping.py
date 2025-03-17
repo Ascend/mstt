@@ -155,13 +155,15 @@ class MultiMapping:
         node = merged_items.multi_node
         # 如果是融合节点，那么其真实数据的存盘data_name需要从融合节点的首节点和尾节点中获取
         if node.op == NodeOp.multi_collection:
-            return merged_items.end_node.output_data.get(full_param_name, {}).get("data_name", "-1") \
-                if Const.OUTPUT == state in full_param_name \
-                else merged_items.start_node.input_data.get(full_param_name, {}).get("data_name", "-1")
+            data = merged_items.end_node.output_data \
+                if Const.OUTPUT == state \
+                else merged_items.start_node.input_data
         else:
-            return node.output_data.get(full_param_name, {}).get("data_name", "-1") \
-                if Const.OUTPUT == state in full_param_name \
-                else node.input_data.get(full_param_name, {}).get("data_name", "-1")
+            data = node.output_data \
+                if Const.OUTPUT == state \
+                else node.input_data
+
+        return data.get(full_param_name, {}).get("data_name", "-1")
 
     @staticmethod
     def _split_mapping_str(x: str):
