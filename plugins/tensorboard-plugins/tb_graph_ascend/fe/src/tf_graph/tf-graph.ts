@@ -200,7 +200,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
 
   @observe('graphHierarchy', 'edgeWidthFunction', 'handleNodeSelected', 'edgeLabelFunction', 'handleEdgeSelected')
   _buildNewRenderHierarchy() {
-    var graphHierarchy = this.graphHierarchy;
+    let graphHierarchy = this.graphHierarchy;
     if (!graphHierarchy) return;
     this._buildRenderHierarchy(graphHierarchy);
   }
@@ -307,7 +307,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
     // click seen during a zoom/pan is part of the zooming and does not
     // indicate a user desire to click on a specific section of the graph.
     if (this._allowGraphSelect) {
-      // this.set('selectedNode', null);
       this.set('selectedEdge', null);
     }
     // Reset this variable as a bug in d3 zoom behavior can cause zoomend
@@ -327,7 +326,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   // Called when the selected node changes, ie there is a new selected node or
   // the current one is unselected.
   _selectedNodeChanged() {
-    var selectedNode = this.selectedNode;
+    let selectedNode = this.selectedNode;
     if (this.handleNodeSelected) {
       // A higher-level component provided a callback. Run it.
       this.handleNodeSelected(selectedNode);
@@ -340,14 +339,14 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
         ? [this.renderHierarchy.bench, this.renderHierarchy.npu]
         : [this.renderHierarchy.npu, this.renderHierarchy.bench]
     ) as tf_graph_render.RenderGraphInfo[];
-    var node = selectedHierarchy.hierarchy.node(selectedNode);
+    let node = selectedHierarchy.hierarchy.node(selectedNode);
     if (!node) {
       return;
     }
-    const linkNodes = node.nodeAttributes['_linked_node'];
+    const linkNodes = node.nodeAttributes._linked_node;
     if (Array.isArray(linkNodes)) {
       let tempNode = '';
-      let lastRenderNode: tf_graph_render.RenderNodeInfo | undefined = undefined;
+      let lastRenderNode: tf_graph_render.RenderNodeInfo | undefined;;
       let lastExpandStatus = false;
       for (let linkNode of linkNodes) {
         const renderLinkedNode = linkedHierarchy.getRenderNodeByName(linkNode);
@@ -372,12 +371,14 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
 
   @observe('selectedNode')
   async _menuSelectedNodeExpand() {
-    if (
-      !this.renderHierarchy ||
-      this.renderHierarchy.npu.renderedOpNames.includes(this.selectedNode) ||
-      this.renderHierarchy.bench?.renderedOpNames.includes(this.selectedNode) ||
-      !this.selectedNode
-    ) {
+    function shouldSkip(renderHierarchy: any, selectedNode: any): boolean {
+      const hasRenderHierarchy = !!renderHierarchy;
+      const isNodeRendered = renderHierarchy.npu.renderedOpNames.includes(selectedNode) || renderHierarchy.bench?.renderedOpNames.includes(selectedNode);
+      const hasSelectedNode = !!selectedNode;
+
+      return !hasRenderHierarchy || isNodeRendered || !hasSelectedNode;
+    }
+    if (shouldSkip(this.renderHierarchy, this.selectedNode)) {
       return;
     } else {
       const current = this.selectedNode;
@@ -393,7 +394,8 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('node', this.selectedNode);
       const nodeMap = tempHierarchy.hierarchy.getNodeMap();
-      const expandnodesPath = 'expandnodes?' + String(params);
+      const expandnodesPath = `expandnodes?${String(params)}`;
+
       let nodeName = '';
       try {
         const expandnodeStr = await tf_graph_parser.fetchPbTxt(expandnodesPath);
@@ -431,7 +433,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   // Called when the selected edge changes, ie there is a new selected edge or
   // the current one is unselected.
   _selectedEdgeChanged() {
-    var selectedEdge = this.selectedEdge;
+    let selectedEdge = this.selectedEdge;
     this._deselectPreviousEdge();
     // Visually mark this new edge as selected.
     if (selectedEdge) {
@@ -450,19 +452,18 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   _highlightedEdgeChange() {
     let highlightedEdge = this.highlightedEdge;
     this._lastHighlightedEdgeGroup.classed(tf_graph_scene.Class.Edge.HIGHLIGHTED, !!highlightedEdge);
+
     if (highlightedEdge) {
       this._updateMarkerOfSelectedEdge(highlightedEdge, false);
     } else {
       this._lastHighlightedEdgeGroup
-        .selectAll('path.' + tf_graph_scene.Class.Edge.LINE)
+        .selectAll(`path.${tf_graph_scene.Class.Edge.LINE}`)
         .each((d: tf_graph_render.EdgeData, i) => {
+          function areEdgesEqual(edge1: any, edge2: any): boolean {
+            return edge1.v === edge2.v && edge1.w === edge2.w && edge1.id === edge2.id;
+          }
           // Reset its marker.
-          if (
-            d.label &&
-            (d.v !== (this.selectedEdge as any)?.v ||
-              d.w !== (this.selectedEdge as any)?.w ||
-              d.id !== (this.selectedEdge as any)?.id)
-          ) {
+          if (d.label && !areEdgesEqual(d, this.selectedEdge)) {
             const paths = this._lastHighlightedEdgeGroup.selectAll('path.edgeline');
             if (d.label.startMarkerId) {
               paths.style('marker-start', `url(#${d.label.startMarkerId.replace('highlighted', 'dataflow')})`);
@@ -531,7 +532,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('batch', String(this.selection.batch === -1 ? -1 : this.selection.batch - 1));
       params.set('step', String(this.selection.step === -1 ? -1 : this.selection.step - 1));
-      const parentPath = 'parent?' + String(params);
+      const parentPath = `parent?${String(params)}`;
       const parentStr = await tf_graph_parser.fetchPbTxt(parentPath);
       const parentNode = new TextDecoder().decode(parentStr).replace(/'/g, '"');
       this.set('selectedNode', parentNode);
@@ -546,9 +547,9 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       ? this.renderHierarchy.bench?.getRenderNodeByName(nodeName)
       : this.renderHierarchy.npu.getRenderNodeByName(nodeName);
     if (renderNode) {
-      if (!renderNode.expanded && open == 'expand') {
+      if (!renderNode.expanded && open === 'expand') {
         this._nodeToggleExpand({ detail: { name: nodeName } });
-      } else if (renderNode.expanded && open == 'unexpand') {
+      } else if (renderNode.expanded && open === 'unexpand') {
         this._nodeToggleExpand({ detail: { name: nodeName } });
       }
     }
@@ -557,7 +558,6 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
 
   async _nodeToggleExpand(event) {
     // Immediately select the node that is about to be expanded.
-    // this._nodeSelected(event);
     // Compute the sub-hierarchy scene.
     const nodeName = event.detail.name;
     const isBench = nodeName.startsWith(BENCH_PREFIX);
@@ -578,7 +578,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       }
       params.set('batch', String(this.selection.batch === -1 ? -1 : this.selection.batch - 1));
       params.set('step', String(this.selection.step === -1 ? -1 : this.selection.step - 1));
-      const graphPath = 'subgraph?' + String(params);
+      const graphPath = `subgraph?${String(params)}`;
       const arrayBuffer = await fetchPbTxt(graphPath); // 等待 fetchPbTxt 完成
       const graphDef = await parseGraphPbTxt(arrayBuffer); // 等待 parseGraphPbTxt 完成
       const slimGraph = await tf_graph.build(graphDef, tf_graph.DefaultBuildParams, undefined); // 等待 tf_graph.build 完成
@@ -598,7 +598,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
 
   _nodeToggleExtract(event) {
     // Toggle the include setting of the specified node appropriately.
-    var nodeName = event.detail.name;
+    const nodeName = event.detail.name;
     this.nodeToggleExtract(nodeName);
   }
 
@@ -607,9 +607,9 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       nodeName.startsWith(BENCH_PREFIX) ? this.renderHierarchy.bench : this.renderHierarchy.npu
     ) as tf_graph_render.RenderGraphInfo;
     const renderNode = tempHierarchy.getRenderNodeByName(nodeName);
-    if (renderNode.node.include == tf_graph.InclusionType.INCLUDE) {
+    if (renderNode.node.include === tf_graph.InclusionType.INCLUDE) {
       renderNode.node.include = tf_graph.InclusionType.EXCLUDE;
-    } else if (renderNode.node.include == tf_graph.InclusionType.EXCLUDE) {
+    } else if (renderNode.node.include === tf_graph.InclusionType.EXCLUDE) {
       renderNode.node.include = tf_graph.InclusionType.INCLUDE;
     } else {
       renderNode.node.include = tempHierarchy.isNodeAuxiliary(renderNode)
@@ -627,11 +627,11 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
   }
 
   _deselectPreviousEdge() {
-    const selectedSelector = '.' + tf_graph_scene.Class.Edge.SELECTED;
+    const selectedSelector = `.${tf_graph_scene.Class.Edge.SELECTED}`;
     const selectedEdge = this.$.scene.shadowRoot?.querySelector(selectedSelector);
     const selectedPaths = this.$.scene.shadowRoot?.querySelectorAll('path.edgeline');
     // Visually mark the previously selected edge (if any) as deselected.
-    !!selectedEdge &&
+    if (!!selectedEdge) {
       d3
         .select(selectedEdge)
         .classed(tf_graph_scene.Class.Edge.SELECTED, false)
@@ -647,6 +647,7 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
             }
           }
         });
+    }
   }
   
   _updateMarkerOfSelectedEdge(selectedEdge, isSelected) {
@@ -657,10 +658,10 @@ class TfGraph extends LegacyElementMixin(PolymerElement) {
       if (markerId) {
         // Find the corresponding marker for a selected edge.
         const selectedMarkerId = markerId.replace('dataflow-', statsName);
-        let selectedMarker = this.$.scene.shadowRoot?.querySelector('#' + selectedMarkerId) as HTMLElement;
+        let selectedMarker = this.$.scene.shadowRoot?.querySelector(`#${selectedMarkerId}`) as HTMLElement;
         if (!selectedMarker) {
           // The marker for a selected edge of this size does not exist yet. Create it.
-          const originalMarker = this.$.scene.shadowRoot?.querySelector('#' + markerId);
+          const originalMarker = this.$.scene.shadowRoot?.querySelector(`#${markerId}`);
           selectedMarker = originalMarker?.cloneNode(true) as HTMLElement;
           selectedMarker.setAttribute('id', selectedMarkerId);
           selectedMarker.classList.add(`${statsName}arrowhead`);

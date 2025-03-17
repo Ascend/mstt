@@ -222,8 +222,8 @@ class TfGraphIcon extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
 
   @computed('type', 'fillOverride')
   get _fill(): string {
-    var type = this.type;
-    var fillOverride = this.fillOverride;
+    let type = this.type;
+    let fillOverride = this.fillOverride;
     if (fillOverride != null) return fillOverride;
     switch (type) {
       case GraphIconType.META:
@@ -237,8 +237,8 @@ class TfGraphIcon extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
   
   @computed('type', 'strokeOverride')
   get _stroke(): string {
-    var type = this.type;
-    var strokeOverride = this.strokeOverride;
+    let type = this.type;
+    let strokeOverride = this.strokeOverride;
     if (strokeOverride != null) return strokeOverride;
     switch (type) {
       case GraphIconType.META:
@@ -257,6 +257,6 @@ class TfGraphIcon extends LegacyElementMixin(DarkModeMixin(PolymerElement)) {
     return type === targetType;
   }
   _fadedClass(faded: boolean, shape: string) {
-    return faded ? 'faded-' + shape : '';
+    return `${faded ? 'faded-' + shape : ''}`;
   }
 }

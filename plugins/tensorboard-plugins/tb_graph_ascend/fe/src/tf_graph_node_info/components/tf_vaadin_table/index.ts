@@ -146,7 +146,7 @@ class TfVaadinTable extends PolymerElement {
         // 只取前5个数据项，避免性能问题
         Object.keys(item).forEach((key) => {
           if (!ignoreDataIndex.includes(key)) {
-            keys.add(key + '');
+            keys.add(String(key));
           }
         });
         return keys;
@@ -174,7 +174,7 @@ class TfVaadinTable extends PolymerElement {
     }
     let tooltip = rowData.item[column.path] ?? '-';
     if (this.tooltips && this.tooltips[column.path]) {
-      tooltip = this.tooltips[column.path] + ':\n' + tooltip;
+      tooltip = `${this.tooltips[column.path]}:\n${tooltip}`;
     }
     root.title = tooltip;
     root.textContent = rowData.item[column.path] ?? '-';

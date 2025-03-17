@@ -142,7 +142,7 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
   getBridgegraph(nodeName: string): graphlib.Graph {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node in hierarchy: ' + nodeName);
+      throw Error(`Could not find node in hierarchy: ${nodeName}`);
     }
     if (!('metagraph' in node)) {
       return null!;
@@ -151,11 +151,12 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
     if (groupNode.bridgegraph) {
       return groupNode.bridgegraph;
     }
-    let bridgegraph = (groupNode.bridgegraph = createGraph<GroupNode | OpNode, Metaedge>(
+    let bridgegraph = createGraph<GroupNode | OpNode, Metaedge>(
       'BRIDGEGRAPH',
       GraphType.BRIDGE,
       this.graphOptions,
-    ));
+    );
+    groupNode.bridgegraph = bridgegraph;
     if (!node.parentNode || !('metagraph' in node.parentNode)) {
       return bridgegraph;
     }
@@ -224,14 +225,16 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
       }
       currentNode = currentNode.parentNode;
     }
-    throw Error('Could not find immediate child for descendant: ' + descendantName);
+    throw Error(`Could not find immediate child for descendant: ${descendantName}`);
+
   }
 
   /** Given the name of a node, return its incoming metaedges. */
   getPredecessors(nodeName: string): Edges {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node with name: ' + nodeName);
+      throw Error(`Could not find node with name: ${nodeName}`);
+
     }
     let predecessors = this.getOneWayEdges(node, true);
     // Add embedded predecessors, such as constants.
@@ -268,7 +271,7 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
   getSuccessors(nodeName: string): Edges {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node with name: ' + nodeName);
+      throw Error(`Could not find node with name: ${nodeName}`);
     }
     let successors = this.getOneWayEdges(node, false);
     // Add embedded successors, such as summaries.
@@ -342,7 +345,7 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
   } {
     let node = this.index[nodeName];
     if (!node) {
-      throw Error('Could not find node with name: ' + nodeName);
+      throw Error(`Could not find node with name: ${nodeName}`);
     }
     if (!node.isGroupNode) {
       return null!;
@@ -373,7 +376,8 @@ export class Hierarchy extends tf_graph_util.Dispatcher<HierarchyEvent> {
     // Seed the queue with true sources (those that are not destinations).
     let queue: string[] = _.difference(_.keys(successors), _.keys(destinations));
     // Produce an ordering by traversing the graph breadth first.
-    let ordering = (this.orderings[nodeName] = {});
+    this.orderings[nodeName] = {};
+    let ordering = this.orderings[nodeName];
     let index = 0;
     while (queue.length) {
       let childName = queue.shift();
@@ -517,7 +521,7 @@ function addNodesInVis(h: Hierarchy, graph: SlimGraph, parentName: string) {
     _.each(nodes, (node) => {
       node.parentNode = parentNode;
       orderedNodes.push({
-        idx: node.nodeAttributes['_order'] ?? 0,
+        idx: node.nodeAttributes._order ?? 0,
         name: node.name,
         node,
       });
@@ -612,10 +616,12 @@ function addEdgesInVis(h: Hierarchy, graph: SlimGraph, nodeName: string) {
   }
   _.each(graph.edges, (baseEdge) => {
     if (!(baseEdge.w?.includes(tf_graph.NAMESPACE_DELIM) || baseEdge.v?.includes(tf_graph.NAMESPACE_DELIM))) {
-      if (
-        !(baseEdge.v! in graph.nodes || baseEdge.v! in graph.metaNodes) ||
-        !(baseEdge.w! in graph.nodes || baseEdge.w! in graph.metaNodes)
-      ) {
+      const isVInNodes = baseEdge.v! in graph.nodes;
+      const isVInMetaNodes = baseEdge.v! in graph.metaNodes;
+      const isWInNodes = baseEdge.w! in graph.nodes;
+      const isWInMetaNodes = baseEdge.w! in graph.metaNodes;
+      const shouldSkip = !(isVInNodes || isVInMetaNodes) || !(isWInNodes || isWInMetaNodes);
+      if (shouldSkip) {
         return;
       }
     }
@@ -791,7 +797,8 @@ function detectSeriesUsingNumericSuffixes(
       const namepath = name.split('/');
       const leaf = namepath[namepath.length - 1];
       const parent = namepath.slice(0, namepath.length - 1).join('/');
-      const matches = leaf.match(/^(\D*)(\d+)$/);
+      const matches = leaf.match(/^((?<nonDigits>\D*))(\d+)$/);
+
       let prefix;
       let id;
       let suffix = '';
@@ -807,7 +814,7 @@ function detectSeriesUsingNumericSuffixes(
       }
       const seriesName = getSeriesNodeName(prefix, suffix, parent);
       candidatesDict[seriesName] = candidatesDict[seriesName] || [];
-      const seriesNode = createSeriesNode(prefix, suffix, parent, +id, name, graphOptions);
+      const seriesNode = createSeriesNode(prefix, suffix, parent, Number(id), name, graphOptions);
       candidatesDict[seriesName].push(seriesNode);
     });
     // In each group of nodes, group nodes in bunches that have monotonically
@@ -817,7 +824,7 @@ function detectSeriesUsingNumericSuffixes(
         return;
       }
       seriesInfoArray.sort(function (a, b) {
-        return +a.clusterId - +b.clusterId;
+        return Number(a.clusterId) - Number(b.clusterId);
       });
       // Loop through the nodes sorted by its detected series number, grouping
       // all nodes with monotonically-increasing series numbers.
@@ -828,10 +835,10 @@ function detectSeriesUsingNumericSuffixes(
           seriesNodes.push(nextNode);
           continue;
         }
-        addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+        addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
         seriesNodes = [nextNode];
       }
-      addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+      addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
     });
   });
   return seriesDict;
@@ -884,7 +891,7 @@ function detectSeriesAnywhereInNodeName(
       let namepath = name.split('/');
       let leaf = namepath[namepath.length - 1];
       let parent = namepath.slice(0, namepath.length - 1).join('/');
-      const numRegex = /(\d+)/g;
+      const numRegex = /(?<number>\d+)/g;
       let matches = [];
       let matchResult;
       let prefix;
@@ -902,7 +909,7 @@ function detectSeriesAnywhereInNodeName(
         seriesName = getSeriesNodeName(prefix, suffix, parent);
         forwardDict[seriesName] = forwardDict[seriesName];
         if (!forwardDict[seriesName]) {
-          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, +id, name, graphOptions);
+          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, Number(id), name, graphOptions);
         }
         forwardDict[seriesName].ids.push(id);
         reverseDict[name] = reverseDict[name] || [];
@@ -915,7 +922,7 @@ function detectSeriesAnywhereInNodeName(
         seriesName = getSeriesNodeName(prefix, suffix, parent);
         forwardDict[seriesName] = forwardDict[seriesName];
         if (!forwardDict[seriesName]) {
-          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, +id, name, graphOptions);
+          forwardDict[seriesName] = createSeriesNode(prefix, suffix, parent, Number(id), name, graphOptions);
         }
         forwardDict[seriesName].ids.push(id);
         reverseDict[name] = reverseDict[name] || [];
@@ -926,7 +933,7 @@ function detectSeriesAnywhereInNodeName(
      * which is an array that contains objects with name, id, prefix, suffix,
      * and parent properties.
      */
-    var candidatesDict: {
+    let candidatesDict: {
       [seriesName: string]: SeriesNode[];
     } = {};
     // For each of the member, put it into the maximum possible series,
@@ -935,17 +942,17 @@ function detectSeriesAnywhereInNodeName(
       seriesNameIdArray.sort(function (a, b) {
         return forwardDict[b[0]].ids.length - forwardDict[a[0]].ids.length;
       });
-      var seriesName = seriesNameIdArray[0][0];
-      var id = seriesNameIdArray[0][1];
+      let seriesName = seriesNameIdArray[0][0];
+      let id = seriesNameIdArray[0][1];
       candidatesDict[seriesName] = candidatesDict[seriesName] || [];
       const namepath = name.split('/');
       const leaf = namepath[namepath.length - 1];
       const parent = namepath.slice(0, namepath.length - 1).join('/');
-      var seriesNode = createSeriesNode(
+      let seriesNode = createSeriesNode(
         forwardDict[seriesName].prefix,
         forwardDict[seriesName].suffix,
         parent,
-        +id,
+        Number(id),
         name,
         graphOptions,
       );
@@ -953,12 +960,12 @@ function detectSeriesAnywhereInNodeName(
     });
     // In each group of nodes, group nodes in bunches that have monotonically
     // increasing numbers in their names.  Each of these bunches is a series.
-    _.each(candidatesDict, function (seriesInfoArray: SeriesNode[], seriesName) {
+    _.each(candidatesDict, (seriesInfoArray: SeriesNode[], seriesName) => {
       if (seriesInfoArray.length < 2) {
         return;
       }
-      seriesInfoArray.sort(function (a, b) {
-        return +a.clusterId - +b.clusterId;
+      seriesInfoArray.sort((a, b) => {
+        return Number(a.clusterId) - Number(b.clusterId);
       });
       // Loop through the nodes sorted by its detected series number, grouping
       // all nodes with monotonically-increasing series numbers.
@@ -969,10 +976,10 @@ function detectSeriesAnywhereInNodeName(
           seriesNodes.push(nextNode);
           continue;
         }
-        addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+        addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
         seriesNodes = [nextNode];
       }
-      addSeriesToDict(seriesNodes, seriesDict, +clusterId, metagraph, graphOptions);
+      addSeriesToDict(seriesNodes, seriesDict, Number(clusterId), metagraph, graphOptions);
     });
   });
   return seriesDict;
@@ -1013,7 +1020,7 @@ function addSeriesToDict(
       curSeriesName,
       graphOptions,
     );
-    _.each(seriesNodes, function (node) {
+    _.each(seriesNodes, (node) => {
       curSeriesNode.ids.push(node.clusterId);
       curSeriesNode.metagraph.setNode(node.name, metagraph.node(node.name));
     });

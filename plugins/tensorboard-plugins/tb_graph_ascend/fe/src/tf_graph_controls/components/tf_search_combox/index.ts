@@ -123,7 +123,7 @@ class Legend extends PolymerElement {
     }
     const index = this.items.indexOf(this.selectedValue);
     if (index + 1 >= this.items.length) {
-      Notification.show('提示：已到达列表顶部', {
+      Notification.show('提示：已到达列表底部', {
         position: 'middle',
         duration: 2000,
         theme: 'contrast',
