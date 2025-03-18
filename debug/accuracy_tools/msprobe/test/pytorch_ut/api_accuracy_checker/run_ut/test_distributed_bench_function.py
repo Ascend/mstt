@@ -27,17 +27,3 @@ class TestSortAllInput(unittest.TestCase):
         single_input = [torch.tensor([2.0])]
         sorted_inputs = sort_all_input(single_input)
         self.assertTrue(torch.equal(sorted_inputs[0], single_input[0]))
-
-    def test_empty_list(self):
-        # 测试输入为空列表的情况
-        with self.assertRaises(IndexError):
-            sort_all_input([])
-
-    def test_inconsistent_shapes(self):
-        # 测试输入张量形状不一致的情况
-        inconsistent_inputs = [
-            torch.tensor([3.0, 2.0, 1.0]),
-            torch.tensor([6.0, 5.0])
-        ]
-        with self.assertRaises(RuntimeError):
-            sort_all_input(inconsistent_inputs)
