@@ -290,8 +290,7 @@ class TfGraphScene2 extends LegacyElementMixin(DarkModeMixin(PolymerElement)) im
     super.ready();
     this._zoom = d3
       .zoom()
-      .on(
-        'end',
+      .on('end',
         function () {
           if (this._zoomStartCoords) {
             // Calculate the total distance dragged during the zoom event.

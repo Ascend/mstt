@@ -201,7 +201,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         while (timer <= DATA_LOAD_TIME && !shouldBreak) {
           if (timer < DATA_NOTICE_TIME) {
             const progress = Math.log(timer + 1) / Math.log(DATA_NOTICE_TIME);
-            const progressIncrement = progress * 100 - previousProgress;
+            const progressIncrement = (progress * 100) - previousProgress;
             dataTracker.updateProgress(progressIncrement);
             previousProgress = progress * 100;
           } else {
@@ -294,7 +294,9 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
         const params = new URLSearchParams();
         params.set('run', run);
         params.set('conceptual', String(selectionType === tf_graph_common.SelectionType.CONCEPTUAL_GRAPH));
-        if (tag) params.set('tag', tag);
+        if (tag) {
+          params.set('tag', tag);
+        }
         params.set('batch', String(batch === -1 ? -1 : batch - 1));
         params.set('step', String(step === -1 ? -1 : step - 1));
         const componentsPath = `components?${String(params)}`;
@@ -306,7 +308,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
             this._graphRunTag = { run, tag }; // 图形构建完成后执行
           });
         });
-        return null;
+        return;
       }
       default:
         console.error(`Unknown selection type: ${selectionType}`);
