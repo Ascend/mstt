@@ -80,14 +80,6 @@ class TestPytorchDataProcessor(unittest.TestCase):
         self.assertEqual(result.mean, 2.0)
         self.assertEqual(result.norm, torch.norm(tensor).item())
 
-    def test_get_stat_info_float_async(self):
-        tensor = torch.tensor([1.0, 2.0, 3.0])
-        result = self.processor.get_stat_info_async(tensor).stack_tensor_stat[1]
-        self.assertEqual(result[0].item(), 3.0)
-        self.assertEqual(result[1].item(), 1.0)
-        self.assertEqual(result[2].item(), 2.0)
-        self.assertEqual(result[3].item(), torch.norm(tensor).item())
-
     def test_get_stat_info_int(self):
         tensor = torch.tensor([1, 2, 3], dtype=torch.int32)
         result = self.processor.get_stat_info(tensor)
@@ -96,13 +88,6 @@ class TestPytorchDataProcessor(unittest.TestCase):
         self.assertEqual(result.mean, 2)
         self.assertEqual(result.norm, torch.norm(tensor.float()).item())
 
-    def test_get_stat_info_int_async(self):
-        tensor = torch.tensor([1, 2, 3])
-        result = self.processor.get_stat_info_async(tensor).stack_tensor_stat[1]
-        self.assertEqual(result[0].item(), 3.0)
-        self.assertEqual(result[1].item(), 1.0)
-        self.assertEqual(result[2].item(), 2.0)
-        self.assertEqual(result[3].item(), torch.norm(tensor.float()).item())
 
     def test_get_stat_info_empty(self):
         tensor = torch.tensor([])
@@ -119,12 +104,6 @@ class TestPytorchDataProcessor(unittest.TestCase):
         self.assertEqual(result.min, False)
         self.assertIsNone(result.mean)
         self.assertIsNone(result.norm)
-
-    def test_get_stat_info_bool_async(self):
-        tensor = torch.tensor([True, False, True])
-        result = self.processor.get_stat_info_async(tensor).stack_tensor_stat[1]
-        self.assertEqual(result[0].item(), True)
-        self.assertEqual(result[1].item(), False)
 
     def test_get_stat_info_with_scalar_tensor(self):
         scalar_tensor = torch.tensor(42.0)

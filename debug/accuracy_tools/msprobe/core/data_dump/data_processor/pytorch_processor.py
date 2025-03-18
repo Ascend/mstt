@@ -92,30 +92,9 @@ class PytorchDataProcessor(BaseDataProcessor):
     def analyze_dtype_in_kwargs(element):
         return {"type": "torch.dtype", "value": str(element)}
 
-    @staticmethod
-    def get_stat_info_async(data):
-        tensor_stat = TensorStatInfo()
-        if torch.is_complex(data):
-            logger.warning("Async dump do not support complex data!")
-            return tensor_stat
-        elif data.dtype == torch.bool:
-            tensor_stat.stack_tensor_stat = (["Max", "Min"], torch.stack(
-                [torch.any(data), torch.all(data)]))
-        elif not data.shape:
-            tensor_stat.stack_tensor_stat = (["Max", "Min", "Mean", "Norm"], torch.stack([data, data, data, data]))
-        else:
-            if not data.is_floating_point() or data.dtype == torch.float64:
-                data = data.float()
-            tensor_stat.stack_tensor_stat = (["Max", "Min", "Mean", "Norm"], torch.stack([
-                torch.max(data),
-                torch.min(data),
-                torch.mean(data),
-                torch.norm(data)
-            ]))
-        return tensor_stat
 
     @staticmethod
-    def get_stat_info_sync(data):
+    def get_stat_info_async(data):
         tensor_stat = TensorStatInfo()
         if torch.is_complex(data):
             logger.warning("Async dump do not support complex data!")
