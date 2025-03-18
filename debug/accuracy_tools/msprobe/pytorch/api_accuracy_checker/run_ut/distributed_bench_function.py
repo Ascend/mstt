@@ -25,6 +25,8 @@ from msprobe.pytorch.api_accuracy_checker.run_ut.run_ut_utils import get_distrib
 
 def sort_all_input(inputs):
     ranks = len(inputs)
+    if ranks <= 1:
+        return inputs
     combined_tensor = torch.stack(inputs)
     sorted_indices = torch.argsort(combined_tensor, descending=True, dim=0)
     combined_tensor = torch.gather(combined_tensor, 0, sorted_indices)
