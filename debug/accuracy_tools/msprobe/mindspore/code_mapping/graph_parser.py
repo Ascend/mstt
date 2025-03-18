@@ -26,15 +26,6 @@ class Parser:
         self.number_dict = {}
 
     @staticmethod
-    def parse_subgraph_attributes(text: str, subgraph_node: GraphNode, start_pos: int, end_pos: int) -> None:
-        subgraph_attr_pattern = re.compile(r'subgraph attr:\s*(.*)', re.DOTALL)
-        match = subgraph_attr_pattern.search(text, start_pos, end_pos)
-        if match:
-            attrs = match.group(1).strip().split('\n')
-            if isinstance(subgraph_node.attrs, list):
-                subgraph_node.attrs.extend(attrs)
-
-    @staticmethod
     def parse_graph_attributes(text: str, graph_node: GraphNode) -> None:
         attr_pattern = re.compile(r'# Attrs:\s*(.*)', re.DOTALL)
         match = attr_pattern.search(text, graph_node.pos)
@@ -202,11 +193,6 @@ class Parser:
             self.parse_nodes(subgraph_text, subgraph_info)
             subgraph_info.end = end_pos
             logging.info('Parsed subgraph: %s', subgraph_name)
-
-    def count_nodes(self) -> Tuple[int, int]:
-        total_nodes = len(self.nodes)
-        total_cnodes = sum(1 for node in self.nodes.values() if node.name.startswith('CNode'))
-        return total_nodes, total_cnodes
 
     def create_backward_map(self):
         for node in self.nodes.values():
