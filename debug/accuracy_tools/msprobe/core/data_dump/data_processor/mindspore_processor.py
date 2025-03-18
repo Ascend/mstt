@@ -43,7 +43,6 @@ class MindsporeDataProcessor(BaseDataProcessor):
         self.mindspore_object_key = {
             "dtype": self.analyze_dtype_in_kwargs
         }
-        self.stat_stack_list = []
         self._async_dump_cache = {}
         self.api_register = get_api_register()
 
@@ -255,10 +254,6 @@ class OverflowCheckDataProcessor(MindsporeDataProcessor):
                 logger.info(f"[{Const.TOOL_NAME}] Reached the preset overflow times, "
                             f"current overflow times: {self.real_overflow_nums}.")
         self.cached_tensors_and_file_paths = {}
-
-    @staticmethod
-    def convert_to_numpy(self, value):
-        return value.asnumpy() if hasattr(value, "asnumpy") else value
 
     def _analyze_maybe_overflow_tensor(self, tensor_json):
         max_tensor = self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])

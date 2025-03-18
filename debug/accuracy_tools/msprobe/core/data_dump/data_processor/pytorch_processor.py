@@ -439,18 +439,6 @@ class OverflowCheckDataProcessor(PytorchDataProcessor):
         return single_arg
 
 
-    def _analyze_tensor(self, tensor, suffix):
-        dump_data_name, file_path = self.get_save_file_path(suffix)
-        if not path_len_exceeds_limit(file_path):
-            self.cached_tensors_and_file_paths.update({file_path: tensor})
-        else:
-            logger.warning(f'The file path {file_path} length exceeds limit.')
-        single_arg = super()._analyze_tensor(tensor, suffix)
-        single_arg.update({"data_name": dump_data_name})
-        if not self.has_overflow and self.support_inf_nan:
-            self._analyze_maybe_overflow_tensor(single_arg)
-        return single_arg
-
 class FreeBenchmarkDataProcessor(PytorchDataProcessor):
 
     def __init__(self, config, data_writer):
