@@ -118,6 +118,26 @@ class PytorchDataProcessor(BaseDataProcessor):
     def get_stat_info_sync(data):
         tensor_stat = TensorStatInfo()
         if torch.is_complex(data):
+            logger.warning("Async dump do not support complex data!")
+            return tensor_stat
+        elif data.dtype == torch.bool:
+            tensor_stat.max = torch.any(data)
+            tensor_stat.min = torch.all(data)
+        elif not data.shape:
+            tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data
+        else:
+            if not data.is_floating_point() or data.dtype == torch.float64:
+                data = data.float()
+            tensor_stat.max = torch.max(data)
+            tensor_stat.min = torch.min(data)
+            tensor_stat.mean = torch.mean(data)
+            tensor_stat.norm = torch.norm(data)
+        return tensor_stat
+
+    @staticmethod
+    def get_stat_info_sync(data):
+        tensor_stat = TensorStatInfo()
+        if torch.is_complex(data):
             data_np = data.cpu().numpy()
             data_abs = np.abs(data_np)
             tensor_stat.max = np.max(data_abs).item()
@@ -268,21 +288,17 @@ class PytorchDataProcessor(BaseDataProcessor):
         tensor_json.update({'type': 'torch.Tensor'})
         tensor_json.update({'dtype': str(tensor.dtype)})
         tensor_json.update({"shape": tensor.shape})
-        if tensor_stat.stack_tensor_stat is None:
-            stat_values = [
-                tensor_stat.max,
-                tensor_stat.min,
-                tensor_stat.mean,
-                tensor_stat.norm
-            ]
-            placeholder_index = self.data_writer.append_stat_to_buffer(stat_values)
 
-            tensor_json.update({"tensor_stat_index": placeholder_index})
-            tensor_json.update({"requires_grad": tensor.requires_grad})
+        stat_values = [
+            tensor_stat.max,
+            tensor_stat.min,
+            tensor_stat.mean,
+            tensor_stat.norm
+        ]
+        placeholder_index = self.data_writer.append_stat_to_buffer(stat_values)
 
-        else:
-            tensor_json.update({"requires_grad": tensor.requires_grad})
-            tensor_json.update({"tensor_stat": tensor_stat.stack_tensor_stat})
+        tensor_json.update({"tensor_stat_index": placeholder_index})
+        tensor_json.update({"requires_grad": tensor.requires_grad})
 
         if self.config.summary_mode == Const.MD5 and not self.config.async_dump:
             tensor_md5 = self.get_md5_for_tensor(tensor)
