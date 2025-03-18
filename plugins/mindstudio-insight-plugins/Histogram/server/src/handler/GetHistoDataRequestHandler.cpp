@@ -1,5 +1,5 @@
 /*
-* Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+* Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
 */
 
 #include "GetHistoDataRequestHandler.h"
@@ -55,7 +55,8 @@ using namespace Insight::Histogram::Parser;
     }
 
     // 根据前端请求返回需要的tag数据
-    std::map<std::string, HistogramGraph> GetHistoDataRequestHandler::FilterHistoDataByTag(const std::set<std::string> &tags, const std::map<std::string, HistogramGraph> histoGraphs)
+    std::map<std::string, HistogramGraph> GetHistoDataRequestHandler::FilterHistoDataByTag(const std::set<std::string> &tags,
+                                                                                           const std::map<std::string, HistogramGraph> &histoGraphs)
     {
         std::map<std::string, HistogramGraph> result;
         for (const auto & tag : tags) {

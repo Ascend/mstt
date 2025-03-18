@@ -1,6 +1,6 @@
-//
-// Created by admin on 2024/12/11.
-//
+/*
+* Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
+*/
 
 #ifndef GET_HISTO_DATA_REQUEST_HANDLER_H
 #define GET_HISTO_DATA_REQUEST_HANDLER_H
@@ -21,7 +21,7 @@ namespace Insight::Histogram::handler {
     private:
         bool HandleRequest(std::string_view data, std::string &resultStr);
         std::map<std::string, HistogramGraph> FilterHistoDataByTag(std::set<std::string> tags,
-                                                                   std::map<std::string, HistogramGraph> histoGraphs);
+                                                                   const std::map<std::string, HistogramGraph> &histoGraphs);
     };
 
 } // Histogram
