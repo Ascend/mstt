@@ -139,7 +139,6 @@ class DataWriter:
         return self.stat_stack_list[index][0]
 
     def get_buffer_values_min(self, index):
-        print(f"self.stat_stack_list[index]:{self.stat_stack_list[index]}")
         return self.stat_stack_list[index][1]
 
     def flush_stat_stack(self):
@@ -151,8 +150,7 @@ class DataWriter:
             return []
         result = [
             [
-                x.cpu().detach().numpy().tolist() if hasattr(x, "cpu") else
-                x.asnumpy().tolist() if hasattr(x, "asnumpy") else x
+                x.item() if hasattr(x, "item") else x
                 for x in stat_values
             ]
             for stat_values in self.stat_stack_list
@@ -163,11 +161,9 @@ class DataWriter:
     def write_json(self):
         # 在写 JSON 前，统一获取统计值
         stat_result = self.flush_stat_stack()
-        print(f"before:{self.cache_data}")
         # 遍历 cache_data，将占位符替换为最终统计值
         if stat_result:
             self._replace_stat_placeholders(self.cache_data, stat_result)
-        print(f"after:{self.cache_data}")
         if self.cache_data:
             self.write_data_json(self.dump_file_path)
         if self.cache_stack:
