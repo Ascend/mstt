@@ -25,7 +25,6 @@ import * as tf_graph_util from '../tf_graph_common/util';
 import * as tf_graph_node from '../tf_graph_common/node';
 import { DATA_LOAD_TIME, DATA_NOTICE_TIME } from '../tf_graph_common/common';
 import * as tf_graph_controls from '../tf_graph_controls/tf-graph-controls';
-import { error } from 'console';
 
 interface GraphRunTag {
   run: string;
@@ -288,9 +287,7 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
       case tf_graph_common.SelectionType.OP_GRAPH:
       case tf_graph_common.SelectionType.CONCEPTUAL_GRAPH: {
         // Clear stats about the previous graph.
-        (function (): void {
-          this._setOutStats(null);
-        }).bind(this)();
+        this.set('outStats', null)
         const params = new URLSearchParams();
         params.set('run', run);
         params.set('conceptual', String(selectionType === tf_graph_common.SelectionType.CONCEPTUAL_GRAPH));
@@ -323,9 +320,9 @@ class TfGraphDashboardLoader extends LegacyElementMixin(PolymerElement) {
     });
     let tracker = tf_graph_util.getTracker(this);
     tf_graph_parser.fetchAndParseMetadata(path, tracker).then(
-      function (stats): void {
-        this._setOutStats(stats);
-      }.bind(this),
+      (stats) => {
+        this.set('outStats', stats)
+      }
     );
   }
 
