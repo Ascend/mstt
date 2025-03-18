@@ -57,10 +57,6 @@
        ```
        pip install tb-graph_ascend_{version}-py3-none-any.whl
        ```
- 3. 版本信息
-发布日期 2025.3.6 
-版本号 1.0.0 
-
 
 ### 解析数据说明
 
