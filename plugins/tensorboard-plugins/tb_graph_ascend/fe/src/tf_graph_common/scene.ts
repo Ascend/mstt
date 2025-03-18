@@ -135,7 +135,7 @@ export function fit(svg, zoomG, d3zoom, callback): void {
  * @return True if the graph had to be panned to display the
  *            provided node.
  */
-export function panToNode(nodeName: String, svg, zoomG, d3zoom): boolean {
+export function panToNode(nodeName: string, svg, zoomG, d3zoom): boolean {
   const node = <SVGAElement>d3.select(svg).select(`[data-name="${nodeName}"]`).node();
   if (!node) {
     console.warn(`panToNode failed for node name "${nodeName}"`);
