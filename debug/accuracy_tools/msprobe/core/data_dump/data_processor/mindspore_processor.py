@@ -46,7 +46,6 @@ class MindsporeDataProcessor(BaseDataProcessor):
         self._async_dump_cache = {}
         self.api_register = get_api_register()
 
-
     @staticmethod
     def get_md5_for_tensor(x):
         x = convert_bf16_to_fp32(x)

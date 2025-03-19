@@ -19,7 +19,7 @@ import copy
 import numpy as np
 
 from msprobe.core.common.const import Const, FileCheckConst
-from msprobe.core.common.file_utils import change_mode, FileOpen, save_json, load_json
+from msprobe.core.common.file_utils import change_mode, FileOpen, save_json, load_json, recursion_depth_decorator
 from msprobe.core.common.log import logger
 from msprobe.core.common.exceptions import MsprobeException
 
@@ -54,6 +54,44 @@ class DataWriter:
         is_new_file = not is_exists
         if is_new_file:
             change_mode(file_path, FileCheckConst.DATA_FILE_AUTHORITY)
+
+    @recursion_depth_decorator("JsonWriter: DataWriter._replace_stat_placeholders")
+    def _replace_stat_placeholders(self, data, stat_result):
+        if isinstance(data, dict):
+            keys = list(data.keys())  # 获取当前所有键
+            for key in keys:  # 避免遍历时修改字典
+                value = data[key]
+                if key == "tensor_stat_index" and isinstance(value, int):
+                    idx = value
+                    stat_values = stat_result[idx] if idx < len(stat_result) else [None] * 4
+
+                    # 构建新字段并删除旧键
+                    new_entries = {
+                        "type": data["type"],
+                        "dtype": data["dtype"],
+                        "shape": data["shape"],
+                        "Max": stat_values[0],
+                        "Min": stat_values[1],
+                        "Mean": stat_values[2],
+                        "Norm": stat_values[3]
+                    }
+                    del data[key]
+
+                    # 重构字典顺序
+                    updated_dict = {}
+                    # 先插入统计字段
+                    updated_dict.update(new_entries)
+                    # 保留原字典其他字段（排除已删除的tensor_stat_index）
+                    for k in data:
+                        if k not in new_entries:
+                            updated_dict[k] = data[k]
+                    data.clear()
+                    data.update(updated_dict)
+                else:
+                    self._replace_stat_placeholders(value, stat_result)
+        elif isinstance(data, (list, tuple)):
+            for item in data:
+                self._replace_stat_placeholders(item, stat_result)
 
     def reset_cache(self):
         self.cache_data = {}
@@ -173,39 +211,3 @@ class DataWriter:
         if self.cache_debug:
             self.write_debug_info_json(self.debug_file_path)
 
-    def _replace_stat_placeholders(self, data, stat_result):
-        if isinstance(data, dict):
-            keys = list(data.keys())  # 获取当前所有键
-            for key in keys:  # 避免遍历时修改字典
-                value = data[key]
-                if key == "tensor_stat_index" and isinstance(value, int):
-                    idx = value
-                    stat_values = stat_result[idx] if idx < len(stat_result) else [None] * 4
-
-                    # 构建新字段并删除旧键
-                    new_entries = {
-                        "type": data["type"],
-                        "dtype": data["dtype"],
-                        "shape": data["shape"],
-                        "Max": stat_values[0],
-                        "Min": stat_values[1],
-                        "Mean": stat_values[2],
-                        "Norm": stat_values[3]
-                    }
-                    del data[key]
-
-                    # 重构字典顺序
-                    updated_dict = {}
-                    # 先插入统计字段
-                    updated_dict.update(new_entries)
-                    # 保留原字典其他字段（排除已删除的tensor_stat_index）
-                    for k in data:
-                        if k not in new_entries:
-                            updated_dict[k] = data[k]
-                    data.clear()
-                    data.update(updated_dict)
-                else:
-                    self._replace_stat_placeholders(value, stat_result)
-        elif isinstance(data, list):
-            for item in data:
-                self._replace_stat_placeholders(item, stat_result)
