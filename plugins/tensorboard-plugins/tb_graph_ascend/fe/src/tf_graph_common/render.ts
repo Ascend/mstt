@@ -40,21 +40,21 @@ import { Hierarchy } from './hierarchy';
 import { NodeOpType } from './proto';
 
 const NODE_LINE_FEED_NUMBER = 5;
-export type EdgeData = {
+export interface EdgeData {
   v: string;
   w: string;
   id: number;
   label: RenderMetaedgeInfo;
-};
+}
 
-export type Point = {
+export interface Point {
   x: number;
   y: number;
-};
+}
 /**
  * Color parameters for op nodes.
  */
-export let OpNodeColors = {
+export const OpNodeColors = {
   DEFAULT_FILL: '#ffffff',
   DEFAULT_STROKE: '#b2b2b2',
 };
@@ -62,7 +62,7 @@ export let OpNodeColors = {
  * Color parameters for node encoding.
  * @type {Object}
  */
-export let MetanodeColors = {
+export const MetanodeColors = {
   /**
    * Default fill and stroke to use when no other information is available.
    */
@@ -79,14 +79,14 @@ export let MetanodeColors = {
    * Standard hue values for node color palette.
    */
   HUES: [220, 100, 180, 40, 20, 340, 260, 300, 140, 60],
-  STRUCTURE_PALETTE(id: number, lightened?: boolean) {
+  STRUCTURE_PALETTE(id: number, lightened?: boolean): string {
     // The code below is a flexible way to computationally create a set
     // of colors that go well together.
     let hues = MetanodeColors.HUES;
     let n = hues.length;
     let hue = hues[id % n];
     let m = Math.sin((hue * Math.PI) / 360);
-    let sat = lightened ? 30 : 90 - 60 * m;
+    let sat = lightened ? 30 : 90 - (60 * m);
     let light = lightened ? 95 : 80;
     return d3.hsl(hue, 0.01 * sat, 0.01 * light).toString();
   },
@@ -102,7 +102,7 @@ export let MetanodeColors = {
 /**
  * Color parameters for op nodes.
  */
-export let SeriesNodeColors = {
+export const SeriesNodeColors = {
   DEFAULT_FILL: 'white',
   DEFAULT_STROKE: '#b2b2b2',
 };
@@ -198,7 +198,7 @@ const PARAMS = {
  * __function_library__foo_deadb00f_42.
  */
 const nodeDisplayNameRegex = new RegExp(
-  '^(?:' + tf_graph.FUNCTION_LIBRARY_NODE_PREFIX + ')?(\\w+)_[a-z0-9]{8}(?:_\\d+)?$',
+  `^(?:'${tf_graph.FUNCTION_LIBRARY_NODE_PREFIX}')?(\\w+)_[a-z0-9]{8}(?:_\\d+)?$`,
 );
 // 同时包含npu侧和标杆侧的图渲染信息
 export interface MergedRenderGraphInfo {
@@ -211,18 +211,20 @@ export interface MergedRenderGraphInfo {
  */
 export class RenderGraphInfo {
   hierarchy: Hierarchy;
+  renderedOpNames: string[];
+  /** Scale for the thickness of edges when there is no shape information. */
+  edgeWidthSizedBasedScale: d3.ScaleLinear<number, number> | d3.ScalePower<number, number>;
+  root: RenderGroupNodeInfo;
+  traceInputs: boolean;
   private index: {
     [nodeName: string]: RenderNodeInfo;
   };
-  renderedOpNames: string[];
   private toRenderEdgeObjs: {
     v: string;
     w: string;
     id: number;
     edge: tf_graph.Metaedge;
   }[];
-  /** Scale for the thickness of edges when there is no shape information. */
-  edgeWidthSizedBasedScale: d3.ScaleLinear<number, number> | d3.ScalePower<number, number>;
   // Since the rendering information for each node is constructed lazily,
   // upon node's expansion by the user, we keep a map between the node's name
   // and whether the rendering information was already constructed for that
@@ -230,8 +232,6 @@ export class RenderGraphInfo {
   private hasSubhierarchy: {
     [nodeName: string]: boolean;
   };
-  root: RenderGroupNodeInfo;
-  traceInputs: boolean;
   constructor(hierarchy: Hierarchy) {
     this.hierarchy = hierarchy;
     this.index = {};
@@ -248,32 +248,36 @@ export class RenderGraphInfo {
     this.traceInputs = false;
     this.edgeWidthSizedBasedScale = EDGE_WIDTH_SIZE_BASED_SCALE;
   }
+
   /**
    * Get index.
    */
-  getIndex() {
+  getIndex(): { [nodeName: string]: RenderNodeInfo } {
     return this.index;
   }
+
   /**
    * Get a previously created RenderNodeInfo by its node name.
    */
   getRenderNodeByName(nodeName: string): RenderNodeInfo {
     return this.index[nodeName];
   }
+
   /**
    * Get the underlying node in the hierarchical graph by its name.
    */
   getNodeByName(nodeName: string): Node {
     return this.hierarchy.node(nodeName);
   }
+
   /**
    * Get a previously created RenderNodeInfo for the specified node name,
    * or create one if it hasn't been created yet.
    */
-  getOrCreateRenderNodeByName(nodeName: string): RenderNodeInfo {
+  getOrCreateRenderNodeByName(nodeName: string): RenderNodeInfo | null {
     // Polymer may invoke this with null.
     if (!nodeName) {
-      return null!;
+      return null;
     }
     if (nodeName in this.index) {
       return this.index[nodeName];
@@ -283,7 +287,7 @@ export class RenderGraphInfo {
     // when a graph is reloaded while the infocard points to a node not visible
     // at the top-level.
     if (!node) {
-      return null!;
+      return null;
     }
     let renderInfo = node.isGroupNode
       ? new RenderGroupNodeInfo(<GroupNode>node, this.hierarchy.graphOptions)
@@ -292,6 +296,7 @@ export class RenderGraphInfo {
     this.renderedOpNames.push(nodeName);
     return this.index[nodeName];
   }
+
   /**
    * Return the nearest ancestor node, including itself, that is visible
    * in the visualization. This method is used so that we can select
@@ -319,7 +324,7 @@ export class RenderGraphInfo {
     // is also its hierarchical parent. In this case, we want to return the
     // embedded node name, as it is also displayed if its parent has been
     // displayed.
-    if (i == path.length - 2) {
+    if (i === path.length - 2) {
       let nextName = path[i + 1];
       if (renderNode?.inAnnotations.nodeNames[nextName]) {
         return nextName;
@@ -330,15 +335,16 @@ export class RenderGraphInfo {
     }
     return nodeName;
   }
-  // TODO: Delete this an any code it touches (all deprecated).
+
   setDepth(depth: number): void {
-    setGroupNodeDepth(this.root, +depth);
+    setGroupNodeDepth(this.root, Number(depth));
   }
+
   /**
    * Returns true if the renderNode is an isolated node within its parent node.
    */
   isNodeAuxiliary(renderNode: RenderNodeInfo): boolean {
-    let parentNode = <RenderGroupNodeInfo>this.getRenderNodeByName(renderNode.node.parentNode.name);
+    let parentNode = this.getRenderNodeByName(renderNode.node.parentNode.name) as RenderGroupNodeInfo;
     let found = _.find(parentNode.isolatedInExtract, (node) => {
       return node.node.name === renderNode.node.name;
     });
@@ -350,6 +356,7 @@ export class RenderGraphInfo {
     });
     return !!found;
   }
+
   /**
    * Returns a list of ops that have been rendered so far for this graph. More
    * ops may later be rendered if the user expands nodes for instance. The list
@@ -358,67 +365,7 @@ export class RenderGraphInfo {
   getNamesOfRenderedOps(): string[] {
     return this.renderedOpNames;
   }
-  /**
-   * Clones an op node and adds it to a metagraph. Does nothing if an op node
-   * with the same new name has already been created within the metagraph. This
-   * method is used when duplicating a library function to be injected within a
-   * metanode representing a function call.
-   * @param parentMetanode The parent metanode on which to add the new node.
-   * @param node The op node to clone.
-   * @param newPrefix The prefix string to use in lieu of the one that merely
-   *     indicates that the metanode represents a function defined in the
-   *     library. This prefix should reflect graph hierarchy.
-   * @return The newly created op node (the clone of the original).
-   */
-  private cloneAndAddFunctionOpNode(
-    parentMetanode: Metanode,
-    libraryFunctionNodeName: string,
-    node: OpNode,
-    newPrefix: string,
-  ): OpNode {
-    const newName = node.name.replace(libraryFunctionNodeName, newPrefix);
-    let newOpNode = parentMetanode.metagraph.node(newName) as any;
-    if (newOpNode) {
-      // This node had already been created and added to the graph.
-      return newOpNode;
-    }
-    // Create a new op node.
-    newOpNode = new OpNodeImpl({
-      name: newName,
-      input: [],
-      op: node.op,
-      input_data: _.cloneDeep(node.inputData),
-      output_data: _.cloneDeep(node.outputData),
-      stack_info: _.cloneDeep(node.stackData),
-      suggestions: _.cloneDeep(node.suggestions),
-      isLeaf: false,
-      attr: _.cloneDeep(node.attr),
-      node_type: NodeOpType.DEFAULT,
-      matched_node_link: _.cloneDeep(node.matchedNodeLink),
-    });
-    // Update various properties.
-    newOpNode.cardinality = node.cardinality;
-    newOpNode.include = node.include;
-    newOpNode.outputShapes = _.cloneDeep(node.outputShapes);
-    // Update the inputs of the new node to reflect the new path.
-    newOpNode.inputs = node.inputs.map((normalizedInput) => {
-      const newNormalizedInput = _.clone(normalizedInput);
-      newNormalizedInput.name = normalizedInput.name.replace(libraryFunctionNodeName, newPrefix);
-      return newNormalizedInput;
-    });
-    // Add the new op node to the hierarchy and metagraph. Also add it to its
-    // parent metanode.
-    newOpNode.parentNode = parentMetanode;
-    parentMetanode.metagraph.setNode(newOpNode.name, newOpNode);
-    this.hierarchy.setNode(newOpNode.name, newOpNode);
-    // Update embeddings.
-    const updateEmbeddingOpNode = (embeddingNode) => {
-      return this.cloneAndAddFunctionOpNode(parentMetanode, libraryFunctionNodeName, embeddingNode, newPrefix);
-    };
-    newOpNode.inEmbeddings = node.inEmbeddings.map(updateEmbeddingOpNode);
-    newOpNode.outEmbeddings = node.outEmbeddings.map(updateEmbeddingOpNode);
-    return newOpNode;
-  }
+
   buildSubhierarchy(nodeName: string, subGraph: tf_graph.SlimGraph | undefined = undefined): void {
     // Terminate if the rendering hierarchy was already constructed
     // for this node.
@@ -430,12 +377,8 @@ export class RenderGraphInfo {
     this.hasSubhierarchy[nodeName] = true;
     let renderNodeInfo = this.index[nodeName];
     // If it is not a meta node or a series node, don't do anything.
-    if (
-      renderNodeInfo.node.type !== NodeType.META &&
-      renderNodeInfo.node.type !== NodeType.MULTI_COLLECTION &&
-      renderNodeInfo.node.type !== NodeType.API_LIST &&
-      renderNodeInfo.node.type !== NodeType.SERIES
-    ) {
+    const excludedTypes = [NodeType.META, NodeType.MULTI_COLLECTION, NodeType.API_LIST, NodeType.SERIES];
+    if (!excludedTypes.includes(renderNodeInfo.node.type)) {
       return;
     }
     // At this point we know the rendering information is about a group node.
@@ -461,16 +404,28 @@ export class RenderGraphInfo {
       }
       if (!childNode.isGroupNode) {
         _.each((<OpNode>childNode).inEmbeddings, (embedding) => {
-          let renderMetaedgeInfo = new RenderMetaedgeInfo(null!);
-          let renderNodeInfo = new RenderNodeInfo(embedding);
-          addInAnnotation(childRenderInfo, embedding, renderNodeInfo, renderMetaedgeInfo, AnnotationType.CONSTANT);
-          this.index[embedding.name] = renderNodeInfo;
+          let renderMetaedgeInfo = new RenderMetaedgeInfo(null);
+          let renderNodeData = new RenderNodeInfo(embedding);
+          addInAnnotation(
+            childRenderInfo as RenderNodeInfo,
+            embedding,
+            renderNodeData,
+            renderMetaedgeInfo,
+            AnnotationType.CONSTANT,
+          );
+          this.index[embedding.name] = renderNodeData;
         });
         _.each((<OpNode>childNode).outEmbeddings, (embedding) => {
-          let renderMetaedgeInfo = new RenderMetaedgeInfo(null!);
-          let renderNodeInfo = new RenderNodeInfo(embedding);
-          addOutAnnotation(childRenderInfo, embedding, renderNodeInfo, renderMetaedgeInfo, AnnotationType.SUMMARY);
-          this.index[embedding.name] = renderNodeInfo;
+          let renderMetaedgeInfo = new RenderMetaedgeInfo(null);
+          let renderNodeData = new RenderNodeInfo(embedding);
+          addOutAnnotation(
+            childRenderInfo as RenderNodeInfo,
+            embedding,
+            renderNodeData,
+            renderMetaedgeInfo,
+            AnnotationType.SUMMARY,
+          );
+          this.index[embedding.name] = renderNodeData;
         });
       }
     });
@@ -507,9 +462,8 @@ export class RenderGraphInfo {
     if (!parentNode) {
       return;
     }
-    let parentNodeInfo = <RenderGroupNodeInfo>this.index[parentNode.name];
     // Utility function for computing the name of a bridge node.
-    let getBridgeNodeName = (inbound, ...rest) => rest.concat([inbound ? 'IN' : 'OUT']).join('~~');
+    let getBridgeNodeName = (inbound, ...rest): string => rest.concat([inbound ? 'IN' : 'OUT']).join('~~');
     if (subGraph) {
       const subNodes = Object.keys(subGraph.metaNodes).concat(Object.keys(subGraph.nodes));
       renderNodeInfo.node.cardinality += subNodes.length;
@@ -534,7 +488,7 @@ export class RenderGraphInfo {
             _.each(edgeObj.baseEdgeList, (baseEdge) => {
               let name = inbound ? baseEdge.v : baseEdge.w;
               if (baseEdge.attr) {
-                baseEdge.attr['_path'] = name;
+                baseEdge.attr._path = name;
               } else {
                 baseEdge.attr = { _path: name };
               }
@@ -561,19 +515,19 @@ export class RenderGraphInfo {
         {
           [nodeName: string]: number;
         }
-        >{},
+      >{},
       // Counts of edges going OUT from other nodes by name (coming into self).
       out: <
         {
           [nodeName: string]: number;
         }
-        >{},
+      >{},
       // Counts of all control edges involving other nodes by name.
       control: <
         {
           [nodeName: string]: number;
         }
-        >{},
+      >{},
     };
     _.each(bridgegraph.edges(), (e) => {
       // An edge is inbound if its destination node is in the metagraph.
@@ -588,196 +542,6 @@ export class RenderGraphInfo {
         otherCounts.in[otherName] = (otherCounts.in[otherName] || 0) + 1;
       }
     });
-    // Add annotations and edges for bridgegraph relationships.
-    let hierarchyNodeMap = this.hierarchy.getNodeMap();
-    // _.each(bridgegraph.edges(), (bridgeEdgeObj) => {
-    //   let bridgeMetaedge = bridgegraph.edge(bridgeEdgeObj);
-    //   // Determine whether this bridge edge is incoming by checking the
-    //   // metagraph for a node that matches the destination end.
-    //   let inbound = !!metagraph.node(bridgeEdgeObj.w);
-    //   // Based on the direction of the edge, one endpoint will be an immediate
-    //   // child of this renderNodeInfo, and the other endpoint will be a sibling
-    //   // of the parent (or an ancestor further up).
-    //   let [childName, otherName] = inbound
-    //     ? [bridgeEdgeObj.w, bridgeEdgeObj.v]
-    //     : [bridgeEdgeObj.v, bridgeEdgeObj.w];
-    //   let childRenderInfo = this.index[childName];
-    //   let otherRenderInfo = this.index[otherName];
-    //   let otherNode = otherRenderInfo
-    //     ? otherRenderInfo.node
-    //     : hierarchyNodeMap[otherName];
-    //   // Determine whether this edge is a control edge between nodes where
-    //   // either node is high-degree with respect to control edges. This will
-    //   // be a signal to show it as an annotation instead of a bridge edge.
-    //   let isHighDegreeControlEdge =
-    //     !bridgeMetaedge.numRegularEdges &&
-    //     otherCounts.control[otherName] > PARAMS.maxControlDegree;
-    //   let [, childAnnotations] = inbound
-    //     ? [renderNodeInfo.inAnnotations, childRenderInfo.inAnnotations]
-    //     : [renderNodeInfo.outAnnotations, childRenderInfo.outAnnotations];
-    //   // Don't render a bridge path if the other node has in or out degree above
-    //   // a threshold, lest bridge paths emanating out of a metagraph crowd up,
-    //   // as was the case for the Fatcat LSTM lstm_1 > lstm_1 metagraph.
-    //   let otherDegreeCount = (inbound ? otherCounts.out : otherCounts.in)[
-    //     otherName
-    //   ];
-    //   let isOtherHighDegree = otherDegreeCount > PARAMS.maxBridgePathDegree;
-    //   // The adjoining render metaedge info from the parent's coreGraph, if any.
-    //   // It will either be a Metaedge involving this node directly, if it
-    //   // previously came from a metagraph, or it'll be a Metaedge involving
-    //   // a previously created bridge node standing in for the other node.
-    //   let adjoiningMetaedge: RenderMetaedgeInfo | null = null;
-    //   // We can only hope to render a bridge path if:
-    //   //  - bridgegraph paths are enabled,
-    //   //  - the other node is not too high-degree,
-    //   //  - the child is in the core (not extracted for being high-degree), and
-    //   //  - there's a path (in the traversal sense) between child and other.
-    //   let canDrawBridgePath = false;
-    //   if (
-    //     PARAMS.enableBridgegraph &&
-    //     !isOtherHighDegree &&
-    //     !isHighDegreeControlEdge &&
-    //     childRenderInfo.isInCore()
-    //   ) {
-    //     // Utility function for finding an adjoining metaedge.
-    //     let findAdjoiningMetaedge = (targetName) => {
-    //       let adjoiningEdgeObj = inbound
-    //         ? { v: targetName, w: nodeName, name: bridgeEdgeObj.name }
-    //         : { v: nodeName, w: targetName, name: bridgeEdgeObj.name };
-    //       return <RenderMetaedgeInfo>(
-    //         parentNodeInfo.coreGraph.edge(adjoiningEdgeObj)
-    //       );
-    //     };
-    //     adjoiningMetaedge = findAdjoiningMetaedge(otherName);
-    //     if (!adjoiningMetaedge) {
-    //       adjoiningMetaedge = findAdjoiningMetaedge(
-    //         getBridgeNodeName(inbound, otherName, parentNode.name)
-    //       );
-    //     }
-    //     canDrawBridgePath = !!adjoiningMetaedge;
-    //   }
-    //   // Although dataflow edges are acyclic, control dependency edges may
-    //   // actually point 'backwards' in the graph. If this bridgeMetaedge is
-    //   // a control dependency, we need to determine whether it's backwards
-    //   // pointing so that we render it appropriately.
-    //   //
-    //   // For instance, say we're rendering a graph with nodes named A/B and Z/Y,
-    //   // and we're currently rendering the bridgegraph for A. Further, let's say
-    //   // that there was an original BaseEdge from A/B->Z/Y and a CONTROL EDGE
-    //   // from Z/Y=>A/B.
-    //   //
-    //   //     +----------------+
-    //   //     | A              |
-    //   //     |  +-----+       |         +------+
-    //   //     |  | B   |>----->|>------->| Z    |
-    //   //     |  |     |       |         |      |
-    //   //     |  |     |   *   |         |      |
-    //   //     |  |     |<=====<|<=======<|      |
-    //   //     |  +-----+       |         +------+
-    //   //     +----------------+
-    //   //
-    //   // When we render the subhierarchy for Metanode A, we'll come across a
-    //   // control-only Metaedge in the bridgegraph from Z=>A/B (*). The question
-    //   // is whether this edge is backwards.
-    //   //
-    //   // To answer that question, we follow the chain of adjoining metaedges
-    //   // until we reach the topmost one. In this case, that's the control-only
-    //   // Metaedge Z=>A in the ROOT's metagraph. We determine that this edge
-    //   // is backwards by looking at the topological ordering of ROOT's metagraph
-    //   // (which ignores control edges) and seeing that Z comes AFTER A.
-    //   //
-    //   // The property of being backwards is independent of whether the edge
-    //   // is inbound or outbound. In the preceding example, if we were building
-    //   // the subhierarchy for Z, we'd find bridge edge Z/Y=>A, walk to its
-    //   // topmost adjoining metaedge Z=>A and discover that it's backwards.
-    //   let backwards = false;
-    //   if (adjoiningMetaedge && !bridgeMetaedge.numRegularEdges) {
-    //     // Find the top-most adjoining render metaedge information, and the
-    //     // GroupNode whose metagraph must contain the associated metaedge.
-    //     let topAdjoiningMetaedge = adjoiningMetaedge;
-    //     let topGroupNode = parentNodeInfo.node;
-    //     while (topAdjoiningMetaedge.adjoiningMetaedge) {
-    //       topAdjoiningMetaedge = topAdjoiningMetaedge.adjoiningMetaedge;
-    //       topGroupNode = <GroupNode>topGroupNode.parentNode;
-    //     }
-    //     // Check against the topological ordering for the top node. The current
-    //     // bridge metaedge we're evaluating is backwards if its source comes
-    //     // after its destination.
-    //     let ordering = this.hierarchy.getTopologicalOrdering(topGroupNode.name);
-    //     let e = topAdjoiningMetaedge.metaedge;
-    //     backwards = ordering[e.v!] > ordering[e.w!];
-    //   }
-    //   // Render backwards control edges as annotations.
-    //   canDrawBridgePath = canDrawBridgePath && !backwards;
-    //   // If we can't make a bridge path for any reason, then we add an
-    //   // annotation instead.
-    //   if (!canDrawBridgePath) {
-    //     childAnnotations.push(
-    //       new Annotation(
-    //         otherNode,
-    //         otherRenderInfo,
-    //         new RenderMetaedgeInfo(bridgeMetaedge as any),
-    //         AnnotationType.SHORTCUT,
-    //         inbound
-    //       )
-    //     );
-    //     return;
-    //   }
-    //   // At this point, all conditions have been met for drawing a bridge path.
-    //   // Find or create the IN/OUT node representing otherNode.
-    //   let bridgeContainerName = getBridgeNodeName(inbound, nodeName);
-    //   let bridgeNodeName = getBridgeNodeName(inbound, otherName, nodeName);
-    //   let bridgeNodeRenderInfo = coreGraph.node(bridgeNodeName);
-    //   if (!bridgeNodeRenderInfo) {
-    //     // Find or create the directional container for the bridge node.
-    //     let bridgeContainerInfo = coreGraph.node(bridgeContainerName);
-    //     if (!bridgeContainerInfo) {
-    //       let bridgeContainerNode: BridgeNode = {
-    //         // Important node properties.
-    //         name: bridgeContainerName,
-    //         type: NodeType.BRIDGE,
-    //         // Unused node properties.
-    //         isGroupNode: false,
-    //         cardinality: 0,
-    //         parentNode: null!,
-    //         stats: null!,
-    //         include: InclusionType.UNSPECIFIED,
-    //         // BridgeNode properties.
-    //         inbound: inbound,
-    //         nodeAttributes: {},
-    //       };
-    //       bridgeContainerInfo = new RenderNodeInfo(bridgeContainerNode);
-    //       this.index[bridgeContainerName] = bridgeContainerInfo as any;
-    //       coreGraph.setNode(bridgeContainerName, bridgeContainerInfo);
-    //     }
-    //     let bridgeNode: BridgeNode = {
-    //       // Important node properties.
-    //       name: bridgeNodeName,
-    //       type: NodeType.BRIDGE,
-    //       // Unimportant node properties.
-    //       isGroupNode: false,
-    //       cardinality: 1,
-    //       parentNode: null!,
-    //       stats: null!,
-    //       include: InclusionType.UNSPECIFIED,
-    //       // BridgeNode properties.
-    //       inbound: inbound,
-    //       nodeAttributes: {},
-    //     };
-    //     bridgeNodeRenderInfo = new RenderNodeInfo(bridgeNode);
-    //     this.index[bridgeNodeName] = bridgeNodeRenderInfo as any;
-    //     coreGraph.setNode(bridgeNodeName, bridgeNodeRenderInfo);
-    //     // Set bridgeNode to be a graphlib child of the container node.
-    //     coreGraph.setParent(bridgeNodeName, bridgeContainerName);
-    //     bridgeContainerInfo.node.cardinality++;
-    //   }
-    //   // Create and add a bridge render metaedge.
-    //   let bridgeRenderMetaedge = new RenderMetaedgeInfo(bridgeMetaedge as any);
-    //   bridgeRenderMetaedge.adjoiningMetaedge = adjoiningMetaedge!;
-    //   inbound
-    //     ? coreGraph.setEdge(bridgeNodeName, childName, bridgeRenderMetaedge, bridgeEdgeObj.name)
-    //     : coreGraph.setEdge(childName, bridgeNodeName, bridgeRenderMetaedge, bridgeEdgeObj.name);
-    // }); // End _.each(bridgegraph.edges).
     // For each bridge container (IN and/or OUT), add structural edges between
     // terminal nodes and that container. A terminal node is one which has no
     // non-bridge edges in the direction of the container.
@@ -851,8 +615,8 @@ export class RenderGraphInfo {
           return;
         }
         let isTerminal = inbound
-          ? !coreGraph.predecessors(childName)?.length!
-          : !coreGraph.successors(childName)?.length!;
+          ? !coreGraph.predecessors(childName)?.length
+          : !coreGraph.successors(childName)?.length;
         if (!isTerminal) {
           return;
         }
@@ -871,8 +635,7 @@ export class RenderGraphInfo {
             // Unimportant Node properties.
             isGroupNode: false,
             cardinality: 1,
-            parentNode: null!,
-            stats: null!,
+            parentNode: null,
             include: InclusionType.UNSPECIFIED,
             // BridgeNode properties.
             inbound: inbound,
@@ -889,7 +652,7 @@ export class RenderGraphInfo {
           coreGraph.setParent(structuralNodeName, bridgeContainerName);
         }
         // Create the structural Metaedge and insert it.
-        let structuralMetaedgeInfo = new RenderMetaedgeInfo(null!);
+        let structuralMetaedgeInfo = new RenderMetaedgeInfo(null);
         structuralMetaedgeInfo.structural = true;
         structuralMetaedgeInfo.weight--; // Reduce weight for dagre layout.
         inbound
@@ -898,8 +661,71 @@ export class RenderGraphInfo {
       });
     });
   }
+
   checkSubhierarchy(nodeName: string): boolean {
     return nodeName in this.hasSubhierarchy;
+  }
+
+  /**
+   * Clones an op node and adds it to a metagraph. Does nothing if an op node
+   * with the same new name has already been created within the metagraph. This
+   * method is used when duplicating a library function to be injected within a
+   * metanode representing a function call.
+   * @param parentMetanode The parent metanode on which to add the new node.
+   * @param node The op node to clone.
+   * @param newPrefix The prefix string to use in lieu of the one that merely
+   *     indicates that the metanode represents a function defined in the
+   *     library. This prefix should reflect graph hierarchy.
+   * @return The newly created op node (the clone of the original).
+   */
+  private cloneAndAddFunctionOpNode(
+    parentMetanode: Metanode,
+    libraryFunctionNodeName: string,
+    node: OpNode,
+    newPrefix: string,
+  ): OpNode {
+    const newName = node.name.replace(libraryFunctionNodeName, newPrefix);
+    let newOpNode = parentMetanode.metagraph.node(newName) as any;
+    if (newOpNode) {
+      // This node had already been created and added to the graph.
+      return newOpNode;
+    }
+    // Create a new op node.
+    newOpNode = new OpNodeImpl({
+      name: newName,
+      input: [],
+      op: node.op,
+      input_data: _.cloneDeep(node.inputData),
+      output_data: _.cloneDeep(node.outputData),
+      stack_info: _.cloneDeep(node.stackData),
+      suggestions: _.cloneDeep(node.suggestions),
+      isLeaf: false,
+      attr: _.cloneDeep(node.attr),
+      node_type: NodeOpType.DEFAULT,
+      matched_node_link: _.cloneDeep(node.matchedNodeLink),
+    });
+    // Update various properties.
+    newOpNode.cardinality = node.cardinality;
+    newOpNode.include = node.include;
+    newOpNode.outputShapes = _.cloneDeep(node.outputShapes);
+    // Update the inputs of the new node to reflect the new path.
+    newOpNode.inputs = node.inputs.map((normalizedInput) => {
+      const newNormalizedInput = _.clone(normalizedInput);
+      newNormalizedInput.name = normalizedInput.name.replace(libraryFunctionNodeName, newPrefix);
+      return newNormalizedInput;
+    });
+    // Add the new op node to the hierarchy and metagraph. Also add it to its
+    // parent metanode.
+    newOpNode.parentNode = parentMetanode;
+    parentMetanode.metagraph.setNode(newOpNode.name, newOpNode);
+    this.hierarchy.setNode(newOpNode.name, newOpNode);
+    // Update embeddings.
+    const updateEmbeddingOpNode = (embeddingNode): OpNode => {
+      return this.cloneAndAddFunctionOpNode(parentMetanode, libraryFunctionNodeName, embeddingNode, newPrefix);
+    };
+    newOpNode.inEmbeddings = node.inEmbeddings.map(updateEmbeddingOpNode);
+    newOpNode.outEmbeddings = node.outEmbeddings.map(updateEmbeddingOpNode);
+    return newOpNode;
   }
 }
 /**
@@ -913,7 +739,7 @@ export class RenderGraphInfo {
 export class Annotation {
   node: Node;
   renderNodeInfo: RenderNodeInfo;
-  renderMetaedgeInfo: RenderMetaedgeInfo;
+  renderMetaedgeInfo: RenderMetaedgeInfo | null;
   annotationType: AnnotationType;
   /**
    * Center position of annotation relative to the host
@@ -948,6 +774,7 @@ export class Annotation {
     dx: number;
     dy: number;
   }[];
+
   /**
    * Creates a new Annotation.
    *
@@ -965,7 +792,7 @@ export class Annotation {
   constructor(
     node: Node,
     renderNodeInfo: RenderNodeInfo,
-    renderMetaedgeInfo: RenderMetaedgeInfo,
+    renderMetaedgeInfo: RenderMetaedgeInfo | null,
     type: AnnotationType,
     isIn: boolean,
   ) {
@@ -980,19 +807,19 @@ export class Annotation {
     this.height = 0;
     // Properties needed for generating an ID for the edge's path element if
     // this annotation is associated with a metaedge.
-    if (renderMetaedgeInfo && renderMetaedgeInfo.metaedge) {
-      this.v = renderMetaedgeInfo.metaedge.v!;
-      this.w = renderMetaedgeInfo.metaedge.w!;
+    if (renderMetaedgeInfo?.metaedge) {
+      this.v = renderMetaedgeInfo.metaedge.v ?? '';
+      this.w = renderMetaedgeInfo.metaedge.w ?? '';
     }
     this.isIn = isIn;
     this.points = [];
   }
 }
 export enum AnnotationType {
-  SHORTCUT,
-  CONSTANT,
-  SUMMARY,
-  ELLIPSIS,
+  SHORTCUT = 0,
+  CONSTANT = 1,
+  SUMMARY = 2,
+  ELLIPSIS = 3,
 }
 /**
  * Manages a list of annotations. Two will be used for each
@@ -1011,10 +838,12 @@ export class AnnotationList {
   nodeNames: {
     [nodeName: string]: boolean;
   };
+
   constructor() {
     this.list = [];
     this.nodeNames = {};
   }
+
   /**
    * Append an annotation to the list, or a stand-in ellipsis annotation instead
    * if this would make it too many.
@@ -1036,7 +865,7 @@ export class AnnotationList {
     }
     let ellipsisNode = new tf_graph.EllipsisNodeImpl(1);
     this.list.push(
-      new Annotation(ellipsisNode, new RenderNodeInfo(ellipsisNode), null!, AnnotationType.ELLIPSIS, annotation.isIn),
+      new Annotation(ellipsisNode, new RenderNodeInfo(ellipsisNode), null, AnnotationType.ELLIPSIS, annotation.isIn),
     );
   }
 }
@@ -1089,8 +918,6 @@ export class RenderNodeInfo {
    * This is only used when there are too many items in a series so we only
    * want to include top N ones.
    */
-  // TODO: Now that series rendering is non-recursive, remove this and
-  // all its uses from the code base.
   excluded: boolean;
   // --- Params used in drawing the bridge paths --- //
   /**
@@ -1182,7 +1009,10 @@ export class RenderNodeInfo {
       }
     }
 
-    if (node.type === (NodeType.META || NodeType.MULTI_COLLECTION || NodeType.API_LIST) && (node as Metanode).associatedFunction) {
+    if (
+      node.type === (NodeType.META || NodeType.MULTI_COLLECTION || NodeType.API_LIST) &&
+      (node as Metanode).associatedFunction
+    ) {
       // Function names are suffixed with a length-8 hexadecimal string
       // followed by an optional number. We remove that suffix because
       // the user did not generate that suffix. That suffix merely
@@ -1205,6 +1035,7 @@ export class RenderNodeInfo {
       }
     }
   }
+
   isInCore(): boolean {
     return !this.isInExtract && !this.isOutExtract && !this.isLibraryFunction;
   }
@@ -1219,14 +1050,14 @@ export class RenderMetaedgeInfo {
    * if any. This will be null for the edges which connect OpNodes to their
    * embeddings, for example.
    */
-  metaedge: Metaedge;
+  metaedge: Metaedge | null;
   /**
    * Reference to the adjoining RenderMetaedgeInfo from the parent's
    * coreGraph. This is used during layout to determine the point at which this
    * edge should touch the node's bounding box. This property will be null for
    * edges which terminate at a node on both ends (all non-bridge edges).
    */
-  adjoiningMetaedge: RenderMetaedgeInfo;
+  adjoiningMetaedge: RenderMetaedgeInfo | null;
   /**
    * Most of the time, a RenderMetaedgeInfo object represents a real
    * edge between nodes in the underlying graph structure. But sometimes, an
@@ -1260,9 +1091,9 @@ export class RenderMetaedgeInfo {
    * displaying run statistics.
    */
   isFadedOut: boolean;
-  constructor(metaedge: Metaedge) {
+  constructor(metaedge: Metaedge | null) {
     this.metaedge = metaedge;
-    this.adjoiningMetaedge = null!;
+    this.adjoiningMetaedge = null;
     this.structural = false;
     this.weight = 1;
     this.isFadedOut = false;
@@ -1288,7 +1119,7 @@ function addOutAnnotation(
   let annotation = new Annotation(successor, successorRenderInfo, edge, type, false);
   node.outAnnotations.push(annotation);
 }
-function setGraphDepth(graph: graphlib.Graph, depth: number) {
+function setGraphDepth(graph: graphlib.Graph, depth: number): void {
   _.each(graph.nodes(), (nodeName) => {
     let child = graph.node(nodeName);
     child.expanded = depth > 1; // set all child of depth 1 to collapsed
@@ -1300,6 +1131,7 @@ function setGraphDepth(graph: graphlib.Graph, depth: number) {
         case NodeType.SERIES:
           setGroupNodeDepth(<RenderGroupNodeInfo>child, depth - 1);
           break;
+        default:
         // Do nothing for leaf
       }
     }
@@ -1360,20 +1192,19 @@ function setGroupNodeDepth(renderInfo: RenderGroupNodeInfo, depth: number): void
  * @param v Source name.
  * @param w Sink name.
  */
-function createShortcut(graph: graphlib.Graph, v: string, w: string) {
+function createShortcut(graph: graphlib.Graph, v: string, w: string): void {
   let src = graph.node(v) as any;
   let sink = graph.node(w) as any;
   let edge = graph.edge(v, w) as any;
   // If either of the nodes is explicitly included in the main graph and
   // both nodes are in the main graph then do not create the shortcut
   // and instead keep the real edge.
-  if (
-    (src.node.include === InclusionType.INCLUDE || sink.node.include === InclusionType.INCLUDE) &&
-    src.node.include !== InclusionType.EXCLUDE &&
-    sink.node.include !== InclusionType.EXCLUDE
-  ) {
+  const isInclude = src.node.include === InclusionType.INCLUDE || sink.node.include === InclusionType.INCLUDE;
+  const isExclude = src.node.include === InclusionType.EXCLUDE || sink.node.include === InclusionType.EXCLUDE;
+  if (isInclude && !isExclude) {
     return;
   }
+
   // Add each annotation.
   addOutAnnotation(src, sink.node, sink, edge, AnnotationType.SHORTCUT);
   addInAnnotation(sink, src.node, src, edge, AnnotationType.SHORTCUT);
@@ -1387,7 +1218,7 @@ function createShortcut(graph: graphlib.Graph, v: string, w: string) {
  * If detachAllEdgesForHighDegree or forceDetach is true, extract all of its
  * edges. Otherwise, only extract all in-edges.
  */
-function makeOutExtract(renderNode: RenderGroupNodeInfo, n: string, forceDetach?: boolean) {
+function makeOutExtract(renderNode: RenderGroupNodeInfo, n: string, forceDetach?: boolean): void {
   let graph = renderNode.coreGraph;
   let child = graph.node(n) as any;
   child.isOutExtract = true;
@@ -1413,7 +1244,7 @@ function makeOutExtract(renderNode: RenderGroupNodeInfo, n: string, forceDetach?
  * If detachAllEdgesForHighDegree or forceDetach is true, extract all of its
  * edges. Otherwise, only remove all out-edges.
  */
-export function makeInExtract(renderNode: RenderGroupNodeInfo, n: string, forceDetach?: boolean) {
+export function makeInExtract(renderNode: RenderGroupNodeInfo, n: string, forceDetach?: boolean): void {
   let graph = renderNode.coreGraph;
   let child = graph.node(n) as any;
   child.isInExtract = true;
@@ -1457,159 +1288,6 @@ function hasTypeIn(node: Node, types: string[]): boolean {
   }
   return false;
 }
-/** Move nodes that are specified to be excluded out of the core graph. */
-function extractSpecifiedNodes(renderNode: RenderGroupNodeInfo) {
-  let graph = renderNode.coreGraph;
-  _.each(graph.nodes(), (n) => {
-    let renderInfo = graph.node(n);
-    if (renderInfo.node.include === InclusionType.EXCLUDE && !n.startsWith(tf_graph.FUNCTION_LIBRARY_NODE_PREFIX)) {
-      // Move the node if the node is excluded and not part of the library
-      // function scene group, which contains nodes that do not represent ops in
-      // the graph and should thus never have its nodes added to the core graph.
-      if (renderNode.coreGraph.outEdges(n)?.length! > renderNode.coreGraph.inEdges(n)?.length!) {
-        makeOutExtract(renderNode, n, true);
-      } else {
-        makeInExtract(renderNode, n, true);
-      }
-    }
-  });
-}
-/** Remove edges from pre-defined out-extract patterns */
-function extractPredefinedSink(renderNode: RenderGroupNodeInfo) {
-  let graph = renderNode.coreGraph;
-  _.each(graph.nodes(), (n) => {
-    let renderInfo = graph.node(n);
-    if (renderInfo.node.include !== InclusionType.UNSPECIFIED) {
-      return;
-    }
-    if (hasTypeIn(renderInfo.node, PARAMS.outExtractTypes)) {
-      makeOutExtract(renderNode, n);
-    }
-  });
-}
-/** Remove edges from pre-defined in-extract patterns */
-function extractPredefinedSource(renderNode) {
-  let graph = renderNode.coreGraph;
-  _.each(graph.nodes(), (n) => {
-    let renderInfo = graph.node(n);
-    if (renderInfo.node.include !== InclusionType.UNSPECIFIED) {
-      return;
-    }
-    if (hasTypeIn(renderInfo.node, PARAMS.inExtractTypes)) {
-      makeInExtract(renderNode, n);
-    }
-  });
-}
-/** Extract nodes deemed to have either high in-degree or high out-degree. */
-function extractHighInOrOutDegree(renderNode: RenderGroupNodeInfo) {
-  let graph = renderNode.coreGraph;
-  // Create mappings from node to in and out degrees. Count the number of valid
-  // nodes along the way.
-  let nodeToInDegree = {};
-  let nodeToOutDegree = {};
-  let validNodeCount = 0;
-  _.each(graph.nodes(), (currentNode) => {
-    if (graph.node(currentNode).node.include !== InclusionType.UNSPECIFIED) {
-      // This node is not included in the first place.
-      return;
-    }
-    // Count the in and out degrees based on only regular edges, unless there
-    // are no regular edges, in which case use the number of control edges.
-    // This is done so that control edges don't affect if nodes are extracted
-    // from the core graph, unless the node is only used for control.
-    let inDegree = _.reduce(
-      graph.predecessors(currentNode),
-      (inDegree, pred) => {
-        let edgeObj = _.find(graph.edges(), (item) => item.v === pred && item.w === currentNode);
-        let metaedge = edgeObj ? graph.edge(edgeObj).metaedge : {};
-        return inDegree + (metaedge.numRegularEdges ? 1 : 0);
-      },
-      0,
-    );
-    if (inDegree === 0 && graph.predecessors(currentNode)?.length! > 0) {
-      inDegree = graph.predecessors(currentNode)?.length!;
-    }
-    let outDegree = _.reduce(
-      graph.successors(currentNode),
-      (outDegree, succ) => {
-        let edgeObj = _.find(graph.edges(), (item) => item.v === currentNode && item.w === succ);
-        let metaedge = edgeObj ? graph.edge(edgeObj).metaedge : {};
-        return outDegree + (metaedge.numRegularEdges ? 1 : 0);
-      },
-      0,
-    );
-    if (outDegree === 0 && graph.successors(currentNode)?.length! > 0) {
-      outDegree = graph.successors(currentNode)?.length;
-    }
-    // Store the in and out degrees of this node to avoid recomputing.
-    nodeToInDegree[currentNode] = inDegree;
-    nodeToOutDegree[currentNode] = outDegree;
-    validNodeCount++;
-  });
-  if (validNodeCount < PARAMS.minNodeCountForExtraction) {
-    // This graph has few nodes. Do not extract any nodes.
-    return;
-  }
-  // We only extract if the node has a min in or out degree greater than this.
-  let minUpperBound = PARAMS.minDegreeForExtraction - 1;
-  // Mark for extraction nodes with in-degree > Q3 + (Q3 - Q1).
-  let q3Index = Math.round(validNodeCount * 0.75);
-  let q1Index = Math.round(validNodeCount * 0.25);
-  let sortedByInDegree = Object.keys(nodeToInDegree).sort((node0, node1) => {
-    return nodeToInDegree[node0] - nodeToInDegree[node1];
-  });
-  let inDegreeQ3 = nodeToInDegree[sortedByInDegree[q3Index]];
-  let inDegreeQ1 = nodeToInDegree[sortedByInDegree[q1Index]];
-  let inDegreeUpperBound = inDegreeQ3 + inDegreeQ3 - inDegreeQ1;
-  // Only extract if the upper bound is high enough.
-  inDegreeUpperBound = Math.max(inDegreeUpperBound, minUpperBound);
-  for (let i = validNodeCount - 1; nodeToInDegree[sortedByInDegree[i]] > inDegreeUpperBound; i--) {
-    // Extract a high in-degree node.
-    makeInExtract(renderNode, sortedByInDegree[i]);
-  }
-  // Mark for extraction nodes with out-degree > Q3 + (Q3 - Q1) * 4.
-  let sortedByOutDegree = Object.keys(nodeToOutDegree).sort((node0, node1) => {
-    return nodeToOutDegree[node0] - nodeToOutDegree[node1];
-  });
-  let outDegreeQ3 = nodeToOutDegree[sortedByOutDegree[q3Index]];
-  let outDegreeQ1 = nodeToOutDegree[sortedByOutDegree[q1Index]];
-  // The upper bound for extracting out-degree nodes is higher than that for
-  // extracting in-degree ones (Note the "* 4") because, in practice, some
-  // graphs look worse with a smaller out-degree bound. For instance, a smaller
-  // out-degree bound removes the convolution nodes from cifar 10 train's graph.
-  let outDegreeUpperBound = outDegreeQ3 + (outDegreeQ3 - outDegreeQ1) * 4;
-  // Only extract if the upper bound is high enough.
-  outDegreeUpperBound = Math.max(outDegreeUpperBound, minUpperBound);
-  for (let i = validNodeCount - 1; nodeToOutDegree[sortedByOutDegree[i]] > outDegreeUpperBound; i--) {
-    let node = graph.node(sortedByOutDegree[i]);
-    if (!node || node.isInExtract) {
-      // This node has already been extracted due to high in-degree. It might
-      // have been removed from the graph in general (during in-degree
-      // extraction) due to a lack of neighbors. Do not extract this node twice.
-      continue;
-    }
-    // Extract a high out-degree node that has not already been extracted.
-    makeOutExtract(renderNode, sortedByOutDegree[i]);
-  }
-}
-/** Remove control edges from nodes that have too many control edges */
-function removeControlEdges(renderNode: RenderGroupNodeInfo) {
-  let graph = renderNode.coreGraph;
-  // Collect control edges into a map by node name.
-  let map = <{ [nodeName: string]: any[] }>{};
-  _.each(graph.edges(), (e) => {
-    if (!graph.edge(e).metaedge.numRegularEdges) {
-      (map[e.v] = map[e.v] || []).push(e);
-      (map[e.w] = map[e.w] || []).push(e);
-    }
-  });
-  // For each node with too many control edges, turn them into annotations.
-  _.each(map, (edges, nodeName) => {
-    if (edges.length > PARAMS.maxControlDegree) {
-      _.each(edges, (e) => createShortcut(graph, e.v, e.w));
-    }
-  });
-}
 /**
  * Given an integer, picks a hue that is far apart from other colors.
  * The formula for picking color that avoid collision is:
@@ -1647,10 +1325,10 @@ export function mapIndexToHue(id: number): number {
  *     name. Specifically, for instance, the tensor name usually ends with an
  *     output slot index (such as :0), while the node name lacks that suffix.
  */
-export function expandUntilNodeIsShown(scene, renderHierarchy, tensorName: string) {
+export function expandUntilNodeIsShown(scene, renderHierarchy: RenderGraphInfo, tensorName: string): string {
   const splitTensorName = tensorName.split('/');
   // Graph names do not take into account the output slot. Strip it.
-  const lastNodeNameMatch = splitTensorName[splitTensorName.length - 1].match(/(.*):\w+/);
+  const lastNodeNameMatch = splitTensorName[splitTensorName.length - 1].match(/(?<name>.*)\w+/);
   if (lastNodeNameMatch?.length === 2) {
     splitTensorName[splitTensorName.length - 1] = lastNodeNameMatch?.[1];
   }
@@ -1664,7 +1342,7 @@ export function expandUntilNodeIsShown(scene, renderHierarchy, tensorName: strin
     renderHierarchy.buildSubhierarchy(nodeName);
     renderNode.expanded = true;
     scene.setNodeExpanded(renderNode);
-    nodeName += '/' + splitTensorName[i];
+    nodeName += `/${splitTensorName[i]}`;
     renderNode = renderHierarchy.getRenderNodeByName(nodeName);
   }
   return renderNode.node.name;

@@ -32,7 +32,7 @@ export function getUrlDict(): StringDict {
   return urlDict;
 }
 
-export function updateUrlDict(dict: StringDict) {
+export function updateUrlDict(dict: StringDict): void {
   urlDict = dict;
 }
 
@@ -72,7 +72,7 @@ export function componentToDict(component: string): StringDict {
 /**
  * Write component to URI.
  */
-export function writeComponent(component: string, useLocationReplace = false) {
+export function writeComponent(component: string, useLocationReplace = false): void {
   if (useHash()) {
     if (useLocationReplace) {
       const url = new URL(window.location.href);
@@ -105,16 +105,16 @@ export function dictToComponent(items: StringDict): string {
     .map((key) => [key, items[key]])
     .filter((pair) => pair[0] !== TAB_KEY)
     .map((pair) => {
-      return encodeURIComponent(pair[0]) + '=' + encodeURIComponent(pair[1]);
+      return `${encodeURIComponent(pair[0])}=${encodeURIComponent(pair[1])}`;
     })
     .join('&');
-  return nonTab.length > 0 ? component + '&' + nonTab : component;
+  return nonTab.length > 0 ? `${component}&${nonTab}` : component;
 }
 
 /**
  * Delete a key from the URI.
  */
-export function unsetFromURI(key, useLocationReplace = false) {
+export function unsetFromURI(key, useLocationReplace = false): void {
   const items = componentToDict(readComponent());
   delete items[key];
   writeComponent(dictToComponent(items), useLocationReplace);

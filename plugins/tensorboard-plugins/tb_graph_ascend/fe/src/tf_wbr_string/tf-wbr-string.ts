@@ -27,6 +27,7 @@ class TfWbrString extends PolymerElement {
     -->
     <template is="dom-repeat" items="[[_parts]]" as="part">[[part]]<wbr /></template>
   `;
+  
   @property({ type: String })
   value: string = '';
 
@@ -42,8 +43,8 @@ class TfWbrString extends PolymerElement {
 
   @computed('value', 'delimiterPattern')
   get _parts(): unknown[] {
-    var value = this.value;
-    var delimiterPattern = this.delimiterPattern;
+    let value = this.value;
+    let delimiterPattern = this.delimiterPattern;
     const result: string[] = [];
     while (true) {
       const delimiterRegExp = new RegExp(delimiterPattern, 'g');
