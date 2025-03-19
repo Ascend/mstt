@@ -349,7 +349,7 @@ class Service:
         self.primitive_switch = False
         self.start_call = False
         if self.config.async_dump and self.config.task == Const.TENSOR:
-                self.data_collector.data_processor.dump_async_data()
+            self.data_collector.data_processor.dump_async_data()
         self.data_collector.write_json()
         JitDump.jit_dump_switch = False
 
