@@ -133,6 +133,12 @@ class Legend extends PolymerElement {
   @property({ type: String })
   selectedMenuNode = '';
 
+  @property({ type: Array })
+  menuItem = [];
+
+  @property({ type: String })
+  searchText = '';
+
   @property({ type: String })
   selectedSide = '0';
   menuSideItem = [
@@ -140,14 +146,8 @@ class Legend extends PolymerElement {
     { label: '标杆侧', value: '1' },
   ];
 
-  @property({ type: Array })
-  menuItem = [];
-
-  @property({ type: String })
-  searchText = '';
-
   @observe('selectedSide')
-  _observeSelectSide() {
+  _observeSelectSide(): void {
     if (this.menu) {
       this.set('menuItem', this.menu[Number(this.selectedSide)]);
       this.set('searchText', '');
@@ -156,7 +156,7 @@ class Legend extends PolymerElement {
   }
 
   @observe('menu')
-  _observeMenu() {
+  _observeMenu(): void {
     this.set('selectedMenuNode', '');
     this.set('selectedSide', '0');
     this.set('searchText', '');
@@ -164,7 +164,7 @@ class Legend extends PolymerElement {
   }
 
   @observe('renderHierarchy')
-  _observeRenderHierarchy() {
+  _observeRenderHierarchy(): void {
     const isCompareGraphTemp = this.renderHierarchy.bench?.renderedOpNames.some((name: string) =>
       name.startsWith(BENCH_PREFIX),
     );
@@ -185,7 +185,7 @@ class Legend extends PolymerElement {
     this.set('selectedNode', node);
   };
 
-  _onChangeSearchText() {
+  _onChangeSearchText(): void {
     const allNodeItems = this.menu[Number(this.selectedSide)] as Array<string>;
     if (!this.searchText) {
       this.set('menuItem', allNodeItems);

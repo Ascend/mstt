@@ -272,40 +272,11 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
   @property({ type: Object })
   _selectedFile: any;
 
-  override attached() {
-    this.set('_isAttached', true);
-  }
-
-  override detached() {
-    this.set('_isAttached', false);
-  }
-
-  ready(): void {
-    super.ready();
-  }
-
-  _fit(): void {
-    (this.$$('#graphboard') as any).fit();
-  }
-
-  _onDownloadImageRequested(event: CustomEvent): void {
-    (this.$$('#graphboard') as any).downloadAsImage(event.detail as string);
-  }
-
-  _getGraphDisplayClassName(_selectedFile: any, _datasets: any[]): string {
-    const isDataValid = _selectedFile || _datasets.length;
-    return isDataValid ? '' : 'no-graph';
-  }
-
   _runObserver = tf_storage.getStringObserver(RUN_STORAGE_KEY, {
     defaultValue: '',
     polymerProperty: 'run',
     useLocalStorage: false,
   });
-
-  _fetchDataset(): Promise<any> {
-    return this._requestManager.request('info');
-  }
 
   @observe('_isAttached')
   _maybeInitializeDashboard(): void {
@@ -376,6 +347,35 @@ class TfGraphDashboard extends LegacyElementMixin(PolymerElement) {
       return;
     }
     this.set('run', datasets[selectedDataset].name);
+  }
+
+  override attached(): void {
+    this.set('_isAttached', true);
+  }
+
+  override detached(): void {
+    this.set('_isAttached', false);
+  }
+
+  ready(): void {
+    super.ready();
+  }
+
+  _fit(): void {
+    (this.$$('#graphboard') as any).fit();
+  }
+
+  _onDownloadImageRequested(event: CustomEvent): void {
+    (this.$$('#graphboard') as any).downloadAsImage(event.detail as string);
+  }
+
+  _getGraphDisplayClassName(_selectedFile: any, _datasets: any[]): string {
+    const isDataValid = _selectedFile || _datasets.length;
+    return isDataValid ? '' : 'no-graph';
+  }
+
+  _fetchDataset(): Promise<any> {
+    return this._requestManager.request('info');
   }
 
   _datasetsState(datasetsFetched, datasets, state): boolean {
