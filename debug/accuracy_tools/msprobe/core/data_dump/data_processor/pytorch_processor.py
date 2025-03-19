@@ -406,7 +406,7 @@ class OverflowCheckDataProcessor(PytorchDataProcessor):
         max_tensor = self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])
         min_tensor = self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])
 
-        if max_tensor is None or min_tensor is None :
+        if max_tensor is None or min_tensor is None:
             return
 
         if torch.isinf(max_tensor) or torch.isnan(max_tensor):
