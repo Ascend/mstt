@@ -19,7 +19,8 @@ import copy
 import numpy as np
 
 from msprobe.core.common.const import Const, FileCheckConst
-from msprobe.core.common.file_utils import change_mode, FileOpen, save_json, load_json, recursion_depth_decorator
+from msprobe.core.common.file_utils import change_mode, FileOpen, save_json, load_json \
+from msprobe.core.common.utils import recursion_depth_decorator
 from msprobe.core.common.log import logger
 from msprobe.core.common.exceptions import MsprobeException
 
@@ -79,9 +80,9 @@ class DataWriter:
 
                     # 重构字典顺序
                     updated_dict = {}
-                    # 先插入统计字段
+                    # 通过插入排序后字段保证字段写入json的有序
                     updated_dict.update(new_entries)
-                    # 保留原字典其他字段（排除已删除的tensor_stat_index）
+                    # 遍历原字典其他字段（排除已删除的tensor_stat_index）
                     for k in data:
                         if k not in new_entries:
                             updated_dict[k] = data[k]
