@@ -115,7 +115,7 @@ export function getMenu(sceneElement: TfGraphScene, nodeData): () => Promise<voi
     const decodedStr = new TextDecoder().decode(sideStr);
     const decodedObj = safeJSONParse(decodedStr);
     if (decodedObj === null) {
-      console.error("Error: loading contextmenu please check data or getMenu function.");
+      console.error("Error: loading contextmenu failed please check data or getMenu function.");
       return;
     }
     // 构建菜单选项
