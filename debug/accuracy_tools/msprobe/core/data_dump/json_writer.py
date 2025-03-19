@@ -63,7 +63,7 @@ class DataWriter:
             for key in keys:  # 避免遍历时修改字典
                 value = data[key]
                 if key == "tensor_stat_index" and isinstance(value, int):
-                    if idx > 0:
+                    if value > 0:
                         idx = value
                     else:
                         return
