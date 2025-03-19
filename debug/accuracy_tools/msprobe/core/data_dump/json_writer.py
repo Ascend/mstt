@@ -63,9 +63,11 @@ class DataWriter:
             for key in keys:  # 避免遍历时修改字典
                 value = data[key]
                 if key == "tensor_stat_index" and isinstance(value, int):
-                    idx = value
+                    if idx > 0:
+                        idx = value
+                    else:
+                        return
                     stat_values = stat_result[idx] if idx < len(stat_result) else [None] * 4
-
                     # 构建新字段并删除旧键
                     new_entries = {
                         "type": data["type"],
