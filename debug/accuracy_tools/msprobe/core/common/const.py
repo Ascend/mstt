@@ -165,6 +165,7 @@ class Const:
     LEFT_MOVE_INDEX = -1
     RIGHT_MOVE_INDEX = 1
     LAST_INDEX = -1
+    MAX_TRAVERSAL_DEPTH = 5
 
     TOP_LAYER = "TopLayer"
     CELL = "Cell"
@@ -747,6 +748,7 @@ class DistributedCheckConst:
     ALL_TO_ALL_SINGLE = "all_to_all_single"
     BROADCAST_SRC_INDEX = 1
     FIRST_TENSOR_INDEX = 0
+    MAX_CUMSUM_CHECK_NUM = 1000
     
     REDOPTYPE_SUM = "RedOpType.SUM"
     REDOPTYPE_PRODUCT = "RedOpType.PRODUCT"
