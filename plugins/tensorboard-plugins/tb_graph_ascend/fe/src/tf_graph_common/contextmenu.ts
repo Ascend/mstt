@@ -114,6 +114,10 @@ export function getMenu(sceneElement: TfGraphScene, nodeData): () => Promise<voi
     const sideStr = await tf_graph_parser.fetchPbTxt(sidePath);
     const decodedStr = new TextDecoder().decode(sideStr);
     const decodedObj = safeJSONParse(decodedStr);
+    if (decodedObj === null) {
+      console.error("Error: loading contextmenu please check data or getMenu function.");
+      return;
+    }
     // 构建菜单选项
     let communicationsType = decodedObj.communications_type;
     const menuOptions = [{ text: EXPAND_NODE, action: 'expand' }];
