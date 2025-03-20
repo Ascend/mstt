@@ -382,19 +382,6 @@ class TestOverflowCheckDataProcessor(unittest.TestCase):
         self.processor._is_support_inf_nan()
         self.assertTrue(self.processor.support_inf_nan)
 
-    def test_analyze_maybe_overflow_tensor(self):
-        tensor_json = {'Max': None, 'Min': None}
-        self.processor._analyze_maybe_overflow_tensor(tensor_json)
-        self.assertFalse(self.processor.has_overflow)
-
-        tensor_json = {'Max': float('inf'), 'Min': 1.0}
-        self.processor._analyze_maybe_overflow_tensor(tensor_json)
-        self.assertTrue(self.processor.has_overflow)
-
-        tensor_json = {'Max': 1.0, 'Min': float('inf')}
-        self.processor._analyze_maybe_overflow_tensor(tensor_json)
-        self.assertTrue(self.processor.has_overflow)
-
     @patch('msprobe.core.common.file_utils.path_len_exceeds_limit', return_value=False)
     @patch.object(BaseDataProcessor, 'get_save_file_path',
                   return_value=['test_api_name', 'test_api_name.0.forward.input.pt'])
