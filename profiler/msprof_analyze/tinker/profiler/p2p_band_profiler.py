@@ -53,10 +53,10 @@ def run(local_rank, global_rank):
         tensor = torch.ones(data_size, dtype=torch.float16).cuda()
 
         if global_rank == 0:
-            for i in range(warmup_times):
+            for _ in range(warmup_times):
                 dist.send(tensor, dst=1 - global_rank)
             time_list = []
-            for i in range(repeat_times):
+            for _ in range(repeat_times):
                 torch.cuda.synchronize()
                 start = time.time()
 
@@ -66,10 +66,10 @@ def run(local_rank, global_rank):
                 time_list.append((end - start) * 1000)
 
         elif global_rank == 1:
-            for i in range(warmup_times):
+            for _ in range(warmup_times):
                 dist.recv(tensor, src=1 - global_rank)
             time_list = []
-            for i in range(repeat_times):
+            for _ in range(repeat_times):
                 torch.cuda.synchronize()
                 start = time.time()
                 dist.recv(tensor, src=1 - global_rank)
@@ -80,7 +80,9 @@ def run(local_rank, global_rank):
         avg_time_result_in_ms = sum(time_list) / repeat_times
         bandwidth_in_gb_per_second = (data_size_in_mb / 1024) / (avg_time_result_in_ms / 1000)
         all_bandwidths.append(f"{bandwidth_in_gb_per_second:.2f}")
-        result_string = f'Rank {global_rank} | Time(averaged {repeat_times} times) = {avg_time_result_in_ms:.2f} ms, data_size = {data_size_in_mb:.2f} MB, bandwidth = {bandwidth_in_gb_per_second:.2f} GB/s'
+        result_string = (f'Rank {global_rank} | Time(averaged {repeat_times} times) = '
+                         f'{avg_time_result_in_ms:.2f} ms, data_size = {data_size_in_mb:.2f} MB, '
+                         f'bandwidth = {bandwidth_in_gb_per_second:.2f} GB/s')
         if global_rank == 0:
             logger.info(result_string)
     if global_rank == 0:

@@ -112,7 +112,6 @@ class ModelLinkOptimizer(Optimizer):
         best_strategy = sorted_by_time[0]
 
         logger.info('Best: ')
-        # print_result(sorted(config_result_pairs, key=lambda x: x[3] if x[3] is not None else 1e9)[0])
         print_result(self.user_args, best_strategy)
 
     def _gen_task_params(self):

@@ -63,12 +63,12 @@ class HeadInputTensor:
 
 
 class TinkerProfiler:
-    DEVICE = torch.device("cuda")  # todo 没用过 得确认用法
+    DEVICE = torch.device("cuda")
 
     def __init__(self, adapter):
         self.adapter: ModelLinkAdapter = adapter
         self.args = self.adapter.get_args()
-        self.dump_model_info()  # todo 该方法当前会反复dump，但设置变量判断是否存在又无法覆盖历史文件
+        self.dump_model_info()
         self.args.model_name = self.args.prof_model_name
         self.profiled_results = {}
         self.data_base = None  # from DATA_BASE
@@ -77,7 +77,6 @@ class TinkerProfiler:
         self.bwd_timer = NPUTimer()
         self._set_vars()
 
-        # todo 放进一个统一的init操作区
         # shapes for input tensors and extra tensors
         self.input_shape_dict = {}  # type: Dict[str, Dict[str, List[int]]]
         self.input_extra_dict = {}  # type: Dict[str, Dict[str, List[int]]]

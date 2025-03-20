@@ -19,13 +19,13 @@ import os
 import csv
 import shutil
 
+from profiler.msprof_analyze.test.st.tinker import profiled_data_comparison
 from profiler.msprof_analyze.tinker.utils.config import parse_args
-
 from profiler.msprof_analyze.tinker.utils.utils import project_root
 from profiler.msprof_analyze.tinker.profiler import profile_space
 from profiler.msprof_analyze.tinker.profiler import gen_model_structure
 
-import profiled_data_comparison
+
 
 ST_DATA_PATH = os.getenv("MSTT_PROFILER_ST_DATA_PATH",
                          "/home/dcs-50/smoke_project_for_msprof_analyze/mstt_profiler/st_data/tinker_data")
