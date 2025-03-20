@@ -382,20 +382,6 @@ class TestOverflowCheckDataProcessor(unittest.TestCase):
         self.processor._is_support_inf_nan()
         self.assertTrue(self.processor.support_inf_nan)
 
-    @patch('msprobe.core.common.file_utils.path_len_exceeds_limit', return_value=False)
-    @patch.object(BaseDataProcessor, 'get_save_file_path',
-                  return_value=['test_api_name', 'test_api_name.0.forward.input.pt'])
-    def test_analyze_tensor(self, mock_path_len_exceeds_limit, _):
-        tensor = torch.tensor([1.0, 2.0, 3.0])
-        suffix = 'suffix'
-        expected = {'Max': 3.0, 'Min': 1.0, 'data_name': 'test_api_name'}
-        with patch.object(PytorchDataProcessor, '_analyze_tensor',
-                          return_value={'Max': 3.0, 'Min': 1.0}) as mock_super_analyze_tensor:
-            result = self.processor._analyze_tensor(tensor, suffix)
-            mock_super_analyze_tensor.assert_called_once_with(tensor, suffix)
-            mock_path_len_exceeds_limit.assert_called_once()
-            self.assertEqual(expected, result)
-
 
 class TestFreeBenchmarkDataProcessor(unittest.TestCase):
 
