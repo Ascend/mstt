@@ -62,9 +62,9 @@ class DataWriter:
     def _replace_stat_placeholders(self, data, stat_result):
         if isinstance(data, dict):
             keys = list(data.keys())  # 获取当前所有键
-            for key in keys:  # 避免遍历时修改字典
+            for key in keys:  # 递归所有变量
                 value = data[key]
-                if key == "tensor_stat_index" and isinstance(value, int):
+                if key == Const.TENSOR_STAT_INDEX and isinstance(value, int):
                     if value > 0:
                         idx = value
                     else:

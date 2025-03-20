@@ -158,7 +158,7 @@ class MindsporeDataProcessor(BaseDataProcessor):
 
         placeholder_index = self.data_writer.append_stat_to_buffer(stat_values)
 
-        tensor_json.update({"tensor_stat_index": placeholder_index})
+        tensor_json.update({Const.TENSOR_STAT_INDEX: placeholder_index})
 
         if self.config.summary_mode == Const.MD5 and not self.config.async_dump:
             tensor_md5 = self.get_md5_for_tensor(tensor)
@@ -256,7 +256,7 @@ class OverflowCheckDataProcessor(MindsporeDataProcessor):
         self.cached_tensors_and_file_paths = {}
 
     def _analyze_maybe_overflow_tensor(self, tensor_json):
-        tensor_stat_index = tensor_json.get('tensor_stat_index')
+        tensor_stat_index = tensor_json.get(Const.TENSOR_STAT_INDEX)
         if tensor_stat_index is None:
             logger.warning("tensor_stat_index does not exist in tensor_json.")
             return
