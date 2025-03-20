@@ -177,10 +177,20 @@ class DataWriter:
         return len(self.stat_stack_list) - 1
 
     def get_buffer_values_max(self, index):
-        return self.stat_stack_list[index][0]
+        if 0 <= index < len(self.stat_stack_list) and len(self.stat_stack_list[index]) >= 1:
+            return self.stat_stack_list[index][0]
+        else:
+            logger.warning(f"stat_stack_list[{index}] The internal data is incomplete,"
+                           f" and the maximum value cannot be obtained.")
+            return None
 
     def get_buffer_values_min(self, index):
-        return self.stat_stack_list[index][1]
+        if 0 <= index < len(self.stat_stack_list) and len(self.stat_stack_list[index]) >= 1:
+            return self.stat_stack_list[index][1]
+        else:
+            logger.warning(f"stat_stack_list[{index}] Internal data is incomplete"
+                           f" and minimum values cannot be obtained.")
+            return None
 
     def flush_stat_stack(self):
         """

@@ -418,14 +418,19 @@ class OverflowCheckDataProcessor(PytorchDataProcessor):
             raise RuntimeError(f"overflow check failed") from e
 
     def _analyze_maybe_overflow_tensor(self, tensor_json):
-        max_tensor = self.data_writer.get_buffer_values_max(tensor_json['tensor_stat_index'])
-        min_tensor = self.data_writer.get_buffer_values_min(tensor_json['tensor_stat_index'])
+        tensor_stat_index = tensor_json.get('tensor_stat_index')
+        if tensor_stat_index is None:
+            logger.warning("tensor_stat_index does not exist in tensor_json.")
+            return
+        max_tensor = self.data_writer.get_buffer_values_max(tensor_stat_index)
+        min_tensor = self.data_writer.get_buffer_values_min(tensor_stat_index)
 
         if max_tensor is None or min_tensor is None:
             return
 
         if torch.isinf(max_tensor) or torch.isnan(max_tensor):
             self.has_overflow = True
+            return
 
         if torch.isinf(min_tensor) or torch.isnan(min_tensor):
             self.has_overflow = True
