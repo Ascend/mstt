@@ -105,7 +105,7 @@ class PytorchDataProcessor(BaseDataProcessor):
         elif not data.shape:
             tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data
         else:
-            if not data.is_floating_point() or data.dtype == torch.float64:
+            if data.dtype == torch.float64 or not data.is_floating_point():
                 data = data.float()
             tensor_stat.max = torch.max(data)
             tensor_stat.min = torch.min(data)

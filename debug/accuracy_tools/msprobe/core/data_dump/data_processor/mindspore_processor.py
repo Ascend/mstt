@@ -93,7 +93,7 @@ class MindsporeDataProcessor(BaseDataProcessor):
             logger.warning("Async dump do not support complex data!")
             return tensor_stat
         else:
-            if data.dtype == ms.float64 or not ops.is_floating_point(data):
+            if not ops.is_floating_point(data) or data.dtype == ms.float64:
                 data = data.to(ms.float32)
             get_norm_value = mint.norm if hasattr(mint, "norm") else ops.norm
             tensor_stat.max = mint.max(data)
