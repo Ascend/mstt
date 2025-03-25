@@ -24,7 +24,7 @@ export interface FileItem {
 export const importFile = async (params: ImportFileRequestParams): Promise<ResponseBase<ImportFileResponseBody>> => {
     return await request({
         data: params,
-        url: '/HistoVisually/ImportFile',
+        url: '/HistoVisually/ImportProject',
         method: 'post',
     });
 };
@@ -38,7 +38,7 @@ export const addNewFile = async (params: { filePathList: string[] }): Promise<Re
 };
 
 export interface ChartsDataRequestParams {
-    graphList: Array<{ tag: string; file: string; range: { max: number | null, min: number | null } }>;
+    filePathToTags: Array<{ tag: string; filePath: string; range: { max: number | null, min: number | null } }>;
 };
 export interface ChartsDataResponseBody {
     data: ChartsDataItem[];
@@ -61,7 +61,7 @@ export const getChartsData = async (params: ChartsDataRequestParams): Promise<Re
     controller = new AbortController();
     return await request({
         data: params,
-        url: '/HistoVisually/GetScalarData',
+        url: '/HistoVisually/GetHistoData',
         method: 'post',
         signal: controller.signal,
     });
@@ -72,7 +72,7 @@ export interface NewFileResponseBody {
 };
 export const getNewFile = async (): Promise<ResponseBase<NewFileResponseBody>> => {
     return await request({
-        url: '/HistoVisually/GetAddFiles',
+        url: '/HistoVisually/GetNewFiles',
         method: 'post',
     });
 };

@@ -119,14 +119,14 @@ export class HistogramInfo {
     };
 
     getGraphList() {
-        const graphList: ChartsDataRequestParams['graphList'] = [];
+        const graphList: ChartsDataRequestParams['filePathToTags'] = [];
         Object.keys(this.fileList).forEach(filePath => {
             if (this.showFileList.includes(filePath)) {
                 const tagList = Object.keys(this.fileList[filePath]);
                 if (tagList.length < 1) {
                     graphList.push({
                         tag: '',
-                        file: filePath,
+                        filePath,
                         range: { min: null, max: null },
                     });
                 } else {
@@ -134,7 +134,7 @@ export class HistogramInfo {
                         if (this.showTagList.includes(tag)) {
                             graphList.push({
                                 tag,
-                                file: filePath,
+                                filePath,
                                 range: this.fileList[filePath][tag].range,
                             });
                         }
