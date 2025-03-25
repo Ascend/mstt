@@ -190,7 +190,7 @@ void ScalarVisuallyImportFileHandler::RecursiveScanFolder(const std::string& pat
         if (curDepth == maxDepth) {
             continue;
         }
-        if (FileUtil::CheckOwnerRead(curPath)) {
+        if (!FileUtil::CheckOwnerRead(curPath)) {
             LOG(LogRank::Error) << "Cur path has no read permission";
             continue;
         }
