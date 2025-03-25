@@ -71,27 +71,3 @@ def compare_checkpoints(args) -> Dict:
     save_json(output_path, results, indent=4)
     logger.info(f"Comparison results written to {output_path}")
     return results
-
-if __name__=='__main__':
-    # TP_PP_CP_EP_<transformer_impl>
-    checkpoints = [
-        '../../../../../../Megatron-LM/checkpoints/gpt2_debug_2_1_1_1_local/iter_0000005',
-        # '../../../../../../Megatron-LM/checkpoints/gpt2_debug_2_1_1_1_te',
-        # '../../../../../../Megatron-LM/checkpoints/gpt2_debug_4_1_1_1_te',
-        '../../../../../../Megatron-LM/checkpoints/gpt2_debug_1_2_1_1_te',
-        # '../../../../../../Megatron-LM/checkpoints/gpt2_debug_1_1_1_2_te',
-        # '../../../../../../Megatron-LM/checkpoints/gpt2_debug_1_4_1_1_te_VPP',
-        # '../../../../../../Megatron-LM/checkpoints/gpt2_debug_1_2_1_1_local_legacy'
-    ]
-    class arg:
-        ckpt1 = None
-        ckpt2 = None
-        out = 'ckpt_compare_out.json'
-
-    for i in range(len(checkpoints)):
-        for j in range(i+1, len(checkpoints)):
-            arg.ckpt1 = checkpoints[i]
-            arg.ckpt2 = checkpoints[j]
-            comparison = compare_checkpoints(arg)
-
-    

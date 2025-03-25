@@ -5,6 +5,8 @@ from collections import defaultdict
 import torch
 from msprobe.pytorch.common.log import logger
 from msprobe.core.common.utils import recursion_depth_decorator
+from msprobe.core.common.file_utils import check_file_or_directory_path, FileOpen
+from msprobe.pytorch.common.utils import load_pt
 
 try:
     import megatron
@@ -147,7 +149,7 @@ def parse_args(checkpoint_dir: str) -> Tuple[int, int, int]:
     if not rank_dirs:
         raise ValueError(f"No checkpoint rank directories found in {checkpoint_dir}")
     
-    ckpt = torch.load(os.path.join(checkpoint_dir, rank_dirs[0], 'model_optim_rng.pt'), map_location='cpu')
+    ckpt = load_pt(os.path.join(checkpoint_dir, rank_dirs[0], 'model_optim_rng.pt'), to_cpu=True)
 
     return ckpt['args']
 
@@ -169,7 +171,7 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
     latest_iteration = None
     tracker_file = os.path.join(checkpoint_path, "latest_checkpointed_iteration.txt")
     if os.path.exists(tracker_file):
-        with open(tracker_file, 'r') as f:
+        with FileOpen(tracker_file, 'r') as f:
             iteration = latest_iteration = int(f.read().strip())
     else:
         match = re.findall('iter_([\d]{7})', checkpoint_path)
@@ -222,7 +224,7 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
 
                 try:
                     # Load checkpoint
-                    state_dict = torch.load(ckpt_file, map_location='cpu')
+                    state_dict = load_pt(ckpt_file, to_cpu=True)
                     
                     # Store metadata from first checkpoint
                     if 'args' in state_dict and not metadata.get('args'):

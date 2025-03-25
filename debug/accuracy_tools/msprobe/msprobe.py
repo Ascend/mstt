@@ -52,7 +52,7 @@ def main():
     op_generate_cmd_parser = subparsers.add_parser('op_generate')
     merge_result_parser = subparsers.add_parser('merge_result')
     config_checking_parser = subparsers.add_parser('config_checking')
-    ckpt_compare_parser =  subparsers.add_parser('ckpt_compare')
+    ckpt_compare_parser = subparsers.add_parser('ckpt_compare')
     _compare_parser(compare_cmd_parser)
     _merge_result_parser(merge_result_parser)
 
