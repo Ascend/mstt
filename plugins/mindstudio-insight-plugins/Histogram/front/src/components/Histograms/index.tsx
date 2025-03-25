@@ -30,7 +30,7 @@ export const HistogramsContainer = observer(() => {
     const beforeRef = useRef<HTMLDivElement>(null);
 
     const getData = async () => {
-        return await getChartsData({ graphList: histogramInfo.getGraphList() });
+        return await getChartsData({ filePathToTags: histogramInfo.getGraphList() });
     };
 
     const handleData = (body: ChartsDataResponseBody) => {

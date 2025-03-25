@@ -47,6 +47,7 @@ const App = observer(() => {
                     }
                     break;
                 case 'remote/import':
+                    eventBus.emit('importFile', body.dataSource.projectName);
                     break;
                 case 'remote/remove':
                 case 'remote/reset':
