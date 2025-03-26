@@ -23,7 +23,7 @@ MAX_SLICE = 1000000
 
 def in_different_shape(a, b):
     if a.shape != b.shape:
-        logger.warning("a, b are in different shape")
+        logger.warning(f"a, b are in different shape. a: {a.shape}, b: {b.shape}")
         return True
     return False
 
@@ -36,7 +36,7 @@ def l2_distance(a, b):
     return (a - b).square().sum().sqrt().item()
 
 
-def cos_sim(a, b):
+def cos_sim(a, b, eps=1e-8):
     if a is None or b is None:
         return None
     if a.dtype not in [torch.float64, torch.float32, torch.float16, torch.bfloat16]:
@@ -53,8 +53,8 @@ def cos_sim(a, b):
         logger.info(f'num parameters: {num_element}. Calculate cos by chunks')
         n_batch = num_element // MAX_SLICE + 1
         sim = 0
-        total_norm_a = 0
-        total_norm_b = 0
+        total_norm_a = eps
+        total_norm_b = eps
         for i in range(n_batch):
             slice_a = a[i * MAX_SLICE: min((i + 1) * MAX_SLICE, num_element)]
             slice_b = b[i * MAX_SLICE: min((i + 1) * MAX_SLICE, num_element)]
@@ -65,7 +65,7 @@ def cos_sim(a, b):
         sim = sim / total_norm_a ** 0.5 / total_norm_b ** 0.5
 
     else:
-        sim = F.cosine_similarity(a, b, dim=0).item()
+        sim = F.cosine_similarity(a, b, dim=0, eps=eps).item()
 
     return sim
 

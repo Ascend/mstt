@@ -157,7 +157,7 @@ MindSpore 动态图场景的[离线预检](./docs/09.accuracy_checker_MindSpore.
 
 ### 13 权重比对
 
-权重比对功能用于训练过程中保存的checkpoint，计算对应参数间的余弦相似度、欧式距离等指标。当前支持mindspeed/megatron不同模型并行策略的互相比较。
+权重比对功能用于训练过程中保存的checkpoint，计算对应参数间的余弦相似度、欧式距离等指标。当前支持pytorch下megatron/mindspeed不同模型并行策略下的权重互相比对。
 
 [Megatron权重比对](./docs/31.checkpoint_compare.md)
 

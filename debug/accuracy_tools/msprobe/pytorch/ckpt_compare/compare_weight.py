@@ -23,10 +23,8 @@ from msprobe.pytorch.ckpt_compare.metrics import METRIC_FUNC
 
 
 def _ckpt_compare_parser(parser):
-    parser.add_argument("--ckpt1", default="",
-                        help="Path to a checkpoint dir", required=True)
-    parser.add_argument("--ckpt2", default="",
-                        help="Path to the other checkpoint dir", required=True)
+    parser.add_argument("--ckpts", nargs=2, default="",
+                        help="Path to 2 checkpoint dirs", required=True)
     parser.add_argument("-o", "--out", default="ckpt_compare_out.json",
                         help="Path to the output json file")
 
@@ -51,13 +49,15 @@ def compare_checkpoints(args) -> Dict:
                 ...
             }
     """
-    ckpt_path1 = args.ckpt1
-    ckpt_path2 = args.ckpt2
+    ckpts = args.ckpts
+    if len(ckpts) != 2:
+        raise ValueError("Must provide exactly 2 checkpoint paths to compare")
     output_path = args.out
+    ckpt_path1, ckpt_path2 = ckpts
 
     # Load both checkpoints
-    weights1, meta1 = load_megatron_weights(ckpt_path1)
-    weights2, meta2 = load_megatron_weights(ckpt_path2)
+    weights1 = load_megatron_weights(ckpt_path1)
+    weights2 = load_megatron_weights(ckpt_path2)
     
     # Initialize results dictionary
     results = {}
@@ -75,7 +75,7 @@ def compare_checkpoints(args) -> Dict:
             try:
                 results[key][metric] = func(tensor1, tensor2)
             except Exception as e:
-                logger.warning(f'Error when calculate {metric} for reason: {e}')
+                logger.error(f'Error when calculate {metric} for reason: {e}')
                 raise Exception from e
 
     # Write results to JSON file

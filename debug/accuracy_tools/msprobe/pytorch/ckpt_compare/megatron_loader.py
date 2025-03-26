@@ -20,14 +20,14 @@ from collections import defaultdict
 import torch
 from msprobe.pytorch.common.log import logger
 from msprobe.core.common.utils import recursion_depth_decorator
-from msprobe.core.common.file_utils import check_file_or_directory_path, FileOpen
+from msprobe.core.common.const import Const
+from msprobe.core.common.file_utils import FileOpen, load_yaml
 from msprobe.pytorch.common.utils import load_pt
 
 try:
     import megatron
-except ImportError:
-    logger.warning('megatron is not in PYTHONPATH.'
-                   'May meet error when loading a megatron ckpt.')
+except ModuleNotFoundError:
+    raise ModuleNotFoundError("No module named 'megatron', which is required to load a megatron ckpt")
 
 
 COLUMN_PARALLEL_PARAMS = ['linear_qkv', 'linear_fc1', 'word_embeddings.weight']
@@ -39,7 +39,7 @@ EXPERT_IDX_PATTERN = re.compile('experts\.(\d+)\.')
 @recursion_depth_decorator('')
 def _get_parameter(weights, prefix=''):
     for k, v in weights.items():
-        name = '.'.join([prefix, k]).strip('.')
+        name = Const.SEP.join([prefix, k]).strip(Const.SEP)
         if isinstance(v, dict):
             yield from _get_parameter(v, prefix=name)
         elif isinstance(v, torch.Tensor):
@@ -48,21 +48,7 @@ def _get_parameter(weights, prefix=''):
 
 def _map_to_mcore_local_names(param_name: str) -> str:
     """Map parameter names to mcore + local transformer implementation names."""
-    mcore_local_map = {
-        'self_attention.linear_qkv.layer_norm_': 'input_layernorm.',  # transformer_engine.LayerNormParallelLinear
-         # lagacy local
-        'language_model.': '', 
-        'encoder': 'decoder',
-        '.input_norm.': '.input_layernorm.',
-        'query_key_value': 'linear_qkv',
-        '.dense.': '.linear_proj.',
-        'post_attention_norm': 'pre_mlp_layernorm',
-        'dense_h_to_4h': 'linear_fc1',
-        'dense_4h_to_h': 'linear_fc2',
-        'mlp.local_experts': 'mlp.experts.local_experts',
-        'final_norm': 'final_layernorm',
-        'word_embeddings_for_head': 'output_layer'
-    }
+    mcore_local_map = load_yaml(os.path.join(os.path.dirname(__file__), 'name_mapping.yaml'))
     for other_name, mcore_local_name in mcore_local_map.items():
         param_name = param_name.replace(other_name, mcore_local_name)
     
@@ -85,7 +71,7 @@ def _parse_real_layer_idx(param_name, num_layers_per_stage, pp_size, pp_rank):
     """
     # Extract local layer index from parameter name
     layer_match = re.search(LAYER_IDX_PATTERN, param_name)
-    param_name, vpp_stage = param_name.split('/')
+    param_name, vpp_stage = param_name.split(Const.SCOPE_SEPARATOR)
     if not layer_match:
         return param_name
     
@@ -143,24 +129,30 @@ def _consolidate_tp_weights(weights: Dict) -> Dict:
             combined = torch.cat(tensors, dim=1)
         else:
             # For other params, verify identical and use first
-            if all(torch.allclose(tensors[0], t) for t in tensors[1:]):
-                combined = tensors[0]
-            else:
+            if not all(torch.allclose(tensors[0], t) for t in tensors[1:]):
                 logger.warning(f"Inconsistent values for {key} across TP ranks")
-                combined = tensors[0]
+            combined = tensors[0]
     
         consolidated[key] = combined
     return consolidated
 
 
-def parse_args(checkpoint_dir: str) -> Tuple[int, int, int]:
+def _parse_num_layers_per_stage(tp_partition):
+    match = [re.findall(LAYER_IDX_PATTERN, key) for key in tp_partition.keys()]
+    layer_idx = [int(i[0]) for i in match if i]
+    num_layers_per_pipeline_stage = max(layer_idx) + 1
+
+    return num_layers_per_pipeline_stage
+
+
+def parse_parallel_size(checkpoint_dir: str):
     """Parse tensor, pipeline and expert parallel sizes from checkpoint filenames.
     
     Args:
         checkpoint_dir (str): Directory containing checkpoint files
         
     Returns:
-        Tuple[int, int, int]: (tensor_parallel_size, pipeline_parallel_size, expert_parallel_size)
+        Namespace
     """
     # Find all rank directories
     rank_dirs = [d for d in os.listdir(checkpoint_dir) if d.startswith('mp_rank_')]
@@ -169,22 +161,11 @@ def parse_args(checkpoint_dir: str) -> Tuple[int, int, int]:
         raise ValueError(f"No checkpoint rank directories found in {checkpoint_dir}")
     
     ckpt = load_pt(os.path.join(checkpoint_dir, rank_dirs[0], 'model_optim_rng.pt'), to_cpu=True, weights_only=False)
+    args = ckpt[ARGS]
+    return args.tensor_model_parallel_size, args.pipeline_model_parallel_size, args.expert_model_parallel_size, args.num_experts
 
-    return ckpt[ARGS]
 
-
-def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
-    """Load Megatron parallel checkpoint weights into a single dictionary.
-    
-    Args:
-        checkpoint_path (str): Base checkpoint directory path
-
-    Returns:
-        Tuple[Dict, Dict]: (combined_weights, metadata)
-        - combined_weights: Dict with weights from all ranks, keys include rank info
-        - metadata: Dict with checkpoint metadata and configuration
-    """
-    # Find latest iteration if not specified
+def parse_iteration(checkpoint_path: str) -> Dict:
     iteration = None
     latest_iteration = None
     tracker_file = os.path.join(checkpoint_path, "latest_checkpointed_iteration.txt")
@@ -197,27 +178,50 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
             iteration = int(match[0])
 
     # Checkpoint directory for this iteration
+    logger.info(f"Loaded checkpoint from iteration {iteration}")
     if latest_iteration:
         checkpoint_path = os.path.join(checkpoint_path, f'iter_{iteration:07d}')
     if not os.path.exists(checkpoint_path):
         raise ValueError(f"Checkpoint directory not found: {checkpoint_path}")
+    
+    return checkpoint_path
+
+
+def get_weights_from_state_dict(state_dict, tp_partition):
+    if 'model' in state_dict:
+        model_weights = state_dict['model']
+        vpp_stage = 0
+        
+        for key, value in _get_parameter(model_weights):
+            key = _map_to_mcore_local_names(key)
+            tp_partition[f"{key}{Const.SCOPE_SEPARATOR}{vpp_stage}"].append(value)
+
+    elif 'model0' in state_dict:
+        #vpp enabled
+        vpp_size = 0
+        while f'model{vpp_size}' in state_dict:
+            model_weights = state_dict[f'model{vpp_stage}']
+            for key, value in _get_parameter(model_weights):
+                key = _map_to_mcore_local_names(key)
+                tp_partition[f"{key}{Const.SCOPE_SEPARATOR}{vpp_stage}"].append(value)
+            vpp_size += 1
+
+
+def load_megatron_weights(checkpoint_path: str) -> Dict:
+    """Load Megatron parallel checkpoint weights into a single dictionary.
+    
+    Args:
+        checkpoint_path (str): Base checkpoint directory path
+
+    Returns:
+        combined_weights: Dict with weights from all ranks, keys include rank info
+    """
+    # Find latest iteration if not specified
+    checkpoint_path = parse_iteration(checkpoint_path)
 
     # Parse parallel sizes from checkpoint directory structure
-    args = parse_args(checkpoint_path)
-    tp_size = args.tensor_model_parallel_size
-    pp_size = args.pipeline_model_parallel_size
-    exp_size = args.expert_model_parallel_size
-    # Initialize containers
+    tp_size, pp_size, exp_size, num_experts = parse_parallel_size(checkpoint_path)
     combined_weights = {}
-    metadata = {
-        'iteration': iteration,
-        'checkpoint_path': checkpoint_path,
-        'parallel_config': {
-            'tensor_parallel_size': tp_size,
-            'pipeline_parallel_size': pp_size,
-            'expert_parallel_size': exp_size
-        }
-    }
 
     # Load checkpoints from all ranks
     for exp_rank in range(exp_size):
@@ -235,55 +239,26 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
                     rank_dir = f'{rank_dir}_{exp_rank:03d}'
                 
                 ckpt_file = os.path.join(checkpoint_path, rank_dir, 'model_optim_rng.pt')
-                
-                if not os.path.exists(ckpt_file):
-                    logger.warning(f"Checkpoint file not found: {ckpt_file}")
-                    continue
-
                 try:
-                    # Load checkpoint
                     state_dict = load_pt(ckpt_file, to_cpu=True, weights_only=False)
-                    
-                    # Store metadata from first checkpoint
-                    if ARGS in state_dict and not metadata.get(ARGS):
-                        metadata[ARGS] = state_dict[ARGS]
-
-                    # Process model weights
-                    if 'model' in state_dict:
-                        model_weights = state_dict['model']
-                        vpp_stage = 0
-                        
-                        for key, value in _get_parameter(model_weights):
-                            key = _map_to_mcore_local_names(key)
-                            tp_partition[f"{key}/{vpp_stage}"].append(value)
-
-                    elif 'model0' in state_dict:
-                        #vpp enabled
-                        vpp_size = 0
-                        while f'model{vpp_size}' in state_dict:
-                            vpp_size += 1
-                        for vpp_stage in range(vpp_size):
-                            model_weights = state_dict[f'model{vpp_stage}']
-                            for key, value in _get_parameter(model_weights):
-                                key = _map_to_mcore_local_names(key)
-                                tp_partition[f"{key}/{vpp_stage}"].append(value)
+                    get_weights_from_state_dict(state_dict, tp_partition)
 
                 except Exception as e:
-                    logger.error(f"Error loading {ckpt_file}: {e}")
+                    logger.warning(f"Error loading {ckpt_file}: {e}")
+            
+            if not tp_partition:
+                raise ValueError('No state loaded.')
             
             if not num_layers_per_pipeline_stage:
-                match = [re.findall(LAYER_IDX_PATTERN, key) for key in tp_partition.keys()]
-                layer_idx = [int(i[0]) for i in match if i]
-                num_layers_per_pipeline_stage = max(layer_idx) + 1
+                num_layers_per_pipeline_stage = _parse_num_layers_per_stage(tp_partition)
 
             consolidated_weight = _consolidate_tp_weights(tp_partition)
             for key, value in consolidated_weight.items(): 
                 key = _parse_real_layer_idx(key, num_layers_per_pipeline_stage, pp_size, pp_rank)
-                if args.num_experts:
-                    key = _parse_real_expert_idx(key, args.num_experts // exp_size, exp_rank)
+                if num_experts:
+                    key = _parse_real_expert_idx(key, num_experts // exp_size, exp_rank)
                 combined_weights[key] = value
 
-    logger.info(f"Loaded checkpoint from iteration {iteration}")
     logger.info(f"Found {len(combined_weights)} total parameters across all ranks")
 
-    return combined_weights, metadata
+    return combined_weights
