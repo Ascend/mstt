@@ -167,7 +167,7 @@ def parse_args(checkpoint_dir: str) -> Tuple[int, int, int]:
     if not rank_dirs:
         raise ValueError(f"No checkpoint rank directories found in {checkpoint_dir}")
     
-    ckpt = load_pt(os.path.join(checkpoint_dir, rank_dirs[0], 'model_optim_rng.pt'), to_cpu=True)
+    ckpt = load_pt(os.path.join(checkpoint_dir, rank_dirs[0], 'model_optim_rng.pt'), to_cpu=True, weights_only=False)
 
     return ckpt[ARGS]
 
@@ -242,7 +242,7 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
 
                 try:
                     # Load checkpoint
-                    state_dict = load_pt(ckpt_file, to_cpu=True)
+                    state_dict = load_pt(ckpt_file, to_cpu=True, weights_only=False)
                     
                     # Store metadata from first checkpoint
                     if ARGS in state_dict and not metadata.get(ARGS):
@@ -270,7 +270,6 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
 
                 except Exception as e:
                     logger.error(f"Error loading {ckpt_file}: {e}")
-                    continue
             
             if not num_layers_per_pipeline_stage:
                 match = [re.findall(LAYER_IDX_PATTERN, key) for key in tp_partition.keys()]
