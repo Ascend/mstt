@@ -1,4 +1,4 @@
-# Copyright (c) 2024, Huawei Technologies Co., Ltd.
+# Copyright (c) 2025, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -28,11 +28,15 @@ try:
 except ImportError:
     logger.warning('megatron is not in PYTHONPATH.'
                    'May meet error when loading a megatron ckpt.')
-    
 
+
+COLUMN_PARALLEL_PARAMS = ['linear_qkv', 'linear_fc1', 'word_embeddings.weight']
+ARGS = 'args'
+LAYER_IDX_PATTERN = re.compile('layers\.(\d+)\.')
+EXPERT_IDX_PATTERN = re.compile('experts\.(\d+)\.')
 
 @recursion_depth_decorator('')
-def  _get_parameter(weights, prefix=''):
+def  _get_parameter(weights, prefix = ''):
     for k, v in weights.items():
         name = '.'.join([prefix, k]).strip('.')
         if isinstance(v, dict):
@@ -40,12 +44,13 @@ def  _get_parameter(weights, prefix=''):
         elif isinstance(v, torch.Tensor):
             yield name, v
 
+
 def _map_to_mcore_local_names(param_name: str) -> str:
     """Map parameter names to mcore + local transformer implementation names."""
     mcore_local_map = {
         'self_attention.linear_qkv.layer_norm_': 'input_layernorm.',  # transformer_engine.LayerNormParallelLinear
          # lagacy local
-        'language_model.':'', 
+        'language_model.': '', 
         'encoder': 'decoder',
         '.input_norm.': '.input_layernorm.',
         'query_key_value': 'linear_qkv',
@@ -62,6 +67,7 @@ def _map_to_mcore_local_names(param_name: str) -> str:
     
     return param_name
 
+
 def _parse_real_layer_idx(key, num_layers_per_stage, pp_size, pp_rank):
     """Map local (virtual) pipeline stage layer index to global layer index.
     
@@ -77,7 +83,7 @@ def _parse_real_layer_idx(key, num_layers_per_stage, pp_size, pp_rank):
         int: Global layer index accounting for both pipeline and virtual pipeline stages
     """
     # Extract local layer index from parameter name
-    layer_match = re.search(r'layers\.(\d+)\.', key)
+    layer_match = re.search(LAYER_IDX_PATTERN, key)
     param_name, vpp_stage = key.split('/')
     if not layer_match:
         return param_name
@@ -106,7 +112,7 @@ def _parse_real_expert_idx(param_name, num_experts_per_rank, exp_rank):
         str: Parameter name with local expert index replaced by global expert index
     """
     # Extract local layer index from parameter name
-    expert_match = re.search(r'experts\.(\d+)\.', param_name)
+    expert_match = re.search(EXPERT_IDX_PATTERN, param_name)
     if not expert_match:
         return param_name
     
@@ -126,11 +132,9 @@ def _consolidate_tp_weights(weights: Dict) -> Dict:
     Returns:
         Dict: Consolidated weights without rank information
     """
-    ColumnParalllelParams = ['linear_qkv', 'linear_fc1', 'word_embeddings.weight']
-
     consolidated = {}
     for key, tensors in weights.items():    
-        if any([name in key for name in ColumnParalllelParams]):
+        if any([name in key for name in COLUMN_PARALLEL_PARAMS]):
             # Column parallel - concatenate along input dimension (dim 0)
             combined = torch.cat(tensors, dim=0)
         elif "linear_proj.weight" in key or "linear_fc2.weight" in key:
@@ -141,7 +145,7 @@ def _consolidate_tp_weights(weights: Dict) -> Dict:
             if all(torch.allclose(tensors[0], t) for t in tensors[1:]):
                 combined = tensors[0]
             else:
-                print(f"Warning: Inconsistent values for {key} across TP ranks")
+                logger.warning(f"Inconsistent values for {key} across TP ranks")
                 combined = tensors[0]
     
         consolidated[key] = combined
@@ -158,15 +162,14 @@ def parse_args(checkpoint_dir: str) -> Tuple[int, int, int]:
         Tuple[int, int, int]: (tensor_parallel_size, pipeline_parallel_size, expert_parallel_size)
     """
     # Find all rank directories
-    rank_dirs = [d for d in os.listdir(checkpoint_dir) 
-                if d.startswith('mp_rank_')]
+    rank_dirs = [d for d in os.listdir(checkpoint_dir) if d.startswith('mp_rank_')]
     
     if not rank_dirs:
         raise ValueError(f"No checkpoint rank directories found in {checkpoint_dir}")
     
     ckpt = load_pt(os.path.join(checkpoint_dir, rank_dirs[0], 'model_optim_rng.pt'), to_cpu=True)
 
-    return ckpt['args']
+    return ckpt[ARGS]
 
 
 def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
@@ -234,7 +237,7 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
                 ckpt_file = os.path.join(checkpoint_path, rank_dir, 'model_optim_rng.pt')
                 
                 if not os.path.exists(ckpt_file):
-                    print(f"Warning: Checkpoint file not found: {ckpt_file}")
+                    logger.warning(f"Checkpoint file not found: {ckpt_file}")
                     continue
 
                 try:
@@ -242,8 +245,8 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
                     state_dict = load_pt(ckpt_file, to_cpu=True)
                     
                     # Store metadata from first checkpoint
-                    if 'args' in state_dict and not metadata.get('args'):
-                        metadata['args'] = state_dict['args']
+                    if ARGS in state_dict and not metadata.get(ARGS):
+                        metadata[ARGS] = state_dict[ARGS]
 
                     # Process model weights
                     if 'model' in state_dict:
@@ -266,12 +269,11 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
                                 tp_partition[f"{key}/{vpp_stage}"].append(value)
 
                 except Exception as e:
-                    print(f"Error loading {ckpt_file}: {e}")
+                    logger.error(f"Error loading {ckpt_file}: {e}")
                     continue
             
             if not num_layers_per_pipeline_stage:
-                p = re.compile('\.layers\.([\d]+)')
-                match = [re.findall(p, key) for key in tp_partition.keys()]
+                match = [re.findall(LAYER_IDX_PATTERN, key) for key in tp_partition.keys()]
                 layer_idx = [int(i[0]) for i in match if i]
                 num_layers_per_pipeline_stage = max(layer_idx) + 1
 
@@ -279,12 +281,12 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
             for key, value in consolidated_weight.items(): 
                 key = _parse_real_layer_idx(key, num_layers_per_pipeline_stage, pp_size, pp_rank)
                 if args.num_experts:
-                    key = _parse_real_expert_idx(key, args.num_experts//exp_size, exp_rank)
+                    key = _parse_real_expert_idx(key, args.num_experts // exp_size, exp_rank)
                 combined_weights[key] = value
 
 
 
-    print(f"Loaded checkpoint from iteration {iteration}")
-    print(f"Found {len(combined_weights)} total parameters across all ranks")
+    logger.info(f"Loaded checkpoint from iteration {iteration}")
+    logger.info(f"Found {len(combined_weights)} total parameters across all ranks")
 
     return combined_weights, metadata

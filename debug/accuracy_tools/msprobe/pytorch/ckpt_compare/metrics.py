@@ -1,4 +1,4 @@
-# Copyright (c) 2024, Huawei Technologies Co., Ltd.
+# Copyright (c) 2025, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -21,10 +21,17 @@ from msprobe.pytorch.common.log import logger
 MAX_SLICE = 1000000
 
 
+def in_different_shape(a, b):
+    if a.shape != b.shape:
+        logger.warning("a, b are in different shape")
+        return True
+    return False
+
 def l2_distance(a, b):
     if a is None or b is None:
         return None
-    assert a.shape == b.shape, "a, b are in different shape"
+    if in_different_shape(a, b):
+        return None
     return (a - b).square().sum().sqrt().item()
 
 
@@ -34,7 +41,8 @@ def cos_sim(a, b):
     if a.dtype not in [torch.float64, torch.float32, torch.float16, torch.bfloat16]:
         return None
 
-    assert a.shape == b.shape, "a, b are in different shape"
+    if in_different_shape(a, b):
+        return None
     if a.dim() > 0:
         a = a.flatten().squeeze()
         b = b.flatten().squeeze()
@@ -43,34 +51,38 @@ def cos_sim(a, b):
     if num_element > MAX_SLICE:
         logger.info(f'num parameters: {num_element}. Calculate cos by chunks')
         n_batch = num_element // MAX_SLICE + 1
-        cos_sim = 0
+        sim = 0
         total_norm_a = 0
         total_norm_b = 0
         for i in range(n_batch):
             slice_a = a[i * MAX_SLICE: min((i + 1) * MAX_SLICE, num_element)]
             slice_b = b[i * MAX_SLICE: min((i + 1) * MAX_SLICE, num_element)]
-            slice_cos = (slice_a * slice_b).sum().item()
+            slice_sim = (slice_a * slice_b).sum().item()
             total_norm_a += (slice_a ** 2).sum().item()
             total_norm_b += (slice_a ** 2).sum().item()
-            cos_sim += slice_cos
-        cos_sim = cos_sim / total_norm_a ** 0.5 / total_norm_b ** 0.5
+            sim += slice_sim
+        sim = sim / total_norm_a ** 0.5 / total_norm_b ** 0.5
 
     else:
-        cos_sim = F.cosine_similarity(a, b, dim=0).item()
+        sim = F.cosine_similarity(a, b, dim=0).item()
 
-    return cos_sim
+    return sim
 
 
 def numel(a, b):
     n1 = a.numel()
     n2 = b.numel()
-    assert n1 == n2, 'parameters have different number of element'
+    if n1 != n2:
+        logger.warning('parameters have different number of element')
+        return (n1, n2)
     return n1
 
-def shape(a,b):
+
+def shape(a, b):
     s1 = a.shape
     s2 = b.shape
-    assert s1 == s2, 'parameters have different number of element'
+    if in_different_shape(a, b):
+        return [list(s1), list(s2)]
     return list(s1)
 
 

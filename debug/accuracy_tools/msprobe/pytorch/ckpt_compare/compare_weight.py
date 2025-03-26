@@ -1,4 +1,4 @@
-# Copyright (c) 2024, Huawei Technologies Co., Ltd.
+# Copyright (c) 2025, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -69,10 +69,6 @@ def compare_checkpoints(args) -> Dict:
     for key in tqdm(common):
         tensor1 = weights1[key].float()
         tensor2 = weights2[key].float()
-
-        if tensor1.shape != tensor2.shape:
-            print(f"Warning: Shape mismatch for {key}: {tensor1.shape} vs {tensor2.shape}")
-            continue
         
         results[key] = {}
         for metric, func in METRIC_FUNC.items():
