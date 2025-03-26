@@ -35,8 +35,9 @@ ARGS = 'args'
 LAYER_IDX_PATTERN = re.compile('layers\.(\d+)\.')
 EXPERT_IDX_PATTERN = re.compile('experts\.(\d+)\.')
 
+
 @recursion_depth_decorator('')
-def  _get_parameter(weights, prefix = ''):
+def _get_parameter(weights, prefix=''):
     for k, v in weights.items():
         name = '.'.join([prefix, k]).strip('.')
         if isinstance(v, dict):
@@ -68,7 +69,7 @@ def _map_to_mcore_local_names(param_name: str) -> str:
     return param_name
 
 
-def _parse_real_layer_idx(key, num_layers_per_stage, pp_size, pp_rank):
+def _parse_real_layer_idx(param_name, num_layers_per_stage, pp_size, pp_rank):
     """Map local (virtual) pipeline stage layer index to global layer index.
     
     For virtual pipeline parallel, each pipeline stage is further divided into virtual stages.
@@ -83,8 +84,8 @@ def _parse_real_layer_idx(key, num_layers_per_stage, pp_size, pp_rank):
         int: Global layer index accounting for both pipeline and virtual pipeline stages
     """
     # Extract local layer index from parameter name
-    layer_match = re.search(LAYER_IDX_PATTERN, key)
-    param_name, vpp_stage = key.split('/')
+    layer_match = re.search(LAYER_IDX_PATTERN, param_name)
+    param_name, vpp_stage = param_name.split('/')
     if not layer_match:
         return param_name
     
@@ -177,7 +178,6 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
     
     Args:
         checkpoint_path (str): Base checkpoint directory path
-        iteration (int, optional): Specific iteration to load. If None, loads latest
 
     Returns:
         Tuple[Dict, Dict]: (combined_weights, metadata)
@@ -282,8 +282,6 @@ def load_megatron_weights(checkpoint_path: str) -> Tuple[Dict, Dict]:
                 if args.num_experts:
                     key = _parse_real_expert_idx(key, args.num_experts // exp_size, exp_rank)
                 combined_weights[key] = value
-
-
 
     logger.info(f"Loaded checkpoint from iteration {iteration}")
     logger.info(f"Found {len(combined_weights)} total parameters across all ranks")

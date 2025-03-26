@@ -30,7 +30,7 @@ def _ckpt_compare_parser(parser):
     parser.add_argument("-o", "--out", default="ckpt_compare_out.json",
                         help="Path to the output json file")
 
-# compare 2 checkpoint
+
 def compare_checkpoints(args) -> Dict:
     """Compare weights between two checkpoints using cosine similarity and L2 distance.
     

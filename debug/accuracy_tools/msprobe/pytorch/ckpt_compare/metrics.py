@@ -27,6 +27,7 @@ def in_different_shape(a, b):
         return True
     return False
 
+
 def l2_distance(a, b):
     if a is None or b is None:
         return None
