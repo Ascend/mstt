@@ -192,10 +192,9 @@ def set_register_backward_hook_functions():
 
 def check_save_param(variable, name, save_backward):
     # try catch this api to skip invalid call
-    from msprobe.core.data_dump.data_processor.mindspore_processor import MindsporeDataProcessor
-    valid_data_types = MindsporeDataProcessor.get_special_types()
+    valid_data_types = (ms.tensor, int, float, str)
     if not is_save_variable_valid(variable, valid_data_types):
-        valid_data_types_with_nested_types = valid_data_types + ("dataclass", dict, tuple, list)
+        valid_data_types_with_nested_types = valid_data_types + (dict, tuple, list)
         logger.warning("PrecisionDebugger.save variable type not valid, "
                        f"should be one of {valid_data_types_with_nested_types}"
                        "Skip current save process.")
