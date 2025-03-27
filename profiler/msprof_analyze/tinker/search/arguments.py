@@ -55,8 +55,7 @@ def preprocess_args(args: argparse.Namespace):
         args.log_path = os.path.join(args.output_dir, mission_id)
         args.config_save_path = os.path.join(args.log_path, 'configs')
         args.log_file = os.path.join(args.log_path, f'{mission_id}.log')
-
-    # 使用 exist_ok=True 参数，这样如果目录已经存在，不会抛出 FileExistsError 异常
-    os.makedirs(args.config_save_path, exist_ok=True)
+        # 使用 exist_ok=True 参数，这样如果目录已经存在，不会抛出 FileExistsError 异常
+        os.makedirs(args.config_save_path, exist_ok=True)
 
     return args
