@@ -26,8 +26,8 @@ from msprobe.pytorch.common.utils import load_pt
 
 try:
     import megatron
-except ModuleNotFoundError:
-    raise ModuleNotFoundError("No module named 'megatron', which is required to load a megatron ckpt")
+except ModuleNotFoundError as e:
+    raise ModuleNotFoundError("No module named 'megatron', which is required to load a megatron ckpt") from e
 
 
 COLUMN_PARALLEL_PARAMS = ['linear_qkv', 'linear_fc1', 'word_embeddings.weight']
@@ -162,7 +162,12 @@ def parse_parallel_size(checkpoint_dir: str):
     
     ckpt = load_pt(os.path.join(checkpoint_dir, rank_dirs[0], 'model_optim_rng.pt'), to_cpu=True, weights_only=False)
     args = ckpt[ARGS]
-    return args.tensor_model_parallel_size, args.pipeline_model_parallel_size, args.expert_model_parallel_size, args.num_experts
+    return (
+        args.tensor_model_parallel_size, 
+        args.pipeline_model_parallel_size, 
+        args.expert_model_parallel_size, 
+        args.num_experts
+    )
 
 
 def parse_iteration(checkpoint_path: str) -> Dict:
