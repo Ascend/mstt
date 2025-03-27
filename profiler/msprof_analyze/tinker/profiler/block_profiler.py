@@ -520,38 +520,6 @@ class TinkerProfiler:
         return HeadInputTensor(self.adapter.get_head_input())
 
 
-def _get_info_tensors(first_input, forward_output: dict, block_info):
-    input_tensors = {}
-    if 'mcore-embedding' in block_info.name:
-        input_tensors['input_ids'] = first_input.input_ids
-        input_tensors['position_ids'] = first_input.position_ids
-    elif 'mcore-transformer-block' in block_info.name:
-        input_tensors['hidden_states'] = forward_output.get('decoder_input')
-        input_tensors["attention_mask"] = first_input.attention_mask
-        input_tensors["rotary_pos_emb"] = forward_output.get('rotary_pos_emb')
-    elif 'mcore-final-norm' in block_info.name:
-        input_tensors["hidden_states"] = forward_output.get('hidden_states')
-    elif 'mcore-post-process' in block_info.name:
-        input_tensors["hidden_states"] = forward_output.get('hidden_states')
-    elif 'embedding' in block_info.name:
-        input_tensors["enc_input_ids"] = first_input.input_ids
-        input_tensors["enc_position_ids"] = first_input.position_ids
-    elif 'transformer-block' in block_info.name:
-        hidden_states = forward_output.get('encoder_input')
-        input_tensors["hidden_states"] = hidden_states
-        input_tensors["attention_mask"] = first_input.attention_mask
-        input_tensors["rotary_pos_emb"] = forward_output.get('rotary_pos_emb')
-    elif 'final-norm' in block_info.name:
-        input_tensors["hidden_states"] = forward_output.get('hidden_states')
-    elif 'post-process' in block_info.name:
-        input_tensors["lm_output"] = forward_output.get('hidden_states')
-        input_tensors["labels"] = first_input.labels
-    else:
-        err_msg = f'not supported block name: {block_info.name}'
-        raise RuntimeError(err_msg)
-    return input_tensors
-
-
 def get_backward_input_tensors(block_info, input_data):
     """"""
     if "embedding" in block_info.name:

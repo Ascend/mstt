@@ -57,28 +57,14 @@ def process_args(parser):
     return parser
 
 
-def _add_tinker_args(parser):
-    group = parser.add_argument_group(title='tinker')
-    group.add_argument('')
-
-
 def _add_profiler_args(parser):
     profiler_group = parser.add_argument_group(title='block_profiler')
 
     profiler_group.add_argument('--prof-path', type=str, default=None, help='')
-    profiler_group.add_argument('--prof-cache-file', type=str, default=None, help='')
     profiler_group.add_argument('--prof-model-name', type=str, default='all', help='')
     profiler_group.add_argument('--prof-model-size', type=str, default='all', help='')
-    profiler_group.add_argument('--prof-time-only', action=STORE_TRUE, help='')
-    profiler_group.add_argument('--prof-memory-only', action=STORE_TRUE, help='')
     profiler_group.add_argument('--prof-warmup-times', type=int, default=20, help='')
     profiler_group.add_argument('--prof-repeat-times', nargs='+', type=int, default=[50], help='')
-    profiler_group.add_argument('--prof-warmup-threshold', type=int, default=None, help='')
-    profiler_group.add_argument('--prof-repeat-threshold', type=int, default=None, help='')
-    profiler_group.add_argument('--prof-skip-running', action=STORE_TRUE, help='')
-    profiler_group.add_argument('--prof-num-nodes', type=int, default=None, help='')
-    profiler_group.add_argument('--prof-node-rank', type=int, default=None, help='')
-    profiler_group.add_argument('--prof-ref-data', type=str, default=None, help='')
     profiler_group.add_argument('--prof-mbs-list', nargs='+', type=int, default=None, help='')
     profiler_group.add_argument('--prof-mbs-limit', type=int, default=None, help='')
 
