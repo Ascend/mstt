@@ -35,6 +35,19 @@ class Parser:
                 subgraph_node.attrs.extend(attrs)
 
     @staticmethod
+    def parse_graph_attributes(text: str, graph_node: GraphNode) -> None:
+        attr_pattern = re.compile(r'# Attrs:\s*(.*)', re.DOTALL)
+        match = attr_pattern.search(text, graph_node.pos)
+        if match:
+            attrs = match.group(1).strip().split('\n')
+            for attr in attrs:
+                if not attr:
+                    break
+                key, value = attr.split(':')
+                if isinstance(graph_node.attrs, dict):
+                    graph_node.attrs[key.strip()] = value.strip()
+
+    @staticmethod
     def parse_code_info(text: str, start_pos: int, end_pos: int) -> List[str]:
         code_info = []
         code_info_pattern = re.compile(r'# .*', re.MULTILINE)
