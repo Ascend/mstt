@@ -372,7 +372,7 @@ def run(args: argparse.Namespace):
     pre_log(pre_logging_text)
     model_args = get_model_structure(args)
     # 自动生成adapter
-    gen_block_adapter(args.version, hasattr(model_args, 'use_mcore_models') and model_args.use_mcore_models)
+    gen_block_adapter(hasattr(model_args, 'use_mcore_models') and model_args.use_mcore_models)
     profiler = TinkerScripter(model_name, model_size, suffix, args.save_path, args.version, model_args)
     # 生成参数空间
     arg_space = profiler.get_arg_space()
