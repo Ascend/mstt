@@ -261,6 +261,9 @@ class ModelLinkOptimizer(Optimizer):
 def initialize(args):
     init_log(None, logging.INFO)
     preprocess_args(args)
+    if args.mode != 'simulate':
+        # 使用 exist_ok=True 参数，这样如果目录已经存在，不会抛出 FileExistsError 异常
+        os.makedirs(args.config_save_path, exist_ok=True)
     load_infos(args)
     # 准备logger
     formatted_time = datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d-%H-%M-%S')
