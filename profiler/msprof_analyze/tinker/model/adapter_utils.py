@@ -225,16 +225,16 @@ def error_free_import():
         raise RuntimeError(f'No available patch framework')
 
 
-def gen_block_adapter(version, use_mcore_models):
+def gen_block_adapter(use_mcore_models):
     """
     从用户提供的版本以及是否启用mcore_model，动态生成适配每个版本的 block_adapter
     :param version: 版本号
     :param use_mcore_models: 是否使用 mcore
     :return:
     """
-    package_path = version_to_path.get(version, None)
+    package_path = os.getenv('ML_PATH', None)
     if not package_path:
-        raise RuntimeError(f'The version is not supported: {version}')
+        raise RuntimeError("ML_PATH is not set")
     if not os.path.exists(package_path):
         raise RuntimeError(f'The package path is not exist: {package_path}')
     # 这里特殊处理一下1.0 版本的patch，以防止后续 MethodLocation 导入报错

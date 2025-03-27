@@ -40,9 +40,6 @@ SCRIPT_DIR=$(dirname "$(realpath "$0")")
 PROJECT_PATH=$(dirname $(dirname "$SCRIPT_DIR"))
 export PYTHONPATH=$PROJECT_PATH:$PYTHONPATH
 
-# 临时适配路径，后续将优化路径的输入和对版本信息的使用
-export ML_PATH="${PROJECT_PATH}/modellink-ref/modellink-${ML_VERSION}"
-
 # 2. 变量初始化，其中系统变量的export相关逻辑在各model.sh中完成
 find_free_port() {
   local port=7000
