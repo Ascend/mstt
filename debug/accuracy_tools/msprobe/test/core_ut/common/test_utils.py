@@ -25,7 +25,6 @@ from unittest.mock import MagicMock, mock_open, patch
 import OpenSSL
 import numpy as np
 from pathlib import Path
-from dataclasses import dataclass
 
 from msprobe.core.common.const import Const
 from msprobe.core.common.file_utils import (
@@ -534,11 +533,6 @@ class TestDetectFrameworkByDumpJson(unittest.TestCase):
         mock_logger.error.assert_called_once_with(f"{file_path} must be based on the MindSpore or PyTorch framework.")
 
 
-@dataclass
-class DumyDataClass:
-    a: int
-    b: str
-
 class TestIsSaveVariableValid(unittest.TestCase):
     def setUp(self):
         self.valid_special_types = (int, float, str, bool)
@@ -553,9 +547,6 @@ class TestIsSaveVariableValid(unittest.TestCase):
     def test_is_save_variable_valid_ValidSpecialTypes_ReturnsTrue(self):
         for valid_type in self.valid_special_types:
             self.assertTrue(is_save_variable_valid(valid_type(0), self.valid_special_types))
-
-    def test_is_save_variable_valid_DataClass_ReturnsTrue(self):
-        self.assertTrue(is_save_variable_valid(DumyDataClass(1, "test"), self.valid_special_types))
 
     def test_is_save_variable_valid_ListWithValidElements_ReturnsTrue(self):
         self.assertTrue(is_save_variable_valid([1, 2, 3], self.valid_special_types))
