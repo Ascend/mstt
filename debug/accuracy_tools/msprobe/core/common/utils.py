@@ -19,7 +19,6 @@ import re
 import subprocess
 import time
 from datetime import datetime, timezone
-from dataclasses import is_dataclass
 
 import numpy as np
 
