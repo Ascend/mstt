@@ -33,15 +33,6 @@ PYTHON_STANDARD_INDENT = ' ' * 4
 MODULE_NAME = 'genned_block_forward'
 block_adapter_file_path = os.path.join(TINKER_DIR, f'model/{MODULE_NAME}.py')
 
-# 当modellink由外部输入后，此代码可删除
-version_to_path = {
-    '1.0': os.path.join(project_root(), f'modellink-ref/modellink-1.0'),
-    '1.1': os.path.join(project_root(), f'modellink-ref/modellink-1.1'),
-    '1.2': os.path.join(project_root(), f'modellink-ref/modellink-1.2'),
-    '1.0.0': os.path.join(project_root(), f'modellink-ref/modellink-1.0.0')
-}
-
-
 def find_source_code(location_list: List[List[str]]) -> Tuple[List[str], List]:
     """
     根据输入的外部地址，返回生成 model adapter 所需条件
