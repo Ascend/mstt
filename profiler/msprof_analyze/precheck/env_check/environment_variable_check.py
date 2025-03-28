@@ -77,11 +77,14 @@ class EnvironmentVariableCheck(SoftwareCheck):
     def __check_env_variables(self, target_variables, env_variables):
         mismatched = []
 
-        for target_key, target_value in target_variables.items():
+        for target_key, target_dict in target_variables.items():
             env_value = env_variables.get(target_key, "")
-            if env_value != target_value:
+            target_value = target_dict.get("recommended_value", [])
+            target_suggestion = target_dict.get("suggestion", "")
+            if env_value not in target_value:
                 mismatched.append(f"Environment variables '{target_key}' value mismatch, "
-                                  f"expected value: '{target_value}', got value: '{env_value}'.")
+                                  f"recommended value: {target_value}, but current value: '{env_value}'.\n"
+                                  f"Suggestion: {target_suggestion}\n")
 
         return mismatched
 
