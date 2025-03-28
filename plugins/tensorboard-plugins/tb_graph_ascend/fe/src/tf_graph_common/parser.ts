@@ -13,6 +13,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
 import * as tb_debug from '../tb_debug';
+import { safeJSONParse } from '../utils';
 import { ProgressTracker } from './common';
 import * as tf_graph_proto from './proto';
 import * as tf_graph_util from './util';
@@ -49,7 +50,10 @@ export function fetchPbTxt(filepath: string): Promise<ArrayBuffer> {
 /**
  * Fetches the metadata file, parses it and returns a promise of the result.
  */
-export function fetchAndParseMetadata(path: string, tracker: ProgressTracker) {
+export function fetchAndParseMetadata(
+  path: string,
+  tracker: ProgressTracker,
+): Promise<tf_graph_proto.StepStats | null> {
   return tf_graph_util
     .runTask(
       'Reading metadata pbtxt',
@@ -81,7 +85,7 @@ export function fetchAndParseMetadata(path: string, tracker: ProgressTracker) {
  */
 export function fetchAndParseGraphData(
   path: string,
-  pbTxtFile: Blob,
+  pbTxtFile: Blob | null,
   tracker: ProgressTracker,
 ): Promise<tf_graph_proto.GraphDef> {
   return tf_graph_util
@@ -89,26 +93,17 @@ export function fetchAndParseGraphData(
       'Reading graph pbtxt',
       40,
       async () => {
-        const start = Date.now();
         if (pbTxtFile) {
-          const result = await new Promise<ArrayBuffer>(function (resolve, reject) {
+          const result = await new Promise<ArrayBuffer>((resolve, reject) => {
             let fileReader = new FileReader();
-            fileReader.onload = () => resolve(fileReader.result as ArrayBuffer);
-            fileReader.onerror = () => reject(fileReader.error);
+            fileReader.onload = (): void => resolve(fileReader.result as ArrayBuffer);
+            fileReader.onerror = (): void => reject(fileReader.error);
             fileReader.readAsArrayBuffer(pbTxtFile);
-          });
-          tf_graph_util.notifyDebugEvent({
-            timingId: tb_debug.GraphDebugEventId.FETCH_PBTXT_BYTES_FROM_FILESYSTEM,
-            eventValue: Date.now() - start,
           });
           return result;
         }
 
         const result = await fetchPbTxt(path);
-        tf_graph_util.notifyDebugEvent({
-          timingId: tb_debug.GraphDebugEventId.FETCH_PBTXT_BYTES_FROM_SERVER,
-          eventValue: Date.now() - start,
-        });
         return result;
       },
       tracker,
@@ -141,8 +136,8 @@ export function streamParse(
   chunkSize: number = 1000000,
   delim: string = '\n',
 ): Promise<boolean> {
-  return new Promise<boolean>(function (resolve, reject) {
-    function readChunk(oldData: string, newData: string, offset: number) {
+  return new Promise<boolean>((resolve, reject) => {
+    function readChunk(oldData: string, newData: string, offset: number): void {
       const doneReading = offset >= arrayBuffer.byteLength;
       const parts = newData.split(delim);
       parts[0] = oldData + parts[0];
@@ -163,8 +158,8 @@ export function streamParse(
       }
       const nextChunk = new Blob([arrayBuffer.slice(offset, offset + chunkSize)]);
       const file = new FileReader();
-      file.onload = function (e: any) {
-        readChunk(remainder!, e.target.result, offset + chunkSize);
+      file.onload = function (e: any): void {
+        readChunk(remainder ?? '', e.target.result, offset + chunkSize);
       };
       file.readAsText(nextChunk);
     }
@@ -179,7 +174,6 @@ export function streamParse(
  * object.
  * Repeated fields have to be in sync with graph.proto and all of its
  * dependencies.
- * See https://github.com/tensorflow/tensorflow/blob/master/tensorflow/core/framework/graph.proto
  */
 const GRAPH_REPEATED_FIELDS: {
   [attrPath: string]: boolean;
@@ -237,7 +231,7 @@ export function parseGraphPbTxt(input: ArrayBuffer): Promise<tf_graph_proto.Grap
  * Parses an ArrayBuffer of a proto txt file into a StepStats object.
  */
 export function parseStatsPbTxt(input: ArrayBuffer): Promise<tf_graph_proto.StepStats> {
-  return parsePbtxtFile(input, METADATA_REPEATED_FIELDS).then((obj) => obj['step_stats']);
+  return parsePbtxtFile(input, METADATA_REPEATED_FIELDS).then((obj) => obj.step_stats);
 }
 /**
  * Parses a ArrayBuffer of a proto txt file into javascript object.
@@ -256,26 +250,27 @@ function parsePbtxtFile(
   let output: {
     [name: string]: any;
   } = {};
-  let stack: {}[] = [];
+  let stack: Array<{ [name: string]: any }> = [];
   let path: string[] = [];
   let current: {
     [name: string]: any;
   } = output;
-  function splitNameAndValueInAttribute(line: string) {
+  function splitNameAndValueInAttribute(line: string): { name: string; value: any } {
     let colonIndex = line.indexOf(':');
     let name = line.substring(0, colonIndex).trim();
     let value: any = parseValue(line.substring(colonIndex + 2).trim());
     if (name === 'input_data' || name === 'output_data') {
-      value = JSON.parse((value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"')) as object;
+      value = safeJSONParse((value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"')) as object;
     } else if (name === 'matched_node_link') {
-      value = JSON.parse((value as string).replace(/'/g, '"')) as string[];
+      value = safeJSONParse((value as string).replace(/'/g, '"')) as string[];
     } else if (name === 'subnodes') {
-      value = JSON.parse((value as string).replace(/'/g, '"')) as string[];
+      value = safeJSONParse((value as string).replace(/'/g, '"')) as string[];
     } else if (name === 'suggestions') {
-      value = JSON.parse((value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"')) as object;
+      value = safeJSONParse((value as string).replace(/'{/g, '{').replace(/}'/g, '}').replace(/'/g, '"')) as object;
+    } else {
     }
     if (name === 'attr') {
-      const valueObj = JSON.parse((value as string).replace(/'/g, '"')) as object;
+      const valueObj = safeJSONParse((value as string).replace(/'/g, '"')) as object;
       value = Object.keys(valueObj).map((key) => {
         return {
           key,
@@ -296,14 +291,19 @@ function parsePbtxtFile(
    * @param obj The host object that holds the attribute.
    * @param name The attribute name (key).
    * @param value The attribute value.
-   * @param path A path that identifies the attribute. Used to check if
+   * @param pathAtt A path that identifies the attribute. Used to check if
    *     an attribute is an array or not.
    */
-  function addAttribute(obj: Object, name: string, value: Object | string | number | boolean, path: string[]): void {
+  function addAttribute(
+    obj: { [name: string]: any },
+    name: string,
+    value: { [name: string]: any } | string | number | boolean,
+    pathAtt: string[],
+  ): void {
     // We treat 'node' specially since it is done so often.
     let existingValue = obj[name];
     if (existingValue == null) {
-      obj[name] = path.join('.') in repeatedFields ? [value] : value;
+      obj[name] = pathAtt.join('.') in repeatedFields ? [value] : value;
     } else if (Array.isArray(existingValue)) {
       existingValue.push(value);
     } else {
@@ -311,14 +311,15 @@ function parsePbtxtFile(
     }
   }
   // Run through the file a line at a time.
-  return streamParse(input, function (line: string) {
-    line = line.trim();
-    if (!line) {
+  return streamParse(input, (line: string) => {
+    let lineNew = line.trim();
+    if (!lineNew) {
       return;
     }
-    switch (line[line.length - 1]) {
-      case '{': // create new object
-        let name = line.substring(0, line.length - 2).trim();
+    switch (lineNew[lineNew.length - 1]) {
+      case '{': {
+        // create new object
+        let name = lineNew.substring(0, lineNew.length - 2).trim();
         let newValue: {
           [name: string]: any;
         } = {};
@@ -327,16 +328,19 @@ function parsePbtxtFile(
         addAttribute(current, name, newValue, path);
         current = newValue;
         break;
-      case '}':
-        current = stack.pop()!;
+      }
+      case '}': {
+        current = stack.pop() ?? {};
         path.pop();
         break;
-      default:
-        let x = splitNameAndValueInAttribute(line);
+      }
+      default: {
+        let x = splitNameAndValueInAttribute(lineNew);
         addAttribute(current, x.name, x.value, path.concat(x.name));
         break;
+      }
     }
-  }).then(function () {
+  }).then(() => {
     return output;
   });
 }

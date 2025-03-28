@@ -16,7 +16,6 @@ limitations under the License.
  * @fileoverview Utility functions for the tensorflow graph visualizer.
  */
 import * as _ from 'lodash';
-import { notifyActionEventFromPolymer } from '../tb_debug';
 import {
   GraphDebugActionEventId,
   GraphDebugTimingEventId,
@@ -40,39 +39,15 @@ interface DebugActionEvent {
 
 export type DebugEvent = DebugTimingEvent | DebugActionEvent;
 
-function isDebugTimingEvent(debugEvent: DebugEvent): debugEvent is DebugTimingEvent {
-  return debugEvent.hasOwnProperty('timingId');
-}
-
-export function notifyDebugEvent(debugEvent: DebugEvent) {
-  if (isDebugTimingEvent(debugEvent)) {
-    notifyActionEventFromPolymer({
-      eventCategory: GRAPH_DEBUG_TIMING_EVENT_CATEGORY,
-      eventAction: debugEvent.timingId,
-      eventValue: debugEvent.eventValue,
-    });
-  } else {
-    notifyActionEventFromPolymer({
-      eventCategory: GRAPH_DEBUG_ACTION_EVENT_CATEGORY,
-      eventAction: debugEvent.actionId,
-      eventLabel: debugEvent.eventLabel,
-    });
-  }
-}
-
 /**
  * Measure and log a synchronous task.
  */
-export function time<T>(msg: string, task: () => T, debugEventId?: GraphDebugTimingEventId) {
+export function time<T>(msg: string, task: () => T, debugEventId?: GraphDebugTimingEventId): T {
   let start = Date.now();
   let result = task();
   const durationInMs = Date.now() - start;
   /* tslint:disable */
   console.log(msg, ':', durationInMs, 'ms');
-  /* tslint:enable */
-  if (debugEventId) {
-    notifyDebugEvent({ timingId: debugEventId, eventValue: durationInMs });
-  }
   return result;
 }
 /**
@@ -84,19 +59,19 @@ export function time<T>(msg: string, task: () => T, debugEventId?: GraphDebugTim
  */
 export function getTracker(polymerComponent: any): ProgressTracker {
   return {
-    setMessage: function (msg) {
+    setMessage: function (msg): void {
       polymerComponent.set('progress', {
         value: polymerComponent.progress.value,
         msg: msg,
       });
     },
-    updateProgress: function (value) {
+    updateProgress: function (value): void {
       polymerComponent.set('progress', {
         value: polymerComponent.progress.value + value,
         msg: polymerComponent.progress.msg,
       });
     },
-    reportError: function (msg: string, err) {
+    reportError: function (msg: string, err): void {
       // Log the stack trace in the console.
       console.error(err.stack);
       // And send a user-friendly message to the UI.
@@ -121,21 +96,21 @@ export function getSubtaskTracker(
   subtaskMsg: string,
 ): ProgressTracker {
   return {
-    setMessage: function (progressMsg) {
+    setMessage: function (progressMsg): void {
       // The parent should show a concatenation of its message along with
       // its subtask tracker message.
-      parentTracker.setMessage(subtaskMsg + ': ' + progressMsg);
+      parentTracker.setMessage(`${subtaskMsg}: ${progressMsg}`);
     },
-    updateProgress: function (incrementValue) {
+    updateProgress: function (incrementValue): void {
       // Update the parent progress relative to the child progress.
       // For example, if the sub-task progresses by 30%, and the impact on the
       // total progress is 50%, then the task progresses by 30% * 50% = 15%.
       parentTracker.updateProgress((incrementValue * impactOnTotalProgress) / 100);
     },
-    reportError: function (msg: string, err: Error) {
+    reportError: function (msg: string, err: Error): void {
       // The parent should show a concatenation of its message along with
       // its subtask error message.
-      parentTracker.reportError(subtaskMsg + ': ' + msg, err);
+      parentTracker.reportError(`${subtaskMsg}: ${msg}`, err);
     },
   };
 }
@@ -149,7 +124,7 @@ export function runTask<T>(
   task: () => T,
   tracker: ProgressTracker,
   debugEventId?: GraphDebugTimingEventId,
-): T {
+): any {
   // Update the progress message to say the current running task.
   tracker.setMessage(msg);
   // Run the expensive task with a delay that gives enough time for the
@@ -163,8 +138,8 @@ export function runTask<T>(
   } catch (e: any) {
     // Errors that happen inside asynchronous tasks are
     // reported to the tracker using a user-friendly message.
-    tracker.reportError('Failed ' + msg, e);
-    return null!;
+    tracker.reportError(`Failed${msg}`, e);
+    return null;
   }
 }
 /**
@@ -174,25 +149,31 @@ export function runAsyncTask<T>(
   msg: string,
   incProgressValue: number,
   task: () => T,
-  tracker: ProgressTracker | undefined,
+  tracker?: ProgressTracker,
   debugEventId?: GraphDebugTimingEventId,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     // Update the progress message to say the current running task.
-    tracker && tracker.setMessage(msg);
+    if (tracker) {
+      tracker.setMessage(msg);
+    }
     // Run the expensive task with a delay that gives enough time for the
     // UI to update.
-    setTimeout(function () {
+    setTimeout(() => {
       try {
         let result = time(msg, task, debugEventId);
         // Update the progress value.
-        tracker && tracker.updateProgress(incProgressValue);
+        if (tracker) {
+          tracker.updateProgress(incProgressValue);
+        }
         // Return the result to be used by other tasks.
         resolve(result);
       } catch (e: any) {
         // Errors that happen inside asynchronous tasks are
         // reported to the tracker using a user-friendly message.
-        tracker && tracker.reportError('Failed ' + msg, e);
+        if (tracker) {
+          tracker.reportError(`Failed${msg}`, e);
+        }
       }
     }, ASYNC_TASK_DELAY);
   });
@@ -210,30 +191,24 @@ export function runAsyncPromiseTask<T>(
   debugEventId?: GraphDebugTimingEventId,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
-    let handleError = function (e) {
+    let handleError = function (e): void {
       // Errors that happen inside asynchronous tasks are
       // reported to the tracker using a user-friendly message.
-      tracker.reportError('Failed ' + msg, e);
+      tracker.reportError(`Failed${msg}`, e);
       reject(e);
     };
     // Update the progress message to say the current running task.
     tracker.setMessage(msg);
     // Run the expensive task with a delay that gives enough time for the
     // UI to update.
-    setTimeout(function () {
+    setTimeout(() => {
       try {
         let start = Date.now();
         task()
-          .then(function (value) {
+          .then((value) => {
             const durationInMs = Date.now() - start;
-            /* tslint:disable */
-            console.log(msg, ':', durationInMs, 'ms');
             // Update the progress value.
             tracker.updateProgress(incProgressValue);
-            notifyDebugEvent({
-              timingId: debugEventId!,
-              eventValue: durationInMs,
-            });
             // Return the result to be used by other tasks.
             resolve(value);
           })
@@ -249,64 +224,21 @@ export function runAsyncPromiseTask<T>(
  * allowed in a query selector.
  */
 export function escapeQuerySelector(querySelector: string): string {
-  return querySelector.replace(/([:.\[\],/\\\(\)])/g, '\\$1');
-}
-interface Unit {
-  symbol: string;
-  numUnits?: number;
-}
-type Units = ReadonlyArray<Unit>;
-// For unit conversion.
-export const MEMORY_UNITS: Units = [
-  // Atomic unit.
-  { symbol: 'B' },
-  // numUnits specifies how many previous units this unit contains.
-  { symbol: 'KB', numUnits: 1024 },
-  { symbol: 'MB', numUnits: 1024 },
-  { symbol: 'GB', numUnits: 1024 },
-  { symbol: 'TB', numUnits: 1024 },
-  { symbol: 'PB', numUnits: 1024 },
-];
-export const TIME_UNITS: Units = [
-  // Atomic unit. Finest granularity in TensorFlow stat collection.
-  { symbol: 'µs' },
-  // numUnits specifies how many previous units this unit contains.
-  { symbol: 'ms', numUnits: 1000 },
-  { symbol: 's', numUnits: 1000 },
-  { symbol: 'min', numUnits: 60 },
-  { symbol: 'hr', numUnits: 60 },
-  { symbol: 'days', numUnits: 24 },
-];
-/**
- * Returns the human readable version of the unit.
- * (e.g. 1.35 GB, 23 MB, 34 ms, 6.53 min etc).
- */
-export function convertUnitsToHumanReadable(value: number, units: Units, unitIndex: number = 0) {
-  if (unitIndex + 1 < units.length && value >= units[unitIndex + 1].numUnits!) {
-    return convertUnitsToHumanReadable(value / units[unitIndex + 1].numUnits!, units, unitIndex + 1);
-  }
-  // toPrecision() has the tendency to return a number in scientific
-  // notation and casting back to a number brings it back to normal notation.
-  // e.g.,
-  //   > value = 213; value.toPrecision(1)
-  //   < "2e+2"
-  //   > Number(value.toPrecision(1))
-  //   < 200
-  return Number(value.toPrecision(3)) + ' ' + units[unitIndex].symbol;
+  return querySelector.replace(/(?<specialChar>[:.\[\],/\\\(\)])/g, '\\$<specialChar>');
 }
 /**
  * Given a list of strings, it returns a new list of strings with the longest
  * common prefix removed. If the common prefix is one of the strings in the
  * list, it returns the original strings.
  */
-export function removeCommonPrefix(strings: string[]) {
+export function removeCommonPrefix(strings: string[]): string[] {
   if (strings.length < 2) {
     return strings;
   }
   let index = 0;
   let largestIndex = 0;
   // Find the shortest name across all strings.
-  let minLength = _.min(_.map(strings, (str) => str.length))!;
+  let minLength = _.min(_.map(strings, (str) => str.length)) as number;
   while (true) {
     index++;
     let prefixes = _.map(strings, (str) => str.substring(0, index));
@@ -330,24 +262,25 @@ export function removeCommonPrefix(strings: string[]) {
  * Given a timestamp in microseconds, return a human-friendly string denoting
  * how long ago the timestamp was.
  */
-export function computeHumanFriendlyTime(timeInMicroseconds: number) {
-  var timeDifferenceInMs = +new Date() - +new Date(timeInMicroseconds / 1000);
+export function computeHumanFriendlyTime(timeInMicroseconds: number): string {
+  let timeDifferenceInMs = Number(new Date()) - Number(new Date(timeInMicroseconds / 1000));
   if (timeDifferenceInMs < 30000) {
     return 'just now';
   } else if (timeDifferenceInMs < 60000) {
-    return Math.floor(timeDifferenceInMs / 1000) + ' seconds ago';
+    return `${Math.floor(timeDifferenceInMs / 1000)} seconds ago`;
   } else if (timeDifferenceInMs < 120000) {
     return 'a minute ago';
   } else if (timeDifferenceInMs < 3600000) {
-    return Math.floor(timeDifferenceInMs / 60000) + ' minutes ago';
-  } else if (Math.floor(timeDifferenceInMs / 3600000) == 1) {
+    return `${Math.floor(timeDifferenceInMs / 60000)} minutes ago`;
+  } else if (Math.floor(timeDifferenceInMs / 3600000) === 1) {
     return 'an hour ago';
   } else if (timeDifferenceInMs < 86400000) {
-    return Math.floor(timeDifferenceInMs / 3600000) + ' hours ago';
+    return `${Math.floor(timeDifferenceInMs / 3600000)} hours ago`;
   } else if (timeDifferenceInMs < 172800000) {
     return 'yesterday';
+  } else {
+    return `${Math.floor(timeDifferenceInMs / 86400000)} days ago`;
   }
-  return Math.floor(timeDifferenceInMs / 86400000) + ' days ago';
 }
 
 const canvas = document.createElement('canvas');
@@ -357,8 +290,10 @@ const measurerContext = canvas.getContext('2d');
  * Returns width of `text` rendered with Roboto at provided fontSize.
  */
 export function measureTextWidth(text: string, fontSize: number): number {
-  if (measurerContext) measurerContext.font = `${fontSize}px Roboto, sans-serif`;
-  return measurerContext?.measureText(text).width!;
+  if (measurerContext) {
+    measurerContext.font = `${fontSize}px Roboto, sans-serif`;
+  }
+  return measurerContext?.measureText(text).width as number;
 }
 
 /**
@@ -366,22 +301,25 @@ export function measureTextWidth(text: string, fontSize: number): number {
  * ellipsis.
  */
 export function maybeTruncateString(text: string, fontSize: number, maxWidth: number): string {
-  if (!text) return '';
-  if (measureTextWidth(text, fontSize) <= maxWidth) return text;
+  if (!text) {
+    return '';
+  }
+  if (measureTextWidth(text, fontSize) <= maxWidth) {
+    return text;
+  }
 
   let start = 0;
   let end = text.length;
   while (start < end) {
     const middle = start + Math.round((end - start) / 2);
-    const substring = text.slice(0, middle) + '…';
+    const substring = `${text.slice(0, middle)}…`;
     if (measureTextWidth(substring, fontSize) <= maxWidth) {
       start = middle;
     } else {
       end = middle - 1;
     }
   }
-
-  return start === 0 ? text[0] : text.slice(0, start) + '…';
+  return start === 0 ? text[0] : `${text.slice(0, start)}…`;
 }
 
 /**
@@ -410,29 +348,29 @@ export function maybeTruncateString(text: string, fontSize: number, maxWidth: nu
  * ```
  */
 export class Dispatcher<EventType = any> {
-  private eventTypeToListeners = new Map<EventType, Function[]>();
+  private eventTypeToListeners = new Map<EventType, Array<() => void>>();
 
-  private getListeners(eventType) {
+  addListener(eventType: EventType, listener: () => void): void {
+    this.getListeners(eventType)?.push(listener);
+  }
+
+  removeListener(eventType: EventType, listener: () => void): void {
+    const newListeners = this.getListeners(eventType)?.filter((x) => {
+      return x !== listener;
+    });
+    this.eventTypeToListeners.set(eventType, newListeners);
+  }
+
+  dispatchEvent(eventType: EventType, payload?: any): void {
+    for (const listener of this.getListeners(eventType)) {
+      listener(payload);
+    }
+  }
+
+  private getListeners(eventType): any {
     if (!this.eventTypeToListeners.has(eventType)) {
       this.eventTypeToListeners.set(eventType, []);
     }
     return this.eventTypeToListeners.get(eventType);
-  }
-
-  addListener(eventType: EventType, listener: Function) {
-    this.getListeners(eventType)?.push(listener);
-  }
-
-  removeListener(eventType: EventType, listener: Function) {
-    const newListeners = this.getListeners(eventType)?.filter((x) => {
-      return x !== listener;
-    });
-    this.eventTypeToListeners.set(eventType, newListeners!);
-  }
-
-  dispatchEvent(eventType: EventType, payload?: any) {
-    for (const listener of this.getListeners(eventType)!) {
-      listener(payload);
-    }
   }
 }

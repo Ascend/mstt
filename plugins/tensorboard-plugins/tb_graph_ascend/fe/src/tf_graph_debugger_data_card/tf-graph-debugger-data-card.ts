@@ -259,63 +259,52 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       </template>
     </paper-material>
   `;
+
   @property({ type: Object })
   renderHierarchy: tf_graph_render.RenderGraphInfo;
-  @property({
-    type: Array,
-    notify: true,
-  })
+
+  @property({ type: Array, notify: true })
   debuggerNumericAlerts: any;
+
   @property({ type: Object })
   nodeNamesToHealthPills: any;
-  @property({
-    type: Number,
-    notify: true,
-  })
+
+  @property({ type: Number, notify: true })
   healthPillStepIndex: any;
+
   // Only relevant if we are in all steps mode, in which case the user may want to view health
   // pills for a specific step.
-  @property({
-    type: Number,
-    notify: true,
-  })
+  @property({ type: Number, notify: true })
   specificHealthPillStep: number = 0;
+
   // Two-ways
-  @property({
-    type: String,
-    notify: true,
-  })
+  @property({ type: String, notify: true })
   selectedNode: any;
-  @property({
-    type: String,
-    notify: true,
-  })
+
+  @property({ type: String, notify: true })
   highlightedNode: any;
+
   // The enum value of the include property of the selected node.
-  @property({
-    type: Number,
-    notify: true,
-  })
+  @property({ type: Number, notify: true })
   selectedNodeInclude: any;
+
   // Whether health pills are currently being loaded, in which case we show a spinner (and the
   // current health pills shown might be out of date).
   @property({ type: Boolean })
   areHealthPillsLoading: any;
-  @property({
-    type: Array,
-  })
+
+  @property({ type: Array })
   healthPillEntries: unknown[] = tf_graph_scene.healthPillEntries;
+
   // When all-steps mode is enabled, the user can request health pills for any step. In this
   // mode, Tensorboard makes a request every time the user drags the slider to a different step.
-  @property({
-    type: Boolean,
-    notify: true,
-  })
+  @property({ type: Boolean, notify: true })
   allStepsModeEnabled: any;
-  ready() {
+
+  ready(): void {
     super.ready();
-    var mainContainer = document.getElementById('mainContainer');
-    var scrollbarContainer = document.querySelector('tf-dashboard-layout .scrollbar') as HTMLElement | null;
+    let mainContainer = document.getElementById('mainContainer');
+    let scrollbarContainer = document.querySelector('tf-dashboard-layout .scrollbar') as HTMLElement | null;
     if (mainContainer && scrollbarContainer) {
       // If this component is being used inside of TensorBoard's dashboard layout, it may easily
       // cause the dashboard layout element to overflow, giving the user 2 scroll bars. Prevent
@@ -325,19 +314,22 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       scrollbarContainer.style.overflow = 'hidden';
     }
   }
-  _healthPillsAvailable(debuggerDataEnabled: any, nodeNamesToHealthPills: any) {
+
+  _healthPillsAvailable(debuggerDataEnabled: any, nodeNamesToHealthPills: any): any {
     // So long as there is a mapping (even if empty) from node name to health pills, show the
     // legend and slider. We do that because, even if no health pills exist at the current step,
     // the user may desire to change steps, and the slider must show for the user to do that.
     return debuggerDataEnabled && nodeNamesToHealthPills;
   }
-  _computeTensorCountString(healthPillValuesForSelectedNode: any, valueIndex: any) {
+
+  _computeTensorCountString(healthPillValuesForSelectedNode: any, valueIndex: any): any {
     if (!healthPillValuesForSelectedNode) {
       // No health pill data is available.
       return '';
     }
     return healthPillValuesForSelectedNode[valueIndex].toFixed(0);
   }
+
   @computed(
     'nodeNamesToHealthPills',
     'healthPillStepIndex',
@@ -346,11 +338,11 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
     'areHealthPillsLoading',
   )
   get healthPillValuesForSelectedNode(): unknown[] | null {
-    var nodeNamesToHealthPills = this.nodeNamesToHealthPills;
-    var healthPillStepIndex = this.healthPillStepIndex;
-    var selectedNode = this.selectedNode;
-    var allStepsModeEnabled = this.allStepsModeEnabled;
-    var areHealthPillsLoading = this.areHealthPillsLoading;
+    let nodeNamesToHealthPills = this.nodeNamesToHealthPills;
+    let healthPillStepIndex = this.healthPillStepIndex;
+    let selectedNode = this.selectedNode;
+    let allStepsModeEnabled = this.allStepsModeEnabled;
+    let areHealthPillsLoading = this.areHealthPillsLoading;
     if (areHealthPillsLoading) {
       // Health pills are loading. Do not render data that is out of date.
       return null;
@@ -374,6 +366,7 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
     // The health pill count values start at 2. Each health pill contains 6 values.
     return healthPill.value.slice(2, 8);
   }
+
   @computed(
     'nodeNamesToHealthPills',
     'healthPillStepIndex',
@@ -382,11 +375,11 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
     'areHealthPillsLoading',
   )
   get _currentStepDisplayValue(): any {
-    var nodeNamesToHealthPills = this.nodeNamesToHealthPills;
-    var healthPillStepIndex = this.healthPillStepIndex;
-    var allStepsModeEnabled = this.allStepsModeEnabled;
-    var specificHealthPillStep = this.specificHealthPillStep;
-    var areHealthPillsLoading = this.areHealthPillsLoading;
+    let nodeNamesToHealthPills = this.nodeNamesToHealthPills;
+    let healthPillStepIndex = this.healthPillStepIndex;
+    let allStepsModeEnabled = this.allStepsModeEnabled;
+    let specificHealthPillStep = this.specificHealthPillStep;
+    let areHealthPillsLoading = this.areHealthPillsLoading;
     if (allStepsModeEnabled) {
       // The user seeks health pills for specific step from the server.
       return specificHealthPillStep.toFixed(0);
@@ -396,126 +389,137 @@ class TfGraphDebuggerDataCard extends LegacyElementMixin(PolymerElement) {
       return 0;
     }
     for (let nodeName in nodeNamesToHealthPills) {
-      // All nodes have the same number of steps stored, so only examine 1 node. We cannot
-      // directly index into the nodeNamesToHealthPills object because we do not have a key.
-      // If all steps mode is enabled, we only have 1 step to show.
-      return nodeNamesToHealthPills[nodeName][healthPillStepIndex].step.toFixed(0);
+      if (Object.prototype.hasOwnProperty.call(nodeNamesToHealthPills, nodeName)) {
+        // All nodes have the same number of steps stored, so only examine 1 node.
+        // We do not directly index into the nodeNamesToHealthPills object because we do not have a key.
+        // If all steps mode is enabled, we only have 1 step to show.
+        return nodeNamesToHealthPills[nodeName][healthPillStepIndex].step.toFixed(0);
+      }
     }
     // The current step could not be computed.
     return 0;
   }
+
   // The biggest step value ever seen. Used to determine what steps of health pills to let the
   // user fetch in all steps mode.
   @computed('nodeNamesToHealthPills')
   get _biggestStepEverSeen(): number {
-    var nodeNamesToHealthPills = this.nodeNamesToHealthPills;
+    let nodeNamesToHealthPills = this.nodeNamesToHealthPills;
     for (let nodeName in nodeNamesToHealthPills) {
-      // All nodes have the same number of steps stored, so only examine 1 node.
-      // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
-      // of the array will be greater than 1.
-      var healthPills = nodeNamesToHealthPills[nodeName];
-      return Math.max(this._biggestStepEverSeen, healthPills[healthPills.length - 1].step);
+      if (Object.prototype.hasOwnProperty.call(nodeNamesToHealthPills, nodeName)) {
+        // All nodes have the same number of steps stored, so only examine 1 node.
+        // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
+        // of the array will be greater than 1.
+        let healthPills = nodeNamesToHealthPills[nodeName];
+        return Math.max(this._biggestStepEverSeen, healthPills[healthPills.length - 1].step);
+      }
     }
     // No steps seen so far. Default to 0.
     return this._biggestStepEverSeen || 0;
   }
+
   @computed('nodeNamesToHealthPills')
   get _maxStepIndex(): number {
-    var nodeNamesToHealthPills = this.nodeNamesToHealthPills;
+    let nodeNamesToHealthPills = this.nodeNamesToHealthPills;
     for (let nodeName in nodeNamesToHealthPills) {
-      // All nodes have the same number of steps stored, so only examine 1 node.
-      // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
-      // of the array will be greater than 1.
-      return nodeNamesToHealthPills[nodeName].length - 1;
+      if (Object.prototype.hasOwnProperty.call(nodeNamesToHealthPills, nodeName)) {
+        // All nodes have the same number of steps stored, so only examine 1 node.
+        // The index is 1 less than the count. Tensorboard backend logic guarantees that the length
+        // of the array will be greater than 1.
+        return nodeNamesToHealthPills[nodeName].length - 1;
+      }
     }
     // Return a falsy value. The slider should be hidden.
     return 0;
   }
-  _hasDebuggerNumericAlerts(debuggerNumericAlerts: any) {
-    return debuggerNumericAlerts && debuggerNumericAlerts.length;
+
+  _hasDebuggerNumericAlerts(debuggerNumericAlerts: any): any {
+    return debuggerNumericAlerts?.length;
   }
+
   @observe('debuggerNumericAlerts')
-  _updateAlertsList() {
-    var debuggerNumericAlerts = this.debuggerNumericAlerts;
-    var alertBody = this.$$('#numeric-alerts-body');
+  _updateAlertsList(): void {
+    let debuggerNumericAlerts = this.debuggerNumericAlerts;
+    let alertBody = this.$$('#numeric-alerts-body');
     if (!alertBody) {
       return;
     }
     (alertBody as HTMLElement).innerText = '';
-    for (var i = 0; i < debuggerNumericAlerts.length; i++) {
-      var alert = debuggerNumericAlerts[i];
-      var tableRow = document.createElement('tr');
-      var timestampTd = document.createElement('td');
+    for (let i = 0; i < debuggerNumericAlerts.length; i++) {
+      let alert = debuggerNumericAlerts[i];
+      let tableRow = document.createElement('tr');
+      let timestampTd = document.createElement('td');
       timestampTd.innerText = tf_graph_util.computeHumanFriendlyTime(alert.first_timestamp);
       timestampTd.classList.add('first-offense-td');
       tableRow.appendChild(timestampTd);
-      var tensorDeviceTd = document.createElement('td');
+      let tensorDeviceTd = document.createElement('td');
       tensorDeviceTd.classList.add('tensor-device-td');
-      var tensorSection = document.createElement('div');
+      let tensorSection = document.createElement('div');
       tensorSection.classList.add('tensor-section-within-table');
       tensorSection.innerText = alert.tensor_name;
       this._addOpExpansionListener(tensorSection, alert.tensor_name);
       tensorDeviceTd.appendChild(tensorSection);
-      var deviceSection = document.createElement('div');
+      let deviceSection = document.createElement('div');
       deviceSection.classList.add('device-section-within-table');
-      deviceSection.innerText = '(' + alert.device_name + ')';
+      deviceSection.innerText = `(${alert.device_name})`;
       tensorDeviceTd.appendChild(deviceSection);
       tableRow.appendChild(tensorDeviceTd);
-      var miniHealthPill = document.createElement('div');
+      let miniHealthPill = document.createElement('div');
       miniHealthPill.classList.add('mini-health-pill');
-      var miniHealthPillTd = document.createElement('td');
+      let miniHealthPillTd = document.createElement('td');
       miniHealthPillTd.classList.add('mini-health-pill-td');
       miniHealthPillTd.appendChild(miniHealthPill);
       tableRow.appendChild(miniHealthPillTd);
       if (alert.neg_inf_event_count) {
-        var negativeInfCountSection = document.createElement('div');
+        let negativeInfCountSection = document.createElement('div');
         negativeInfCountSection.classList.add('negative-inf-mini-health-pill-section');
         negativeInfCountSection.innerText = alert.neg_inf_event_count;
-        negativeInfCountSection.setAttribute('title', alert.neg_inf_event_count + ' events with -\u221E');
+        negativeInfCountSection.setAttribute('title', `${alert.neg_inf_event_count} events with -\u221E`);
         miniHealthPill.appendChild(negativeInfCountSection);
       }
       if (alert.pos_inf_event_count) {
-        var positiveInfCountSection = document.createElement('div');
+        let positiveInfCountSection = document.createElement('div');
         positiveInfCountSection.classList.add('positive-inf-mini-health-pill-section');
         positiveInfCountSection.innerText = alert.pos_inf_event_count;
-        positiveInfCountSection.setAttribute('title', alert.pos_inf_event_count + ' events with +\u221E');
+        positiveInfCountSection.setAttribute('title', `${alert.pos_inf_event_count} events with +\u221E`);
         miniHealthPill.appendChild(positiveInfCountSection);
       }
       if (alert.nan_event_count) {
-        var nanCountSection = document.createElement('div');
+        let nanCountSection = document.createElement('div');
         nanCountSection.classList.add('nan-mini-health-pill-section');
         nanCountSection.innerText = alert.nan_event_count;
-        nanCountSection.setAttribute('title', alert.nan_event_count + ' events with NaN');
+        nanCountSection.setAttribute('title', `${alert.nan_event_count} events with NaN`);
         miniHealthPill.appendChild(nanCountSection);
       }
       (PolymerDom.dom(alertBody) as any).appendChild(tableRow);
     }
   }
+
   // Adds a listener to an element, so that when that element is clicked, the tensor with
   // tensorName expands.
-  _addOpExpansionListener(clickableElement: any, tensorName: any) {
+  _addOpExpansionListener(clickableElement: any, tensorName: any): void {
     clickableElement.addEventListener('click', () => {
       // When the user clicks on a tensor name, expand all nodes until the user can see the
       // associated node.
-      var nameOfNodeToSelect = tf_graph_render.expandUntilNodeIsShown(
+      let nameOfNodeToSelect = tf_graph_render.expandUntilNodeIsShown(
         document.getElementById('scene'),
         this.renderHierarchy,
         tensorName,
       );
       // Store the current scroll of the graph info card. Node selection alters that scroll, and
       // we restore the scroll later.
-      var previousScrollFromBottom: any;
-      var graphInfoCard = document.querySelector('tf-graph-info#graph-info') as any;
+      let previousScrollFromBottom: any;
+      let graphInfoCard = document.querySelector('tf-graph-info#graph-info') as any;
       if (graphInfoCard) {
         previousScrollFromBottom = graphInfoCard.scrollHeight - graphInfoCard.scrollTop;
       }
       // Update the selected node within graph logic.
-      var previousSelectedNode = this.selectedNode;
+      let previousSelectedNode = this.selectedNode;
       this.set('selectedNode', nameOfNodeToSelect);
       // Scroll the graph info card back down if necessary so that user can see the alerts section
       // again. Selecting the node causes the info card to scroll to the top, which may mean the
       // user no longer sees the list of alerts.
-      var scrollToOriginalLocation = () => {
+      let scrollToOriginalLocation = (): void => {
         graphInfoCard.scrollTop = graphInfoCard.scrollHeight - previousScrollFromBottom;
       };
       if (graphInfoCard) {

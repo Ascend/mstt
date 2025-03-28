@@ -53,7 +53,10 @@ class Const:
     FOUR_SEGMENT = 4
     SIX_SEGMENT = 6
     SEVEN_SEGMENT = 7
+
     MAX_DEPTH = 10
+    CPU_QUARTER = 4
+    DUMP_MAX_DEPTH = 50
 
     # dump mode
     ALL = "all"
@@ -165,6 +168,7 @@ class Const:
     LEFT_MOVE_INDEX = -1
     RIGHT_MOVE_INDEX = 1
     LAST_INDEX = -1
+    MAX_TRAVERSAL_DEPTH = 5
 
     TOP_LAYER = "TopLayer"
     CELL = "Cell"
@@ -670,6 +674,15 @@ class MonitorConst:
     """
     Class for monitor const
     """
+
+    # monitor config set default values
+    DEFAULT_GRAD_ACC_STEPS = 1
+    DEFAULT_START_ITERATION = 0
+    DEFAULT_START_STEP = 0
+    DEFAULT_MAX_COLLECT_TIMES = 1e8
+    DEFAULT_MIN_COLLECT_TIMES = 0
+    DEFAULT_STEP_INTERVAL = 1
+
     OP_LIST = ["norm", "min", "max", "zeros", "nans", "id", "mean"]
     MONITOR_OUTPUT_DIR = "MONITOR_OUTPUT_DIR"
     DEFAULT_MONITOR_OUTPUT_DIR = "./monitor_output"
@@ -716,6 +729,8 @@ class MonitorConst:
     API = "api"
     HEADER_NAME = 'name'
 
+    MAX_NDIGITS = 20
+
 
 class DistributedCheckConst:
     API_FULL_NAME = "api_full_name"
@@ -725,6 +740,8 @@ class DistributedCheckConst:
     GROUP_INDEX = "group_index"
     SRC = "src"
     SRC_INDEX = "src_index"
+    OP = "op"
+    SCATTER_LIST = "scatter_list"
     TORCH_PROCESS_GROUP = "torch.ProcessGroup"
     ALL_ARGS = "all_args"
     ALL_KWARGS = "all_kwargs"
@@ -736,11 +753,42 @@ class DistributedCheckConst:
     HCCL = "hccl"
     TCP = "tcp"
     BROADCAST = "broadcast"
+    REDUCE = "reduce"
+    ALL_REDUCE = "all_reduce"
+    SCATTER = "scatter"
+    GATHER = "gather"
+    ALL_GATHER = "all_gather"
+    ALL_TO_ALL = "all_to_all"
+    ALL_TO_ALL_SINGLE = "all_to_all_single"
     BROADCAST_SRC_INDEX = 1
     FIRST_TENSOR_INDEX = 0
+    MAX_CUMSUM_CHECK_NUM = 1000
+
+    REDOPTYPE_SUM = "RedOpType.SUM"
+    REDOPTYPE_PRODUCT = "RedOpType.PRODUCT"
+    REDOPTYPE_MIN = "RedOpType.MIN"
+    REDOPTYPE_MAX = "RedOpType.MAX"
+    REDOPTYPE_BAND = "RedOpType.BAND"
+    REDOPTYPE_BOR = "RedOpType.BOR"
+    REDOPTYPE_BXOR = "RedOpType.BXOR"
+
     API_ARGS_INDEX = {
         "broadcast": {
             "group": 2,
             "src": 1
+        },
+        "reduce": {
+            "op": 2,
+            "dst": 1
+        },
+        "all_reduce": {
+            "reduce_op": 2
+        },
+        "scatter": {
+            "src": 2,
+            "scatter_list": 1
+        },
+        "gather": {
+            "dst": 2
         }
     }

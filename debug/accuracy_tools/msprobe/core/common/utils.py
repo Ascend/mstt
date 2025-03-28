@@ -18,9 +18,7 @@ import os
 import re
 import subprocess
 import time
-from collections import defaultdict
 from datetime import datetime, timezone
-from functools import wraps
 
 import numpy as np
 
@@ -284,7 +282,7 @@ def set_dump_path(input_param):
     npu_path_valid = npu_path is not None and npu_path.endswith("dump.json")
     bench_path_valid = bench_path is not None and bench_path.endswith("dump.json")
     if not npu_path_valid or not bench_path_valid:
-        logger.error(f"Please check the json path is valid. npu_path: {npu_path}, bench_path: {bench_path}")
+        logger.error(f"Please check the json path is valid and ensure that neither npu_path nor bench_path is None.")
         raise CompareException(CompareException.INVALID_PATH_ERROR)
     input_param['npu_dump_data_dir'] = os.path.join(os.path.dirname(npu_path), Const.DUMP_TENSOR_DATA)
     input_param['bench_dump_data_dir'] = os.path.join(os.path.dirname(bench_path), Const.DUMP_TENSOR_DATA)
@@ -479,36 +477,6 @@ def safe_get_value(container, index, container_name, key=None):
                   f"key is {key}"
         logger.error(err_msg)
         raise MsprobeBaseException(MsprobeBaseException.INVALID_OBJECT_TYPE_ERROR) from e
-
-
-# 记录工具函数递归的深度
-recursion_depth = defaultdict(int)
-
-
-# 装饰一个函数，当函数递归调用超过限制时，抛出异常并打印函数信息。
-def recursion_depth_decorator(func_info, max_depth=Const.MAX_DEPTH):
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            func_id = id(func)
-            recursion_depth[func_id] += 1
-            if recursion_depth[func_id] > max_depth:
-                msg = f"call {func_info} exceeds the recursion limit."
-                logger.error_log_with_exp(
-                    msg,
-                    MsprobeException(
-                        MsprobeException.RECURSION_LIMIT_ERROR, msg
-                    ),
-                )
-            try:
-                result = func(*args, **kwargs)
-            finally:
-                recursion_depth[func_id] -= 1
-            return result
-
-        return wrapper
-
-    return decorator
 
 
 def check_str_param(param):
