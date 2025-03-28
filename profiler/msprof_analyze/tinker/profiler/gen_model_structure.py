@@ -42,6 +42,7 @@ DEL_PARAM_IN_GPT_ARGS = [
 
 DEL_PARAM_IN_MOE_ARGS = ['--expert-parallel-size ']
 
+
 def replace_export(match):
     var_name = match.group(1)  # 获取变量名
     var_value = match.group(2) if match.group(2) else ''  # 获取赋值，如果没有则为空

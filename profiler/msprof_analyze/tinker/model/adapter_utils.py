@@ -33,6 +33,7 @@ PYTHON_STANDARD_INDENT = ' ' * 4
 MODULE_NAME = 'genned_block_forward'
 block_adapter_file_path = os.path.join(TINKER_DIR, f'model/{MODULE_NAME}.py')
 
+
 def find_source_code(location_list: List[List[str]]) -> Tuple[List[str], List]:
     """
     根据输入的外部地址，返回生成 model adapter 所需条件
