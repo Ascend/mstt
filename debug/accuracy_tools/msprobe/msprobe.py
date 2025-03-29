@@ -52,7 +52,6 @@ def main():
     op_generate_cmd_parser = subparsers.add_parser('op_generate')
     merge_result_parser = subparsers.add_parser('merge_result')
     config_checking_parser = subparsers.add_parser('config_checking')
-    ckpt_compare_parser = subparsers.add_parser('ckpt_compare')
     _compare_parser(compare_cmd_parser)
     _merge_result_parser(merge_result_parser)
 
@@ -74,7 +73,6 @@ def main():
             _run_operator_generate_commond
         from msprobe.pytorch.config_checking.config_checking import _config_checking_parser, \
             _run_config_checking_command
-        from msprobe.pytorch.ckpt_compare.compare_weight import compare_checkpoints, _ckpt_compare_parser
 
         _run_ut_parser(run_ut_cmd_parser)
         _run_ut_parser(multi_run_ut_cmd_parser)
@@ -85,7 +83,6 @@ def main():
         _pt_graph_service_parser(graph_service_cmd_parser)
         _op_generator_parser(op_generate_cmd_parser)
         _config_checking_parser(config_checking_parser)
-        _ckpt_compare_parser(ckpt_compare_parser)
     elif framework_args.framework == Const.MS_FRAMEWORK:
         from msprobe.mindspore.api_accuracy_checker.cmd_parser import add_api_accuracy_checker_argument
         from msprobe.visualization.graph_service import _ms_graph_service_parser, _ms_graph_service_command
@@ -126,8 +123,6 @@ def main():
             merge_result_cli(args)
         elif sys.argv[3] == "config_checking":
             _run_config_checking_command(args)
-        elif sys.argv[3] == "ckpt_compare":
-            compare_checkpoints(args)
     else:
         if not is_module_available(Const.MS_FRAMEWORK):
             logger.error("MindSpore does not exist, please install MindSpore library")

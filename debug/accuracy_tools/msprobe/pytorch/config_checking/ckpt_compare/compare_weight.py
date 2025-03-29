@@ -18,25 +18,17 @@ from tqdm import tqdm
 
 from msprobe.core.common.file_utils import save_json
 from msprobe.pytorch.common.log import logger
-from msprobe.pytorch.ckpt_compare.megatron_loader import load_megatron_weights
-from msprobe.pytorch.ckpt_compare.metrics import METRIC_FUNC
+from msprobe.pytorch.config_checking.ckpt_compare.megatron_loader import load_megatron_weights
+from msprobe.pytorch.config_checking.ckpt_compare.metrics import METRIC_FUNC
 
 
-def _ckpt_compare_parser(parser):
-    parser.add_argument("--ckpts", nargs=2, default="",
-                        help="Path to 2 checkpoint dirs", required=True)
-    parser.add_argument("-o", "--out", default="ckpt_compare_out.json",
-                        help="Path to the output json file")
-
-
-def compare_checkpoints(args) -> Dict:
+def compare_checkpoints(ckpt_path1, ckpt_path2, output_path) -> Dict:
     """Compare weights between two checkpoints using cosine similarity and L2 distance.
     
     Args:
-        args: Command line arguments containing:
-            ckpt1 (str): Path to first checkpoint directory
-            ckpt2 (str): Path to second checkpoint directory 
-            out (str): Path to save comparison results JSON file
+        ckpt_path1 (str): Path to first checkpoint directory
+        ckpt_path2 (str): Path to second checkpoint directory 
+        output_path (str): Path to save comparison results JSON file
 
     Returns:
         Dict: Dictionary containing comparison metrics for each parameter. The dictionary has the following structure:
@@ -49,11 +41,6 @@ def compare_checkpoints(args) -> Dict:
                 ...
             }
     """
-    ckpts = args.ckpts
-    if len(ckpts) != 2:
-        raise ValueError("Must provide exactly 2 checkpoint paths to compare")
-    output_path = args.out
-    ckpt_path1, ckpt_path2 = ckpts
 
     # Load both checkpoints
     weights1 = load_megatron_weights(ckpt_path1)

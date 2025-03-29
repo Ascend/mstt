@@ -15,8 +15,8 @@
 
 import os
 import re
-from typing import Dict, Tuple
 from collections import defaultdict
+from typing import Dict
 import torch
 from msprobe.pytorch.common.log import logger
 from msprobe.core.common.utils import recursion_depth_decorator
