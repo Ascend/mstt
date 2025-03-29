@@ -29,7 +29,7 @@ def compare(bench_zip_path, cmp_zip_path, outpath):
 def _config_checking_parser(parser):
     parser.add_argument('-pack', '--pack', help='Pack a directory into a zip file')
     parser.add_argument('-c', '--compare', nargs=2, help='Compare two zip files or ckpt dir')
-    parser.add_argument('-s', '--ckpt-sim', default=False,  action='store_true', 
+    parser.add_argument('-s', '--ckpt-sim', default=False, action='store_true', 
                         help='Calculate the similarity of two ckpt')
     parser.add_argument('-o', '--output', help='output path, default is current directory')
 

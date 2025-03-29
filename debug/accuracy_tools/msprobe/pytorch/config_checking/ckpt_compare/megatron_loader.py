@@ -248,8 +248,8 @@ def load_megatron_weights(checkpoint_path: str) -> Dict:
                     state_dict = load_pt(ckpt_file, to_cpu=True, weights_only=False)
                     get_weights_from_state_dict(state_dict, tp_partition)
 
-                except Exception as e:
-                    logger.warning(f"Error loading {ckpt_file}: {e}")
+                except Exception as load_error:
+                    logger.warning(f"Error loading {ckpt_file}: {load_error}")
             
             if not tp_partition:
                 raise ValueError('No state loaded.')
