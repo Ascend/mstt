@@ -16,7 +16,7 @@
 from typing import Dict
 from tqdm import tqdm
 
-from msprobe.core.common.file_utils import save_json
+from msprobe.core.common.file_utils import save_json, check_file_or_directory_path
 from msprobe.pytorch.common.log import logger
 from msprobe.pytorch.config_checking.ckpt_compare.megatron_loader import load_megatron_weights
 from msprobe.pytorch.config_checking.ckpt_compare.metrics import METRIC_FUNC
@@ -43,6 +43,7 @@ def compare_checkpoints(ckpt_path1, ckpt_path2, output_path) -> Dict:
     """
 
     # Load both checkpoints
+    check_file_or_directory_path(output_path)
     weights1 = load_megatron_weights(ckpt_path1)
     weights2 = load_megatron_weights(ckpt_path2)
     
@@ -62,8 +63,7 @@ def compare_checkpoints(ckpt_path1, ckpt_path2, output_path) -> Dict:
             try:
                 results[key][metric] = func(tensor1, tensor2)
             except Exception as e:
-                logger.error(f'Error when calculate {metric} for reason: {e}')
-                raise Exception from e
+                logger.warning(f'Error when calculate {metric} for reason: {e}')
 
     # Write results to JSON file
     save_json(output_path, results, indent=4)
