@@ -46,9 +46,14 @@ class EnvironmentVariableCheck(SoftwareCheck):
         logger = logging.getLogger(f"{EnvironmentVariableCheck.CHECK_TYPE}")
         logger.info(f"Start {EnvironmentVariableCheck.CHECK_TYPE} check analyze.")
         file_path_list = glob.glob(os.path.join(data_path, f"{EnvironmentVariableCheck.CHECK_TYPE}_*.txt"))
+        result_file_path = os.path.join(args.output, f"result_{EnvironmentVariableCheck.CHECK_TYPE}.txt")
+        result_content = ""
         for file_path in file_path_list:
             with FileOpen(file_path, "r") as file:
-                logger.warning(file.file_reader.read())
+                result_content += file.file_reader.read() + "\n"
+        with FdOpen(result_file_path) as file:
+            file.write(result_content)
+        logger.info(f"Please find the {EnvironmentVariableCheck.CHECK_TYPE} checking results in {result_file_path}.")
         logger.info(f"Finish {EnvironmentVariableCheck.CHECK_TYPE} check analyze.")
 
     def collect(self, data_path: str):
@@ -98,7 +103,7 @@ class EnvironmentVariableCheck(SoftwareCheck):
         with FdOpen(data_file_path) as file:
             file.write(f"NODE_RANK {self.node_rank} checking environment variables result:\n")
             if mismatched:
-                file.write(f"Missing or different environment variables:\n")
+                file.write(f"Missing or different environment variables.\n")
                 for item in mismatched:
                     file.write(item + "\n")
             else:
