@@ -442,11 +442,11 @@ class GraphsPlugin(base_plugin.TBPlugin):
 
     # 检查到底是读一般还是用之前存的
     def check_jsondata(self, request):
-        metaData = {
+        meta_data = {
             "tag": request.args.get("tag"),
             "run": request.args.get('run')
         }
-        graph_data, _ = GraphUtils.get_graph_data(metaData)
+        graph_data, _ = GraphUtils.get_graph_data(meta_data)
         return graph_data
 
     # 处理xx.get
@@ -605,8 +605,8 @@ class GraphsPlugin(base_plugin.TBPlugin):
                     tag = os.path.splitext(file)[0]  # Use the filename without extension as tag
                     _, error = GraphUtils.safe_load_data(run, tag, True)
                     if(error):
-                       logger.error(f'Error: File "{run}/{tag}" is not accessible. Error: {error}')
-                       continue
+                        logger.error(f'Error: File "{run}/{tag}" is not accessible. Error: {error}')
+                        continue
                     run_tag_pairs.append((run, tag))
         if(run_tag_pairs[0]):
             set_global_value('first_run_tag', run_tag_pairs[0][1])
