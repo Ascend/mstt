@@ -44,18 +44,22 @@ class EnvironmentVariableCheck(SoftwareCheck):
     @staticmethod
     def analyze(data_path: str, args):
         logger = logging.getLogger(f"{EnvironmentVariableCheck.CHECK_TYPE}")
+        logger.info(f"Start {EnvironmentVariableCheck.CHECK_TYPE} check analyze.")
         file_path_list = glob.glob(os.path.join(data_path, f"{EnvironmentVariableCheck.CHECK_TYPE}_*.txt"))
         for file_path in file_path_list:
             with FileOpen(file_path, "r") as file:
                 logger.warning(file.file_reader.read())
+        logger.info(f"Finish {EnvironmentVariableCheck.CHECK_TYPE} check analyze.")
 
     def collect(self, data_path: str):
         if self.local_rank != 0:
             return
+        self.logger.info(f"NODE_RANK {self.node_rank} start {self.CHECK_TYPE} check collect.")
         target_variables = self.__get_target_variables()
         env_variables = self.__get_env_variables()
         mismatched = self.__check_env_variables(target_variables, env_variables)
         self.__log_result(mismatched, data_path)
+        self.logger.info(f"NODE_RANK {self.node_rank} finish {self.CHECK_TYPE} check collect.")
 
     def __get_target_variables(self):
         current_directory = os.path.dirname(os.path.abspath(__file__))
@@ -99,7 +103,6 @@ class EnvironmentVariableCheck(SoftwareCheck):
                     file.write(item + "\n")
             else:
                 file.write(f"All required environment variables are present and have the correct values.\n")
-        self.logger.info(f"NODE_RANK {self.node_rank} finished checking environment variables.")
 
 
 if __name__ == "__main__":
