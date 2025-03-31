@@ -252,7 +252,6 @@ def load_megatron_weights(checkpoint_path: str) -> Dict:
                     for key, weight in partition.items():
                         tp_partition[key].append(weight)
                     
-
                 except Exception as load_error:
                     logger.warning(f"Error loading {ckpt_file}: {load_error}")
             
