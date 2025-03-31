@@ -698,7 +698,7 @@ static DebuggerErrno WriteOneTensorStatToDisk(const AclTensorStats& stat)
     /* 此处防止多进程间竞争，使用文件锁，故使用C风格接口 */
     uint32_t retry = 100;
     uint32_t interval = 10;
-    if (CheckFileBeforeCreateOrWrite(dumpfile, true) != DebuggerErrno::OK) {
+    if (FileUtils::CheckFileBeforeCreateOrWrite(dumpfile, true) != DebuggerErrno::OK) {
         LOG_ERROR(DebuggerErrno::ERROR_FILE_ALREADY_EXISTS, "File " + dumpfile + " exists and has invalid format.");
         return DebuggerErrno::ERROR_FILE_ALREADY_EXISTS;
     }
