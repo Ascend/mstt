@@ -192,14 +192,15 @@ def parse_iteration(checkpoint_path: str) -> Dict:
     return checkpoint_path
 
 
-def get_weights_from_state_dict(state_dict, tp_partition):
+def get_weights_from_state_dict(state_dict):
+    weights = {}
     if 'model' in state_dict:
         model_weights = state_dict['model']
         vpp_stage = 0
         
         for key, value in _get_parameter(model_weights):
             key = _map_to_mcore_local_names(key)
-            tp_partition[f"{key}{Const.SCOPE_SEPARATOR}{vpp_stage}"].append(value)
+            weights[f"{key}{Const.SCOPE_SEPARATOR}{vpp_stage}"] = value
 
     elif 'model0' in state_dict:
         #vpp enabled
@@ -208,8 +209,9 @@ def get_weights_from_state_dict(state_dict, tp_partition):
             model_weights = state_dict[f'model{vpp_stage}']
             for key, value in _get_parameter(model_weights):
                 key = _map_to_mcore_local_names(key)
-                tp_partition[f"{key}{Const.SCOPE_SEPARATOR}{vpp_stage}"].append(value)
+                weights[f"{key}{Const.SCOPE_SEPARATOR}{vpp_stage}"] = value
             vpp_size += 1
+    return weights
 
 
 def load_megatron_weights(checkpoint_path: str) -> Dict:
@@ -246,7 +248,10 @@ def load_megatron_weights(checkpoint_path: str) -> Dict:
                 ckpt_file = os.path.join(checkpoint_path, rank_dir, 'model_optim_rng.pt')
                 try:
                     state_dict = load_pt(ckpt_file, to_cpu=True, weights_only=False)
-                    get_weights_from_state_dict(state_dict, tp_partition)
+                    partition = get_weights_from_state_dict(state_dict)
+                    for key, weight in partition.items():
+                        tp_partition[key].append(weight)
+                    
 
                 except Exception as load_error:
                     logger.warning(f"Error loading {ckpt_file}: {load_error}")
