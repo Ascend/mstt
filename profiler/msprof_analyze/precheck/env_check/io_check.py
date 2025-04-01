@@ -69,11 +69,11 @@ class IOCheck(HardwareCheck):
             for i, idx in enumerate(index):
                 if 'node rank' in total_data.keys() and idx in total_data['node rank']:
                     node_rank = total_data['node rank'][idx]
-                band = low_band[i]
-                log_info = f'the node rank {node_rank} may have problem, ' + \
-                        f'since the collected value {band} is lower ' + \
-                        f'the mean value than {min_ratio}'
-                result.append(log_info)
+                    band = low_band[i]
+                    log_info = f'the node rank {node_rank} may have problem, ' + \
+                            f'since the collected value {band} is lower ' + \
+                            f'the mean value than {min_ratio}'
+                    result.append(log_info)
                 
         if isproblem:
             with FdOpen(os.path.join(data_path, file_name), 'w') as f:
