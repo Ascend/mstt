@@ -79,7 +79,7 @@ class IOCheck(HardwareCheck):
             with FdOpen(os.path.join(data_path, file_name), 'w') as f:
                 for line in result:
                     f.write(line + '\n')
-            logging.info("There are some Node with problem. " + \
+            logging.info("There are some Node with IO problem. " + \
                          f"The result can be read in file {file_name} at path {data_path}")
         else:
             logging.info("IO check is OK...")
