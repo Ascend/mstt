@@ -49,6 +49,7 @@ class IOCheck(HardwareCheck):
         logging.info("Start to analyze the IO collect data")
         total_data = {}
         file_name = 'IO_check.txt'
+        result = []
 
         # 遍历指定路径下的所有JSON文件
         files_dir = list(File.get_json_files(data_path, 'io.json'))
@@ -71,9 +72,12 @@ class IOCheck(HardwareCheck):
                 log_info = f'the node rank {node_rank} may have problem, ' + \
                         f'since the collected value {band} is lower ' + \
                         f'the mean value than {min_ratio}'
+                result.append(log_info)
+                
         if isproblem:
             with FdOpen(os.path.join(data_path, file_name), 'w') as f:
-                f.write(log_info)
+                for line in result:
+                    f.write(line + '\n')
             logging.info(f"The result can be read in file {file_name} at path {data_path}")
         else:
             logging.info("IO check is OK...")
