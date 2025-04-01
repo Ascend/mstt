@@ -155,11 +155,17 @@ MindSpore 动态图场景的[离线预检](./docs/09.accuracy_checker_MindSpore.
 
 [MSAdapter 场景的溢出检测](./docs/30.overflow_check_MSAdapter.md)
 
-### 13 权重比对
+### 13 训练前配置检查
+
+该工具主要适用于对比两个环境下可能影响训练精度的配置差异， 推荐在精度对比前使用。
+
+[PyTorch 训练前配置检查](./docs/31.config_checking.md)
+
+### 14 权重比对
 
 权重比对功能用于训练过程中保存的checkpoint，计算对应参数间的余弦相似度、欧式距离等指标。当前支持pytorch下megatron/mindspeed不同模型并行策略下的权重互相比对。
 
-[Megatron权重比对](./docs/31.checkpoint_compare.md)
+[Megatron权重比对](./docs/32.checkpoint_compare.md)
 
 ## 📑 补充材料
 
