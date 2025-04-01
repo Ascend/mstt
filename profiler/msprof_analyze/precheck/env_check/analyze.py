@@ -31,10 +31,29 @@ class TimeAnalyze():
                 return key
         return None
 
+    @staticmethod
+    def get_key(dictionary, value):
+        for key, val in dictionary.items():
+            if val == value:
+                return key
+        return None
+
     def time_analyze(self):
         if not self.run_time:
             logging.ERROR("Running time is undefined.")
             return None
+<<<<<<< HEAD
+=======
+        
+        slow_rank = None
+        slow_time = None
+        mean_time = 0
+        max_ratio = 0
+        
+        # 耗时极值编号和数据
+        slow_time = []
+        slow_rank = []
+>>>>>>> 30dc3ca08223de58593c591d181034e4502423dd
 
         # 计算快慢差异
         try:
@@ -49,8 +68,13 @@ class TimeAnalyze():
         
         for run_time_value in self.run_time.values():
             if run_time_value > mean_time * (1 + Constant.RATIO_THRESHOLD):
+<<<<<<< HEAD
                 self.slow_time.append(run_time_value)
                 self.slow_rank.append(self.get_key(self.run_time, run_time_value))
+=======
+                slow_time.append(run_time_value)
+                slow_rank.append(self.get_key(self.run_time, run_time_value))
+>>>>>>> 30dc3ca08223de58593c591d181034e4502423dd
 
         # 判断是否存在问题
         if max_ratio > Constant.RATIO_THRESHOLD:
@@ -65,6 +89,7 @@ class TimeAnalyze():
             logging.ERROR("Running time is undefined.")
             return None
 
+<<<<<<< HEAD
         try:
             mean_value = sum(self.run_time) / len(self.run_time)
         except ZeroDivisionError as e:
@@ -88,6 +113,8 @@ class TimeAnalyze():
 
     
 
+=======
+>>>>>>> 30dc3ca08223de58593c591d181034e4502423dd
 class Timer:
     def __init__(self):
         self.start_time = None
