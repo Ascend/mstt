@@ -21,15 +21,8 @@ from msprof_analyze.precheck.common.constant import Constant
 class TimeAnalyze():
     def __init__(self, run_time):
         self.run_time = run_time
-        self.slow_time = []
+        self.slow_data = []
         self.slow_rank = []
-
-    @staticmethod
-    def get_key(dictionary, value):
-        for key, val in dictionary.items():
-            if val == value:
-                return key
-        return None
 
     @staticmethod
     def get_key(dictionary, value):
@@ -56,7 +49,7 @@ class TimeAnalyze():
         
         for run_time_value in self.run_time.values():
             if run_time_value > mean_time * (1 + Constant.RATIO_THRESHOLD):
-                self.slow_time.append(run_time_value)
+                self.slow_data.append(run_time_value)
                 self.slow_rank.append(self.get_key(self.run_time, run_time_value))
 
         # 判断是否存在问题
@@ -83,7 +76,7 @@ class TimeAnalyze():
         
         for indx, run_time_value in enumerate(self.run_time):
             if run_time_value < mean_value * (1 - Constant.RATIO_THRESHOLD):
-                self.slow_time.append(run_time_value)
+                self.slow_data.append(run_time_value)
                 self.slow_rank.append(indx)
         
         # 判断是否存在问题
@@ -91,7 +84,7 @@ class TimeAnalyze():
             isproblem = True
         else:
             isproblem = False
-        return self.slow_rank, self.slow_time, min_ratio, isproblem
+        return self.slow_rank, self.slow_data, min_ratio, isproblem
 
     
 
