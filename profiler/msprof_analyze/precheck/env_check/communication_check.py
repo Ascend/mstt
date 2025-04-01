@@ -77,7 +77,7 @@ class CommunicationCheck(HardwareCheck):
             for rank, time in zip(slow_rank, slow_time):
                 log_info = f"The performance of communication between rank {rank} cost {time}."
                 result_dict.append(log_info)
-            logging.info("*** Maybe there are some Node with Communication problem. " + \
+            logging.info("*** Maybe there are some nodes with Communication problem. " + \
                         f"The result has been saved in file {file_name} at path {data_path}")
         with FdOpen(os.path.join(data_path, file_name), 'w') as f:
             for line in result_dict:
