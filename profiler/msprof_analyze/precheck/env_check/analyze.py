@@ -81,9 +81,9 @@ class TimeAnalyze():
         except ZeroDivisionError as e:
             raise RuntimeError("The input parameter has value of zero.") from e
         
-        for indx in range(len(self.run_time)):
-            if self.run_time[indx] < mean_value * (1 - Constant.RATIO_THRESHOLD):
-                self.slow_time.append(self.run_time[indx])
+        for indx, run_time_value in enumerate(self.run_time):
+            if run_time_value < mean_value * (1 - Constant.RATIO_THRESHOLD):
+                self.slow_time.append(run_time_value)
                 self.slow_rank.append(indx)
         
         # 判断是否存在问题

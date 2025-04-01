@@ -65,7 +65,7 @@ class IOCheck(HardwareCheck):
                 logging.error(f'None data is collected for {key}, please check this item')
             cpu_analyze = TimeAnalyze(value)
             indx, low_band, min_ratio, isproblem = cpu_analyze.bandwidth_analyze()
-            node_ranks = [total_data['node rank'][i] for i in indx]
+            node_ranks = [total_data['node rank'][i] for i in indx if i in total_data['node rank']]
             log_info = f'the node rank {node_ranks} may have problem, ' + \
                     f'since the collected value {low_band} is lower ' + \
                     f'the mean value than {min_ratio}'
