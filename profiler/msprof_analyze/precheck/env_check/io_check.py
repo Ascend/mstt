@@ -67,7 +67,7 @@ class IOCheck(HardwareCheck):
             cpu_analyze = TimeAnalyze(value)
             index, low_band, min_ratio, isproblem = cpu_analyze.bandwidth_analyze()
             for i, idx in enumerate(index):
-                if 'node rank' in total_data.keys():
+                if 'node rank' in total_data.keys() and idx in total_data['node rank']:
                     node_rank = total_data['node rank'][idx]
                 band = low_band[i]
                 log_info = f'the node rank {node_rank} may have problem, ' + \
