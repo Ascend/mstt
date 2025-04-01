@@ -64,11 +64,13 @@ class IOCheck(HardwareCheck):
             if len(value) == 0:
                 logging.error(f'None data is collected for {key}, please check this item')
             cpu_analyze = TimeAnalyze(value)
-            indx, low_band, min_ratio, isproblem = cpu_analyze.bandwidth_analyze()
-            node_ranks = [total_data['node rank'][i] for i in indx if i in total_data['node rank']]
-            log_info = f'the node rank {node_ranks} may have problem, ' + \
-                    f'since the collected value {low_band} is lower ' + \
-                    f'the mean value than {min_ratio}'
+            index, low_band, min_ratio, isproblem = cpu_analyze.bandwidth_analyze()
+            for i, idx in  enumerate(index):
+                node_rank = total_data['node rank'][idx]
+                band = low_band[i]
+                log_info = f'the node rank {node_rank} may have problem, ' + \
+                        f'since the collected value {band} is lower ' + \
+                        f'the mean value than {min_ratio}'
         if isproblem:
             with FdOpen(os.path.join(data_path, file_name), 'w') as f:
                 f.write(log_info)
