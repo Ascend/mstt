@@ -60,23 +60,23 @@ std::tuple<bool, std::string> ScalarVisuallyImportFileHandler::ImportPathValid(s
 {
     // 文件读入的统一入口，所以校验逻辑也放在这里
     if (path.empty()) {
-        LOG(LogRank::Info) << "path is empty";
+        LOG(LogRank::Info) << "path is empty.Path:"<<path;
         return {false, "Empty path"};
     }
     std::string realpath = fs::absolute(path);
     // 检查路径长度
     if (realpath.size() > PATH_MAX) {
-        LOG(LogRank::Warning) << "Path length exceed the limit";
+        LOG(LogRank::Warning) << "Path length exceed the limit.Path:"<<path;
         return {false, "Path length exceed limit"};
     }
     // 检查非法字符
     if (FileUtil::CheckPathInvalidChar(realpath)) {
-        LOG(LogRank::Warning) << "Path contains invalid char";
+        LOG(LogRank::Warning) << "Path contains invalid char.Path:"<<path;
         return {false, "Path contains invalid char"};
     }
     // 检查软连接
     if (fs::is_symlink(realpath)) {
-        LOG(LogRank::Warning) << "Symlink path is not allowed";
+        LOG(LogRank::Warning) << "Symlink path is not allowed.Path:"<<path;
         return {false, "Symlink path is not allowed"};
     }
     if (!fs::exists(path)) {
@@ -84,16 +84,16 @@ std::tuple<bool, std::string> ScalarVisuallyImportFileHandler::ImportPathValid(s
         return {false, "Path not exist"};
     }
     if (!fs::is_regular_file(path) && !fs::is_directory(path)) {
-        LOG(LogRank::Info) << "path is not a normal file or dir, path=" << path;
+        LOG(LogRank::Info) << "Path is not a normal file or dir.Path:" << path;
         return {false, "Not normal file or dir"};
     }
     // 检查文件或目录读写权限及owner
     if (!FileUtil::CheckOwnerRead(path)) {
-        LOG(LogRank::Warning) << "Path hasn't read permit";
+        LOG(LogRank::Warning) << "Path hasn't read permit.Path:"<<path;
         return {false, "Hasn't read permit"};
     }
     if (fs::is_regular_file(path) && !FileUtil::CheckPathOwner(path)) {
-        LOG(LogRank::Warning) << "Path not belong current user";
+        LOG(LogRank::Warning) << "Path not belong current user.Path:"<<path;
         return {false, "Path not belong current user"};
     }
     return {true, ""};

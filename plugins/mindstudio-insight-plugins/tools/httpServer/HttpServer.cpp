@@ -1,5 +1,5 @@
 /*
- * Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
  */
 #include "HttpServer.h"
 #include <sstream>
@@ -28,7 +28,7 @@ static inline std::string DumpJsonToStr(json_t &jsonSrc)
     return {buffer.GetString(), buffer.GetSize()};
 }
 
-bool HttpServer::Start()
+void HttpServer::Start()
 {
     wsApp = std::make_unique<App>();
     AddApiHandlers();
@@ -40,7 +40,6 @@ bool HttpServer::Start()
             LOG(LogRank::Info) << "http server start";
         }
     }).run();
-    return false;
 }
 
 void HttpServer::AddApiHandlers()
@@ -73,8 +72,7 @@ void HttpServer::AddGetHandler(std::string_view key, const std::shared_ptr<Dic::
         res->writeHeader("Access-Control-Allow-Headers", "Content-Type");
         res->writeHeader("Access-Control-Allow-Credentials", "true");
         std::string result = GetBasicResult();
-        if (handler->run(req->getQuery(), result)) {
-        }
+        handler->run(req->getQuery(), result);
         res->tryEnd(result, result.size());
     });
 }
@@ -95,8 +93,7 @@ void HttpServer::AddPostHandler(std::string_view key, const std::shared_ptr<Dic:
                 res->writeHeader("Access-Control-Allow-Headers", "Content-Type");
                 res->writeHeader("Access-Control-Allow-Credentials", "true");
                 std::string result = GetBasicResult();
-                bool sucess = handler->run(bodyBuffer, result);
-                // long data length can't send rightly with try end
+                handler->run(bodyBuffer, result);
                 res->end(result, true);
                 LOG(LogRank::Info) << "Response size:" << result.size();
             }

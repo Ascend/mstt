@@ -22,7 +22,7 @@ bool FileParser::CheckFilePathVaild(const std::string& filePath)
     }
     auto readPermission = fs::status(filePath).permissions() & fs::perms::owner_read;
     if (readPermission == fs::perms::none) {
-        LOG(LogRank::Error) << "File hasn't read permit";
+        LOG(LogRank::Error) << "Hasn't file read permit";
         return false;
     }
     return true;

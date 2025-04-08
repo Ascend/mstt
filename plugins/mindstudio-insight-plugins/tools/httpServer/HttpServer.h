@@ -1,5 +1,5 @@
 /*
- * Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+ * Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
  */
 #ifndef BOARD_HTTPSERVER_H
 #define BOARD_HTTPSERVER_H
@@ -17,7 +17,7 @@ class HttpServer {
 public:
     static HttpServer &Instance();
 
-    bool Start();
+    void Start();
 
 private:
     HttpServer() = default;
