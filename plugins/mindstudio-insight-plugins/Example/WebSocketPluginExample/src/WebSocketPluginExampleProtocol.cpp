@@ -3,6 +3,7 @@
  */
 #include "WebSocketPluginExampleProtocol.h"
 using namespace Dic::Protocol;
+
 void WebSocketPluginExampleProtocol::RegisterResponseToJsonFuncs()
 {
     resToJsonFactory.emplace("WebSocketExample/test", ToWebSocketPluginExampleResponse);
@@ -17,4 +18,3 @@ void WebSocketPluginExampleProtocol::RegisterEventToJsonFuncs()
 {
     eventToJsonFactory.emplace("WebSocketExample/testEvent", ToWebSocketPluginExampleEvent);
 }
-

@@ -20,7 +20,10 @@ struct WebSocketPluginExampleResponse : public Response
 
 struct WebSocketPluginExampleRequest : public Request
 {
-    WebSocketPluginExampleRequest(): Request(std::string_view("WebSocketExample/test")) {}
+    WebSocketPluginExampleRequest(): Request(std::string_view("WebSocketExample/test"))
+    {
+    }
+
     std::string message;
 };
 
@@ -46,7 +49,9 @@ inline std::unique_ptr<Request> ToWebSocketPluginExampleRequest(const json_t& re
 inline std::optional<document_t> ToWebSocketPluginExampleEvent(const Event& baseEvent)
 {
     document_t json(rapidjson::kObjectType);
-    json.AddMember(rapidjson::StringRef("eventStr"), json_t().SetString(baseEvent.event.c_str(), baseEvent.event.length(), json.GetAllocator()), json.GetAllocator());
+    json.AddMember(rapidjson::StringRef("eventStr"),
+                   json_t().SetString(baseEvent.event.c_str(), baseEvent.event.length(), json.GetAllocator()),
+                   json.GetAllocator());
     return std::optional<document_t>(std::move(json));
 }
 

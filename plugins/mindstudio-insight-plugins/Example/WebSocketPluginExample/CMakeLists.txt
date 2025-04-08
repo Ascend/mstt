@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
-set(CMAKE_CXX_STANDARD  17)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_C_STANDARD 17)
 project("WebSocketPluginExample" LANGUAGES CXX)
-set(CMAKE_SKIP_RPATH  true)  # 设置通过默认路径或LD_LIBRARY_PATH路径加载动态库
+set(CMAKE_SKIP_RPATH true)  # 设置通过默认路径或LD_LIBRARY_PATH路径加载动态库
 aux_source_directory(${CMAKE_CURRENT_SOURCE_DIR}/src WebSocketPluginExampleSRC)
 add_library(${PROJECT_NAME} SHARED ${WebSocketPluginExampleSRC})
 set(LIBRARY_OUTPUT_PATH ${PROJECT_ROOT_DIR}/output/${PROJECT_NAME})

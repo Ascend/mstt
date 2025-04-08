@@ -1,10 +1,11 @@
 /*
-* Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+* Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
  */
 #include "WebSocketExampleModule.h"
 #include "WebSocketExampleHandler.h"
 using namespace Dic::Module;
 using namespace Insight::Example;
+
 WebSocketExampleModule::WebSocketExampleModule()
 {
     moduleName = "WebSocketExampleModule";

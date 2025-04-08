@@ -1,5 +1,5 @@
 /*
-* Copyright (c), Huawei Technologies Co., Ltd. 2024-2024.All rights reserved.
+* Copyright (c), Huawei Technologies Co., Ltd. 2025-2025.All rights reserved.
  */
 #include "WebSocketExamplePlugin.h"
 #include "WebSocketExampleModule.h"
@@ -12,7 +12,8 @@ WebSocketExamplePlugin::WebSocketExamplePlugin(): BasePlugin("WebSocketExamplePl
 
 std::vector<std::string> WebSocketExamplePlugin::GetModuleConfig()
 {
-    return {R"(
+    return {
+        R"(
         {
             "name":"WebSocketExamplePlugin",
             "requestName":"WebSocketExample",
@@ -21,7 +22,8 @@ std::vector<std::string> WebSocketExamplePlugin::GetModuleConfig()
                 "isDefault":true
             }
         }
-)"};
+)"
+    };
 }
 
 std::unique_ptr<Dic::Module::BaseModule> WebSocketExamplePlugin::GetModule()
@@ -33,4 +35,5 @@ std::unique_ptr<Dic::Protocol::ProtocolUtil> WebSocketExamplePlugin::GetProtocol
 {
     return std::make_unique<WebSocketPluginExampleProtocol>();
 }
+
 PluginRegister pluginRegister(std::move(std::make_unique<WebSocketExamplePlugin>()));
