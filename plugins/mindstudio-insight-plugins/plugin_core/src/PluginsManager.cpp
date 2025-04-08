@@ -1,20 +1,17 @@
 #include "PluginsManager.h"
 #include <string>
-
-using namespace Dic::Core;
 #ifdef _WIN32
 #include <filesystem>
 namespace fs = std::filesystem;
 const static  std::string EXT = ".dll";
 #else
-
 #include <dlfcn.h>
 #include <experimental/filesystem>
-
 namespace fs = std::experimental::filesystem;
 const static std::string EXT = ".so";
 #endif
 
+using namespace Dic::Core;
 PluginsManager& PluginsManager::Instance()
 {
     static PluginsManager instance;
