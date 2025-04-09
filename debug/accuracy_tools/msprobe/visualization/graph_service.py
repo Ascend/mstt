@@ -75,6 +75,9 @@ def _compare_graph(input_param, args):
         graph_n.overflow_check()
         graph_b.overflow_check()
 
+    if args.multi_mapping:
+        graph_comparator.multi_compare(args.multi_mapping)
+
     return CompareGraphResult(graph_n, graph_b, graph_comparator, micro_steps)
 
 
@@ -159,7 +162,7 @@ def _compare_graph_steps(input_param, args):
     bench_steps = sorted(check_and_return_dir_contents(dump_step_b, Const.STEP))
 
     if npu_steps != bench_steps:
-        logger.error('The number of steps in the two runs are different. Unable to match the steps.')
+        logger.error('The number of steps in the two runs is different. Unable to match the steps.')
         raise CompareException(CompareException.INVALID_PATH_ERROR)
 
     for folder_step in npu_steps:
@@ -217,6 +220,8 @@ def _graph_service_parser(parser):
                         help="<Optional> Whether to perform a fuzzy match on the api name.", required=False)
     parser.add_argument("-cs", "--complete_stack", dest="complete_stack", action="store_true",
                         help="<Optional> Whether to use complete stack information.", required=False)
+    parser.add_argument("-mm", "--multi_mapping", dest="multi_mapping", type=str,
+                        help="<Optional> The multi mapping file path.", required=False)
 
 
 def _graph_service_command(args):

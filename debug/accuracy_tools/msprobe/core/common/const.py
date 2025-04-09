@@ -53,7 +53,10 @@ class Const:
     FOUR_SEGMENT = 4
     SIX_SEGMENT = 6
     SEVEN_SEGMENT = 7
+
     MAX_DEPTH = 10
+    CPU_QUARTER = 4
+    DUMP_MAX_DEPTH = 50
 
     # dump mode
     ALL = "all"
@@ -79,6 +82,8 @@ class Const:
     NUMPY_SUFFIX = ".npy"
     NUMPY_PATTERN = "*.npy"
     PT_SUFFIX = ".pt"
+    PY_SUFFIX = ".py"
+    INIT_PY = "init.py"
     ONE_GB = 1073741824  # 1 * 1024 * 1024 * 1024
     TEN_GB = 10737418240  # 10 * 1024 * 1024 * 1024
     ONE_MB = 1048576  # 1 * 1024 * 1024
@@ -165,6 +170,7 @@ class Const:
     LEFT_MOVE_INDEX = -1
     RIGHT_MOVE_INDEX = 1
     LAST_INDEX = -1
+    MAX_TRAVERSAL_DEPTH = 5
 
     TOP_LAYER = "TopLayer"
     CELL = "Cell"
@@ -216,6 +222,7 @@ class Const:
     MEAN = 'Mean'
     NORM = 'Norm'
     DATA_NAME = 'data_name'
+    TENSOR_STAT_INDEX = 'tensor_stat_index'
 
     CODE_STACK = 'Code Stack'
     OP_NAME = 'Op Name'
@@ -247,6 +254,7 @@ class Const:
     PT_API_TYPE_ATEN = "aten"
     PT_API_TYPE_DIST = "distributed"
     PT_API_TYPE_NPU_DIST = "npu_distributed"
+    PT_API_TYPE_MINDSPEED = "mindspeed"
 
     MS_API_TYPE_OPS = "ops"
     MS_API_TYPE_TENSOR = "tensor"
@@ -263,6 +271,7 @@ class Const:
     NPU_API_TYPE_PREFIX = "NPU"
     ATEN_API_TYPE_PREFIX = "Aten"
     VF_API_TYPE_PREFIX = "VF"
+    MINDSPEED_API_TYPE_PREFIX = "MindSpeed"
 
     MINT_API_TYPE_PREFIX = "Mint"
     MINT_FUNC_API_TYPE_PREFIX = "MintFunctional"
@@ -276,7 +285,8 @@ class Const:
             PT_API_TYPE_NPU: PT_API_TYPE_NPU,
             PT_API_TYPE_ATEN: PT_API_TYPE_ATEN,
             PT_API_TYPE_DIST: PT_API_TYPE_DIST,
-            PT_API_TYPE_NPU_DIST: PT_API_TYPE_NPU_DIST
+            PT_API_TYPE_NPU_DIST: PT_API_TYPE_NPU_DIST,
+            PT_API_TYPE_MINDSPEED: PT_API_TYPE_MINDSPEED
         },
         MS_FRAMEWORK: {
             MS_API_TYPE_OPS: MS_API_TYPE_OPS,
@@ -304,7 +314,8 @@ class Const:
             PT_API_TYPE_NPU: NPU_API_TYPE_PREFIX,
             PT_API_TYPE_ATEN: ATEN_API_TYPE_PREFIX,
             PT_API_TYPE_DIST: DIST_API_TYPE_PREFIX,
-            PT_API_TYPE_NPU_DIST: DIST_API_TYPE_PREFIX
+            PT_API_TYPE_NPU_DIST: DIST_API_TYPE_PREFIX,
+            PT_API_TYPE_MINDSPEED: MINDSPEED_API_TYPE_PREFIX
         },
         MS_FRAMEWORK: {
             MS_API_TYPE_OPS: FUNCTIONAL_API_TYPE_PREFIX,
@@ -670,6 +681,15 @@ class MonitorConst:
     """
     Class for monitor const
     """
+
+    # monitor config set default values
+    DEFAULT_GRAD_ACC_STEPS = 1
+    DEFAULT_START_ITERATION = 0
+    DEFAULT_START_STEP = 0
+    DEFAULT_MAX_COLLECT_TIMES = 1e8
+    DEFAULT_MIN_COLLECT_TIMES = 0
+    DEFAULT_STEP_INTERVAL = 1
+
     OP_LIST = ["norm", "min", "max", "zeros", "nans", "id", "mean"]
     MONITOR_OUTPUT_DIR = "MONITOR_OUTPUT_DIR"
     DEFAULT_MONITOR_OUTPUT_DIR = "./monitor_output"
@@ -716,6 +736,8 @@ class MonitorConst:
     API = "api"
     HEADER_NAME = 'name'
 
+    MAX_NDIGITS = 20
+
 
 class DistributedCheckConst:
     API_FULL_NAME = "api_full_name"
@@ -725,6 +747,8 @@ class DistributedCheckConst:
     GROUP_INDEX = "group_index"
     SRC = "src"
     SRC_INDEX = "src_index"
+    OP = "op"
+    SCATTER_LIST = "scatter_list"
     TORCH_PROCESS_GROUP = "torch.ProcessGroup"
     ALL_ARGS = "all_args"
     ALL_KWARGS = "all_kwargs"
@@ -736,12 +760,42 @@ class DistributedCheckConst:
     HCCL = "hccl"
     TCP = "tcp"
     BROADCAST = "broadcast"
+    REDUCE = "reduce"
+    ALL_REDUCE = "all_reduce"
+    SCATTER = "scatter"
+    GATHER = "gather"
+    ALL_GATHER = "all_gather"
+    ALL_TO_ALL = "all_to_all"
+    ALL_TO_ALL_SINGLE = "all_to_all_single"
     BROADCAST_SRC_INDEX = 1
     FIRST_TENSOR_INDEX = 0
+    MAX_CUMSUM_CHECK_NUM = 1000
+
+    REDOPTYPE_SUM = "RedOpType.SUM"
+    REDOPTYPE_PRODUCT = "RedOpType.PRODUCT"
+    REDOPTYPE_MIN = "RedOpType.MIN"
+    REDOPTYPE_MAX = "RedOpType.MAX"
+    REDOPTYPE_BAND = "RedOpType.BAND"
+    REDOPTYPE_BOR = "RedOpType.BOR"
+    REDOPTYPE_BXOR = "RedOpType.BXOR"
+
     API_ARGS_INDEX = {
         "broadcast": {
             "group": 2,
             "src": 1
+        },
+        "reduce": {
+            "op": 2,
+            "dst": 1
+        },
+        "all_reduce": {
+            "reduce_op": 2
+        },
+        "scatter": {
+            "src": 2,
+            "scatter_list": 1
+        },
+        "gather": {
+            "dst": 2
         }
     }
-    
