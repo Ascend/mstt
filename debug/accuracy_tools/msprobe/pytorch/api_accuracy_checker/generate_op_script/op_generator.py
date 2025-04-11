@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-# Copyright (C) 2024. Huawei Technologies Co., Ltd. All rights reserved.
-# Licensed under the Apache License, Version 2.0 (the "License");
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
@@ -13,23 +14,24 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""
+
 import argparse
 import json
 import os
 import re
+
 import math
 import numpy as np
 import torch
 
-
-from msprobe.pytorch.api_accuracy_checker.compare.compare_utils import binary_standard_api, absolute_standard_api, ulp_standard_api, thousandth_standard_api
+from msprobe.pytorch.api_accuracy_checker.compare.compare_utils import binary_standard_api, absolute_standard_api, \
+ulp_standard_api, thousandth_standard_api
 from msprobe.core.common.file_utils import FileOpen, load_json, save_json
 from msprobe.core.common.utils import check_file_or_directory_path, check_op_str_pattern_valid, is_int
-from msprobe.core.common.const import Const, MonitorConst, MsgConst
+from msprobe.core.common.const import Const, MonitorConst, MsgConst, FileCheckConst
 from msprobe.core.common.log import logger
-from msprobe.core.common.file_utils import make_dir
-from msprobe.core.common.utils import recursion_depth_decorator
+from msprobe.core.common.file_utils import make_dir, change_mode
+from msprobe.core.common.decorator import recursion_depth_decorator
 
 TENSOR_DATA_LIST = ["torch.Tensor", "torch.nn.parameter.Parameter"]
 TORCH_BOOL_TYPE = ["torch.bool"]
@@ -48,6 +50,7 @@ DATA_NAME = "data_name"
 API_MAX_LENGTH = 30
 PROPAGATION_LIST = [Const.FORWARD, Const.BACKWARD]
 DATAMODE_LIST = ["random_data", "real_data"]
+ITER_MAX_TIMES = 1000
 
 
 class APIInfo:
@@ -78,6 +81,7 @@ class APIInfo:
     def is_supported_type(self):
         return self.api_type in OPERATOR_TYPE
 
+
 class CommonConfig:
     def __init__(self, json_config):
         self.dump_json_path = json_config.get('dump_json_path')
@@ -94,6 +98,8 @@ class CommonConfig:
         iter_t = self.iter_times
         if iter_t <= 0:
             raise ValueError("iter_times should be an integer bigger than zero!")
+        if iter_t > ITER_MAX_TIMES:
+            raise ValueError("iter_times should not be greater than 1000!")
 
         json_file = self.extract_api_path
         propagation = self.propagation
@@ -114,7 +120,7 @@ class CommonConfig:
 
         # Retrieve the first API name and dictionary
         forward_item = next(iter(json_content.items()), None)
-        if not forward_item or not isinstance(forward_item[1], dict):
+        if not forward_item or not isinstance(forward_item[1], dict) or not forward_item[1]:
             raise ValueError(f'Invalid forward API data in json_content!')
 
         # if propagation is backward, ensure json file contains forward and backward info
@@ -124,7 +130,7 @@ class CommonConfig:
         # if propagation is backward, ensure it has valid data
         if propagation == Const.BACKWARD:
             backward_item = list(json_content.items())[1]
-            if not isinstance(backward_item[1], dict):
+            if not isinstance(backward_item[1], dict) or not backward_item[1]:
                 raise ValueError(f'Invalid backward API data in json_content!')
 
         return json_content
@@ -147,6 +153,7 @@ class CommonConfig:
         if not is_int(self.iter_times):
             raise ValueError(f'iter_times is invalid, it should be an int')
 
+
 class APIExtractor:
     def __init__(self, api_name, dump_json_path, output_file):
         self.api_name = api_name
@@ -165,7 +172,7 @@ class APIExtractor:
                     value = self.load_real_data_path(value, real_data_path)
                 new_data[key] = value
         if not new_data:
-            logger.error(f"Error: The api '{self.api_name}' does not exist in the file.")
+            logger.warning(f"Warning: The api '{self.api_name}' does not exist in the file.")
         else:
             save_json(self.output_file, new_data, indent=4)
             logger.info(
@@ -179,12 +186,14 @@ class APIExtractor:
                     self.update_data_name(v, dump_data_dir)
         return value
 
+    @recursion_depth_decorator("OpGenerator: APIExtractor.update_data_name")
     def update_data_name(self, data, dump_data_dir):
         if isinstance(data, list):
             for item in data:
                 self.update_data_name(item, dump_data_dir)
         elif DATA_NAME in data:
             data[DATA_NAME] = os.path.join(dump_data_dir, data[DATA_NAME])
+
 
 class OperatorScriptGenerator:
     def __init__(self, common_config, args_info_forward, kwargs_info_forward, args_info_backward):
@@ -238,7 +247,8 @@ class OperatorScriptGenerator:
             ordinal_number: how many times the same api has been called
             direction_status: forward
             random_seed: if mode is random_data, random seed is random_seed
-            iter_times: if mode is random_data, generate iter_times group of data; if mode is real_data, iter_times does not matter
+            iter_times: if mode is random_data, generate iter_times group of data; if mode is real_data,
+            iter_times does not matter
             args_element_assignment: code for args assignment
             args_list_generator_device: code for generate args list on device
             args_list_generator_bench: code for generate args list on bench
@@ -267,17 +277,25 @@ class OperatorScriptGenerator:
             internal_settings["iter_times"] = 1
         else:
             internal_settings["iter_times"] = self.common_config.iter_times
-        internal_settings["args_element_assignment"] = self.generate_args_element_assignment_code(self.args_info_forward)
-        internal_settings["args_list_generator_device"] = self.generate_args_list(self.args_info_forward, flag_device=True)
-        internal_settings["args_list_generator_bench"] = self.generate_args_list(self.args_info_forward, flag_device=False)
-        internal_settings["kwargs_value_assignment"] = self.generate_kwargs_value_assignment_code(self.kwargs_info_forward)
-        internal_settings["kwargs_dict_generator_device"] = self.generate_kwargs_dict(self.kwargs_info_forward, flag_device=True)
-        internal_settings["kwargs_dict_generator_bench"] = self.generate_kwargs_dict(self.kwargs_info_forward, flag_device=False)
+        internal_settings["args_element_assignment"] = \
+                            self.generate_args_element_assignment_code(self.args_info_forward)
+        internal_settings["args_list_generator_device"] = \
+                            self.generate_args_list(self.args_info_forward, flag_device=True)
+        internal_settings["args_list_generator_bench"] = \
+                            self.generate_args_list(self.args_info_forward, flag_device=False)
+        internal_settings["kwargs_value_assignment"] = \
+                            self.generate_kwargs_value_assignment_code(self.kwargs_info_forward)
+        internal_settings["kwargs_dict_generator_device"] = \
+                            self.generate_kwargs_dict(self.kwargs_info_forward, flag_device=True)
+        internal_settings["kwargs_dict_generator_bench"] = \
+                            self.generate_kwargs_dict(self.kwargs_info_forward, flag_device=False)
         if self.common_config.propagation == Const.BACKWARD:
             internal_settings["args_element_assignment_backward"] = self.generate_args_element_assignment_code(
                 self.args_info_backward)
-            internal_settings["args_list_generator_device_backward"] = self.generate_args_list(self.args_info_backward, flag_device=True)
-            internal_settings["args_list_generator_bench_backward"] = self.generate_args_list(self.args_info_backward, flag_device=False)
+            internal_settings["args_list_generator_device_backward"] = \
+                            self.generate_args_list(self.args_info_backward, flag_device=True)
+            internal_settings["args_list_generator_bench_backward"] = \
+                            self.generate_args_list(self.args_info_backward, flag_device=False)
         else:
             internal_settings["args_element_assignment_backward"] = ''
             internal_settings["args_list_generator_device_backward"] = ''
@@ -290,12 +308,15 @@ class OperatorScriptGenerator:
         args_element_assignment = ""
         for index, arg in enumerate(args_info):
             if isinstance(arg, (list, tuple)):
-                new_args_element_assignment = self.recursive_args_element_assignment(arg, name_number + "_" + str(index))
+                new_args_element_assignment = \
+                    self.recursive_args_element_assignment(arg, name_number + "_" + str(index))
                 args_element_assignment += new_args_element_assignment
             else:
                 arg["parameter_name"] = "arg" + name_number + "_" + str(index)
-                args_element_assignment += "    " + "arg_info" + name_number + "_" + str(index) + " = " + "{}".format(str(arg)) + MsgConst.SPECIAL_CHAR[0]
-                args_element_assignment += "    " + "arg" + name_number + "_" + str(index) + " = " + "generate_data(arg_info" + name_number + "_" + str(index) + ")" + MsgConst.SPECIAL_CHAR[0]
+                args_element_assignment += "    " + "arg_info" + name_number + "_" + str(index) + " = " + \
+                    "{}".format(str(arg)) + MsgConst.SPECIAL_CHAR[0]
+                args_element_assignment += "    " + "arg" + name_number + "_" + str(index) + " = " + \
+                    "generate_data(arg_info" + name_number + "_" + str(index) + ")" + MsgConst.SPECIAL_CHAR[0]
         return args_element_assignment
 
 
@@ -320,7 +341,8 @@ class OperatorScriptGenerator:
                         args_list_generator += ".to(device)"
                     if flag_bench:
                         args_list_generator += '.to(torch.device("cpu"))'
-                        args_list_generator += ".to(RAISE_PRECISION.get(str(" + arg.get("parameter_name") + ".dtype), " + arg.get("parameter_name") + ".dtype))"
+                        args_list_generator += ".to(RAISE_PRECISION.get(str(" + arg.get("parameter_name") + \
+                            ".dtype), " + arg.get("parameter_name") + ".dtype))"
             args_list_generator += Const.COMMA
         return args_list_generator
 
@@ -338,12 +360,15 @@ class OperatorScriptGenerator:
             if info.get("type") == "torch.device" or info.get("type") == "torch.dtype":
                 kwargs_value_assignment += "    " + "kwarg_" + key_name + name_number + " = " + info.get("value")
             else:
-                kwargs_value_assignment += "    " + "kwarg_info_" + key_name + name_number + " = " + "{}".format(str(info)) + MsgConst.SPECIAL_CHAR[0]
-                kwargs_value_assignment += "    " + "kwarg_" + key_name + name_number + " = " + "generate_data(kwarg_info_" + key_name + name_number + ")" + MsgConst.SPECIAL_CHAR[0]
+                kwargs_value_assignment += "    " + "kwarg_info_" + key_name + name_number + " = " + \
+                    "{}".format(str(info)) + MsgConst.SPECIAL_CHAR[0]
+                kwargs_value_assignment += "    " + "kwarg_" + key_name + name_number + " = " + \
+                    "generate_data(kwarg_info_" + key_name + name_number + ")" + MsgConst.SPECIAL_CHAR[0]
             info["parameter_name"] = "kwarg_" + key_name + name_number
         else:
             for index, arg in enumerate(info):
-                new_kwargs_value_assignment = self.recursive_kwargs_value_assignment(arg, key_name, name_number + "_" + str(index))
+                new_kwargs_value_assignment = self.recursive_kwargs_value_assignment(arg, key_name, name_number + \
+                    "_" + str(index))
                 kwargs_value_assignment += new_kwargs_value_assignment
         return kwargs_value_assignment
 
@@ -363,7 +388,8 @@ class OperatorScriptGenerator:
                     kwargs_dict_generator += ".to(device)"
                 if flag_bench:
                     kwargs_dict_generator += '.to(torch.device("cpu"))'
-                    kwargs_dict_generator += ".to(RAISE_PRECISION.get(str(" + info.get("parameter_name") + ".dtype), " + info.get("parameter_name") + ".dtype))"
+                    kwargs_dict_generator += ".to(RAISE_PRECISION.get(str(" + info.get("parameter_name") + \
+                        ".dtype), " + info.get("parameter_name") + ".dtype))"
         else:
             (left_bracket, right_bracket) = ("[", "]") if isinstance(info, list) else ("(", ")")
             kwargs_dict_generator += left_bracket
@@ -377,7 +403,7 @@ class OperatorScriptGenerator:
     def generate_kwargs_dict(self, kwargs_info, flag_device):
         kwargs_dict_generator = ""
         for key, value in kwargs_info.items():
-            kwargs_dict_generator += '"' + key + '"' + MonitorConst.VPP_SEP
+            kwargs_dict_generator += '"' + key + '"' + MonitorConst.NAME_SEP
             if flag_device:
                 kwargs_dict_generator += self.recursive_kwargs_dict(value, flag_device=True) + Const.COMMA
             else:
@@ -393,6 +419,7 @@ def _op_generator_parser(parser):
                         help="<Required> Path of extract api_name.json.",
                         required=True)
 
+
 def parse_json_config(json_file_path):
     if not json_file_path:
         config_dir = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
@@ -400,6 +427,7 @@ def parse_json_config(json_file_path):
     json_config = load_json(json_file_path)
     common_config = CommonConfig(json_config)
     return common_config
+
 
 def _run_operator_generate_commond(cmd_args):
     common_config = parse_json_config(cmd_args.config_input)
@@ -434,7 +462,8 @@ def _run_operator_generate_commond(cmd_args):
         internal_settings = op_generate.get_settings(api_full_name_forward)
 
     template_path = os.path.join(os.path.dirname(__file__), "operator_replication.template")
-    operator_script_path = os.path.join(cmd_args.api_output_path, "{0}.py".format(internal_settings.get("api_full_name")))
+    operator_script_path = os.path.join(cmd_args.api_output_path, 
+                                        "{0}.py".format(internal_settings.get("api_full_name")))
 
     try:
         with FileOpen(template_path, 'r') as ftemp, FileOpen(operator_script_path, 'w') as fout:
@@ -442,6 +471,7 @@ def _run_operator_generate_commond(cmd_args):
             fout.write(code_template.format(**internal_settings))
     except OSError:
         logger.error(f"Failed to open file. Please check file {template_path} or {operator_script_path}.")
+    change_mode(operator_script_path, FileCheckConst.DATA_FILE_AUTHORITY)
 
     logger.info(f"Generate operator script successfully and the name is {operator_script_path}.")
 

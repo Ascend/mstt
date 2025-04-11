@@ -291,7 +291,11 @@ static inline void AssertDim(const AclShape& shape, size_t dim)
 
 static inline void AssertConsis(const AclTensorInfo& tensor)
 {
-    if (EleNumOfTensor(tensor, false) * SizeOfAclDType(tensor) != tensor.dataSize) {
+    size_t tensor_size = EleNumOfTensor(tensor, false) * SizeOfAclDType(tensor);
+    // Processing dtype whose size < 1
+    // The ele num of quantization type(qint4*2) in MindSpore must be even.
+    if (tensor.dtype == AclDtype::DT_INT4) tensor_size = EleNumOfTensor(tensor, false) / 2;
+    if (tensor_size != tensor.dataSize) {
         throw std::runtime_error(tensor + ": The internal data of Tensor is inconsistent.");
     }
 }
@@ -343,7 +347,7 @@ AclTensorInfo ParseAttrsFromDumpData(const std::string& dumpPath, const uint8_t*
     }
 
     int32_t subFormat = tensor.sub_format();
-    return AclTensorInfo{dumpPath, data, dtype, dFmt, hFmt, dShape, hShape, dataSize, subFormat, io, slot, dumpOriginData};
+    return AclTensorInfo{dumpPath, data, dtype, dtype, dFmt, hFmt, dShape, hShape, dataSize, subFormat, io, slot, dumpOriginData};
 }
 
 template AclTensorInfo ParseAttrsFromDumpData<AclDumpMsg::OpOutput>(
@@ -390,8 +394,9 @@ static DebuggerErrno FRAC_Z_TO_NCHW_WITH_GROUPS(AclTensorInfo& tensor)
     auto coutOpt = AlignCeil(eMult * coutOri, kCubeSize);
     auto c1Dim = cinOpt / cubeK;
     const uint8_t* src = tensor.aclData;
-    uint8_t* dst = tensor.transBuf.data();
+    auto dst = tensor.transBuf.begin();
     auto dtypeSize = SizeOfAclDType(tensor);
+    auto dstSize = tensor.transBuf.size();
 
     for (int64_t g = 0; g < groups; ++g) {
         for (int64_t c = 0; c < cDim; ++c) {
@@ -407,8 +412,13 @@ static DebuggerErrno FRAC_Z_TO_NCHW_WITH_GROUPS(AclTensorInfo& tensor)
                                         (dstCi / cubeK) * hDim * wDim * coutOpt * cubeK + h * wDim * coutOpt * cubeK +
                                         w * coutOpt * cubeK + dstCo * cubeK + temporary;
                         int64_t hstIdx = srcCo * cDim * hDim * wDim + c * hDim * wDim + h * wDim + w;
-                        /* 此处由偏移计算逻辑保障不会越界读写 */
-                        std::memcpy(dst + hstIdx * dtypeSize, src + devIdx * dtypeSize, dtypeSize);
+                        int64_t devOffset = devIdx * dtypeSize;
+                        int64_t hstOffset = hstIdx * dtypeSize;
+                        if (hstOffset  + dtypeSize > dstSize) {
+                            return DebuggerErrno::ERROR_INVALID_VALUE;
+                        }
+                        std::copy(src + devOffset, src + devOffset + dtypeSize,
+                                  dst + hstOffset);
                     }
                 }
             }
@@ -446,8 +456,9 @@ static DebuggerErrno FRAC_Z_TO_NCHW(AclTensorInfo& tensor)
     }
 
     const uint8_t* src = tensor.aclData;
-    uint8_t* dst = tensor.transBuf.data();
+    auto dst = tensor.transBuf.begin();
     auto dtypeSize = SizeOfAclDType(tensor);
+    auto dstSize = tensor.transBuf.size();
     for (int64_t nIdx = 0; nIdx < n; nIdx++) {
         int64_t nHeadAddr = nIdx * chw;
         for (int64_t cIdx = 0; cIdx < c; cIdx++) {
@@ -460,8 +471,13 @@ static DebuggerErrno FRAC_Z_TO_NCHW(AclTensorInfo& tensor)
                     auto c0Idx = cIdx % c0;
                     auto ncIdx = nIdx;
                     auto srcIdx = c1Idx * hwncc0 + hIdx * wncc0 + wIdx * ncc0 + ncIdx * c0 + c0Idx;
-                    /* 此处由偏移计算逻辑保障不会越界读写 */
-                    std::memcpy(dst + dstIdx * dtypeSize, src + srcIdx * dtypeSize, dtypeSize);
+                    auto dstOffset = dstIdx * dtypeSize;
+                    auto srcOffset = srcIdx * dtypeSize;
+                    if (dstOffset  + dtypeSize > dstSize) {
+                        return DebuggerErrno::ERROR_INVALID_VALUE;
+                    }
+                    std::copy(src + srcOffset, src + srcOffset + dtypeSize,
+                              dst + dstOffset);
                 }
             }
         }
@@ -514,8 +530,9 @@ static DebuggerErrno FRAC_NZ_TO_NCHW(AclTensorInfo& tensor)
     auto numW1 = w / w0;
 
     const uint8_t* src = tensor.aclData;
-    uint8_t* dst = tensor.transBuf.data();
+    auto dst = tensor.transBuf.begin();
     auto dtypeSize = SizeOfAclDType(tensor);
+    auto dstSize = tensor.transBuf.size();
 
     for (int64_t timesIdx = 0; timesIdx < times; timesIdx++) {
         auto timesHead = timesIdx * w1h1h0w0;
@@ -527,8 +544,13 @@ static DebuggerErrno FRAC_NZ_TO_NCHW(AclTensorInfo& tensor)
                 for (int64_t i = 0; i < w0; ++i) {
                     int64_t srcIdx = h1h0Head + w1Idx * h1h0w0 + i;
                     int64_t dstIdx = srcHHead + w1Idx * w0 + i;
-                    /* 此处由偏移计算逻辑保障不会越界读写 */
-                    std::memcpy(dst + dstIdx * dtypeSize, src + srcIdx * dtypeSize, dtypeSize);
+                    int64_t dstOffset = dstIdx * dtypeSize;
+                    int64_t srcOffset = srcIdx * dtypeSize;
+                    if (dstOffset  + dtypeSize > dstSize) {
+                        return DebuggerErrno::ERROR_INVALID_VALUE;
+                    }
+                    std::copy(src + srcOffset, src + srcOffset + dtypeSize,
+                              dst + dstOffset);
                 }
             }
             auto w1Head = numW1 * w0;
@@ -536,8 +558,12 @@ static DebuggerErrno FRAC_NZ_TO_NCHW(AclTensorInfo& tensor)
                 auto srcWIdx = w1Head + w0Idx;
                 int64_t srcIdx = h1h0Head + numW1 * h1h0w0 + w0Idx;
                 int64_t dstIdx = srcHHead + srcWIdx;
-                /* 此处由偏移计算逻辑保障不会越界读写 */
-                std::memcpy(dst + dstIdx * dtypeSize, src + srcIdx * dtypeSize, dtypeSize);
+                int64_t dstOffset = dstIdx * dtypeSize;
+                int64_t srcOffset = srcIdx * dtypeSize;
+                if (dstOffset  + dtypeSize > dstSize) {
+                    return DebuggerErrno::ERROR_INVALID_VALUE;
+                }
+                std::copy(src + srcOffset, src + srcOffset + dtypeSize, dst + dstOffset);
             }
         }
     }
@@ -564,8 +590,9 @@ static DebuggerErrno NC1HWC0_TO_NCHW(AclTensorInfo& tensor)
     auto c1hwc0 = c1 * hwc0;
 
     const uint8_t* src = tensor.aclData;
-    uint8_t* dst = tensor.transBuf.data();
+    auto dst = tensor.transBuf.begin();
     auto dtypeSize = SizeOfAclDType(tensor);
+    auto dstSize = tensor.transBuf.size();
     for (int64_t nIndex = 0; nIndex < n; nIndex++) {
         int64_t nHeadAddr = nIndex * chw;
         for (int64_t cIndex = 0; cIndex < c; cIndex++) {
@@ -577,8 +604,13 @@ static DebuggerErrno NC1HWC0_TO_NCHW(AclTensorInfo& tensor)
                     int64_t c1Index = cIndex / c0;
                     int64_t c0Index = cIndex % c0;
                     int64_t srcIdx = nIndex * c1hwc0 + c1Index * hwc0 + hIndex * wc0 + wIndex * c0 + c0Index;
-                    /* 此处由偏移计算逻辑保障不会越界读写 */
-                    std::memcpy(dst + dstIdx * dtypeSize, src + srcIdx * dtypeSize, dtypeSize);
+                    int64_t dstOffset = dstIdx * dtypeSize;
+                    int64_t srcOffset = srcIdx * dtypeSize;
+                    if (dstOffset  + dtypeSize > dstSize) {
+                        return DebuggerErrno::ERROR_INVALID_VALUE;
+                    }
+                    std::copy(src + srcOffset, src + srcOffset + dtypeSize,
+                              dst + dstOffset);
                 }
             }
         }
@@ -609,8 +641,9 @@ static DebuggerErrno NDC1HWC0_TO_NCDHW(AclTensorInfo& tensor)
     const int64_t wc0 = w * c0;
 
     const uint8_t* src = tensor.aclData;
-    uint8_t* dst = tensor.transBuf.data();
+    auto dst = tensor.transBuf.begin();
     auto dtypeSize = SizeOfAclDType(tensor);
+    auto dstSize = tensor.transBuf.size();
     for (int64_t nIndex = 0; nIndex < n; nIndex++) {
         int64_t nHead = nIndex * cdhw;
         for (int64_t cIndex = 0; cIndex < c; cIndex++) {
@@ -625,8 +658,13 @@ static DebuggerErrno NDC1HWC0_TO_NCDHW(AclTensorInfo& tensor)
                         int64_t c0Index = cIndex % c0;
                         auto srcIdx = nIndex * dc1hwc0 + dIndex * c1hwc0 + c1Index * hwc0 + hIndex * wc0 +
                                       wIndex * c0 + c0Index;
-                        /* 此处由偏移计算逻辑保障不会越界读写 */
-                        std::memcpy(dst + dstIdx * dtypeSize, src + srcIdx * dtypeSize, dtypeSize);
+                        int64_t dstOffset = dstIdx * dtypeSize;
+                        int64_t srcOffset = srcIdx * dtypeSize;
+                        if (dstOffset  + dtypeSize > dstSize) {
+                            return DebuggerErrno::ERROR_INVALID_VALUE;
+                        }
+                        std::copy(src + srcOffset, src + srcOffset + dtypeSize,
+                                  dst + dstOffset);
                     }
                 }
             }
@@ -652,8 +690,9 @@ static DebuggerErrno C1HWNCoC0_TO_NCHW(AclTensorInfo& tensor)
     auto cubeK = GetCubeSizeByType(tensor.dtype);
 
     const uint8_t* src = tensor.aclData;
-    uint8_t* dst = tensor.transBuf.data();
+    auto dst = tensor.transBuf.begin();
     auto dtypeSize = SizeOfAclDType(tensor);
+    auto dstSize = tensor.transBuf.size();
     for (int64_t nIndex = 0; nIndex < n; nIndex++) {
         for (int64_t cIndex = 0; cIndex < c; cIndex++) {
             for (int64_t hIndex = 0; hIndex < h; hIndex++) {
@@ -664,8 +703,13 @@ static DebuggerErrno C1HWNCoC0_TO_NCHW(AclTensorInfo& tensor)
                     int64_t coIndex = c0Index;
                     int64_t srcIdx = c1Index * h * w * n * co * c0 + hIndex * w * n * co * c0 + wIndex * n * co * c0 +
                             nIndex * co * c0 + coIndex * c0 + c0Index;
-                    /* 此处由偏移计算逻辑保障不会越界读写 */
-                    std::memcpy(dst + dstIdx * dtypeSize, src + srcIdx * dtypeSize, dtypeSize);
+                    int64_t dstOffset = dstIdx * dtypeSize;
+                    int64_t srcOffset = srcIdx * dtypeSize;
+                    if (dstOffset  + dtypeSize > dstSize) {
+                        return DebuggerErrno::ERROR_INVALID_VALUE;
+                    }
+                    std::copy(src + srcOffset, src + srcOffset + dtypeSize,
+                              dst + dstOffset);
                 }
             }
         }
@@ -704,8 +748,9 @@ static DebuggerErrno FRAC_Z3D_TO_NCDHW(AclTensorInfo& tensor)
     auto cdhw = c * dhw;
 
     const uint8_t* src = tensor.aclData;
-    uint8_t* dst = tensor.transBuf.data();
+    auto dst = tensor.transBuf.begin();
     auto dtypeSize = SizeOfAclDType(tensor);
+    auto dstSize = tensor.transBuf.size();
     for (int64_t nIdx = 0; nIdx < n; nIdx++) {
         int64_t nHead = nIdx * cdhw;
         for (int64_t cIdx = 0; cIdx < c; cIdx++) {
@@ -721,8 +766,13 @@ static DebuggerErrno FRAC_Z3D_TO_NCDHW(AclTensorInfo& tensor)
                         int64_t ncIdx = nIdx;
                         int64_t srcIdx = dIdx * c1hwn1n0c0 + c1I * c1hwn1n0c0 + hIdx * wn1n0c0 + wI * n1n0c0 +
                                            ncIdx * c0 + c0I;
-                        /* 此处由偏移计算逻辑保障不会越界读写 */
-                        std::memcpy(dst + dstIdx * dtypeSize, src + srcIdx * dtypeSize, dtypeSize);
+                        int64_t dstOffset = dstIdx * dtypeSize;
+                        int64_t srcOffset = srcIdx * dtypeSize;
+                        if (dstOffset  + dtypeSize > dstSize) {
+                            return DebuggerErrno::ERROR_INVALID_VALUE;
+                        }
+                        std::copy(src + srcOffset, src + srcOffset + dtypeSize,
+                                  dst + dstOffset);
                     }
                 }
             }
@@ -749,11 +799,11 @@ DebuggerErrno TransFormatD2H(AclTensorInfo& tensor)
     }
 }
 
-static void TransBf16ToFp32(const uint8_t* input, size_t num, uint8_t* output, size_t bufferSize)
+static DebuggerErrno TransBf16ToFp32(const uint8_t* input, size_t num, uint8_t* output, size_t bufferSize)
 {
     if (bufferSize < num * sizeof(float)) {
         LOG_ERROR(DebuggerErrno::ERROR_BUFFER_OVERFLOW, "Insufficient space for converting data from bf16 to fp32.");
-        return;
+        return DebuggerErrno::ERROR_BUFFER_OVERFLOW;
     }
     const DataUtils::BFloat16* in = reinterpret_cast<const DataUtils::BFloat16*>(input);
     float* out = reinterpret_cast<float*>(output);
@@ -761,36 +811,93 @@ static void TransBf16ToFp32(const uint8_t* input, size_t num, uint8_t* output, s
     for (size_t i = 0; i < num; i++) {
         out[i] = static_cast<float>(in[i]);
     }
+    return DebuggerErrno::OK;
+}
+
+static DebuggerErrno TransInt4ToInt8(const uint8_t* input, size_t elemNums, uint8_t* output, size_t bufferSize)
+{
+    if (bufferSize < elemNums * sizeof(int8_t)) {
+        LOG_ERROR(DebuggerErrno::ERROR_BUFFER_OVERFLOW, "Insufficient space for converting data from int4 to int8.");
+        return DebuggerErrno::ERROR_BUFFER_OVERFLOW;
+    }
+    const int8_t *srcData = reinterpret_cast<const int8_t *>(input);
+    int8_t *dstData = reinterpret_cast<int8_t *>(output);
+    size_t inputLength = elemNums / 2;
+    int maxValue = 7;
+    int minValue = -8;
+    int signBitShift = 3;
+    int signBitMask = 0x08;
+    for (size_t i = 0; i < inputLength; ++i) {
+        int8_t s = *srcData;
+        int8_t t = s & 0xf;
+        // keep the sign bit not change
+        int8_t signBit = (t & signBitMask) >> signBitShift;
+        if (signBit == 1) {
+            t = t | 0xf0;
+        } else {
+            t = t & 0x0f;
+        }
+        if (t < minValue || t > maxValue) {
+            LOG_ERROR(DebuggerErrno::ERROR_INVALID_VALUE, "Invalid int4 value.");
+        }
+        *dstData = t;
+        ++dstData;
+
+        int highByteShift = 4;
+        t = s >> highByteShift;
+        signBit = (t & signBitMask) >> signBitShift;
+        if (signBit == 1) {
+            t = t | 0xf0;
+        } else {
+            t = t & 0x0f;
+        }
+        if (t < minValue || t > maxValue) {
+            LOG_ERROR(DebuggerErrno::ERROR_INVALID_VALUE, "Invalid int4 value.");
+        }
+        *dstData = t;
+        ++dstData;
+        ++srcData;
+    }
+    return DebuggerErrno::OK;
 }
 
 DebuggerErrno TransDtype(AclTensorInfo& tensor, AclDtype to)
 {
 
-    const static std::set<std::pair<AclDtype, AclDtype>> kSupportedDtypeTrans = {
-        {AclDtype::DT_BF16, AclDtype::DT_FLOAT},
-    };
-
     if (tensor.dtype == to) {
         return DebuggerErrno::OK;
     }
 
-    if (kSupportedDtypeTrans.find({tensor.dtype, to}) == kSupportedDtypeTrans.end()) {
+    tensor.oriDtype = tensor.dtype;
+    std::vector<uint8_t> buffer;
+    try {
+        AssertConsis(tensor);
+    } catch (const std::runtime_error& e) {
+        LOG_ERROR(DebuggerErrno::ERROR_INVALID_OPERATION, e.what());
+        return DebuggerErrno::ERROR_INVALID_OPERATION;
+    }
+    size_t bufferSize = EleNumOfTensor(tensor) * SizeOfAclDType(to);
+    buffer.resize(bufferSize);
+    const uint8_t* input = tensor.transBuf.empty() ? tensor.aclData : tensor.transBuf.data();
+    uint8_t* output = buffer.data();
+    DebuggerErrno ret;
+
+    if (tensor.dtype == AclDtype::DT_BF16 && to == AclDtype::DT_FLOAT) {
+        ret = TransBf16ToFp32(input, EleNumOfTensor(tensor), output, bufferSize);
+    } else if (tensor.dtype == AclDtype::DT_INT4 && to == AclDtype::DT_INT8) {
+        ret = TransInt4ToInt8(input, EleNumOfTensor(tensor), output, bufferSize);
+    } else {
+        LOG_ERROR(DebuggerErrno::ERROR_UNKNOWN_TRANS, tensor + ": Trans " + DataUtils::GetDTypeString(tensor.dtype)
+                  + " to " + DataUtils::GetDTypeString(to) + " is not supported.");
         return DebuggerErrno::ERROR_UNKNOWN_TRANS;
     }
 
-    std::vector<uint8_t> buffer;
-    AssertConsis(tensor);
-    size_t bufferSize = EleNumOfTensor(tensor) * SizeOfAclDType(to);
-    buffer.reserve(bufferSize);
-    const uint8_t* input = tensor.transBuf.empty() ? tensor.aclData : tensor.transBuf.data();
-    uint8_t* output = buffer.data();
-
-    /* 目前仅支持bf16->fp32，若有通用转换需求再用更泛化的方式重写 */
-    if (tensor.dtype == AclDtype::DT_BF16 && to == AclDtype::DT_FLOAT) {
-        TransBf16ToFp32(input, EleNumOfTensor(tensor), output, bufferSize);
+    if (ret != DebuggerErrno::OK) {
+        return ret;
     }
 
     tensor.transBuf = std::move(buffer);
+    tensor.dtype = to;
     return DebuggerErrno::OK;
 }
 

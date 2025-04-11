@@ -1,4 +1,4 @@
-# Copyright (c) 2024-2024, Huawei Technologies Co., Ltd.
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
 # All rights reserved.
 #
 # Licensed under the Apache License, Version 2.0  (the "License");
@@ -21,10 +21,12 @@ from functools import partial
 import pandas as pd
 from tqdm import tqdm
 
-from msprobe.core.common.file_utils import load_yaml, logger, FileChecker, save_excel, read_xlsx, create_directory
+from msprobe.core.common.file_utils import load_yaml, logger, FileChecker, save_excel, read_xlsx, create_directory, \
+    remove_path
 from msprobe.core.common.const import FileCheckConst, Const, CompareConst
 from msprobe.core.common.utils import CompareException, add_time_with_xlsx
 from msprobe.core.compare.utils import table_value_is_valid
+from msprobe.core.compare.merge_result.utils import replace_compare_index_dict, check_config
 
 
 def check_compare_result_name(file_name):
@@ -58,10 +60,11 @@ def get_result_path(input_dir):
     """
     get rank ordered compare result file path list
     """
-    compare_result_path_list = [os.path.join(input_dir, f) for f in os.listdir(input_dir) if
-                                f.endswith(FileCheckConst.XLSX_SUFFIX)]
+    compare_result_path_list = [os.path.join(input_dir, f)
+                                for f in os.listdir(input_dir) if f.endswith(FileCheckConst.XLSX_SUFFIX)]
     filt_compare_result_path_list = []
     for file_path in compare_result_path_list:
+        FileChecker(file_path, FileCheckConst.FILE, FileCheckConst.READ_ABLE).common_check()
         file_name = os.path.basename(file_path)
         if check_compare_result_name(file_name):
             compare_result_path_checker = FileChecker(file_path, FileCheckConst.FILE, FileCheckConst.READ_ABLE)
@@ -170,6 +173,8 @@ def search_api_index_result(api_list, compare_index_list, result_df, rank_num, c
             table_value_check(index_value)
             api_index_dict.setdefault(api_full_name, {})[rank_num] = index_value  # update api_index_dict
         compare_index_dict[compare_index] = api_index_dict
+
+    compare_index_dict = replace_compare_index_dict(compare_index_dict, compare_index_list, rank_num)
     return compare_index_dict
 
 
@@ -203,10 +208,13 @@ def result_process(compare_result_path_list, api_list):
             compare_index_list = check_index_dump_mode_consistent(dump_mode, rank_num)
             if len(compare_index_list) == 0:
                 return [], [], []
-            compare_index_dict = search_api_index_result(api_list, share_compare_index_list,
+            compare_index_list.extend([CompareConst.NPU_MAX, CompareConst.BENCH_MAX])
+            compare_index_dict = search_api_index_result(api_list, compare_index_list,
                                                          result_df, rank_num, compare_index_dict)
             compare_index_dict_list.append(compare_index_dict)
             rank_num_list.append(rank_num)
+            compare_index_list.pop()
+            compare_index_list.pop()
         else:
             logger.warning(f"Rank{rank_num} compare result is empty and will not shown in merged result.")
 
@@ -313,16 +321,20 @@ def generate_merge_result(all_compare_index_dict_list, all_rank_num_list, all_co
         for compare_index_dict, rank_num in zip(compare_index_dict_list, rank_num_list):
             header = [CompareConst.NPU_NAME, "rank" + str(rank_num)]
             result_df_list = []
-            for _,  api_index_dict in compare_index_dict.items():
+            for _, api_index_dict in compare_index_dict.items():
                 result_df = generate_result_df(api_index_dict, header)
                 result_df_list.append(result_df)
-            # all_result_df_list示例：[[result_df_rank1_index1, result_df_rank1_index2], [result_df_rank2_index1, result_df_rank2_index2]]
             all_result_df_list.append(result_df_list)
 
     merge_df_list = df_merge(all_result_df_list)
     final_result_df_list = []
     for i, df in enumerate(merge_df_list):
-        final_result_df_list.append((df, compare_index_list[i]))    # merge_df_list中df与compare_index_list中compare_index一一对应
+        # merge_df_list中df与compare_index_list中compare_index一一对应
+        final_result_df_list.append((df, compare_index_list[i]))
+
+    if os.path.exists(output_path):
+        logger.warning(f"{output_path} will be deleted.")
+        remove_path(output_path)
     save_excel(output_path, final_result_df_list)
     logger.info(f"The compare results of the multi-ranks are merged and saved in: {output_path}.")
 
@@ -362,13 +374,8 @@ def merge_result(input_dir, output_dir, config_path):
     compare_result_path_list = get_result_path(input_dir)   # 获得的input_dir中所有比对结果件的全路径，数量少于2，便提示退出
 
     config = load_yaml(config_path)
-    if not config:
-        logger.error('config.yaml is empty, please check.')
-        raise CompareException(CompareException.MERGE_COMPARE_RESULT_ERROR)
+    config = check_config(config)
     api_list = config.get('api')
-    if not api_list:
-        logger.error('The APIs required to merge data were not found')
-        raise CompareException(CompareException.MERGE_COMPARE_RESULT_ERROR)
 
     # 初始化共享全局变量share_compare_index_list
     initialize_compare_index(config)

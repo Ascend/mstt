@@ -1,7 +1,25 @@
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 import torch
 import torch.nn.functional as F
 from msprobe.pytorch import TrainerMon
 from msprobe.pytorch.common import seed_all
+from msprobe.pytorch.hook_module.api_register import get_api_register
+
+get_api_register().restore_all_api()
 
 device = torch.device('cpu')
 dtype_float32 = torch.float32
@@ -36,15 +54,13 @@ def monitor_demo(config: str = "./config/monitor_config.json"):
 
     hooker = TrainerMon(
         config,
-        params_have_main_grad=False,
-        opt_ty='Megatron_FP32Optimizer'
+        params_have_main_grad=False
     )
-    hooker.monitor_gnorm_with_ad(
+    hooker.set_monitor(
         model=net,
         grad_acc_steps=1,
         optimizer=optimizer
     )
-    hooker.set_wrapped_optimizer(optimizer)
 
     train_ds = ToyDataset()
     train_loader = torch.utils.data.DataLoader(train_ds, shuffle=True, batch_size=10)

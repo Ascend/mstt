@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-# Copyright (C) 2024-2024. Huawei Technologies Co., Ltd. All rights reserved.
+# Copyright (C) 2024-2025. Huawei Technologies Co., Ltd. All rights reserved.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -18,11 +18,13 @@ import json
 import os
 import tempfile
 from datetime import datetime, timezone
+import unittest
 from unittest import TestCase
 from unittest.mock import MagicMock, mock_open, patch
 
 import OpenSSL
 import numpy as np
+from pathlib import Path
 
 from msprobe.core.common.const import Const
 from msprobe.core.common.file_utils import (
@@ -45,15 +47,17 @@ from msprobe.core.common.utils import (CompareException,
                                        check_regex_prefix_format_valid,
                                        set_dump_path,
                                        get_dump_mode,
-                                       get_real_step_or_rank, 
-                                       get_step_or_rank_from_string, 
+                                       get_real_step_or_rank,
+                                       get_step_or_rank_from_string,
                                        get_stack_construct_by_dump_json_path,
                                        check_seed_all,
                                        safe_get_value,
-                                       recursion_depth_decorator,
                                        MsprobeBaseException,
                                        check_str_param,
-                                       is_json_file)
+                                       is_json_file,
+                                       detect_framework_by_dump_json,
+                                       is_save_variable_valid)
+from msprobe.core.common.decorator import recursion_depth_decorator
 
 
 class TestUtils(TestCase):
@@ -203,7 +207,7 @@ class TestUtils(TestCase):
         with self.assertRaises(CompareException) as context:
             set_dump_path(input_param)
         self.assertEqual(context.exception.code, CompareException.INVALID_PATH_ERROR)
-        mock_error.assert_called_with("Please check the json path is valid. npu_path: None, bench_path: bench_path")
+        mock_error.assert_called_with("Please check the json path is valid and ensure that neither npu_path nor bench_path is None.")
 
     @patch.object(logger, "error")
     def test_get_dump_mode(self, mock_error):
@@ -334,7 +338,7 @@ class TestUtils(TestCase):
     def test_recursion_depth_decorator(self, mock_error):
         # 测试递归深度限制函数
         recursion_list = [[]]
-        temp_list = recursion_list[0] 
+        temp_list = recursion_list[0]
         for _ in range(Const.MAX_DEPTH):
             temp_list.append([])
             temp_list = temp_list[0]
@@ -488,3 +492,79 @@ class TestCheckCrtValid(TestCase):
         with self.assertRaises(RuntimeError) as context:
             check_crt_valid(self.cert_file_path)
         self.assertIn('The SSL certificate is invalid', str(context.exception))
+
+
+class TestDetectFrameworkByDumpJson(unittest.TestCase):
+
+    @patch('msprobe.core.common.utils.load_json')
+    def test_valid_pytorch_framework(self, mock_load_json):
+        mock_load_json.return_value = {"framework": Const.PT_FRAMEWORK}
+
+        result = detect_framework_by_dump_json("dummy_path")
+
+        self.assertEqual(result, Const.PT_FRAMEWORK)
+
+    @patch('msprobe.core.common.utils.load_json')
+    def test_valid_mindspore_framework(self, mock_load_json):
+        mock_load_json.return_value = {"framework": Const.MS_FRAMEWORK}
+
+        result = detect_framework_by_dump_json("dummy_path")
+
+        self.assertEqual(result, Const.MS_FRAMEWORK)
+
+    def test_detect_framework_in_file(self):
+        self.current_dir = Path(__file__).parent
+        file_path = self.current_dir / "test_dump_file/pt_dump_no_framework.json"
+        result = detect_framework_by_dump_json(file_path)
+        self.assertEqual(result, Const.PT_FRAMEWORK)
+
+        self.current_dir = Path(__file__).parent
+        file_path = self.current_dir / "test_dump_file/ms_dump_no_framework.json"
+        result = detect_framework_by_dump_json(file_path)
+        self.assertEqual(result, Const.MS_FRAMEWORK)
+
+    @patch("msprobe.core.common.utils.logger")
+    def test_detect_framework_exception(self, mock_logger):
+        self.current_dir = Path(__file__).parent
+        file_path = self.current_dir / "test_dump_file/dump_no_pt_no_ms.json"
+        with self.assertRaises(CompareException) as context:
+            result = detect_framework_by_dump_json(file_path)
+        self.assertEqual(context.exception.code, CompareException.INVALID_PARAM_ERROR)
+        mock_logger.error.assert_called_once_with(f"{file_path} must be based on the MindSpore or PyTorch framework.")
+
+
+class TestIsSaveVariableValid(unittest.TestCase):
+    def setUp(self):
+        self.valid_special_types = (int, float, str, bool)
+
+    def test_is_save_variable_valid_DepthExceeded_ReturnsFalse(self):
+        # 创建一个深度超过 Const.DUMP_MAX_DEPTH 的嵌套结构
+        nested_structure = [0] * Const.DUMP_MAX_DEPTH
+        for _ in range(Const.DUMP_MAX_DEPTH):
+            nested_structure = [nested_structure]
+        self.assertFalse(is_save_variable_valid(nested_structure, self.valid_special_types))
+
+    def test_is_save_variable_valid_ValidSpecialTypes_ReturnsTrue(self):
+        for valid_type in self.valid_special_types:
+            self.assertTrue(is_save_variable_valid(valid_type(0), self.valid_special_types))
+
+    def test_is_save_variable_valid_ListWithValidElements_ReturnsTrue(self):
+        self.assertTrue(is_save_variable_valid([1, 2, 3], self.valid_special_types))
+
+    def test_is_save_variable_valid_ListWithInvalidElement_ReturnsFalse(self):
+        self.assertFalse(is_save_variable_valid([1, "test", [1, slice(1)]], self.valid_special_types))
+
+    def test_is_save_variable_valid_TupleWithValidElements_ReturnsTrue(self):
+        self.assertTrue(is_save_variable_valid((1, 2, 3), self.valid_special_types))
+
+    def test_is_save_variable_valid_TupleWithInvalidElement_ReturnsFalse(self):
+        self.assertFalse(is_save_variable_valid((1, "test", [1, slice(1)]), self.valid_special_types))
+
+    def test_is_save_variable_valid_DictWithValidElements_ReturnsTrue(self):
+        self.assertTrue(is_save_variable_valid({"a": 1, "b": "test"}, self.valid_special_types))
+
+    def test_is_save_variable_valid_DictWithInvalidKey_ReturnsFalse(self):
+        self.assertFalse(is_save_variable_valid({1: "test"}, self.valid_special_types))
+
+    def test_is_save_variable_valid_DictWithInvalidValue_ReturnsFalse(self):
+        self.assertFalse(is_save_variable_valid({"a": [1, slice(1)]}, self.valid_special_types))

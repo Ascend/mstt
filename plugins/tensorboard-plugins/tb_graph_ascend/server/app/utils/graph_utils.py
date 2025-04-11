@@ -14,16 +14,29 @@
 # limitations under the License.
 # ==============================================================================
 
-import json
+import math
 import os
+import json
+import re
+import stat
+
 from tensorboard.util import tb_logging
-from .global_state import get_global_value, set_global_value
+from .global_state import get_global_value, set_global_value, FILE_NAME_REGEX
 
 logger = tb_logging.get_logger()
-MAX_FILE_SIZE = 1000 * 1024 * 1024  # 最大文件大小限制为1000MB
+MAX_FILE_SIZE = 1024 * 1024 * 1024  # 最大文件大小限制为1GB
 
 
 class GraphUtils:
+
+    @staticmethod
+    def get_graph_data(meta_data):
+        run = meta_data.get('run')
+        tag = meta_data.get('tag')
+        graph_data = GraphUtils.check_jsondata(tag)
+        if graph_data is None:
+            return GraphUtils.get_jsondata(run, tag)  # 直接返回获取结果
+        return graph_data, None
 
     # 检查是否使用缓存
     @staticmethod
@@ -56,6 +69,77 @@ class GraphUtils:
             error_message = f'Error reading vis file for tag "{tag}" in run "{run}"'
         return json_data, error_message
 
+    @staticmethod
+    def save_data(data, run, tag):
+
+        # 检查 tag 是否为合法文件名
+        if not re.match(FILE_NAME_REGEX, tag):
+            raise ValueError(f"Invalid tag: {tag}.") from e
+
+        # 检查 run 目录是否存在，如果不存在则创建
+        if not os.path.exists(run):
+            try:
+                os.makedirs(run, exist_ok=True)
+                os.chmod(run, stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP)
+            except OSError as e:
+                raise PermissionError(f"Failed to create directory: {run}. Error: {e}\n") from e
+
+        # 检查 data 是否为有效的 JSON 可序列化对象
+        try:
+            json.dumps(data, ensure_ascii=False, indent=4)
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"Invalid data: {e}") from e
+
+        # 构建文件路径并标准化
+        file_path = os.path.join(run, f"{tag}.vis")
+        file_path = os.path.normpath(file_path)
+
+        # 检查文件路径是否合法，防止路径遍历攻击
+        if not file_path.startswith(os.path.abspath(run)):
+            raise ValueError(f"Invalid file path: {file_path}. Potential path traversal attack.\n")
+
+        # 权限校验：检查目录是否有写权限
+        if not os.access(run, os.W_OK):
+            raise PermissionError(f"No write permission for directory: {run}\n") from e
+
+        # 尝试写入文件
+        try:
+            with open(file_path, "w", encoding="utf-8") as file:
+                json.dump(data, file, ensure_ascii=False, indent=4)
+            # 设置文件权限为仅所有者可读写 (0o600)
+            os.chmod(file_path, stat.S_IRUSR | stat.S_IWUSR)
+        except IOError as e:
+            raise IOError(f"Failed to write to file {file_path}: {e}\n") from e
+
+    @staticmethod
+    def remove_prefix(node_data, prefix):
+        if node_data is None:
+            return {}
+        return {k[len(prefix):] if k.startswith(prefix) else k: v for k, v in node_data.items()}
+
+    # 字符串转float
+    @staticmethod
+    def convert_to_float(value):
+        try:
+            # 尝试将值转换为float
+            return float(value)
+        except ValueError:
+            # 如果转换失败，返回默认值0.0
+            return float('nan')
+
+    @staticmethod
+    def format_relative_err(value):
+        """格式化相对误差为百分比，保留四位小数"""
+        if value is None or math.isnan(value):
+            return "NaN"
+        else:
+            return "{:.4%}".format(value)
+
+    @staticmethod
+    def nan_to_str(value):
+        """将 NaN 转换为 'NaN' 字符串"""
+        return "NaN" if math.isnan(value) else value
+    
     @staticmethod
     def _load_json_file(run_dir, tag):
         """Load a single .vis file from a given directory based on the tag."""

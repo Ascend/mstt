@@ -1,12 +1,13 @@
 import os
 import shutil
 import json
+import time
 import numpy as np
 import mindspore as ms
 from unittest import TestCase, mock
 from unittest.mock import patch
 from mindspore import Tensor, Parameter
-from msprobe.mindspore.grad_probe.grad_analyzer import CSVGenerator, grad_dump
+from msprobe.mindspore.grad_probe.grad_analyzer import CSVGenerator, grad_dump, GradDumpConfig
 from msprobe.mindspore.grad_probe.global_context import grad_context
 from msprobe.core.grad_probe.constant import GradConst
 
@@ -15,7 +16,8 @@ class TestGradAnalyzer(TestCase):
     @classmethod
     def setUpClass(cls):
         cls.output_path = "./test_output"
-        cls.dump_dir = f"{cls.output_path}/rank0/Dump"
+        cls.time_stamp = str(int(time.time()))
+        cls.dump_dir = f"{cls.output_path}/rank0/Dump{cls.time_stamp}"
         cls.save_dir = f"{cls.output_path}/rank0"
         os.makedirs(cls.dump_dir, exist_ok=True)
 
@@ -31,7 +33,8 @@ class TestGradAnalyzer(TestCase):
             'get_context.side_effect': lambda x: {
                 GradConst.OUTPUT_PATH: self.output_path,
                 GradConst.LEVEL: GradConst.LEVEL2,
-                GradConst.BOUNDS: [-0.1, 0.0, 0.1]
+                GradConst.BOUNDS: [-0.1, 0.0, 0.1],
+                GradConst.TIME_STAMP: self.time_stamp
             }[x]
         }))
         # Clear dump directory before each test
@@ -102,7 +105,9 @@ class TestGradAnalyzer(TestCase):
 
         # Run the grad_dump function
         try:
-            grad_dump(dump_dir, g_name, dump_step, grad, level, bounds)
+            conf = GradDumpConfig(dump_dir=dump_dir, g_name=g_name, dump_step=dump_step, grad=grad, level=level,
+                                  bounds=bounds)
+            grad_dump(conf)
         except RuntimeError as e:
             # If TensorDump fails due to environment, skip the file existence check
             self.skipTest(f"TensorDump operation failed: {e}")

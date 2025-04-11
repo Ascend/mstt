@@ -21,7 +21,7 @@ import '@vaadin/tooltip';
 import type { GridEventContext } from '@vaadin/grid';
 @customElement('tf-vaadin-table')
 class TfVaadinTable extends PolymerElement {
-  static get template() {
+  static get template(): HTMLTemplateElement {
     return html`
       <style>
         :host {
@@ -37,6 +37,10 @@ class TfVaadinTable extends PolymerElement {
           height: 100%;
           display: flex;
           align-items: center;
+        }
+
+        vaadin-grid::part(header-cell) {
+          border-bottom: 1px solid rgb(66, 66, 66);
         }
 
         .highlight-cell {
@@ -67,6 +71,9 @@ class TfVaadinTable extends PolymerElement {
           margin-right: 10px;
           border-radius: 50%;
         }
+        .splitter {
+          border-bottom: 1px solid rgb(66, 66, 66);
+        }
       </style>
       <template is="dom-if" if="[[!isEmptyGrid]]">
         <vaadin-grid
@@ -78,9 +85,12 @@ class TfVaadinTable extends PolymerElement {
         >
           <!-- 动态生成列 -->
           <template is="dom-repeat" items="[[headers]]" as="header">
-            <vaadin-grid-column path="[[header]]" header="[[header]]" resizable renderer="[[renderDefaultValue]]">
-              <template> [[item[header]]] </template>
-            </vaadin-grid-column>
+            <vaadin-grid-column
+              path="[[header]]"
+              header="[[header]]"
+              resizable
+              renderer="[[renderDefaultValue]]"
+            ></vaadin-grid-column>
           </template>
         </vaadin-grid>
       </template>
@@ -90,13 +100,14 @@ class TfVaadinTable extends PolymerElement {
     `;
   }
 
-  renderDefaultValue!: (root: HTMLElement, column: any, rowData: any) => void;
-
   @property({ type: Object })
   syncGrid?: HTMLElement; // 点击高亮需要同步的表格元素
 
   @property({ type: Boolean })
   isSingleGraphNode = false; // 是否是单节点图
+
+  @property({ type: Object })
+  tooltips: any;
 
   @property({ type: Object })
   handleCellClick!: (e: MouseEvent, syncGrid: HTMLElement) => void;
@@ -113,26 +124,29 @@ class TfVaadinTable extends PolymerElement {
   })
   isEmptyGrid!: false;
 
-  override connectedCallback() {
+  renderDefaultValue!: (root: HTMLElement, column: any, rowData: any) => void;
+
+  override connectedCallback(): void {
     super.connectedCallback();
     this.renderDefaultValue = this._renderDefaultValue.bind(this);
   }
+
   /**
    * 计算表头（所有唯一的键）
    * @param {Array<Object>} data 数据源
    * @return {Array<string>} 表头数组
    */
-  _computeHeaders(data) {
+  _computeHeaders(data): any[] {
     if (this._isEmptyGrid(data)) {
       return [];
     }
     const ignoreDataIndex = ['data_name', 'isBench', 'isMatched', 'value'];
     const headers = Array.from(
-      data.slice(0, 5).reduce((keys, item) => {
+      data.reduce((keys, item) => {
         // 只取前5个数据项，避免性能问题
         Object.keys(item).forEach((key) => {
           if (!ignoreDataIndex.includes(key)) {
-            keys.add(key);
+            keys.add(String(key));
           }
         });
         return keys;
@@ -141,28 +155,42 @@ class TfVaadinTable extends PolymerElement {
     return headers;
   }
 
-  _isEmptyGrid(data) {
+  _isEmptyGrid(data): boolean {
     return !Array.isArray(data) || data.length === 0;
   }
 
-  _renderDefaultValue(root: HTMLElement, column: any, rowData: any) {
+  _renderDefaultValue(root: HTMLElement, column: any, rowData: any): void {
     const selectedColor = this._getCssVariable('--selected-color');
     const matchedColor = this._getCssVariable('--matched-color');
-    if (rowData.item['isBench']) root.style.backgroundColor = matchedColor;
-    else root.style.backgroundColor = selectedColor;
+    const isBench = 'isBench';
+    const isMatched = 'isMatched';
+    root.classList.remove('splitter');
+    if (rowData.item[isBench]) {
+      root.style.backgroundColor = matchedColor;
+      if (rowData.item[isMatched]) {
+        root.classList.add('splitter');
+      }
+    } else {
+      root.style.backgroundColor = selectedColor;
+    }
     if (column.path === 'name' && !this.isSingleGraphNode) {
-      const className = rowData.item['isMatched'] ? 'avater-matched' : 'avater-unmatched';
+      const className = rowData.item[isMatched] ? 'avater-matched' : 'avater-unmatched';
       root.innerHTML = `<span class='${className}'>${rowData.item[column.path]}</span>`;
       return;
     }
-    root.title = rowData.item[column.path] || '-';
-    root.textContent = rowData.item[column.path] || '-';
+    let tooltip = rowData.item[column.path] ?? '-';
+    if (this.tooltips?.[column.path]) {
+      tooltip = `${this.tooltips[column.path]}:\n${tooltip}`;
+    }
+    root.title = tooltip;
+    root.textContent = rowData.item[column.path] ?? '-';
   }
 
-  handleGridClick(e: MouseEvent) {
+  handleGridClick(e: MouseEvent): void {
     this.handleCellClick(e, this.syncGrid as HTMLElement); // 调用后方法的this会指向当前组件，无法拿到同级别的表格组件，所以需要回传
   }
-  _getCssVariable(variableName) {
+
+  _getCssVariable(variableName): string {
     const computedStyle = getComputedStyle(this);
     return computedStyle.getPropertyValue(variableName).trim(); // 去掉多余的空格
   }

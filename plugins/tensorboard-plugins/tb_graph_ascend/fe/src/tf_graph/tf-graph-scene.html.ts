@@ -158,6 +158,62 @@ export const template = html`
       stroke-width: 4;
     }
 
+    .multi_collection > .nodeshape > rect,
+    .multi_collection > .annotation-node > rect {
+      cursor: pointer;
+      fill: hsl(0, 0%, 70%);
+      stroke-width: 1;
+      stroke-dasharray: 1, 1;
+    }
+    .node.multi_collection.highlighted > .nodeshape > rect,
+    .node.multi_collection.highlighted > .annotation-node > rect {
+      stroke-width: 2;
+    }
+    .annotation.multi_collection.highlighted > .nodeshape > rect,
+    .annotation.multi_collection.highlighted > .annotation-node > rect {
+      stroke-width: 1;
+    }
+    .multi_collection.selected > .nodeshape > rect,
+    .multi_collection.selected > .annotation-node > rect {
+      stroke: #4058d1;
+      stroke-width: 2;
+    }
+    .node.multi_collection.selected.expanded > .nodeshape > rect,
+    .node.multi_collection.selected.expanded > .annotation-node > rect {
+      stroke: #4058d1;
+      stroke-width: 3;
+    }
+    .annotation.multi_collection.selected > .nodeshape > rect,
+    .annotation.multi_collection.selected > .annotation-node > rect {
+      stroke: #4058d1;
+      stroke-width: 2;
+    }
+    .node.multi_collection.selected.expanded.highlighted > .nodeshape > rect,
+    .node.multi_collection.selected.expanded.highlighted > .annotation-node > rect {
+      stroke: #4058d1;
+      stroke-width: 4;
+    }
+    .multi_collection.linked > .nodeshape > rect,
+    .multi_collection.linked > .annotation-node > rect {
+      stroke: #7d8dde !important;
+      stroke-width: 2;
+    }
+    .node.multi_collection.linked.expanded > .nodeshape > rect,
+    .node.multi_collection.linked.expanded > .annotation-node > rect {
+      stroke: #7d8dde !important;
+      stroke-width: 3;
+    }
+    .annotation.multi_collection.linked > .nodeshape > rect,
+    .annotation.multi_collection.linked > .annotation-node > rect {
+      stroke: #7d8dde !important;
+      stroke-width: 2;
+    }
+    .node.multi_collection.linked.expanded.highlighted > .nodeshape > rect,
+    .node.multi_collection.linked.expanded.highlighted > .annotation-node > rect {
+      stroke: #7d8dde !important;
+      stroke-width: 4;
+    }
+
     .faded,
     .faded rect,
     .faded ellipse,
@@ -286,11 +342,6 @@ export const template = html`
     /* --- Node label --- */
 
     .node {
-      /* Provide a hint to browsers to avoid using their static rasterization
-          at initial scale, which looks very pixelated on Chromium when zoomed in.
-          Note that we intentionally do *not* use 'will-change: transform' and
-          'translateZ(0) here, which introduce blurriness on Firefox.
-          See https://github.com/tensorflow/tensorboard/issues/4744 */
       transform: translateZ(1px);
     }
 
@@ -317,6 +368,10 @@ export const template = html`
     }
 
     .node.meta.expanded > text.nodelabel {
+      cursor: normal;
+    }
+
+    .node.multi_collection.expanded > text.nodelabel {
       cursor: normal;
     }
 
@@ -578,9 +633,9 @@ export const template = html`
     }
   </style>
   <div class="titleContainer">
-    <div id="title" class="title">Main Graph</div>
-    <div id="auxTitle" class="auxTitle">Auxiliary Nodes</div>
-    <div id="functionLibraryTitle" class="functionLibraryTitle">Functions</div>
+    <div id="title" class="title"></div>
+    <div id="auxTitle" class="auxTitle"></div>
+    <div id="functionLibraryTitle" class="functionLibraryTitle"></div>
   </div>
   <svg id="svg">
     <defs>

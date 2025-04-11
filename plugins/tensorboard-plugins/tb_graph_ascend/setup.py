@@ -16,19 +16,16 @@
 # --------------------------------------------------------------------------------------------#
 import setuptools
 
-VERSION = '0.3.0'
-INSTALL_REQUIRED = [
-    "tensorboard >= 2.11.2"
-]
-
+VERSION = '1.0.0'
+INSTALL_REQUIRED = ["tensorboard >= 2.11.2"]
 
 setuptools.setup(
     name="tb-graph-ascend",
     version=VERSION,
     description="Model Hierarchical Visualization TensorBoard Plugin",
     long_description="Model Hierarchical Visualization TensorBoard Plugin : \
-        https://gitee.com/ascend/att/tree/master/plugins/tensorboard-plugins/tb_graph_ascend",
-    url="https://gitee.com/ascend/att/tree/master/plugins/tensorboard-plugins/tb_graph_ascend",
+        https://gitee.com/ascend/mstt/tree/master/plugins/tensorboard-plugins/tb_graph_ascend",
+    url="https://gitee.com/ascend/mstt/tree/master/plugins/tensorboard-plugins/tb_graph_ascend",
     author="Ascend Team",
     author_email="pmail_mindstudio@huawei.com",
     packages=setuptools.find_packages(),

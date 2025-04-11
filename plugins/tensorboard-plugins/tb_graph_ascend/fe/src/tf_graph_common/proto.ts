@@ -29,6 +29,7 @@ limitations under the License.
 export enum NodeOpType {
   MODULE = 0,
   DEFAULT = 1,
+  MULTI_COLLECTION = 8,
   API_LIST = 9,
 }
 /** Name of the node */
@@ -59,7 +60,7 @@ export interface NodeDef {
   /** List of attributes that describe/modify the operation. */
   attr: {
     key: string;
-    value: Object;
+    value: Record<string, unknown>;
   }[];
 }
 export interface EdgeInfo {
@@ -68,7 +69,7 @@ export interface EdgeInfo {
   shape: string;
   attr: {
     key: string;
-    value: Object;
+    value: Record<string, unknown>;
   }[];
 }
 /**
