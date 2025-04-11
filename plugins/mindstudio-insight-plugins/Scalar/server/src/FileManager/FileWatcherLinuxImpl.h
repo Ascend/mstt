@@ -30,7 +30,8 @@ public:
     void NotifyWatchThreadStopped();
     ~FileWatcherLinuxImpl() override
     {
-        WaitStopWatchThread(500);
+        constexpr unsigned int stopWaitTime = 500;
+        WaitStopWatchThread(stopWaitTime);
     }
 
 private:
