@@ -39,7 +39,7 @@ TEST_F(VirtualFileTest, GetData)
     auto virtualFile = std::make_shared<VirtualFile>("merge1");
     virtualFile->AddSubFiles({"file1", "file2"});
     auto dataViews = GetFileDataView(virtualFile, "train", 0, 200, DataMode::NORMAL);
-    EXPECT_EQ(dataViews.size(), 2);
+    EXPECT_EQ(dataViews.size(), 2); // 预期数据视图为大小为2
     EXPECT_EQ(ScalarPointsCheck(dataViews[0].GetElements(), {0, 100}, {2, 3}), true);
     EXPECT_EQ(ScalarPointsCheck(dataViews[1].GetElements(), {100, 200}, {0, 1}), true);
 }

@@ -56,40 +56,44 @@ TEST_F(LineOpTest, BuildLineOp)
 TEST_F(LineOpTest, NormalLineOp)
 {
     auto op = std::make_shared<NormalLineOp>();
-    op->SetBasicInfo("train", "file1", 0, 50);
+    constexpr int64_t right = 50;
+    op->SetBasicInfo("train", "file1", 0, right);
     std::vector<LineData> graphLine;
     op->Process(graphLine);
     EXPECT_EQ(graphLine.size(), 1);
     auto data = graphLine[0].GetElements();
-    EXPECT_EQ(ScalarPointsCheck(data, {0, 50}, {0, 1}), true);
+    EXPECT_EQ(ScalarPointsCheck(data, {0, right}, {0, 1}), true);
 }
 
 TEST_F(LineOpTest, SmoothingLineOp)
 {
+    constexpr int64_t right = 50;
     auto op = std::make_shared<SmoothingLineOp>();
-    op->SetBasicInfo("train", "file1", 0, 50);
+    op->SetBasicInfo("train", "file1", 0, right);
     op->SetSmoothingParam("windowMedain", std::make_unique<WindowMedianParam>());
     std::vector<LineData> graphLine;
     op->Process(graphLine);
     EXPECT_EQ(graphLine.size(), 1);
     auto data = graphLine[0].GetElements();
-    EXPECT_EQ(ScalarPointsCheck(data, {0, 50}, {0, 1}), true);
+    EXPECT_EQ(ScalarPointsCheck(data, {0, right}, {0, 1}), true);
 }
 
 TEST_F(LineOpTest, TokenLineOp)
 {
+    constexpr int64_t right = 50;
     auto op = std::make_shared<NormalLineOp>();
-    op->SetBasicInfo("train", "file1", 0, 50);
+    op->SetBasicInfo("train", "file1", 0, right);
     std::vector<LineData> graphLine;
     op->Process(graphLine);
     auto op1 = std::make_shared<TokenLineOp>();
-    op1->SetBasicInfo("train", "file1", 0, 50);
+    op1->SetBasicInfo("train", "file1", 0, right);
     auto file = ScalarVisuallyServer::Instance().GetFileInfo("file1");
-    file->UpdateTokenParam(100, 100);
+    constexpr uint64_t expectSize = 100;
+    file->UpdateTokenParam(expectSize, expectSize);
     op1->Process(graphLine);
     EXPECT_EQ(graphLine.size(), 1);
     auto data = graphLine[0].GetElements();
-    EXPECT_EQ(ScalarPointsCheck(data, {0, 500}, {0, 1}), true);
+    EXPECT_EQ(ScalarPointsCheck(data, {0, right * 10}, {0, 1}), true);
 }
 
 TEST_F(LineOpTest, SampleLineOp)
@@ -104,5 +108,6 @@ TEST_F(LineOpTest, SampleLineOp)
     op2->Process(graphLine);
     EXPECT_EQ(graphLine.size(), 1);
     auto data = graphLine[0].GetElements();
-    EXPECT_EQ(data.size(), 10002);
+    constexpr uint64_t expectSize = 10002;
+    EXPECT_EQ(data.size(), expectSize);
 }
