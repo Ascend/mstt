@@ -10,7 +10,8 @@ using namespace Insight::UnitTest;
 using namespace Insight::Scalar;
 using namespace Insight::Scalar::FileInfo;
 
-class VirtualFileTest: public testing::Test
+namespace Insight::UnitTest {
+class VirtualFileTest : public testing::Test
 {
 protected:
     void SetUp() override
@@ -42,4 +43,5 @@ TEST_F(VirtualFileTest, GetData)
     EXPECT_EQ(dataViews.size(), 2); // 预期数据视图为大小为2
     EXPECT_EQ(ScalarPointsCheck(dataViews[0].GetElements(), {0, 100}, {2, 3}), true);
     EXPECT_EQ(ScalarPointsCheck(dataViews[1].GetElements(), {100, 200}, {0, 1}), true);
+}
 }

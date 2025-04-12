@@ -7,9 +7,10 @@
 #include "FileManager/FileWatcherFactory.h"
 using namespace Insight::Scalar::FileInfo;
 using namespace Insight::Scalar::FileWatch;
-class FileWatcherTest: public testing::Test
-{
 
+namespace Insight::UnitTest {
+class FileWatcherTest : public testing::Test
+{
 protected:
     auto& GetWatcher()
     {
@@ -21,7 +22,6 @@ protected:
         }
         return watcher;
     }
-
 };
 
 TEST_F(FileWatcherTest, Factory)
@@ -46,4 +46,5 @@ TEST_F(FileWatcherTest, OnFileCreate)
     auto& watcher = GetWatcher();
     watcher->OnFileCreated("/root/data", "file1");
     watcher->OnFileWriteClose("/root/data", "file1");
+}
 }

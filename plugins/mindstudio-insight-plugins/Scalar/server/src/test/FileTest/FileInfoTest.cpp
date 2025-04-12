@@ -10,11 +10,12 @@
 #include "TestUtil.h"
 using namespace Insight::Scalar;
 using namespace Insight::Scalar::FileInfo;
-using namespace Insight::UnitTest;
+
+namespace Insight::UnitTest {
+constexpr double tokenCof = 0.001;
 
 class FileTest : public testing::Test
 {
-
 };
 
 TEST_F(FileTest, UpdateData)
@@ -58,7 +59,7 @@ TEST_F(FileTest, Token)
     constexpr uint64_t tokenParam = 1024;
     auto file = GetFileInfo("test");
     file->UpdateTokenParam(tokenParam, tokenParam);
-    EXPECT_EQ(file->GetTokenCof(), tokenParam * tokenParam* 0.001);
+    EXPECT_EQ(file->GetTokenCof(), tokenParam * tokenParam* tokenCof);
 }
 
 TEST_F(FileTest, Token_param_below_zero)
@@ -81,7 +82,7 @@ TEST_F(FileTest, Token_text_log)
     file->UpdateTokenParam(tokenParam, tokenParam);
     file->SetParseDataType(ParseDataType::TEXT_LOG);
     file->UpdateTokenParam(tokenParam, tokenParam);
-    EXPECT_EQ(file->GetTokenCof(), tokenParam * tokenParam * 0.001);
+    EXPECT_EQ(file->GetTokenCof(), tokenParam * tokenParam * tokenCof);
 }
 
 TEST_F(FileTest, GetDataNormal)
@@ -124,9 +125,10 @@ TEST_F(FileTest, GetDataSmoothing)
 {
     auto file = GetFileInfoWithData("test", "train");
     auto smootherParam = std::make_unique<IRSmootherParam>();
-    smootherParam->weight_ = 0.3;   // 权重设置为0.3
+    smootherParam->weight_ = 0.3; // 权重设置为0.3
     file->UpdateSmoothingParam("train", std::move(smootherParam));
     auto data = GetFileData(file, "train", 0, -1, DataMode::SMOOTHING);
     constexpr uint64_t expectSize = 100;
     EXPECT_EQ(data.size(), expectSize);
+}
 }

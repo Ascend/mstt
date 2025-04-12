@@ -6,7 +6,9 @@
 #include "TestUtil.h"
 
 using namespace Insight::Scalar::FileInfo;
-class FileInfoManagerTest: public testing::Test
+
+namespace Insight::UnitTest {
+class FileInfoManagerTest : public testing::Test
 {
 protected:
     FileInfoManager manager_;
@@ -81,6 +83,4 @@ TEST_F(FileInfoManagerTest, FileSupport)
     EXPECT_EQ(FileInfoManager::IsFileSupported("/root/data/events.out.tfevents.1739845347"), true);
     EXPECT_EQ(FileInfoManager::IsFileSupported("normal.log"), false);
 }
-
-
-
+}

@@ -7,7 +7,8 @@
 #include "Util/ScalaryProtocolUtil.h"
 #include "LineOpFactory.h"
 using namespace Insight::Scalar::Smoothing;
-using namespace Insight::UnitTest;
+using namespace Insight::UnitTest
+ {
 class LineOpTest : public ::testing::Test
 {
 protected:
@@ -110,4 +111,5 @@ TEST_F(LineOpTest, SampleLineOp)
     auto data = graphLine[0].GetElements();
     constexpr uint64_t expectSize = 10002;
     EXPECT_EQ(data.size(), expectSize);
+}
 }
