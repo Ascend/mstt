@@ -7,8 +7,7 @@
 #include "Util/ScalaryProtocolUtil.h"
 #include "LineOpFactory.h"
 using namespace Insight::Scalar::Smoothing;
-using namespace Insight::UnitTest
- {
+namespace Insight::UnitTest {
 class LineOpTest : public ::testing::Test
 {
 protected:
