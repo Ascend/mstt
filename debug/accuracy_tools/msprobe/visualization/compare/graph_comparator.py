@@ -29,7 +29,7 @@ from msprobe.core.common.decorator import recursion_depth_decorator
 class GraphComparator:
     MAX_DEPTH = 1000
 
-    def __init__(self, graphs, dump_path_param, args, mapping_dict=None):
+    def __init__(self, graphs, dump_path_param, args, is_cross_framework, mapping_dict=None):
         self.graph_n = graphs[0]
         self.graph_b = graphs[1]
         self._parse_param(dump_path_param, args.output_path)
@@ -37,7 +37,7 @@ class GraphComparator:
         self.mapping_dict = mapping_dict
         self.fuzzy_match = args.fuzzy_match
         self.pattern = re.compile(r'\.\d+\.')
-        self.is_cross_frame = True if self.mapping_dict else False
+        self.is_cross_framework = is_cross_framework
 
     def compare(self):
         """
@@ -101,7 +101,7 @@ class GraphComparator:
 
                     real_compare_result = run_real_data_single([full_param_name_n, full_param_name_b],
                                                                op_name_mapping_dict, self.dump_path_param,
-                                                               self.framework, self.is_cross_frame)
+                                                               self.framework, self.is_cross_framework)
                     if len(real_compare_result) < len(id_list):
                         continue
                     for i, index in enumerate(id_list):
