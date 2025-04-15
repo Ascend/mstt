@@ -110,7 +110,7 @@ export const FileTreeList = ({ lossShowInfo, tag, setConfigChange, updateConfig 
      */
     const handleAggCheckParam = (keys: string[]) => {
         const param: CheckListItem[] = keys.map(item => {
-            const index = item.lastIndexOf(':');
+            const index = item.indexOf(':');
             const tag = item.slice(0, index).split('&&')[0];
             const fileName = `${tag}:${item.slice(0, index).split('&&')[1]}`;
             const filePath = `${tag}:${item.slice(index + 1)}`;
@@ -189,7 +189,7 @@ export const FileTreeList = ({ lossShowInfo, tag, setConfigChange, updateConfig 
         if (typeof tag === 'string') {
             setConfigChange(type, `${tag}:${line}`, checkedKeys);
         } else {
-            const index = line.lastIndexOf(':');
+            const index = line.indexOf(':');
             const tag = line.slice(0, index).split('&&')[0];
             const filePath = `${tag}:${line.slice(index + 1)}`;
             setConfigChange(type, filePath, checkedKeys);
@@ -216,7 +216,7 @@ export const FileTreeList = ({ lossShowInfo, tag, setConfigChange, updateConfig 
         if (typeof tag === 'string') {
             return lossShowInfo.mergeFileList[tag].some(i => i.file === line);
         } else {
-            const index = line.lastIndexOf(':');
+            const index = line.indexOf(':');
             const key = line.slice(index + 1);
             return tag.some(t => lossShowInfo.mergeFileList[t].some(i => i.file === key));
         }

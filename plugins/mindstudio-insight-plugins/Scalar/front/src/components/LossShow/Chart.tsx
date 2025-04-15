@@ -172,7 +172,7 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                     tokenOption[tag][fileKey].globalBatchSize = globalBatchSize;
                     tokenOption[tag][fileKey].seqLength = seqLength;
                 } else {
-                    const index = fileKey.lastIndexOf(':');
+                    const index = fileKey.indexOf(':');
                     const tagName = fileKey.slice(0, index).split('&&')[0];
                     const filePath = fileKey.slice(index + 1);
                     tokenOption[tagName][filePath].globalBatchSize = globalBatchSize;
@@ -251,7 +251,7 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
                         tokenOption[onetag][fileKey].seqLength = value;
                     }
                 } else {
-                    const index = fileKey.lastIndexOf(':');
+                    const index = fileKey.indexOf(':');
                     const tagName = fileKey.slice(0, index).split('&&')[0];
                     const filePath = fileKey.slice(index + 1);
                     if (type === 'batch') {
@@ -274,7 +274,8 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         if (!key) return <></>;
         const max = 4294967295; //后端指定的最大值（uint32_t的最大值)
         const newTag = typeof tag === 'string' ? tag : key.split(':')[0];
-        const file = key.split(':')[1];
+        const sepKey = key.indexOf(':');
+        const file = key.slice(sepKey + 1);
         const token = tokenOption[newTag][file];
         if (!token) return <></>;
         return (
@@ -392,7 +393,7 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
         */
     const handleAggCheckParam = (keys: string[]) => {
         const param: CheckListItem[] = keys.map(item => {
-            const index = item.lastIndexOf(':');
+            const index = item.indexOf(':');
             const tag = item.slice(0, index).split('&&')[0];
             const fileName = `${tag}:${item.slice(0, index).split('&&')[1]}`;
             const filePath = `${tag}:${item.slice(index + 1)}`;
@@ -424,8 +425,8 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
             return;
         }
         const handleTagAggFile = (file: string) => {
-            const index = file.lastIndexOf(':');
-            return file.slice(index + 1);
+            const index = file.indexOf(':');
+            return typeof tag === 'string' ? file : file.slice(index + 1);
         };
         const fileList: string[] = checkedKeys.map(item => handleTagAggFile(item));
         const param: fileMergeParam = {
@@ -509,7 +510,7 @@ export const DataChart = observer(({ lossShowInfo, tag, isExpand }:
     const generateMergeFileList = (checkedKeys: string[], fileTip: string) => {
         if (lossShowInfo.isTagPolymerize) {
             return checkedKeys.map(fileKey => {
-                const index = fileKey.lastIndexOf(':');
+                const index = fileKey.indexOf(':');
                 const filePath = fileKey.slice(index + 1);
                 return (<div key={filePath}>
                     <span style={{ margin: '5px 12px', lineHeight: '12px' }}>{t(fileTip)}: </span>
