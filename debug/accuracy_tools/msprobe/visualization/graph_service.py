@@ -60,6 +60,7 @@ def _compare_graph(graph_n: GraphInfo, graph_b: GraphInfo, input_param, args):
     graph_comparator.compare()
     return graph_comparator
 
+
 def _compare_graph_result(input_param, args):
     logger.info('Start building model graphs...')
     # 对两个数据进行构图
