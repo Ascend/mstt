@@ -15,6 +15,7 @@
 
 import csv
 import fcntl
+import io
 import os
 import stat
 import json
@@ -23,6 +24,10 @@ import shutil
 import sys
 import zipfile
 import multiprocessing
+import atexit
+import pickle
+import multiprocessing as mp
+from multiprocessing.shared_memory import SharedMemory
 from datetime import datetime, timezone
 from dateutil import parser
 import yaml
@@ -32,7 +37,7 @@ import pandas as pd
 from msprobe.core.common.decorator import recursion_depth_decorator
 from msprobe.core.common.log import logger
 from msprobe.core.common.exceptions import FileCheckException
-from msprobe.core.common.const import FileCheckConst
+from msprobe.core.common.const import FileCheckConst, Const
 
 proc_lock = multiprocessing.Lock()
 
@@ -304,12 +309,13 @@ def check_path_before_create(path):
 def check_dirpath_before_read(path):
     path = os.path.realpath(path)
     dirpath = os.path.dirname(path)
-    if check_others_writable(dirpath):
-        logger.warning(f"The directory is writable by others: {dirpath}.")
-    try:
-        check_path_owner_consistent(dirpath)
-    except FileCheckException:
-        logger.warning(f"The directory {dirpath} is not yours.")
+    if dedup_log('check_dirpath_before_read', dirpath):
+        if check_others_writable(dirpath):
+            logger.warning(f"The directory is writable by others: {dirpath}.")
+        try:
+            check_path_owner_consistent(dirpath)
+        except FileCheckException:
+            logger.warning(f"The directory {dirpath} is not yours.")
     
 
 def check_file_or_directory_path(path, isdir=False):
@@ -820,3 +826,61 @@ def split_zip_file_path(zip_file_path):
     check_file_suffix(zip_file_path, FileCheckConst.ZIP_SUFFIX)
     zip_file_path = os.path.realpath(zip_file_path)
     return os.path.dirname(zip_file_path), os.path.basename(zip_file_path)
+
+
+def dedup_log(func_name, dedup_name):
+    print_log = False
+    with open(FileCheckConst.MSPROBE_LOCKFILE_PATH, 'w') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            shm = SharedMemory(name=FileCheckConst.DEDUP_LOG_SHM_NAME)
+            new_data = safe_loads(shm.buf[:])
+            exist_names = new_data.get(func_name, set())
+            if dedup_name not in exist_names:
+                print_log = True
+                exist_names.add(dedup_name)
+                new_data[func_name] = exist_names
+                new_data_bytes = pickle.dumps(new_data)
+                shm.buf[0:len(new_data_bytes)] = bytearray(new_data_bytes)
+        finally:
+            shm.close()
+            fcntl.flock(f, fcntl.LOCK_UN)
+    return print_log
+
+
+def is_shm_exists(name):
+    try:
+        SharedMemory(create=False, name=name).close()
+        return True
+    except FileNotFoundError:
+        return False
+
+_shm = None
+if mp.current_process().name == Const.MAIN_PROCESS_NAME and not is_shm_exists(FileCheckConst.DEDUP_LOG_SHM_NAME):
+    _shm = SharedMemory(create=True, size=1024 * 1024, name=FileCheckConst.DEDUP_LOG_SHM_NAME)
+    _data = pickle.dumps({})
+    _shm.buf[0:len(_data)] = bytearray(_data)
+
+
+def cleanup():
+    if mp.current_process().name == Const.MAIN_PROCESS_NAME:
+        if os.path.exists(FileCheckConst.MSPROBE_LOCKFILE_PATH):
+            os.remove(FileCheckConst.MSPROBE_LOCKFILE_PATH)
+        if _shm:
+            _shm.close()
+            _shm.unlink()
+
+
+atexit.register(cleanup)
+
+
+class SafeUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        if module in FileCheckConst.UNPICKLE_WHITELIST and name in FileCheckConst.UNPICKLE_WHITELIST[module]:
+            return super().find_class(module, name)
+        raise pickle.UnpicklingError(f'Unpickling {module}.{name} object is illegal!')
+
+
+def safe_loads(data):
+    with io.BytesIO(data) as buff:
+        return SafeUnpickler(buff).load()
