@@ -47,7 +47,6 @@ def _compare_graph(graph_n: GraphInfo, graph_b: GraphInfo, input_param, args):
                                                                  args.layer_mapping)
         except Exception:
             logger.warning('The layer mapping file parsing failed, please check file format, mapping is not effective.')
-
     is_cross_framework = detect_framework_by_dump_json(graph_n.data_path) != \
                          detect_framework_by_dump_json(graph_b.data_path)
     if is_cross_framework and not args.layer_mapping:
@@ -310,29 +309,29 @@ def _build_graph_ranks(dump_ranks_path, args, step=None):
             except OSError as e:
                 logger.error(f'Error occurred while terminating the pool: {e}')
 
-            build_graph_tasks = []
-            for rank in ranks:
-                build_graph_tasks.append(pool.apply_async(_run_build_graph_single,
-                                                          args=(dump_ranks_path, rank, step, serializable_args),
-                                                          error_callback=err_call))
-            build_graph_results = [task.get() for task in build_graph_tasks]
+        build_graph_tasks = []
+        for rank in ranks:
+            build_graph_tasks.append(pool.apply_async(_run_build_graph_single,
+                                                      args=(dump_ranks_path, rank, step, serializable_args),
+                                                      error_callback=err_call))
+        build_graph_results = [task.get() for task in build_graph_tasks]
 
-            if len(build_graph_results) > 1:
-                DistributedAnalyzer({obj.rank: obj.graph for obj in build_graph_results},
-                                    args.overflow_check).distributed_match()
+        if len(build_graph_results) > 1:
+            DistributedAnalyzer({obj.rank: obj.graph for obj in build_graph_results},
+                                args.overflow_check).distributed_match()
 
-            create_directory(args.output_path)
-            export_build_graph_tasks = []
-            for result in build_graph_results:
-                export_build_graph_tasks.append(pool.apply_async(_export_build_graph_result,
-                                                                 args=(serializable_args, result),
-                                                                 error_callback=err_call))
-            export_build_graph_result = [task.get() for task in export_build_graph_tasks]
-            if any(export_build_graph_result):
-                failed_names = list(filter(lambda x: x, export_build_graph_result))
-                logger.error(f'Unable to export build graph results: {", ".join(failed_names)}.')
-            else:
-                logger.info(f'Successfully exported build graph results.')
+        create_directory(args.output_path)
+        export_build_graph_tasks = []
+        for result in build_graph_results:
+            export_build_graph_tasks.append(pool.apply_async(_export_build_graph_result,
+                                                             args=(serializable_args, result),
+                                                             error_callback=err_call))
+        export_build_graph_result = [task.get() for task in export_build_graph_tasks]
+        if any(export_build_graph_result):
+            failed_names = list(filter(lambda x: x, export_build_graph_result))
+            logger.error(f'Unable to export build graph results: {", ".join(failed_names)}.')
+        else:
+            logger.info(f'Successfully exported build graph results.')
 
 
 def _build_graph_steps(dump_steps_path, args):
