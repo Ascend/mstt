@@ -337,7 +337,6 @@ class Const:
             PT_API_TYPE_DIST: DIST_API_TYPE_PREFIX
         }
     }
-    MAIN_PROCESS_NAME = 'MainProcess'
 
 
 class CompareConst:
@@ -640,8 +639,6 @@ class FileCheckConst:
         ZIP_SUFFIX: MAX_ZIP_SIZE
     }
     CSV_BLACK_LIST = r'^[＋－＝％＠\+\-=%@]|;[＋－＝％＠\+\-=%@]'
-    MSPROBE_LOCKFILE_PATH = os.path.join('/tmp', 'msprobe_lockfile')
-    MSPROBE_DEDUP_LOG_PATH = os.path.join('/tmp', 'msprobe_common_file_util_dedup_log')
 
 
 class OverflowConst:
