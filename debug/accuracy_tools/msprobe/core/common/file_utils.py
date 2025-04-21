@@ -15,7 +15,6 @@
 
 import csv
 import fcntl
-import io
 import os
 import stat
 import json
@@ -25,9 +24,7 @@ import sys
 import zipfile
 import multiprocessing
 import atexit
-import pickle
 import multiprocessing as mp
-from multiprocessing.shared_memory import SharedMemory
 from datetime import datetime, timezone
 from dateutil import parser
 import yaml
