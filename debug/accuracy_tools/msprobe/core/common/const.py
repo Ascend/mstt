@@ -640,9 +640,8 @@ class FileCheckConst:
         ZIP_SUFFIX: MAX_ZIP_SIZE
     }
     CSV_BLACK_LIST = r'^[＋－＝％＠\+\-=%@]|;[＋－＝％＠\+\-=%@]'
-    UNPICKLE_WHITELIST = {'builtins': ['int', 'str', 'list', 'dict', 'set']}
     MSPROBE_LOCKFILE_PATH = os.path.join('/tmp', 'msprobe_lockfile')
-    DEDUP_LOG_SHM_NAME = 'msprobe_common_file_util_shared_memory'
+    MSPROBE_DEDUP_LOG_PATH = os.path.join('/tmp', 'msprobe_common_file_util_dedup_log')
 
 
 class OverflowConst:
