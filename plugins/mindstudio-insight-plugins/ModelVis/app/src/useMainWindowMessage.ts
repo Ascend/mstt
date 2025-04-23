@@ -24,9 +24,7 @@ const useMainWindowMessage = () => {
     const importFile = useNewPathForLayout()
     const cleanup = useCleanup()
 
-    useEffect(() => {
-        window.parent.postMessage({ event: "pluginMounted" }, "*")
-    }, [])
+    useEffect(() => window.parent.postMessage({ event: "pluginMounted" }, "*"), [])
 
     window.onmessage = async ({ data: raw }: MessageEvent<any>) => {
         const { target, event, data, body } = typeof raw === "string" ? JSON.parse(raw) : raw
