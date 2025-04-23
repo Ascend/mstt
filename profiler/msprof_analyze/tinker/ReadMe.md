@@ -24,13 +24,17 @@ Tinker大模型并行策略自动寻优系统（后称Tinker），根据提供�
 
 2. 准备`待优化训练脚本`：配置待优化的`.sh`训练脚本，特别是词表文件（TOKENIZER_PATH或TOKENIZER_MODEL）和数据文件（DATA_PATH）路径配置（Tinker寻优时需要对齐用户实际训练时的模型（训练配置））；
 
+3. 导入ModelLink（MindSpeed-LLM）框架路径`export ML_PATH=/XX/XX/XX/MindSpeed-LLM`
+
+4. 克隆mstt库`git clone https://gitee.com/ascend/mstt.git` ，并切换到poc-tinker分支`git switch poc-tinker`
+
 # 具体使用方式
 
 请通过tinker_auto_parallel入口脚本来使用Tinker的寻优功能， 并在工作目录下运行命令和相关参数
 
 【通用入口】
 
-`python ./tinker/tinker_auto_parallel.py --mode XXX --config XXX.json ...`
+`python /xxx/tinker/tinker_auto_parallel.py --mode XXX --config XXX.json ...`
 
 【参数】
 
@@ -40,6 +44,7 @@ Tinker大模型并行策略自动寻优系统（后称Tinker），根据提供�
 【注意】
 
 1. mode、config以外的其它参数均为tinker工具使能的相关运行参数，手动指定后会覆盖config.json中的默认参数
+
 2. 使能tinker工具时可选择在命令中指定相关参数，也可以选择直接将参数写入config.json中并指定为config参数对应的配置文件
 
 【配置文件示例】
@@ -47,10 +52,10 @@ Tinker大模型并行策略自动寻优系统（后称Tinker），根据提供�
 ```json
 {
     "profile": {
-      "model_name": "qwen15",
-      "model_size": "7b",
-      "pretrain_script_path": "./pretrain_qwen15_7b_ptd.sh",
-      "version": "1.2",
+      "model_name": null,
+      "model_size": null,
+      "pretrain_script_path": null,
+      "version": "1.1",
       "save_path": "./profiled_data",
       "prof_tp": null,
       "prof_sp": null,
@@ -59,7 +64,8 @@ Tinker大模型并行策略自动寻优系统（后称Tinker），根据提供�
       "max_npu": 8
     },
     "simulate": {
-      "profiled_data_path": null,
+      "profiled_data_path": null, 
+      "num_layers": null,
       "global_batch_size": null,
       "num_nodes": null,
       "num_npus_per_node": null,
@@ -74,12 +80,12 @@ Tinker大模型并行策略自动寻优系统（后称Tinker），根据提供�
     },
     "search": {
       "profiled_data_path": null,
-      "global_batch_size": 64,
-      "num_nodes": 4,
-      "num_npus_per_node": 8,
-      "cpus": 20,
+      "global_batch_size": null,
+      "num_nodes": null,
+      "num_npus_per_node": null,
+      "cpus": 5,
       "memory_limit": 57000,
-      "output_dir": "./results",
+      "output_dir": null,
       "pretrain_script_path_search": null
     }
   }
@@ -89,7 +95,7 @@ Tinker大模型并行策略自动寻优系统（后称Tinker），根据提供�
 
 【入口】
 
-`python ./tinker/tinker_auto_parallel.py --mode profile`
+`python /xxx/tinker/tinker_auto_parallel.py --mode profile`
 
 【参数】
 
@@ -107,7 +113,7 @@ Tinker大模型并行策略自动寻优系统（后称Tinker），根据提供�
 【命令示例】
 
 ```shell
-python ./tinker/tinker_auto_parallel.py --mode profile --config_path ./tinker/parameter_config.json --model_name qwen15 --model_size 7b -sh ./pretrain_qwen15_7b_ptd.sh -v 1.1
+python /xxx/tinker/tinker_auto_parallel.py --mode profile --config_path /xxx/tinker/parameter_config.json --model_name qwen15 --model_size 7b -sh ./pretrain_qwen15_7b_ptd.sh -v 1.1
 ```
 
 运行后，Tinker会在`./profiled_data`下生成形如`profiled_data_xxx`的测量数据文件夹，内含若干`.csv`文件以及运行日志
@@ -115,7 +121,7 @@ python ./tinker/tinker_auto_parallel.py --mode profile --config_path ./tinker/pa
 ## 策略寻优
 
 【入口】
-`python ./tinker/tinker_auto_parallel.py --mode search`
+`python /xxx/tinker/tinker_auto_parallel.py --mode search`
 
 【参数】
 
@@ -128,7 +134,7 @@ python ./tinker/tinker_auto_parallel.py --mode profile --config_path ./tinker/pa
 【命令示例】请修改入参后运行
 
 ```shell
-python ./tinker/tinker_auto_parallel.py --mode search --config_path ./tinker/parameter_config.json -profiled profiled-data-qwen15-7b-241026-165956 -gbs 32 -nodes 1 -n 8 -mem 57000 --cpus 10
+python /xxx/tinker/tinker_auto_parallel.py --mode search --config_path /xxx/tinker/parameter_config.json -profiled profiled-data-qwen15-7b-241026-165956 -gbs 32 -nodes 1 -n 8 -mem 57000 --cpus 10
 ```
 
 运行完成后，Tinker会在results文件夹中生成类似`qwen15-7b-gbs32-56000-1nodes8npus-2024-11-18-01-50-38`的文件夹，其中`.log`为运行日志，`config`文件夹存放命令行参数结果。
@@ -136,20 +142,20 @@ python ./tinker/tinker_auto_parallel.py --mode search --config_path ./tinker/par
 ## 一键运行（性能测量&策略寻优）
 
 【入口】
-`python ./tinker/tinker_auto_parallel.py --mode all`
+`python /xxx/tinker/tinker_auto_parallel.py --mode all`
 
 【参数】性能测量+策略寻优
 
 【命令示例】请修改入参后运行
 
 ```shell
-python ./tinker/tinker_auto_parallel.py --mode all --config_path ./tinker/parameter_config.json --model_name qwen15 --model_size 7b -sh ./pretrain_qwen15_7b_ptd.sh -v 1.1 -gbs 32 -nodes 1 -nodes 8 -mem 57000 --cpus 10
+python /xxx/tinker/tinker_auto_parallel.py --mode all --config_path /xxx/tinker/parameter_config.json --model_name qwen15 --model_size 7b -sh ./pretrain_qwen15_7b_ptd.sh -v 1.1 -gbs 32 -nodes 1 -nodes 8 -mem 57000 --cpus 10
 ```
 
 ## 仿真
 
 【入口】
-`python ./tinker/tinker_auto_parallel.py --mode simulate`
+`python /xxx/tinker/tinker_auto_parallel.py --mode simulate`
 
 【参数】
 
@@ -168,7 +174,7 @@ python ./tinker/tinker_auto_parallel.py --mode all --config_path ./tinker/parame
 【命令示例】请修改入参后运行
 
 ```shell
-python ./tinker/tinker_auto_parallel.py --mode simulate --config_path ./tinker/parameter_config.json -profiled profiled-data-qwen15-7b-241026-165956 --num_nodes 1 --num_npus_per_node 8 --simu_tp 2 --simu_pp 4 --simu_sp 1 --zero 0 -mbs 4 --num_layer_list 8,8,8,4 --recompute 1 --global_batch_size 64
+python /xxx/tinker/tinker_auto_parallel.py --mode simulate --config_path /xxx/tinker/parameter_config.json -profiled profiled-data-qwen15-7b-241026-165956 --num_nodes 1 --num_npus_per_node 8 --simu_tp 2 --simu_pp 4 --simu_sp 1 --zero 0 -mbs 4 --num_layer_list 8,8,8,4 --recompute 1 --global_batch_size 64
 ```
 
 ## FAQ
