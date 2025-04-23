@@ -19,7 +19,6 @@ import pickle
 import json
 from msprobe.core.common.file_utils import FileOpen
 from msprobe.core.common.const import CompareConst, Const
-from msprobe.core.compare.acc_compare import Comparator, ModeConfig
 from msprobe.core.common.log import logger
 
 
