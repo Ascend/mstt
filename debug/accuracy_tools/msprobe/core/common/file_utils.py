@@ -251,8 +251,8 @@ def check_path_type(file_path, file_type):
 def check_others_writable(directory):
     dir_stat = os.stat(directory)
     is_writable = (
-        bool(dir_stat.st_mode & stat.S_IWGRP) or  # 组可写
-        bool(dir_stat.st_mode & stat.S_IWOTH)     # 其他用户可写
+            bool(dir_stat.st_mode & stat.S_IWGRP) or  # 组可写
+            bool(dir_stat.st_mode & stat.S_IWOTH)  # 其他用户可写
     )
     return is_writable
 
@@ -310,7 +310,7 @@ def check_dirpath_before_read(path):
         check_path_owner_consistent(dirpath)
     except FileCheckException:
         logger.warning(f"The directory {dirpath} is not yours.")
-    
+
 
 def check_file_or_directory_path(path, isdir=False):
     """
@@ -468,8 +468,6 @@ def save_excel(path, data):
         logger.error(f'Save excel file "{os.path.basename(path)}" failed.')
         raise RuntimeError(f"Save excel file {path} failed.") from e
     change_mode(path, FileCheckConst.DATA_FILE_AUTHORITY)
-
-
 
 
 def move_file(src_path, dst_path):
@@ -691,10 +689,13 @@ def check_crt_valid(pem_path, is_public_key=False):
         raise RuntimeError(f"The SSL certificate has expired and needs to be replaced, {pem_path}")
 
 
-def read_xlsx(file_path):
+def read_xlsx(file_path, sheet_name=None):
     check_file_or_directory_path(file_path)
     try:
-        result_df = pd.read_excel(file_path, keep_default_na=False)
+        if sheet_name:
+            result_df = pd.read_excel(file_path, keep_default_na=False, sheet_name=sheet_name)
+        else:
+            result_df = pd.read_excel(file_path, keep_default_na=False)
     except Exception as e:
         logger.error(f"The xlsx file failed to load. Please check the path: {file_path}.")
         raise RuntimeError(f"Read xlsx file {file_path} failed.") from e
