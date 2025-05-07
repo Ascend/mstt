@@ -10,8 +10,6 @@ from msprobe.core.common.exceptions import MsprobeException
 
 
 class GraphMerger:
-    """主合并入口，负责路由到不同的并行策略处理器"""
-
     def __init__(self, build_graph_results, parallel_param, is_bench=False):
         self.strategy = self._select_strategy(
             build_graph_results,
@@ -42,8 +40,6 @@ class GraphMerger:
 
 
 class BaseGraphMerger:
-    """合并器基类，包含公共方法和工具函数"""
-
     def __init__(self, build_graph_results, parallel_param, is_bench):
         self.unmerged_module = [Const.CLIP_GRAD, Const.OPTIMIZER]
         self.dtype_list = Const.TORCH_INT_DTYPE + Const.TORCH_FLOAT_DTYPE
@@ -57,9 +53,7 @@ class BaseGraphMerger:
     def sort_merged_api_collection(graph):
         def extract_rank(node):
             match = re.search(r'_Rank(\d+)', node.id)
-            if match:
-                return int(match.group(1))
-            return None
+            return int(match.group(1)) if match else None
 
         for sub_node in graph.root.subnodes:
             if sub_node.op == NodeOp.api_collection and sub_node.id.startswith(
@@ -89,10 +83,7 @@ class BaseGraphMerger:
                 return math.isinf(main_value) and math.isinf(other_value)
             else:
                 uncertainty_threshold = 1e-6
-                if main_value == 0:
-                    return diff < uncertainty_threshold
-                else:
-                    return diff / main_value < uncertainty_threshold
+                return diff < uncertainty_threshold if main_value == 0 else diff / main_value < uncertainty_threshold
         else:
             return main_value == other_value
 
@@ -266,7 +257,6 @@ class PPMerger(BaseGraphMerger):
                 current_key = p2p_mapping[current_key]
             return chain
 
-        # 主逻辑，遍历所有键
         for key in p2p_mapping:
             if key not in visited:
                 chain_result = collect_keys(key)
@@ -371,7 +361,6 @@ class PPMerger(BaseGraphMerger):
         for other_graph in other_graphs:
             other_node = other_graph.get_node(main_node.id)
             # 表明此节点只有main graph有
-            # Module.module.module.language_model.embedding.Embedding.forward.0
             if not other_node:
                 other_nodes.clear()
                 return
@@ -379,15 +368,12 @@ class PPMerger(BaseGraphMerger):
         if other_nodes:
             param_in, param_out = self.compare_node_param_data(main_node, other_nodes)
             # 各个rank都有的forward模块，且输入一致，输出不一致，判定为模块内部包含被pp切分的模块，此模块的输出要使用最后一个rank的输出
-            # Module.module.module.language_model.TransformerLanguageModel.forward.0
             if not param_in and param_out and Const.SEP + Const.FORWARD + Const.SEP in main_node.id:
                 main_node.output_data = other_nodes[-1].output_data
             # 各个rank都有的backward模块，且输出一致，输入不一致，判定为模块内部包含被pp切分的模块，此模块的输入要使用最后一个rank的输入
-            # Module.module.module.language_model.TransformerLanguageModel.backward.0
             elif param_in and not param_out and Const.SEP + Const.BACKWARD + Const.SEP in main_node.id:
                 main_node.input_data = other_nodes[-1].input_data
             # 各个rank都有的模块，且输入输出都不一致，且节点id符合正则，判定为被pp切分的模块，需要合并结构
-            # Module.module.module.language_model.encoder.layers.0.ParallelTransformerLayer.forward.0
             elif param_in and param_out and self.layers_pattern.search(main_node.id):
                 main_up_node = main_node.upnode
                 for other_node in other_nodes:
@@ -408,19 +394,6 @@ class PPMerger(BaseGraphMerger):
     def _merge_other_unique_nodes(self, main_graph, main_node, other_nodes):
         """
         其他rank graph中other_node的子节点列表如果包含独有的节点，需要合并到main graph
-        :main_graph 当前graph
-        :main_node 当前节点
-        :other_nodes 其他rank graph中与main_node id相同的节点列表
-
-        example:
-        rank7的encoder节点的子节点列表中，final_norm节点对于其他rank来说是独有的节点，需要合并到rank0
-
-        main_graph
-        rank0:                   rank1:             ...          rank7:
-            encoder(main_node)       encoder(other_node)             encoder(other_node)
-             |_ layers.0              |_ layers.0                     |_ layers.0
-             |_ layers.1              |_ layers.1                     |_ layers.1
-                        <------------------------------------------   |_ final_norm
         """
         lists = [main_node.subnodes]
         for other_node in other_nodes:
@@ -555,14 +528,7 @@ class TPMerger(BaseGraphMerger):
         """
         合并tp切分的各rank参数统计值
         tp_need_merge_param: {input.0: [{"Max": 0, "Min": 0, ...}, {"Max": 0.1, "Min": 0, ...}, ...]}
-
         return: 计算详情
-        example:
-        This data is the merged data after tensor parallelism(TP), and the data is merged from rank [0, 1, 2, 3]
-        The Max value merging method for input.0 is: max(0.31, 0.33, 0.36, 0.32) = 0.36
-        The Min value merging method for input.0 is: min(-0.33, -0.31, -0.31, -0.37) = -0.37
-        The Mean value merging method for input.0 is: (-0.01 + 0.002 + 0.0007 + -0.1) / 4 = -0.026825
-        The Norm value merging method for input.0 is: (3.6 ** 2 + 3.18 ** 2 + 3.65 ** 2 + 3.6 ** 2) ** 0.5 = 7.025
         """
         merge_info = []
         for key, param_list in tp_need_merge_param.items():
@@ -607,23 +573,9 @@ class TPMerger(BaseGraphMerger):
     def _get_need_merge_node(main_node, other_graphs, tp_merge_mapping):
         """
         获取需要TP合并的节点列表
-
         如果是TP+PP的混合并行，此时数据已经被PP合并过，一些node_id被标记上rank信息，此时需要基于rank映射才能获取到需要TP合并的节点列表，例如：
         main_node = Torch.matmul_rank4.32.forward  other_node = Torch.matmul_rank5.32.forward
         需要建立4->5的映射，才能基于Torch.matmul_rank4.32.forward找到Torch.matmul_rank5.32.forward
-
-        tp_merge_mapping:基于tp域建立的rank映射
-        例如rank=8，PP = [[0, 4], [1, 5], [2, 6], [3, 7]]; TP=[[0, 1, 2, 3], [4, 5, 6, 7]]
-        PP合并后剩余[[0], [1], [2], [3]]（4合并到0，5合并到1...）
-        此时rank0里有rank4的节点，rank1里有rank5的节点...
-        按照TP域[4, 5, 6, 7]，rank4~rank7进行TP合并，得到映射tp_merge_mapping{4: [5, 6, 7]}
-
-        例如rank=8，PP = [[0, 2, 4, 6], [1, 3, 5, 7]]; TP=[[0, 1], [2, 3], [4, 5], [6, 7]]
-        PP合并后剩余[[0], [1]]（2 4 6合并到0，3 5 7合并到1）
-        此时rank0里有rank2 rank4 rank6的节点，rank1里有rank3 rank5 rank7的节点
-        按照TP域[2, 3], [4, 5], [6, 7]，rank2和rank3/rank4和rank5/rank6和rank7进行TP合并
-        得到映射tp_merge_mapping{2: [3], 4: [5], 6: [7]}
-
         """
         other_nodes = []
         match = TPMerger.rank_pattern.search(main_node.id)
@@ -672,11 +624,9 @@ class TPMerger(BaseGraphMerger):
             other_nodes = self._get_need_merge_node(main_node, graphs[1:], tp_merge_mapping)
             tp_need_merge_param_in, tp_need_merge_param_out = self.compare_node_param_data(main_node, other_nodes)
             if tp_need_merge_param_in or tp_need_merge_param_out:
-                # 获取节点合并前的原始rank
                 ranks = [main_node.rank]
                 for other_node in other_nodes:
                     ranks.append(other_node.rank)
-
                 main_node.parallel_merge_info.append(f'This data is the merged data after tensor parallelism(TP), '
                                                      f'and the data is merged from rank {ranks}.')
                 merge_info_in = self._merge_params(tp_need_merge_param_in)
@@ -769,16 +719,12 @@ class TPMerger(BaseGraphMerger):
 
 
 class NoParallelMerger(BaseGraphMerger):
-    """无并行情况处理器"""
-
     def merge_graphs(self):
         self.merge_graph_api_collection(self.build_graph_results)
         return self.build_graph_results
 
 
 class TPDPMerger(BaseGraphMerger):
-    """TP+DP混合处理器"""
-
     def merge_graphs(self):
         tp_merger = TPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
         results_groups = self.split_graph_results_by_groups(tp_merger.get_groups())
@@ -790,8 +736,6 @@ class TPDPMerger(BaseGraphMerger):
 
 
 class PPDPMerger(BaseGraphMerger):
-    """PP+DP混合处理器"""
-
     def merge_graphs(self):
         pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
         results_groups = self.split_graph_results_by_groups(pp_merger.get_groups())
@@ -803,8 +747,6 @@ class PPDPMerger(BaseGraphMerger):
 
 
 class TPPPMerger(BaseGraphMerger):
-    """TP+PP混合处理器"""
-
     def merge_graphs(self):
         tp_merger = TPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
         pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
@@ -827,19 +769,7 @@ class TPPPMerger(BaseGraphMerger):
 
 
 class FullMerger(BaseGraphMerger):
-    """TP+PP+DP混合处理器"""
-
     def merge_graphs(self):
-        """
-        example:
-            rank=8 pp=2 tp=2 dp=2
-            pp groups: [0 4][1 5][2 6][3 7]
-            tp groups:[0 1][2 3][4 5][6 7]
-
-            pp合并后得到[0] [1] [2] [3]: 根据pp groups，4合并到0，5合并到1，6合并到2，7合并到3
-            tp合并后得到[0] [2]: 根据tp groups，1合并到0，3合并到2
-            最终得到2个graph
-        """
         tp_merger = TPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
         pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
         pp_groups = pp_merger.get_groups()

@@ -356,13 +356,6 @@ def _build_graph_steps(dump_steps_path, args, input_param):
 
 
 def _compare_graph_ranks_parallel(input_param, args, step=None):
-    """
-    不同切分策略的合并构图比对，流程为
-        1.并行构图
-        2.图合并
-        3.并行图比对
-        4.并行图输出
-    """
     args.fuzzy_match = True
     npu_path = input_param.get('npu_path')
     bench_path = input_param.get('bench_path')
@@ -383,7 +376,6 @@ def _compare_graph_ranks_parallel(input_param, args, step=None):
                 pool.terminate()
             except OSError as e:
                 logger.error(f'Error occurred while terminating the pool: {e}')
-
         # 1.并行构图
         build_graph_tasks_n = []
         build_graph_tasks_b = []
@@ -397,7 +389,6 @@ def _compare_graph_ranks_parallel(input_param, args, step=None):
                                                         error_callback=err_call))
         build_graph_results_n = [task.get() for task in build_graph_tasks_n]
         build_graph_results_b = [task.get() for task in build_graph_tasks_b]
-
         # 2.图合并
         build_graph_results_n = GraphMerger(build_graph_results_n, parallel_params[0]).merge_graph()
         build_graph_results_b = GraphMerger(build_graph_results_b, parallel_params[1], True).merge_graph()
@@ -420,7 +411,6 @@ def _compare_graph_ranks_parallel(input_param, args, step=None):
                                                         args=(graph_task_info, input_param, serializable_args,
                                                               output_file_name),
                                                         error_callback=err_call))
-
         compare_graph_results = [task.get() for task in compare_graph_tasks]
         # 4.并行图输出
         export_res_task_list = []
