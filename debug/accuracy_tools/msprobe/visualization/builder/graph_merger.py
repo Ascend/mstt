@@ -331,31 +331,6 @@ class PPMerger(BaseGraphMerger):
         :main_graph 当前graph
         :main_node 当前节点
         :other_graphs 其他rank graph
-
-        example:
-        rank1~rank7的layers被pp切分，需要合并到rank0，并且需要改变序号
-
-        main_graph                              other_graphs
-        rank0:                   rank1:             ...          rank7:
-            embedding                rotary_pos_emb                  rotary_pos_emb
-            rotary_pos_emb           encoder                         encoder
-            encoder                   |_ layers.0                     |_ layers.0
-             |_ layers.0              |_ layers.1                     |_ layers.1
-             |_ layers.1                    |                         |_ final_norm
-                                            |                              |
-        merged_graph                        |                              |
-        rank0:                              |                              |
-            embedding                       |                              |
-            rotary_pos_emb                  |                              |
-            encoder                         |                              |
-             |_ layers.0                    |                              |
-             |_ layers.1                    |                              |
-             |_ layers.2  <-----------------|                              |
-             |_ layers.3                                                   |
-             ...                                                           |
-             |_ layers.14                                                  |
-             |_ layers.15 <------------------------------------------------|
-             |_ final_norm
         """
         other_nodes = []
         for other_graph in other_graphs:

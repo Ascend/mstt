@@ -107,7 +107,7 @@ def check_directory_content(input_path):
 def sort_rank_number_strings(rank_number_strings):
     def extract_number(rank_str):
         try:
-            return int(rank_str[4:])  # 假设"rank"后直接跟随数字，跳过前4个字符
+            return int(rank_str[4:])
         except ValueError:
             return 0
 
