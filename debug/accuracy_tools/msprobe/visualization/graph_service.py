@@ -302,9 +302,8 @@ def _compare_graph_steps(input_param, args):
             else _compare_graph_ranks_parallel(input_param, args, step=folder_step)
 
 
-def _build_graph_ranks(dump_ranks_path, args, input_param, step=None):
+def _build_graph_ranks(dump_ranks_path, args, step=None, parallel_params=None):
     ranks = sort_rank_number_strings(check_and_return_dir_contents(dump_ranks_path, Const.RANK))
-    parallel_merge = check_whether_parallel_merge(input_param)
     serializable_args = SerializableArgs(args)
     with Pool(processes=max(int((cpu_count() + 1) // 4), 1)) as pool:
         def err_call(err):
@@ -321,8 +320,7 @@ def _build_graph_ranks(dump_ranks_path, args, input_param, step=None):
                                                       error_callback=err_call))
         build_graph_results = [task.get() for task in build_graph_tasks]
 
-        if parallel_merge:
-            parallel_params = load_parallel_param(input_param)
+        if parallel_params:
             validate_parallel_param(parallel_params[0], dump_ranks_path)
             build_graph_results = GraphMerger(build_graph_results, parallel_params[0]).merge_graph()
 
@@ -333,7 +331,7 @@ def _build_graph_ranks(dump_ranks_path, args, input_param, step=None):
         create_directory(args.output_path)
         export_build_graph_tasks = []
         for i, result in enumerate(build_graph_results):
-            if parallel_merge:
+            if parallel_params:
                 result.output_file_name = f'build_{step}_merged{i}_{current_time}.vis' \
                     if step else f'build_merged{i}_{current_time}.vis'
             export_build_graph_tasks.append(pool.apply_async(_export_build_graph_result,
@@ -347,12 +345,12 @@ def _build_graph_ranks(dump_ranks_path, args, input_param, step=None):
             logger.info(f'Successfully exported build graph results.')
 
 
-def _build_graph_steps(dump_steps_path, args, input_param):
+def _build_graph_steps(dump_steps_path, args, parallel_params=None):
     steps = sorted(check_and_return_dir_contents(dump_steps_path, Const.STEP))
     for step in steps:
         logger.info(f'Start processing data for {step}...')
         dump_ranks_path = os.path.join(dump_steps_path, step)
-        _build_graph_ranks(dump_ranks_path, args, input_param, step)
+        _build_graph_ranks(dump_ranks_path, args, step, parallel_params)
 
 
 def _compare_graph_ranks_parallel(input_param, args, step=None):
@@ -366,7 +364,6 @@ def _compare_graph_ranks_parallel(input_param, args, step=None):
         raise RuntimeError('Parallel params error in compare graph!')
     validate_parallel_param(parallel_params[0], npu_path)
     validate_parallel_param(parallel_params[1], bench_path, '[Bench]')
-
     serializable_args = SerializableArgs(args)
 
     with Pool(processes=max(int((cpu_count() + 1) // 4), 1)) as pool:
@@ -392,7 +389,6 @@ def _compare_graph_ranks_parallel(input_param, args, step=None):
         # 2.图合并
         build_graph_results_n = GraphMerger(build_graph_results_n, parallel_params[0]).merge_graph()
         build_graph_results_b = GraphMerger(build_graph_results_b, parallel_params[1], True).merge_graph()
-
         if len(build_graph_results_n) != len(build_graph_results_b):
             raise RuntimeError(f'Parallel merge failed because the dp of npu: {len(build_graph_results_n)} '
                                f'is inconsistent with that of bench: {len(build_graph_results_b)}!')
@@ -447,15 +443,16 @@ def _graph_service_command(args):
     npu_path = input_param.get("npu_path")
     bench_path = input_param.get("bench_path")
     args.parallel_merge = True if check_whether_parallel_merge(input_param) else False
+    parallel_params = load_parallel_param(input_param) if args.parallel_merge else None
     check_file_or_directory_path(npu_path, isdir=True)
     if bench_path:
         check_file_or_directory_path(bench_path, isdir=True)
     if check_file_type(npu_path) == FileCheckConst.DIR and not bench_path:
         content = check_directory_content(npu_path)
         if content == GraphConst.RANKS:
-            _build_graph_ranks(npu_path, args, input_param)
+            _build_graph_ranks(npu_path, args, parallel_params=parallel_params)
         elif content == GraphConst.STEPS:
-            _build_graph_steps(npu_path, args, input_param)
+            _build_graph_steps(npu_path, args, parallel_params=parallel_params)
         else:
             result = _build_graph_result(npu_path, args)
             create_directory(args.output_path)

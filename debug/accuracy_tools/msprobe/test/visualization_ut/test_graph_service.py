@@ -21,6 +21,7 @@ class Args:
     overflow_check: bool = False
     fuzzy_match: bool = False
     complete_stack: bool = False
+    parallel_merge: bool = False
 
 
 class TestGraphService(unittest.TestCase):

@@ -35,7 +35,7 @@ class GraphComparator:
         self.fuzzy_match = args.fuzzy_match
         self.pattern = re.compile(r'\.\d+\.')
         self.is_cross_framework = is_cross_framework
-        self.parallel_merge = args.parallel_merge
+        self.parallel_merge = args.parallel_merge if hasattr(args, 'parallel_merge') else False
         self.rank_pattern = re.compile(r"_rank\d+")
 
     def compare(self):
