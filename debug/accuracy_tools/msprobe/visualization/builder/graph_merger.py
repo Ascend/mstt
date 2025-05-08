@@ -1,3 +1,18 @@
+# Copyright (c) 2024-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0  (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 import re
 import math
 
@@ -11,15 +26,10 @@ from msprobe.core.common.exceptions import MsprobeException
 
 class GraphMerger:
     def __init__(self, build_graph_results, parallel_param, is_bench=False):
-        self.strategy = self._select_strategy(
-            build_graph_results,
-            parallel_param,
-            is_bench
-        )
+        self.strategy = self._select_strategy(build_graph_results, parallel_param, is_bench)
 
     @staticmethod
     def _select_strategy(results, param, is_bench):
-        """选择并行策略处理器"""
         if param.tp == param.pp == param.rank_size == 1:
             return NoParallelMerger(results, param, is_bench)
         elif param.tp == param.rank_size:
@@ -93,9 +103,7 @@ class BaseGraphMerger:
     def merge_graph_api_collection(self, results: list):
         """
         graph合并时，将各rank的游离api集合合并为一个总的游离api集合
-
         example:
-
             rank0: Apis_Between_Modules.0                   rank1: Apis_Between_Modules.0
                    Module.module.Float16Module.forward.0           Module.module.Float16Module.forward.0
                    Apis_Between_Modules.1                          Apis_Between_Modules.1
@@ -131,7 +139,6 @@ class BaseGraphMerger:
                                                                           id_accumulation=True)
                 all_collection_node = main_graph_result.graph.get_node(all_collection_node_id)
                 new_main_root_sub_nodes.append(all_collection_node)
-
                 # Apis_Between_Modules.0 --> Apis_Between_Modules_Rank0.0
                 origin_main_node_id = main_node.id
                 main_node.id = GraphConst.APIS_BETWEEN_MODULES + f'_Rank{main_graph_result.rank}.' + main_node.id[-1]
@@ -139,7 +146,6 @@ class BaseGraphMerger:
                 main_node.upnode = all_collection_node
                 main_graph_result.graph.node_map[main_node.id] = main_node
                 del main_graph_result.graph.node_map[origin_main_node_id]
-
                 for other_graph_result in results[1:]:
                     other_node = other_graph_result.graph.get_node(origin_main_node_id)
                     if other_node:
@@ -153,12 +159,9 @@ class BaseGraphMerger:
                             parts = sub_node.id.split(Const.SEP)
                             parts[1] += f'_rank{other_graph_result.rank}'
                             sub_node.id = Const.SEP.join(parts)
-                            sub_node.input_data = self._update_node_data_key(old_id, sub_node.id,
-                                                                             sub_node.input_data)
-                            sub_node.output_data = self._update_node_data_key(old_id, sub_node.id,
-                                                                              sub_node.output_data)
+                            sub_node.input_data = self._update_node_data_key(old_id, sub_node.id, sub_node.input_data)
+                            sub_node.output_data = self._update_node_data_key(old_id, sub_node.id, sub_node.output_data)
                             main_graph_result.graph.node_map[sub_node.id] = sub_node
-
                         all_collection_node.subnodes.append(other_node)
                         other_node.upnode = all_collection_node
             else:
@@ -183,10 +186,8 @@ class BaseGraphMerger:
     def compare_node_param_data(self, main_node, other_nodes):
         """
         当前节点与若干其他节点比较输入输出参数的数据是否一致，如果发现有不一致的参数，将参数暂存于列表中
-
         :param main_node: 当前节点
         :param other_nodes: 其他节点列表
-
         :return: 输入不一致的参数dict，输出不一致的参数dict，两个dict都为空列表代表两个节点的输入输出完全一致
         """
         if not other_nodes:
@@ -239,12 +240,10 @@ class PPMerger(BaseGraphMerger):
         """
         将字典分组为独立的链，每个链都从未访问过的键开始，按照字典中的映射关系进行追踪
         p2p_mapping内容为p2p通信的send映射，追踪映射关系建立pp域
-
         example: p2p_mapping={0: 2, 1: 3, 2: 4, 3: 5, 4: 6, 5: 7, 6: 4, 7: 5}, return=[[0, 2, 4, 6], [1, 3, 5, 7]]
         """
         visited = set()
         result = []
-
         def collect_keys(start_key):
             """
             追踪从某一个键开始的所有“连续”键，直到无法再找到下一个键为止
@@ -262,7 +261,6 @@ class PPMerger(BaseGraphMerger):
                 chain_result = collect_keys(key)
                 if chain_result:
                     result.append(chain_result)
-
         return result
 
     def merge_graphs(self):
@@ -328,9 +326,6 @@ class PPMerger(BaseGraphMerger):
     def _merge_nodes(self, main_graph, main_node, other_graphs):
         """
         其他rank graph中被pp切分的节点，需要合并到main graph
-        :main_graph 当前graph
-        :main_node 当前节点
-        :other_graphs 其他rank graph
         """
         other_nodes = []
         for other_graph in other_graphs:
@@ -361,7 +356,6 @@ class PPMerger(BaseGraphMerger):
                 # 已找到被pp切分的模块节点，不再递归其内部
                 return
             self._merge_other_unique_nodes(main_graph, main_node, other_nodes)
-
         for sub_node in main_node.subnodes:
             if sub_node.op == NodeOp.module:
                 self._merge_nodes(main_graph, sub_node, other_graphs)
@@ -426,10 +420,8 @@ class PPMerger(BaseGraphMerger):
                         index += 1
                     if self.mark_pattern.search(item.id):
                         item.pp_index = index
-
             for item in new_sub_nodes2:
                 self._update_node_id(main_graph, item)
-
             node.upnode.subnodes = new_sub_nodes
         for sub_node in node.subnodes:
             self._sort_nodes(main_graph, sub_node)
@@ -471,7 +463,6 @@ class PPMerger(BaseGraphMerger):
             return
         del graph.node_map[node.id]
         old_id = self.mark_pattern.sub("", node.id)
-
         if node.op == NodeOp.module:
             # 被pp切分的模块节点，基于位置和rank信息修改模块名称计数信息，例如layers.0改为layers.5
             if self.layers_pattern.search(node.id) and self.mark_pattern.search(node.id):
@@ -483,13 +474,11 @@ class PPMerger(BaseGraphMerger):
             parts = node.id.split(Const.SEP)
             parts[1] += f'_rank{node.id[-1]}'
             node.id = Const.SEP.join(parts)
-
         # 把之前添加的位置和rank信息删掉
         node.id = self.mark_pattern.sub("", node.id)
         # node id更新了，那么data的key中包含node id也要更新
         node.input_data = self._update_node_data_key(old_id, node.id, node.input_data)
         node.output_data = self._update_node_data_key(old_id, node.id, node.output_data)
-
         graph.node_map[node.id] = node
         for sub_node in node.subnodes:
             self._update_node_id(graph, sub_node, pp_index)
@@ -591,9 +580,11 @@ class TPMerger(BaseGraphMerger):
         graphs = [x.graph for x in results]
         main_graph_result = results[0]
         for main_node in main_graph_result.graph.node_map.values():
-            if (not main_node.upnode or main_node.upnode.op != NodeOp.module or
-                    main_node.upnode.id in self.unmerged_module or main_node.id.startswith(Const.DISTRIBUTED)
-                    or main_node.parallel_merge_info != []):
+            should_continue = (
+                    not main_node.upnode or main_node.upnode.op != NodeOp.module or
+                    main_node.upnode.id in self.unmerged_module or main_node.id.startswith(Const.DISTRIBUTED) or
+                    main_node.parallel_merge_info != [])
+            if should_continue:
                 continue
             self._handle_tp_matmul_reduce(main_node, graphs[1:], tp_merge_mapping)
             other_nodes = self._get_need_merge_node(main_node, graphs[1:], tp_merge_mapping)
@@ -639,8 +630,9 @@ class TPMerger(BaseGraphMerger):
         splits = node.id.split(Const.SEP)
         if len(splits) < 4:
             return
-        if ((splits[-2] == Const.FORWARD and 'RowParallelLinear' in splits[-3]) or
-                (splits[-2] == Const.BACKWARD and 'ColumnParallelLinear' in splits[-3])):
+        is_forward_with_row_parallel = splits[-2] == Const.FORWARD and 'RowParallelLinear' in splits[-3]
+        is_backward_with_column_parallel = splits[-2] == Const.BACKWARD and 'ColumnParallelLinear' in splits[-3]
+        if is_forward_with_row_parallel or is_backward_with_column_parallel:
             matmul_list = []
             reduce_list = []
             for sub_node in node.subnodes:
