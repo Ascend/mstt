@@ -244,6 +244,7 @@ class PPMerger(BaseGraphMerger):
         """
         visited = set()
         result = []
+
         def collect_keys(start_key):
             """
             追踪从某一个键开始的所有“连续”键，直到无法再找到下一个键为止
