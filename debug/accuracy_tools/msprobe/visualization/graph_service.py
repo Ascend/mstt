@@ -92,7 +92,7 @@ def _export_compare_graph_result(args, result):
     task = GraphConst.GRAPHCOMPARE_MODE_TO_DUMP_MODE_TO_MAPPING.get(graph_comparator.ma.compare_mode)
     export_config = GraphExportConfig(graphs[0], graphs[1], graph_comparator.ma.get_tool_tip(),
                                       NodeColors.get_node_colors(graph_comparator.ma.compare_mode), micro_steps, task,
-                                      args.overflow_check)
+                                      args.overflow_check, graph_comparator.ma.compare_mode)
     try:
         GraphBuilder.to_json(output_path, export_config)
         logger.info(f'Exporting compare graph result successfully, the result file is saved in {output_path}')
@@ -217,7 +217,7 @@ def _compare_graph_ranks(input_param, args, step=None):
         def err_call(err):
             logger.error(f'Error occurred while comparing graph ranks: {err}')
             try:
-                pool.terminate()
+                pool.close()
             except OSError as e:
                 logger.error(f'Error occurred while terminating the pool: {e}')
 
@@ -309,7 +309,7 @@ def _build_graph_ranks(dump_ranks_path, args, step=None, parallel_params=None):
         def err_call(err):
             logger.error(f'Error occurred while comparing graph ranks: {err}')
             try:
-                pool.terminate()
+                pool.close()
             except OSError as e:
                 logger.error(f'Error occurred while terminating the pool: {e}')
 
