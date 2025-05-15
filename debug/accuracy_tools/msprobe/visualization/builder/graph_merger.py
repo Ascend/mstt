@@ -22,6 +22,7 @@ from msprobe.visualization.graph.node_op import NodeOp
 from msprobe.core.common.log import logger
 from msprobe.visualization.utils import GraphConst
 from msprobe.core.common.exceptions import MsprobeException
+from msprobe.core.common.decorator import recursion_depth_decorator
 
 
 class GraphMerger:
@@ -37,9 +38,9 @@ class GraphMerger:
         elif param.pp == param.rank_size:
             return PPMerger(results, param, is_bench)
         elif param.pp == 1:
-            return TPDPMerger(results, param, is_bench)
+            return TPMerger(results, param, is_bench)
         elif param.tp == 1:
-            return PPDPMerger(results, param, is_bench)
+            return PPMerger(results, param, is_bench)
         elif param.tp * param.pp == param.rank_size:
             return TPPPMerger(results, param, is_bench)
         else:
@@ -92,8 +93,8 @@ class BaseGraphMerger:
             elif math.isinf(diff):
                 return math.isinf(main_value) and math.isinf(other_value)
             else:
-                uncertainty_threshold = 1e-6
-                return diff < uncertainty_threshold if main_value == 0 else diff / main_value < uncertainty_threshold
+                return diff < GraphConst.UNCERTAINTY_THRESHOLD if main_value == 0 else \
+                    diff / main_value < GraphConst.UNCERTAINTY_THRESHOLD
         else:
             return main_value == other_value
 
@@ -141,7 +142,8 @@ class BaseGraphMerger:
                 new_main_root_sub_nodes.append(all_collection_node)
                 # Apis_Between_Modules.0 --> Apis_Between_Modules_Rank0.0
                 origin_main_node_id = main_node.id
-                main_node.id = GraphConst.APIS_BETWEEN_MODULES + f'_Rank{main_graph_result.rank}.' + main_node.id[-1]
+                main_node.id = GraphConst.APIS_BETWEEN_MODULES + f'_Rank{main_graph_result.rank}.' + \
+                               main_node.id.split(Const.SEP)[-1]
                 all_collection_node.subnodes = [main_node]
                 main_node.upnode = all_collection_node
                 main_graph_result.graph.node_map[main_node.id] = main_node
@@ -151,7 +153,7 @@ class BaseGraphMerger:
                     if other_node:
                         # Apis_Between_Modules.0 --> Apis_Between_Modules_Rank1.0
                         other_node.id = GraphConst.APIS_BETWEEN_MODULES + f'_Rank{other_graph_result.rank}.' + \
-                                        other_node.id[-1]
+                                        other_node.id.split(Const.SEP)[-1]
                         main_graph_result.graph.node_map[other_node.id] = other_node
                         for sub_node in other_node.subnodes:
                             # api节点，在api名称上添加rank信息
@@ -265,9 +267,12 @@ class PPMerger(BaseGraphMerger):
         return result
 
     def merge_graphs(self):
-        _ = self.get_groups()
-        self.merge_graph_api_collection(self.build_graph_results)
-        return self.merge_pp_graphs(self.build_graph_results)
+        results_groups = self.split_graph_results_by_groups(self.get_groups())
+        results = []
+        for result_groups in results_groups:
+            self.merge_graph_api_collection(result_groups)
+            results.extend(self.merge_pp_graphs(result_groups))
+        return results
 
     def merge_pp_graphs(self, results):
         if not results or len(results) < 2:
@@ -393,34 +398,25 @@ class PPMerger(BaseGraphMerger):
                 main_node.subnodes.append(unique_node)
                 unique_node.upnode = main_node
 
+    @recursion_depth_decorator("msprobe.visualization.builder.graph_merger.PPMerger._sort_nodes", 1000)
     def _sort_nodes(self, main_graph, node):
         if self.mark_pattern.search(node.id):
             is_forward = (Const.SEP + Const.FORWARD + Const.SEP in node.id or
                           Const.SEP + Const.FORWARD + self.mark in node.id)
             new_sub_nodes1, new_sub_nodes2 = [], []
             for item in node.upnode.subnodes:
-                if self.mark_pattern.search(item.id):
-                    new_sub_nodes2.append(item)
-                else:
-                    new_sub_nodes1.append(item)
+                new_sub_nodes2.append(item) if self.mark_pattern.search(item.id) else new_sub_nodes1.append(item)
             # forward先按rank升序排列，再按position升序排列; backward先按rank降序排列，再按position升序排列
             order = True if is_forward else False
             new_sub_nodes2.sort(key=lambda n: self._get_node_sort_rule(n, rank_ascending=order))
             new_sub_nodes = new_sub_nodes1 + new_sub_nodes2 if is_forward else new_sub_nodes2 + new_sub_nodes1
             index = -1
-            if is_forward:
-                for item in new_sub_nodes:
-                    if self.layers_pattern.search(item.id):
-                        index += 1
-                    if self.mark_pattern.search(item.id):
-                        item.pp_index = index
-            else:
-                for i in reversed(range(len(new_sub_nodes))):
-                    item = new_sub_nodes[i]
-                    if self.layers_pattern.search(item.id):
-                        index += 1
-                    if self.mark_pattern.search(item.id):
-                        item.pp_index = index
+            node_iter = new_sub_nodes if is_forward else reversed(new_sub_nodes)
+            for item in node_iter:
+                if self.layers_pattern.search(item.id):
+                    index += 1
+                if self.mark_pattern.search(item.id):
+                    item.pp_index = index
             for item in new_sub_nodes2:
                 self._update_node_id(main_graph, item)
             node.upnode.subnodes = new_sub_nodes
@@ -457,6 +453,7 @@ class PPMerger(BaseGraphMerger):
         for sub_node in node.subnodes:
             self._mark_node_id_position_rank(sub_node, rank)
 
+    @recursion_depth_decorator("msprobe.visualization.builder.graph_merger.PPMerger._update_node_id", 1000)
     def _update_node_id(self, graph, node: BaseNode, pp_index=""):
         # 修改节点id之前删除node_map的信息，修改完再添加回去
         if node.id not in graph.node_map:
@@ -473,7 +470,7 @@ class PPMerger(BaseGraphMerger):
         else:
             # api节点，在api名称上添加rank信息
             parts = node.id.split(Const.SEP)
-            parts[1] += f'_rank{node.id[-1]}'
+            parts[1] += f'_rank{node.id.split(PPMerger.mark)[-1]}'
             node.id = Const.SEP.join(parts)
         # 把之前添加的位置和rank信息删掉
         node.id = self.mark_pattern.sub("", node.id)
@@ -487,6 +484,36 @@ class PPMerger(BaseGraphMerger):
 
 class TPMerger(BaseGraphMerger):
     rank_pattern = re.compile(r"_rank(\d+)\.")
+    OPERATION_TABLE = {
+        Const.MAX: {
+            'initial': lambda p: p.get(Const.MAX),
+            'merge': lambda current, other: max(current, other.get(Const.MAX)),
+            'finalize': lambda current, count: current,
+            'formula': lambda key, values, result: f'The Max value merging method for {key} is: '
+                                                   f'max({", ".join(map(str, values))}) = {result}'
+        },
+        Const.MIN: {
+            'initial': lambda p: p.get(Const.MIN),
+            'merge': lambda current, other: min(current, other.get(Const.MIN)),
+            'finalize': lambda current, count: current,
+            'formula': lambda key, values, result: f'The Min value merging method for {key} is: '
+                                                   f'min({", ".join(map(str, values))}) = {result}'
+        },
+        Const.MEAN: {
+            'initial': lambda p: p.get(Const.MEAN),
+            'merge': lambda current, other: current + other.get(Const.MEAN),
+            'finalize': lambda current, count: current / count,
+            'formula': lambda key, values, result: f'The Mean value merging method for {key} is: '
+                                                   f'({" + ".join(map(str, values))}) / {len(values)} = {result}'
+        },
+        Const.NORM: {
+            'initial': lambda p: pow(p.get(Const.NORM), 2.0),
+            'merge': lambda current, other: current + pow(other.get(Const.NORM), 2.0),
+            'finalize': lambda current, count: pow(current, 1 / 2.0),
+            'formula': lambda key, values, result: f'The Norm value merging method for {key} is: '
+                                                   f'({" + ".join([f"{v} ** 2" for v in values])}) ** 0.5 = {result}'
+        }
+    }
 
     @staticmethod
     def _merge_params(tp_need_merge_param: dict):
@@ -497,41 +524,24 @@ class TPMerger(BaseGraphMerger):
         """
         merge_info = []
         for key, param_list in tp_need_merge_param.items():
-            norm_type = 2.0
             if len(param_list) < 2:
-                return merge_info
+                continue
             main_param = param_list[0]
-            max_value = main_param.get(Const.MAX)
-            min_value = main_param.get(Const.MIN)
-            mean_value = main_param.get(Const.MEAN)
-            origin_norm_value = main_param.get(Const.NORM)
-            norm_value = pow(origin_norm_value, norm_type)
-            max_info = f'The Max value merging method for {key} is: max({max_value}'
-            min_info = f'The Min value merging method for {key} is: min({min_value}'
-            mean_info = f'The Mean value merging method for {key} is: ({mean_value}'
-            norm_info = f'The Norm value merging method for {key} is: ({origin_norm_value} ** 2'
-            for other_param in param_list[1:]:
-                origin_max_value = other_param.get(Const.MAX)
-                origin_min_value = other_param.get(Const.MIN)
-                origin_mean_value = other_param.get(Const.MEAN)
-                origin_norm_value = other_param.get(Const.NORM)
-                max_value = max(max_value, origin_max_value)
-                min_value = min(min_value, origin_min_value)
-                mean_value += origin_mean_value
-                norm_value += pow(origin_norm_value, norm_type)
-                max_info += f', {origin_max_value}'
-                min_info += f', {origin_min_value}'
-                mean_info += f' + {origin_mean_value}'
-                norm_info += f' + {origin_norm_value} ** 2'
-            main_param[Const.MAX] = max_value
-            main_param[Const.MIN] = min_value
-            main_param[Const.MEAN] = mean_value / len(param_list)
-            main_param[Const.NORM] = pow(norm_value, 1 / norm_type)
-            max_info += f') = {max_value}'
-            min_info += f') = {min_value}'
-            mean_info += f') / {len(param_list)} = {main_param[Const.MEAN]}'
-            norm_info += f') ** 0.5 = {main_param[Const.NORM]}'
-            merge_info.extend([max_info, min_info, mean_info, norm_info])
+
+            for stat, ops in TPMerger.OPERATION_TABLE.items():
+                current_value = ops['initial'](main_param)
+                value_list = [current_value if stat != Const.NORM else main_param.get(Const.NORM)]
+
+                for other_param in param_list[1:]:
+                    current_value = ops['merge'](current_value, other_param)
+                    value_list.append(other_param.get(stat) if stat != Const.NORM else other_param.get(Const.NORM))
+
+                final_value = ops['finalize'](current_value, len(param_list))
+                main_param[stat] = final_value
+                formula_base = f'{ops["formula"](key, value_list, final_value)}'
+
+                merge_info.append(formula_base)
+
         return merge_info
 
     @staticmethod
@@ -571,9 +581,12 @@ class TPMerger(BaseGraphMerger):
         return other_nodes
 
     def merge_graphs(self):
-        _ = self.get_groups()
-        self.merge_graph_api_collection(self.build_graph_results)
-        return self.merge_tp_graphs(self.build_graph_results)
+        results_groups = self.split_graph_results_by_groups(self.get_groups())
+        results = []
+        for result_groups in results_groups:
+            self.merge_graph_api_collection(result_groups)
+            results.extend(self.merge_tp_graphs(result_groups))
+        return results
 
     def merge_tp_graphs(self, results, tp_merge_mapping=None):
         if not results or len(results) < 2:
@@ -633,85 +646,65 @@ class TPMerger(BaseGraphMerger):
             return
         is_forward_with_row_parallel = splits[-2] == Const.FORWARD and 'RowParallelLinear' in splits[-3]
         is_backward_with_column_parallel = splits[-2] == Const.BACKWARD and 'ColumnParallelLinear' in splits[-3]
-        if is_forward_with_row_parallel or is_backward_with_column_parallel:
-            matmul_list = []
-            reduce_list = []
-            for sub_node in node.subnodes:
-                if 'matmul' in sub_node.id:
-                    matmul_list.append(sub_node)
-                if ('_reduce_scatter_base' in sub_node.id or 'reduce_scatter_tensor' in sub_node.id or
-                        'all_reduce' in sub_node.id):
-                    reduce_list.append(sub_node)
-            if not matmul_list or not reduce_list:
-                return
-            for matmul_node in matmul_list:
-                if not matmul_node.output_data:
+        if not is_forward_with_row_parallel and not is_backward_with_column_parallel:
+            return
+        matmul_list = []
+        reduce_list = []
+        for sub_node in node.subnodes:
+            if 'matmul' in sub_node.id:
+                matmul_list.append(sub_node)
+            if ('_reduce_scatter_base' in sub_node.id or 'reduce_scatter_tensor' in sub_node.id or
+                    'all_reduce' in sub_node.id):
+                reduce_list.append(sub_node)
+        if not matmul_list or not reduce_list:
+            return
+        for matmul_node in matmul_list:
+            if not matmul_node.output_data:
+                continue
+            # matmul的output0，将传递给all_reduce/reduce_scatter，作为all_reduce的input0，或作为reduce_scatter的input1
+            matmul_node_output_param = list(matmul_node.output_data.values())[0]
+            for reduce_node in reduce_list:
+                if not reduce_node.output_data:
                     continue
-                # matmul的output0，将传递给all_reduce/reduce_scatter，作为all_reduce的input0，或作为reduce_scatter的input1
-                matmul_node_output_param = list(matmul_node.output_data.values())[0]
-                for reduce_node in reduce_list:
-                    if not reduce_node.output_data:
+                if 'all_reduce' in reduce_node.id:
+                    if not reduce_node.input_data:
                         continue
-                    if 'all_reduce' in reduce_node.id:
-                        if not reduce_node.input_data:
-                            continue
-                        reduce_node_input_param = list(reduce_node.input_data.values())[0]
-                    else:
-                        if len(reduce_node.input_data) < 2:
-                            continue
-                        reduce_node_input_param = list(reduce_node.input_data.values())[1]
-                    if self.compare_param_same(matmul_node_output_param, reduce_node_input_param):
-                        # matmul的input统计值与其他rank的数据进行合并
-                        other_nodes = self._get_need_merge_node(matmul_node, other_graphs, tp_merge_mapping)
-                        tp_need_merge_param_in, _ = self.compare_node_param_data(matmul_node, other_nodes)
-                        if tp_need_merge_param_in:
-                            ranks = [matmul_node.rank]
-                            for other_node in other_nodes:
-                                ranks.append(other_node.rank)
-                            matmul_node.parallel_merge_info.append(
-                                f'This data is the merged data after tensor parallelism(TP), '
-                                f'and the data is merged from rank {ranks}.')
-                            merge_info_in = self._merge_params(tp_need_merge_param_in)
-                            matmul_node.parallel_merge_info.extend(merge_info_in)
-                        # matmul的output0替换为all_reduce/reduce_scatter的output0
-                        reduce_node_output_param = list(reduce_node.output_data.values())[0]
-                        matmul_node_output_param[Const.MAX] = reduce_node_output_param.get(Const.MAX)
-                        matmul_node_output_param[Const.MIN] = reduce_node_output_param.get(Const.MIN)
-                        matmul_node_output_param[Const.MEAN] = reduce_node_output_param.get(Const.MEAN)
-                        matmul_node_output_param[Const.NORM] = reduce_node_output_param.get(Const.NORM)
-                        full_op_name = reduce_node_output_param.get('full_op_name')
-                        param_name = full_op_name if full_op_name else reduce_node.id
-                        matmul_node.parallel_merge_info.append(f'The output of this data is merged from {param_name}')
-                        reduce_list.remove(reduce_node)
-                        break
+                    reduce_node_input_param = list(reduce_node.input_data.values())[0]
+                else:
+                    if len(reduce_node.input_data) < 2:
+                        continue
+                    reduce_node_input_param = list(reduce_node.input_data.values())[1]
+                if not self.compare_param_same(matmul_node_output_param, reduce_node_input_param):
+                    continue
+                # matmul的input统计值与其他rank的数据进行合并
+                other_nodes = self._get_need_merge_node(matmul_node, other_graphs, tp_merge_mapping)
+                tp_need_merge_param_in, _ = self.compare_node_param_data(matmul_node, other_nodes)
+                if tp_need_merge_param_in:
+                    ranks = [matmul_node.rank]
+                    for other_node in other_nodes:
+                        ranks.append(other_node.rank)
+                    matmul_node.parallel_merge_info.append(
+                        f'This data is the merged data after tensor parallelism(TP), '
+                        f'and the data is merged from rank {ranks}.')
+                    merge_info_in = self._merge_params(tp_need_merge_param_in)
+                    matmul_node.parallel_merge_info.extend(merge_info_in)
+                # matmul的output0替换为all_reduce/reduce_scatter的output0
+                reduce_node_output_param = list(reduce_node.output_data.values())[0]
+                matmul_node_output_param[Const.MAX] = reduce_node_output_param.get(Const.MAX)
+                matmul_node_output_param[Const.MIN] = reduce_node_output_param.get(Const.MIN)
+                matmul_node_output_param[Const.MEAN] = reduce_node_output_param.get(Const.MEAN)
+                matmul_node_output_param[Const.NORM] = reduce_node_output_param.get(Const.NORM)
+                full_op_name = reduce_node_output_param.get('full_op_name')
+                param_name = full_op_name if full_op_name else reduce_node.id
+                matmul_node.parallel_merge_info.append(f'The output of this data is merged from {param_name}')
+                reduce_list.remove(reduce_node)
+                break
 
 
 class NoParallelMerger(BaseGraphMerger):
     def merge_graphs(self):
         self.merge_graph_api_collection(self.build_graph_results)
         return self.build_graph_results
-
-
-class TPDPMerger(BaseGraphMerger):
-    def merge_graphs(self):
-        tp_merger = TPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
-        results_groups = self.split_graph_results_by_groups(tp_merger.get_groups())
-        results = []
-        for result_groups in results_groups:
-            self.merge_graph_api_collection(result_groups)
-            results.extend(tp_merger.merge_tp_graphs(result_groups))
-        return results
-
-
-class PPDPMerger(BaseGraphMerger):
-    def merge_graphs(self):
-        pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
-        results_groups = self.split_graph_results_by_groups(pp_merger.get_groups())
-        results = []
-        for result_groups in results_groups:
-            self.merge_graph_api_collection(result_groups)
-            results.extend(pp_merger.merge_pp_graphs(result_groups))
-        return results
 
 
 class TPPPMerger(BaseGraphMerger):
@@ -743,7 +736,11 @@ class FullMerger(BaseGraphMerger):
         pp_groups = pp_merger.get_groups()
         tp_groups = tp_merger.get_groups()
         tp_merge_mapping = {}
+        if len(tp_groups) < 1:
+            raise RuntimeError(f'Graph merged error, and tp_groups is {tp_groups}.')
         for tp_group in tp_groups[1:]:
+            if len(tp_group) < 1:
+                raise RuntimeError(f'Graph merged error, and tp_group is {tp_group}.')
             tp_merge_mapping[tp_group[0]] = tp_group[1:]
         # 先合并pp，需要知道pp域，在各自pp域中合并
         results_groups_pp = self.split_graph_results_by_groups(pp_groups)

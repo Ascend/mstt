@@ -254,6 +254,8 @@ class GraphConst:
     PEER = 'peer'
     GROUP_ID = 'group_id'
 
+    UNCERTAINTY_THRESHOLD = 1e-6
+
 
 def is_serializable(obj):
     """
