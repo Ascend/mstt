@@ -126,13 +126,14 @@ class BaseGraphMerger:
                 new_main_root_sub_nodes.append(main_node)
                 for other_graph_result in results[1:]:
                     other_node = other_graph_result.graph.get_node(main_node.id)
-                    if other_node:
-                        for sub_node in other_node.subnodes:
-                            sub_node.upnode = main_node
-                            main_graph_result.graph.node_map[sub_node.id] = sub_node
-                            for sub_sub_node in sub_node.subnodes:
-                                main_graph_result.graph.node_map[sub_sub_node.id] = sub_sub_node
-                        main_node.subnodes.extend(other_node.subnodes)
+                    if not other_node:
+                        continue
+                    for sub_node in other_node.subnodes:
+                        sub_node.upnode = main_node
+                        main_graph_result.graph.node_map[sub_node.id] = sub_node
+                        for sub_sub_node in sub_node.subnodes:
+                            main_graph_result.graph.node_map[sub_sub_node.id] = sub_sub_node
+                    main_node.subnodes.extend(other_node.subnodes)
             # 游离api集合合并为一个总的游离api集合
             elif main_node.id.startswith(GraphConst.APIS_BETWEEN_MODULES):
                 all_collection_node_id = main_graph_result.graph.add_node(NodeOp.api_collection,
@@ -150,22 +151,23 @@ class BaseGraphMerger:
                 del main_graph_result.graph.node_map[origin_main_node_id]
                 for other_graph_result in results[1:]:
                     other_node = other_graph_result.graph.get_node(origin_main_node_id)
-                    if other_node:
-                        # Apis_Between_Modules.0 --> Apis_Between_Modules_Rank1.0
-                        other_node.id = GraphConst.APIS_BETWEEN_MODULES + f'_Rank{other_graph_result.rank}.' + \
-                                        other_node.id.split(Const.SEP)[-1]
-                        main_graph_result.graph.node_map[other_node.id] = other_node
-                        for sub_node in other_node.subnodes:
-                            # api节点，在api名称上添加rank信息
-                            old_id = sub_node.id
-                            parts = sub_node.id.split(Const.SEP)
-                            parts[1] += f'_rank{other_graph_result.rank}'
-                            sub_node.id = Const.SEP.join(parts)
-                            sub_node.input_data = self._update_node_data_key(old_id, sub_node.id, sub_node.input_data)
-                            sub_node.output_data = self._update_node_data_key(old_id, sub_node.id, sub_node.output_data)
-                            main_graph_result.graph.node_map[sub_node.id] = sub_node
-                        all_collection_node.subnodes.append(other_node)
-                        other_node.upnode = all_collection_node
+                    if not other_node:
+                        continue
+                    # Apis_Between_Modules.0 --> Apis_Between_Modules_Rank1.0
+                    other_node.id = GraphConst.APIS_BETWEEN_MODULES + f'_Rank{other_graph_result.rank}.' + \
+                                    other_node.id.split(Const.SEP)[-1]
+                    main_graph_result.graph.node_map[other_node.id] = other_node
+                    for sub_node in other_node.subnodes:
+                        # api节点，在api名称上添加rank信息
+                        old_id = sub_node.id
+                        parts = sub_node.id.split(Const.SEP)
+                        parts[1] += f'_rank{other_graph_result.rank}'
+                        sub_node.id = Const.SEP.join(parts)
+                        sub_node.input_data = self._update_node_data_key(old_id, sub_node.id, sub_node.input_data)
+                        sub_node.output_data = self._update_node_data_key(old_id, sub_node.id, sub_node.output_data)
+                        main_graph_result.graph.node_map[sub_node.id] = sub_node
+                    all_collection_node.subnodes.append(other_node)
+                    other_node.upnode = all_collection_node
             else:
                 new_main_root_sub_nodes.append(main_node)
         main_graph_result.graph.root.subnodes = new_main_root_sub_nodes
@@ -233,9 +235,9 @@ class BaseGraphMerger:
 
 
 class PPMerger(BaseGraphMerger):
-    layers_pattern = re.compile(r"(layers\.|layer\.)\d+(\.)")
-    mark_pattern = re.compile(r"%(\d+)%(\d+)$")
-    mark = '%'
+    LAYERS_PATTERN = re.compile(r"(layers\.|layer\.)\d+(\.)")
+    MARK_PATTERN = re.compile(r"%(\d+)%(\d+)$")
+    MARK = '%'
 
     @staticmethod
     def _trace_p2p_mapping(p2p_mapping: dict):
@@ -350,7 +352,7 @@ class PPMerger(BaseGraphMerger):
             elif param_in and not param_out and Const.SEP + Const.BACKWARD + Const.SEP in main_node.id:
                 main_node.input_data = other_nodes[-1].input_data
             # 各个rank都有的模块，且输入输出都不一致，且节点id符合正则，判定为被pp切分的模块，需要合并结构
-            elif param_in and param_out and self.layers_pattern.search(main_node.id):
+            elif param_in and param_out and self.LAYERS_PATTERN.search(main_node.id):
                 main_up_node = main_node.upnode
                 for other_node in other_nodes:
                     # pp切分中被切分的层在各rank的名称是一样的，这里给其他rank的同名层增加位置和rank标记
@@ -400,12 +402,12 @@ class PPMerger(BaseGraphMerger):
 
     @recursion_depth_decorator("msprobe.visualization.builder.graph_merger.PPMerger._sort_nodes", 1000)
     def _sort_nodes(self, main_graph, node):
-        if self.mark_pattern.search(node.id):
+        if self.MARK_PATTERN.search(node.id):
             is_forward = (Const.SEP + Const.FORWARD + Const.SEP in node.id or
-                          Const.SEP + Const.FORWARD + self.mark in node.id)
+                          Const.SEP + Const.FORWARD + self.MARK in node.id)
             new_sub_nodes1, new_sub_nodes2 = [], []
             for item in node.upnode.subnodes:
-                new_sub_nodes2.append(item) if self.mark_pattern.search(item.id) else new_sub_nodes1.append(item)
+                new_sub_nodes2.append(item) if self.MARK_PATTERN.search(item.id) else new_sub_nodes1.append(item)
             # forward先按rank升序排列，再按position升序排列; backward先按rank降序排列，再按position升序排列
             order = True if is_forward else False
             new_sub_nodes2.sort(key=lambda n: self._get_node_sort_rule(n, rank_ascending=order))
@@ -413,9 +415,9 @@ class PPMerger(BaseGraphMerger):
             index = -1
             node_iter = new_sub_nodes if is_forward else reversed(new_sub_nodes)
             for item in node_iter:
-                if self.layers_pattern.search(item.id):
+                if self.LAYERS_PATTERN.search(item.id):
                     index += 1
-                if self.mark_pattern.search(item.id):
+                if self.MARK_PATTERN.search(item.id):
                     item.pp_index = index
             for item in new_sub_nodes2:
                 self._update_node_id(main_graph, item)
@@ -432,7 +434,7 @@ class PPMerger(BaseGraphMerger):
             self._add_node_to_main_graph(main_graph, sub_node)
 
     def _get_node_sort_rule(self, node, rank_ascending=True):
-        match = self.mark_pattern.search(node.id)
+        match = self.MARK_PATTERN.search(node.id)
         if match:
             # position代表当前节点在父节点中的位置序号
             position, rank = int(match.group(1)), int(match.group(2))
@@ -449,7 +451,7 @@ class PPMerger(BaseGraphMerger):
                 position = index
                 break
         # 各rank重复节点添加所处层级位置排序信息position和rank号，用%分隔
-        node.id = node.id + f'{self.mark}{position}' + f'{self.mark}{rank}'
+        node.id = node.id + f'{self.MARK}{position}' + f'{self.MARK}{rank}'
         for sub_node in node.subnodes:
             self._mark_node_id_position_rank(sub_node, rank)
 
@@ -460,20 +462,20 @@ class PPMerger(BaseGraphMerger):
             logger.warning(f'Update node id {node.id} fail!')
             return
         del graph.node_map[node.id]
-        old_id = self.mark_pattern.sub("", node.id)
+        old_id = self.MARK_PATTERN.sub("", node.id)
         if node.op == NodeOp.module:
             # 被pp切分的模块节点，基于位置和rank信息修改模块名称计数信息，例如layers.0改为layers.5
-            if self.layers_pattern.search(node.id) and self.mark_pattern.search(node.id):
+            if self.LAYERS_PATTERN.search(node.id) and self.MARK_PATTERN.search(node.id):
                 if hasattr(node, 'pp_index'):
                     pp_index = str(node.pp_index)
-                node.id = self.layers_pattern.sub(r"\g<1>" + pp_index + r"\g<2>", node.id)
+                node.id = self.LAYERS_PATTERN.sub(r"\g<1>" + pp_index + r"\g<2>", node.id)
         else:
             # api节点，在api名称上添加rank信息
             parts = node.id.split(Const.SEP)
-            parts[1] += f'_rank{node.id.split(PPMerger.mark)[-1]}'
+            parts[1] += f'_rank{node.id.split(PPMerger.MARK)[-1]}'
             node.id = Const.SEP.join(parts)
         # 把之前添加的位置和rank信息删掉
-        node.id = self.mark_pattern.sub("", node.id)
+        node.id = self.MARK_PATTERN.sub("", node.id)
         # node id更新了，那么data的key中包含node id也要更新
         node.input_data = self._update_node_data_key(old_id, node.id, node.input_data)
         node.output_data = self._update_node_data_key(old_id, node.id, node.output_data)
@@ -483,7 +485,7 @@ class PPMerger(BaseGraphMerger):
 
 
 class TPMerger(BaseGraphMerger):
-    rank_pattern = re.compile(r"_rank(\d+)\.")
+    RANK_PATTERN = re.compile(r"_rank(\d+)\.")
     OPERATION_TABLE = {
         Const.MAX: {
             'initial': lambda p: p.get(Const.MAX),
@@ -553,7 +555,7 @@ class TPMerger(BaseGraphMerger):
         需要建立4->5的映射，才能基于Torch.matmul_rank4.32.forward找到Torch.matmul_rank5.32.forward
         """
         other_nodes = []
-        match = TPMerger.rank_pattern.search(main_node.id)
+        match = TPMerger.RANK_PATTERN.search(main_node.id)
         # 节点名称被标记rank信息，且提供了映射
         if match and tp_merge_mapping:
             rank = int(match.group(1))
@@ -564,7 +566,7 @@ class TPMerger(BaseGraphMerger):
                 return other_nodes
             for i, graph in enumerate(other_graphs):
                 # 基于映射得到目标rank，替换node_id当前rank信息后去目标graph取node
-                tp_mapping_id = TPMerger.rank_pattern.sub(f"_rank{tp_mapping_ranks[i]}.", main_node.id)
+                tp_mapping_id = TPMerger.RANK_PATTERN.sub(f"_rank{tp_mapping_ranks[i]}.", main_node.id)
                 other_node = graph.node_map.get(tp_mapping_id)
                 if not other_node or main_node.get_ancestors() != other_node.get_ancestors():
                     other_nodes.clear()
@@ -618,7 +620,7 @@ class TPMerger(BaseGraphMerger):
         tp_groups = []
         for result in self.build_graph_results:
             for node in result.graph.node_map.values():
-                if 'reduce_scatter' in node.id or 'all_reduce' in node.id:
+                if any(op in node.id for op in GraphConst.REDUCE_OPERATIONS):
                     group_ranks = node.input_data.get(f'{node.id}.input.group', {}).get('group_ranks')
                     if group_ranks and group_ranks not in tp_groups:
                         tp_groups.append(group_ranks)
@@ -690,10 +692,8 @@ class TPMerger(BaseGraphMerger):
                     matmul_node.parallel_merge_info.extend(merge_info_in)
                 # matmul的output0替换为all_reduce/reduce_scatter的output0
                 reduce_node_output_param = list(reduce_node.output_data.values())[0]
-                matmul_node_output_param[Const.MAX] = reduce_node_output_param.get(Const.MAX)
-                matmul_node_output_param[Const.MIN] = reduce_node_output_param.get(Const.MIN)
-                matmul_node_output_param[Const.MEAN] = reduce_node_output_param.get(Const.MEAN)
-                matmul_node_output_param[Const.NORM] = reduce_node_output_param.get(Const.NORM)
+                keys = [Const.MAX, Const.MIN, Const.MEAN, Const.NORM]
+                matmul_node_output_param.update({k: reduce_node_output_param.get(k) for k in keys})
                 full_op_name = reduce_node_output_param.get('full_op_name')
                 param_name = full_op_name if full_op_name else reduce_node.id
                 matmul_node.parallel_merge_info.append(f'The output of this data is merged from {param_name}')

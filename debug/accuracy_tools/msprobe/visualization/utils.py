@@ -255,6 +255,7 @@ class GraphConst:
     GROUP_ID = 'group_id'
 
     UNCERTAINTY_THRESHOLD = 1e-6
+    REDUCE_OPERATIONS = ['reduce_scatter', 'all_reduce']
 
 
 def is_serializable(obj):
