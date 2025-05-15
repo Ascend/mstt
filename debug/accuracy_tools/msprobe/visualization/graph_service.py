@@ -283,7 +283,8 @@ def _get_compare_graph_results(input_param, serializable_args, step, pool, err_c
             output_file_name = f'compare_{step}_{nr}_{current_time}.vis' if step else f'compare_{nr}_{current_time}.vis'
             input_param_copy = deepcopy(input_param)
             compare_graph_tasks.append(pool.apply_async(_mp_compare,
-                                                        args=(input_param_copy, serializable_args, output_file_name, nr, br),
+                                                        args=(input_param_copy, serializable_args, output_file_name, nr,
+                                                              br),
                                                         error_callback=err_call))
         compare_graph_results = [task.get() for task in compare_graph_tasks]
     return compare_graph_results
