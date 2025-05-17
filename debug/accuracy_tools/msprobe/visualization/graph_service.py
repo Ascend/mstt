@@ -358,7 +358,7 @@ def _build_graph_steps(dump_steps_path, args):
 
 def _compare_and_export_graph(graph_task_info, input_param, args, output_file_name):
     result = _run_graph_compare(graph_task_info, input_param, args, output_file_name)
-    _export_compare_graph_result(args, result)
+    return _export_compare_graph_result(args, result)
 
 
 def _compare_graph_ranks_parallel(input_param, args, step=None):
