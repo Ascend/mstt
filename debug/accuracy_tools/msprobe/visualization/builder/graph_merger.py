@@ -24,6 +24,11 @@ from msprobe.visualization.utils import GraphConst
 from msprobe.core.common.exceptions import MsprobeException
 from msprobe.core.common.decorator import recursion_depth_decorator
 
+MAX_INFO = 'The Max value merging method for '
+MIN_INFO = 'The Min value merging method for '
+MEAN_INFO = 'The Mean value merging method for '
+NORM_INFO = 'The Norm value merging method for '
+
 
 class GraphMerger:
     def __init__(self, build_graph_results, parallel_param, is_bench=False):
@@ -492,29 +497,25 @@ class TPMerger(BaseGraphMerger):
             'initial': lambda p: p.get(Const.MAX),
             'merge': lambda current, other: max(current, other.get(Const.MAX)),
             'finalize': lambda current, count: current,
-            'formula': lambda key, values, result: f'The Max value merging method for {key} is: '
-                                                   f'max({", ".join(map(str, values))}) = {result}'
+            'formula': lambda key, values: f'{MAX_INFO}{key} is: max({", ".join(map(str, values))})'
         },
         Const.MIN: {
             'initial': lambda p: p.get(Const.MIN),
             'merge': lambda current, other: min(current, other.get(Const.MIN)),
             'finalize': lambda current, count: current,
-            'formula': lambda key, values, result: f'The Min value merging method for {key} is: '
-                                                   f'min({", ".join(map(str, values))}) = {result}'
+            'formula': lambda key, values: f'{MIN_INFO}{key} is: min({", ".join(map(str, values))})'
         },
         Const.MEAN: {
             'initial': lambda p: p.get(Const.MEAN),
             'merge': lambda current, other: current + other.get(Const.MEAN),
             'finalize': lambda current, count: current / count,
-            'formula': lambda key, values, result: f'The Mean value merging method for {key} is: '
-                                                   f'({" + ".join(map(str, values))}) / {len(values)} = {result}'
+            'formula': lambda key, values: f'{MEAN_INFO}{key} is: ({" + ".join(map(str, values))}) / {len(values)}'
         },
         Const.NORM: {
             'initial': lambda p: pow(p.get(Const.NORM), 2.0),
             'merge': lambda current, other: current + pow(other.get(Const.NORM), 2.0),
             'finalize': lambda current, count: pow(current, 1 / 2.0),
-            'formula': lambda key, values, result: f'The Norm value merging method for {key} is: '
-                                                   f'({" + ".join([f"{v} ** 2" for v in values])}) ** 0.5 = {result}'
+            'formula': lambda key, values: f'{NORM_INFO}{key} is: ({" + ".join([f"{v} ** 2" for v in values])}) ** 0.5'
         }
     }
 
@@ -541,7 +542,7 @@ class TPMerger(BaseGraphMerger):
 
                 final_value = ops['finalize'](current_value, len(param_list))
                 main_param[stat] = final_value
-                formula_base = f'{ops["formula"](key, value_list, final_value)}'
+                formula_base = f'{ops["formula"](key, value_list)}' + f' = {final_value}'
 
                 merge_info.append(formula_base)
 
