@@ -104,14 +104,15 @@ def check_directory_content(input_path):
                      "all rank{number} named folders (such as rank0), or all files.")
 
 
-def sort_rank_number_strings(rank_number_strings):
-    def extract_number(rank_str):
-        try:
-            return int(rank_str[4:])
-        except ValueError:
-            return 0
+def extract_rank_number(rank_str):
+    try:
+        return int(rank_str[4:])
+    except ValueError:
+        return 0
 
-    sorted_list = sorted(rank_number_strings, key=extract_number)
+
+def sort_rank_number_strings(rank_number_strings):
+    sorted_list = sorted(rank_number_strings, key=extract_rank_number)
     return sorted_list
 
 

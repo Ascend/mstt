@@ -23,7 +23,7 @@ from msprobe.core.common.const import FileCheckConst, Const
 from msprobe.core.common.utils import CompareException, get_dump_mode
 from msprobe.visualization.compare.graph_comparator import GraphComparator
 from msprobe.visualization.utils import GraphConst, check_directory_content, SerializableArgs, load_parallel_param, \
-    sort_rank_number_strings, check_whether_parallel_merge, validate_parallel_param
+    sort_rank_number_strings, check_whether_parallel_merge, validate_parallel_param, extract_rank_number
 from msprobe.visualization.builder.graph_builder import GraphBuilder, GraphExportConfig, GraphInfo, BuildGraphTaskInfo
 from msprobe.core.common.log import logger
 from msprobe.visualization.graph.node_colors import NodeColors
@@ -356,6 +356,11 @@ def _build_graph_steps(dump_steps_path, args):
         _build_graph_ranks(dump_ranks_path, args, step)
 
 
+def _compare_and_export_graph(graph_task_info, input_param, args, output_file_name):
+    result = _run_graph_compare(graph_task_info, input_param, args, output_file_name)
+    _export_compare_graph_result(args, result)
+
+
 def _compare_graph_ranks_parallel(input_param, args, step=None):
     args.fuzzy_match = True
     npu_path = input_param.get('npu_path')
@@ -373,30 +378,34 @@ def _compare_graph_ranks_parallel(input_param, args, step=None):
         def err_call(err):
             logger.error(f'Error occurred while comparing graph ranks: {err}')
             try:
-                pool.terminate()
+                pool.close()
             except OSError as e:
                 logger.error(f'Error occurred while terminating the pool: {e}')
+
         # 1.并行构图
-        build_graph_tasks_n = []
-        build_graph_tasks_b = []
-        for rank in ranks_n:
-            build_graph_tasks_n.append(pool.apply_async(_run_build_graph_single,
-                                                        args=(npu_path, rank, step, serializable_args),
-                                                        error_callback=err_call))
-        for rank in ranks_b:
-            build_graph_tasks_b.append(pool.apply_async(_run_build_graph_single,
-                                                        args=(bench_path, rank, step, serializable_args),
-                                                        error_callback=err_call))
-        build_graph_results_n = [task.get() for task in build_graph_tasks_n]
-        build_graph_results_b = [task.get() for task in build_graph_tasks_b]
+        build_graph_tasks = []
+        for nr, br in zip(ranks_n, ranks_b):
+            input_param['npu_path'] = os.path.join(npu_path, nr)
+            input_param['bench_path'] = os.path.join(bench_path, br)
+            input_param_copy = deepcopy(input_param)
+            build_graph_tasks.append(pool.apply_async(_run_build_graph_compare,
+                                                      args=(input_param_copy, serializable_args, nr, br),
+                                                      error_callback=err_call))
+        build_graph_task_infos = [task.get() for task in build_graph_tasks]
+        graph_results_n = [BuildGraphResult(info.graph_info_n.graph, rank=extract_rank_number(info.npu_rank))
+                           for info in build_graph_task_infos]
+        graph_results_b = [BuildGraphResult(info.graph_info_b.graph, rank=extract_rank_number(info.bench_rank))
+                           for info in build_graph_task_infos]
+
         # 2.图合并
-        build_graph_results_n = GraphMerger(build_graph_results_n, parallel_params[0]).merge_graph()
-        build_graph_results_b = GraphMerger(build_graph_results_b, parallel_params[1], True).merge_graph()
+        build_graph_results_n = GraphMerger(graph_results_n, parallel_params[0]).merge_graph()
+        build_graph_results_b = GraphMerger(graph_results_b, parallel_params[1], True).merge_graph()
         if len(build_graph_results_n) != len(build_graph_results_b):
             raise RuntimeError(f'Parallel merge failed because the dp of npu: {len(build_graph_results_n)} '
                                f'is inconsistent with that of bench: {len(build_graph_results_b)}!')
-        # 3.并行图比对
-        compare_graph_tasks = []
+        # 3.并行图比对和输出
+        export_res_task_list = []
+        create_directory(args.output_path)
         for i, result_n in enumerate(build_graph_results_n):
             graph_n = result_n.graph
             graph_b = build_graph_results_b[i].graph
@@ -406,17 +415,9 @@ def _compare_graph_ranks_parallel(input_param, args, step=None):
                 f'rank{graph_n.root.rank}', f'rank{graph_b.root.rank}', current_time)
             output_file_name = f'compare_{step}_merged{i}_{current_time}.vis' \
                 if step else f'compare_merged{i}_{current_time}.vis'
-            compare_graph_tasks.append(pool.apply_async(_run_graph_compare,
-                                                        args=(graph_task_info, input_param, serializable_args,
-                                                              output_file_name),
-                                                        error_callback=err_call))
-        compare_graph_results = [task.get() for task in compare_graph_tasks]
-        # 4.并行图输出
-        export_res_task_list = []
-        create_directory(args.output_path)
-        for result in compare_graph_results:
-            export_res_task_list.append(pool.apply_async(_export_compare_graph_result,
-                                                         args=(serializable_args, result),
+            export_res_task_list.append(pool.apply_async(_compare_and_export_graph,
+                                                         args=(graph_task_info, input_param, serializable_args,
+                                                               output_file_name),
                                                          error_callback=err_call))
         export_res_list = [res.get() for res in export_res_task_list]
         if any(export_res_list):
@@ -445,7 +446,7 @@ def _graph_service_command(args):
     input_param = load_json(args.input_path)
     npu_path = input_param.get("npu_path")
     bench_path = input_param.get("bench_path")
-    args.parallel_merge = True if check_whether_parallel_merge(input_param) else False
+    args.parallel_merge = check_whether_parallel_merge(input_param)
     args.parallel_params = load_parallel_param(input_param) if args.parallel_merge else None
     check_file_or_directory_path(npu_path, isdir=True)
     if bench_path:

@@ -176,16 +176,8 @@ class BaseGraphMerger:
         """
         基于pp或tp域，划分待合并的graph
         """
-        build_graph_results_groups = []
-        rank_results_mapping = {}
-        for result in self.build_graph_results:
-            rank_results_mapping[result.rank] = result
-        for ranks in groups:
-            results = []
-            for rank in ranks:
-                results.append(rank_results_mapping.get(rank))
-            build_graph_results_groups.append(results)
-        return build_graph_results_groups
+        rank_results_mapping = {result.rank: result for result in self.build_graph_results}
+        return [[rank_results_mapping.get(rank) for rank in ranks] for ranks in groups]
 
     def compare_node_param_data(self, main_node, other_nodes):
         """
@@ -268,6 +260,44 @@ class PPMerger(BaseGraphMerger):
                     result.append(chain_result)
         return result
 
+    @recursion_depth_decorator("msprobe.visualization.builder.graph_merger.PPMerger._merge_nodes", 1000)
+    def _merge_nodes(self, main_graph, main_node, other_graphs):
+        """
+        其他rank graph中被pp切分的节点，需要合并到main graph
+        """
+        other_nodes = []
+        for other_graph in other_graphs:
+            other_node = other_graph.get_node(main_node.id)
+            # 表明此节点只有main graph有
+            if not other_node:
+                other_nodes.clear()
+                return
+            other_nodes.append(other_node)
+        if other_nodes:
+            param_in, param_out = self.compare_node_param_data(main_node, other_nodes)
+            # 各个rank都有的forward模块，且输入一致，输出不一致，判定为模块内部包含被pp切分的模块，此模块的输出要使用最后一个rank的输出
+            if not param_in and param_out and Const.SEP + Const.FORWARD + Const.SEP in main_node.id:
+                main_node.output_data = other_nodes[-1].output_data
+            # 各个rank都有的backward模块，且输出一致，输入不一致，判定为模块内部包含被pp切分的模块，此模块的输入要使用最后一个rank的输入
+            elif param_in and not param_out and Const.SEP + Const.BACKWARD + Const.SEP in main_node.id:
+                main_node.input_data = other_nodes[-1].input_data
+            # 各个rank都有的模块，且输入输出都不一致，且节点id符合正则，判定为被pp切分的模块，需要合并结构
+            elif param_in and param_out and self.LAYERS_PATTERN.search(main_node.id):
+                main_up_node = main_node.upnode
+                for other_node in other_nodes:
+                    # pp切分中被切分的层在各rank的名称是一样的，这里给其他rank的同名层增加位置和rank标记
+                    self._mark_node_id_position_rank(other_node, other_node.rank)
+                    self._add_node_to_main_graph(main_graph, other_node)
+                    # 其他rank被pp切分的模块节点添加到当前rank的graph
+                    other_node.upnode = main_up_node
+                    main_up_node.subnodes.append(other_node)
+                # 已找到被pp切分的模块节点，不再递归其内部
+                return
+            self._merge_other_unique_nodes(main_graph, main_node, other_nodes)
+        for sub_node in main_node.subnodes:
+            if sub_node.op == NodeOp.module:
+                self._merge_nodes(main_graph, sub_node, other_graphs)
+
     def merge_graphs(self):
         results_groups = self.split_graph_results_by_groups(self.get_groups())
         results = []
@@ -331,43 +361,6 @@ class PPMerger(BaseGraphMerger):
             raise MsprobeException(MsprobeException.INVALID_PARAM_ERROR)
         return pp_groups
 
-    def _merge_nodes(self, main_graph, main_node, other_graphs):
-        """
-        其他rank graph中被pp切分的节点，需要合并到main graph
-        """
-        other_nodes = []
-        for other_graph in other_graphs:
-            other_node = other_graph.get_node(main_node.id)
-            # 表明此节点只有main graph有
-            if not other_node:
-                other_nodes.clear()
-                return
-            other_nodes.append(other_node)
-        if other_nodes:
-            param_in, param_out = self.compare_node_param_data(main_node, other_nodes)
-            # 各个rank都有的forward模块，且输入一致，输出不一致，判定为模块内部包含被pp切分的模块，此模块的输出要使用最后一个rank的输出
-            if not param_in and param_out and Const.SEP + Const.FORWARD + Const.SEP in main_node.id:
-                main_node.output_data = other_nodes[-1].output_data
-            # 各个rank都有的backward模块，且输出一致，输入不一致，判定为模块内部包含被pp切分的模块，此模块的输入要使用最后一个rank的输入
-            elif param_in and not param_out and Const.SEP + Const.BACKWARD + Const.SEP in main_node.id:
-                main_node.input_data = other_nodes[-1].input_data
-            # 各个rank都有的模块，且输入输出都不一致，且节点id符合正则，判定为被pp切分的模块，需要合并结构
-            elif param_in and param_out and self.LAYERS_PATTERN.search(main_node.id):
-                main_up_node = main_node.upnode
-                for other_node in other_nodes:
-                    # pp切分中被切分的层在各rank的名称是一样的，这里给其他rank的同名层增加位置和rank标记
-                    self._mark_node_id_position_rank(other_node, other_node.rank)
-                    self._add_node_to_main_graph(main_graph, other_node)
-                    # 其他rank被pp切分的模块节点添加到当前rank的graph
-                    other_node.upnode = main_up_node
-                    main_up_node.subnodes.append(other_node)
-                # 已找到被pp切分的模块节点，不再递归其内部
-                return
-            self._merge_other_unique_nodes(main_graph, main_node, other_nodes)
-        for sub_node in main_node.subnodes:
-            if sub_node.op == NodeOp.module:
-                self._merge_nodes(main_graph, sub_node, other_graphs)
-
     def _merge_other_unique_nodes(self, main_graph, main_node, other_nodes):
         """
         其他rank graph中other_node的子节点列表如果包含独有的节点，需要合并到main graph
@@ -400,30 +393,35 @@ class PPMerger(BaseGraphMerger):
                 main_node.subnodes.append(unique_node)
                 unique_node.upnode = main_node
 
-    @recursion_depth_decorator("msprobe.visualization.builder.graph_merger.PPMerger._sort_nodes", 1000)
-    def _sort_nodes(self, main_graph, node):
-        if self.MARK_PATTERN.search(node.id):
-            is_forward = (Const.SEP + Const.FORWARD + Const.SEP in node.id or
-                          Const.SEP + Const.FORWARD + self.MARK in node.id)
-            new_sub_nodes1, new_sub_nodes2 = [], []
-            for item in node.upnode.subnodes:
-                new_sub_nodes2.append(item) if self.MARK_PATTERN.search(item.id) else new_sub_nodes1.append(item)
-            # forward先按rank升序排列，再按position升序排列; backward先按rank降序排列，再按position升序排列
-            order = True if is_forward else False
-            new_sub_nodes2.sort(key=lambda n: self._get_node_sort_rule(n, rank_ascending=order))
-            new_sub_nodes = new_sub_nodes1 + new_sub_nodes2 if is_forward else new_sub_nodes2 + new_sub_nodes1
-            index = -1
-            node_iter = new_sub_nodes if is_forward else reversed(new_sub_nodes)
-            for item in node_iter:
-                if self.LAYERS_PATTERN.search(item.id):
-                    index += 1
-                if self.MARK_PATTERN.search(item.id):
-                    item.pp_index = index
-            for item in new_sub_nodes2:
-                self._update_node_id(main_graph, item)
-            node.upnode.subnodes = new_sub_nodes
-        for sub_node in node.subnodes:
-            self._sort_nodes(main_graph, sub_node)
+    def _sort_nodes(self, main_graph, start_node):
+        stack = [start_node]
+        while stack:
+            node = stack.pop()
+            if self.MARK_PATTERN.search(node.id):
+                is_forward = (Const.SEP + Const.FORWARD + Const.SEP in node.id or
+                              Const.SEP + Const.FORWARD + self.MARK in node.id)
+                new_sub_nodes1, new_sub_nodes2 = [], []
+                for item in node.upnode.subnodes:
+                    new_sub_nodes2.append(item) if self.MARK_PATTERN.search(item.id) else new_sub_nodes1.append(item)
+
+                order = True if is_forward else False
+                new_sub_nodes2.sort(key=lambda n: self._get_node_sort_rule(n, rank_ascending=order))
+                new_sub_nodes = new_sub_nodes1 + new_sub_nodes2 if is_forward else new_sub_nodes2 + new_sub_nodes1
+
+                index = -1
+                node_iter = new_sub_nodes if is_forward else reversed(new_sub_nodes)
+                for item in node_iter:
+                    if self.LAYERS_PATTERN.search(item.id):
+                        index += 1
+                    if self.MARK_PATTERN.search(item.id):
+                        item.pp_index = index
+
+                for item in new_sub_nodes2:
+                    self._update_node_id(main_graph, item)
+
+                node.upnode.subnodes = new_sub_nodes
+
+            stack.extend(node.subnodes)
 
     def _add_node_to_main_graph(self, main_graph: Graph, node: BaseNode):
         if node.id in main_graph.node_map:
@@ -455,33 +453,36 @@ class PPMerger(BaseGraphMerger):
         for sub_node in node.subnodes:
             self._mark_node_id_position_rank(sub_node, rank)
 
-    @recursion_depth_decorator("msprobe.visualization.builder.graph_merger.PPMerger._update_node_id", 1000)
-    def _update_node_id(self, graph, node: BaseNode, pp_index=""):
-        # 修改节点id之前删除node_map的信息，修改完再添加回去
-        if node.id not in graph.node_map:
-            logger.warning(f'Update node id {node.id} fail!')
-            return
-        del graph.node_map[node.id]
-        old_id = self.MARK_PATTERN.sub("", node.id)
-        if node.op == NodeOp.module:
-            # 被pp切分的模块节点，基于位置和rank信息修改模块名称计数信息，例如layers.0改为layers.5
-            if self.LAYERS_PATTERN.search(node.id) and self.MARK_PATTERN.search(node.id):
-                if hasattr(node, 'pp_index'):
-                    pp_index = str(node.pp_index)
-                node.id = self.LAYERS_PATTERN.sub(r"\g<1>" + pp_index + r"\g<2>", node.id)
-        else:
-            # api节点，在api名称上添加rank信息
-            parts = node.id.split(Const.SEP)
-            parts[1] += f'_rank{node.id.split(PPMerger.MARK)[-1]}'
-            node.id = Const.SEP.join(parts)
-        # 把之前添加的位置和rank信息删掉
-        node.id = self.MARK_PATTERN.sub("", node.id)
-        # node id更新了，那么data的key中包含node id也要更新
-        node.input_data = self._update_node_data_key(old_id, node.id, node.input_data)
-        node.output_data = self._update_node_data_key(old_id, node.id, node.output_data)
-        graph.node_map[node.id] = node
-        for sub_node in node.subnodes:
-            self._update_node_id(graph, sub_node, pp_index)
+    def _update_node_id(self, graph, start_node: BaseNode, pp_index=""):
+        stack = [(start_node, pp_index)]
+        while stack:
+            node, pp_index = stack.pop()
+            # 修改节点id之前删除node_map的信息，修改完再添加回去
+            if node.id not in graph.node_map:
+                logger.warning(f'Update node id {node.id} fail!')
+            else:
+                del graph.node_map[node.id]
+                old_id = self.MARK_PATTERN.sub("", node.id)
+                if node.op == NodeOp.module:
+                    # 被pp切分的模块节点，基于位置和rank信息修改模块名称计数信息
+                    if self.LAYERS_PATTERN.search(node.id) and self.MARK_PATTERN.search(node.id):
+                        if hasattr(node, 'pp_index'):
+                            pp_index = str(node.pp_index)
+                        node.id = self.LAYERS_PATTERN.sub(r"\g<1>" + pp_index + r"\g<2>", node.id)
+                else:
+                    # api节点，在api名称上添加rank信息
+                    parts = node.id.split(Const.SEP)
+                    parts[1] += f'_rank{node.id.split(PPMerger.MARK)[-1]}'
+                    node.id = Const.SEP.join(parts)
+                # 把之前添加的位置和rank信息删掉
+                node.id = self.MARK_PATTERN.sub("", node.id)
+                # node id更新了，那么data的key中包含node id也要更新
+                node.input_data = self._update_node_data_key(old_id, node.id, node.input_data)
+                node.output_data = self._update_node_data_key(old_id, node.id, node.output_data)
+                graph.node_map[node.id] = node
+            # 将子节点加入栈中
+            for sub_node in node.subnodes:
+                stack.append((sub_node, pp_index))
 
 
 class TPMerger(BaseGraphMerger):
