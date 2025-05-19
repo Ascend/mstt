@@ -159,10 +159,8 @@ def _parse_node(node, dump_mode):
     转换节点，使其能够作为acc_compare.py中的get_accuracy的入参
     """
     op_parsed_list = []
-    for value in node.input_data.values():
-        op_parsed_list.append(value)
-    for value in node.output_data.values():
-        op_parsed_list.append(value)
+    op_parsed_list.extend(node.input_data.values())
+    op_parsed_list.extend(node.output_data.values())
     result = merge_tensor(op_parsed_list, dump_mode)
     if not result:
         result['op_name'] = []

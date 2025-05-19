@@ -126,9 +126,9 @@ def check_whether_parallel_merge(input_param):
 
 
 def load_parallel_param(input_param):
-    parallel_merge = input_param.get("parallel_merge")
-    config_n = parallel_merge.get('npu')
-    config_b = parallel_merge.get('bench')
+    parallel_merge = input_param.get("parallel_merge", {})
+    config_n = parallel_merge.get('npu', {})
+    config_b = parallel_merge.get('bench', {})
     return (ParallelParam(config_n.get('rank_size'), config_n.get('tp'), config_n.get('pp')),) if not config_b else \
         (ParallelParam(config_n.get('rank_size'), config_n.get('tp'), config_n.get('pp')),
          ParallelParam(config_b.get('rank_size'), config_b.get('tp'), config_b.get('pp')))
