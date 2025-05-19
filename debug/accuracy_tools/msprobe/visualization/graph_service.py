@@ -513,7 +513,7 @@ class CompareGraphResult:
 
 
 class BuildGraphResult:
-    def __init__(self, graph, micro_steps, rank=0, output_file_name=''):
+    def __init__(self, graph, micro_steps=0, rank=0, output_file_name=''):
         self.graph = graph
         self.micro_steps = micro_steps
         self.rank = rank
