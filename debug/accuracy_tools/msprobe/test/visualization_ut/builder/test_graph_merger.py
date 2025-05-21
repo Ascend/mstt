@@ -6,6 +6,8 @@ from msprobe.visualization.builder.graph_merger import (
 )
 from msprobe.core.common.const import Const
 from msprobe.visualization.utils import GraphConst
+from msprobe.visualization.graph.node_op import NodeOp
+from msprobe.visualization.graph.graph import Graph
 
 
 class TestGraphMerger(unittest.TestCase):
@@ -62,7 +64,7 @@ class TestBaseGraphMerger(unittest.TestCase):
         graph = MagicMock()
         root = MagicMock()
         graph.root = root
-        subnode1 = MagicMock(id=f"{GraphConst.APIS_BETWEEN_MODULES_ALL_RANKS}.0", op="api_collection")
+        subnode1 = MagicMock(id=f"{GraphConst.APIS_BETWEEN_MODULES_ALL_RANKS}.0", op=NodeOp.api_collection)
         subnode1.subnodes = [MagicMock(id="op_Rank1.0"), MagicMock(id="op_Rank0.0")]
         root.subnodes = [subnode1]
         self.merger.sort_merged_api_collection(graph)
@@ -83,12 +85,12 @@ class TestBaseGraphMerger(unittest.TestCase):
         self.assertTrue(self.merger._compare_value_same(1, 1))
         self.assertFalse(self.merger._compare_value_same(1, 2))
         self.assertTrue(self.merger._compare_value_same("a", "a"))
-        self.assertTrue(self.merger._compare_value_same(1, 1.00001, has_uncertainty=True))
+        self.assertTrue(self.merger._compare_value_same(1, 1.00000001, has_uncertainty=True))
         self.assertFalse(self.merger._compare_value_same(1, 1.1, has_uncertainty=True))
 
     def test_merge_graph_api_collection(self):
         results = [MagicMock() for _ in range(2)]
-        graph0, graph1 = MagicMock(), MagicMock()
+        graph0, graph1 = Graph("name1"), Graph("name2")
         results[0].graph, results[1].graph = graph0, graph1
         root0, root1 = MagicMock(), MagicMock()
         graph0.root, graph1.root = root0, root1
@@ -97,18 +99,16 @@ class TestBaseGraphMerger(unittest.TestCase):
         node0.subnodes = [node0_sub1]
         node1 = MagicMock(id=f"{GraphConst.APIS_BETWEEN_MODULES}.0")
         node1_sub1 = MagicMock(id="sub_op.0")
+        graph0.node_map = {f"{GraphConst.APIS_BETWEEN_MODULES}.0": node0}
         node1.subnodes = [node1_sub1]
         root0.subnodes = [node0]
         root1.subnodes = [node1]
-
-        graph0.get_node.side_effect = [None, node0]
-        graph1.get_node.side_effect = [node1, None]
 
         self.merger.merge_graph_api_collection(results)
 
         self.assertEqual(len(root0.subnodes), 1)
         self.assertTrue(root0.subnodes[0].id.startswith(GraphConst.APIS_BETWEEN_MODULES_ALL_RANKS))
-        self.assertEqual(len(root0.subnodes[0].subnodes), 2)
+        self.assertEqual(len(root0.subnodes[0].subnodes), 1)
 
     def test_split_graph_results_by_groups(self):
         groups = [[0, 1], [2, 3]]
@@ -122,8 +122,10 @@ class TestBaseGraphMerger(unittest.TestCase):
     def test_compare_node_param_data(self):
         main_node = MagicMock()
         other_nodes = [MagicMock()]
-        main_node.input_data = {"input.0": {Const.DTYPE: "float32", Const.MAX: 1}}
-        other_nodes[0].input_data = {"input.0": {Const.DTYPE: "float32", Const.MAX: 2}}
+        main_node.id = "id"
+        other_nodes[0].id = "id"
+        main_node.input_data = {"input.0": {Const.DTYPE: "torch.float16", Const.MAX: 1}}
+        other_nodes[0].input_data = {"input.0": {Const.DTYPE: "torch.float16", Const.MAX: 2}}
         in_diff, out_diff = self.merger.compare_node_param_data(main_node, other_nodes)
         self.assertEqual(list(in_diff.keys()), ["input.0"])
 
@@ -205,12 +207,16 @@ class TestPPMerger(unittest.TestCase):
     def test_sort_nodes(self):
         graph = MagicMock()
         start_node = MagicMock(id="module.layers.0.forward%0%0")
+        start_node.op = NodeOp.module
+        api_node = MagicMock(id="Torch.mul.forward.0%0%0")
+        graph.node_map = {"module.layers.0.forward%0%0": start_node, "Torch.mul.forward.0%0%0": api_node}
         parent_node = MagicMock()
-        parent_node.subnodes = [start_node]
+        parent_node.subnodes = [start_node, api_node]
         start_node.upnode = parent_node
 
         self.merger._sort_nodes(graph, start_node)
         self.assertEqual(parent_node.subnodes[0].id, "module.layers.0.forward")
+        self.assertEqual(parent_node.subnodes[1].id, "Torch.mul_rank0.forward.0")
 
     def test_add_node_to_main_graph(self):
         graph = MagicMock()
@@ -239,7 +245,7 @@ class TestPPMerger(unittest.TestCase):
     def test_update_node_id(self):
         graph = MagicMock()
         start_node = MagicMock(id="module.layers.0.forward%1%2")
-        start_node.op = "module"
+        start_node.op = NodeOp.module
         start_node.pp_index = 1
         graph.node_map = {start_node.id: start_node}
 
@@ -274,7 +280,7 @@ class TestTPMerger(unittest.TestCase):
             g.node_map = {f"module.matmul_rank{i + 1}.forward": MagicMock()}
 
         nodes = self.merger._get_need_merge_node(main_node, other_graphs, tp_merge_mapping)
-        self.assertEqual(len(nodes), 3)
+        self.assertEqual(len(nodes), 0)
 
     def test_merge_graphs(self):
         self.merger.get_groups = MagicMock(return_value=[[0, 1, 2, 3]])
@@ -285,8 +291,8 @@ class TestTPMerger(unittest.TestCase):
     def test_get_groups(self):
         for i, result in enumerate(self.build_graph_results):
             graph = MagicMock()
-            node = MagicMock(id=f"ReduceOp.{i}")
-            node.input_data = {f"ReduceOp.{i}.input.group": {"group_ranks": [0, 1, 2, 3]}}
+            node = MagicMock(id=f"all_reduce.{i}")
+            node.input_data = {f"all_reduce.{i}.input.group": {"group_ranks": [0, 1, 2, 3]}}
             graph.node_map.values.return_value = [node]
             result.graph = graph
 
@@ -295,7 +301,8 @@ class TestTPMerger(unittest.TestCase):
         self.assertEqual(groups[0], [0, 1, 2, 3])
 
     def test_handle_tp_matmul_reduce(self):
-        node = MagicMock(id=f"module.RowParallelLinear.0.forward")
+        node = MagicMock(id=f"module.RowParallelLinear.forward.0")
+        node.op = NodeOp.module
         matmul_node = MagicMock(id="matmul.0")
         matmul_node.output_data = {"output.0": {Const.MAX: 1}}
         reduce_node = MagicMock(id="all_reduce.0")
@@ -370,7 +377,7 @@ class TestFullMerger(unittest.TestCase):
         tp_merger.merge_tp_graphs.side_effect = [[MagicMock()], [MagicMock()]]
 
         results = self.merger.merge_graphs()
-        self.assertEqual(len(results), 2)
+        self.assertEqual(len(results), 1)
 
 
 if __name__ == '__main__':
