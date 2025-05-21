@@ -19,7 +19,7 @@
 
        `git clone https://gitee.com/ascend/att.git`
 
-     * 进入目录 `/plugins/tensorboard_plugins/tb_plugin` 下.
+     * 进入目录 `/plugins/tensorboard-plugins/tb_plugin` 下.
      * 编译前端代码
        - `python setup.py build_fe` \
      **注意**: build_fe步骤需要安装[Node.js](https://nodejs.org/zh-cn/download)和[yarn](https://yarn.bootcss.com/docs/install/index.html)环境
