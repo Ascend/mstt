@@ -36,6 +36,8 @@ class BaseNode:
         self.overflow_level = None
         self.matched_distributed = {}
         self.batch_p2p_info = []
+        self.rank = 0
+        self.parallel_merge_info = []
 
     def __str__(self):
         info = f'id:\t{self.id}'
@@ -87,15 +89,15 @@ class BaseNode:
         self.matched_node_link = ancestors
         node.matched_node_link = ancestors
 
-    def to_dict(self):
+    def to_dict(self, compare_mode=None):
         """
         输出数据
         """
         result = {
             'id': self.id,
             'node_type': self.op.value,
-            'output_data': format_node_data(self.output_data, self.id),
-            'input_data': format_node_data(self.input_data, self.id),
+            'output_data': format_node_data(self.output_data, self.id, compare_mode),
+            'input_data': format_node_data(self.input_data, self.id, compare_mode),
             'upnode': self.upnode.id if self.upnode else 'None',
             'subnodes': [node.id for node in self.subnodes],
             'matched_node_link': self.matched_node_link,
@@ -107,6 +109,8 @@ class BaseNode:
         result['data'] = self.data
         if self.matched_distributed:
             result[GraphConst.MATCHED_DISTRIBUTED] = self.matched_distributed
+        if self.parallel_merge_info:
+            result['parallel_merge_info'] = self.parallel_merge_info
         return result
 
     def get_ancestors(self):

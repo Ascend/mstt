@@ -10,5 +10,8 @@
             "WebWorker.ImportScripts"
         ]
     },
-    "include": ["../types", "."]
+    "include": [
+        "../types",
+        "."
+    ]
 }

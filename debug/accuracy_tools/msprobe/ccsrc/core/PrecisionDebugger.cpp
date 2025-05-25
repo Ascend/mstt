@@ -19,6 +19,7 @@
 #include "base/ErrorInfos.hpp"
 #include "base/DebuggerConfig.hpp"
 #include "third_party/ACL/AclApi.hpp"
+#include "core/mindspore/MSAclDumper.hpp"
 #include "PrecisionDebugger.hpp"
 
 namespace MindStudioDebugger {
@@ -83,12 +84,12 @@ int32_t PrecisionDebugger::Initialize(const std::string& framework, const std::s
         return ret;
     }
 
-    if(AscendCLApi::LoadAclApi() != DebuggerErrno::OK) {
+    if (AscendCLApi::LoadAclApi() != DebuggerErrno::OK) {
         return -1;
     }
 
     const DebuggerConfig& cfg = DebuggerConfig::GetInstance();
-    for (auto iter = subDebuggers.begin(); iter != subDebuggers.end(); ) {
+    for (auto iter = subDebuggers.begin(); iter != subDebuggers.end();) {
         if (!(*iter)->Condition(cfg)) {
             iter = subDebuggers.erase(iter);
         } else {
@@ -133,25 +134,7 @@ void PrecisionDebugger::Stop()
 
 void PrecisionDebugger::Step()
 {
-    return Step(1);
-}
-
-void PrecisionDebugger::Step(uint32_t step)
-{
-    DEBUG_FUNC_TRACE();
-    if (!initialized) {
-        return;
-    }
-
-    if (step > UINT32_MAX - curStep) {
-        throw std::runtime_error("Step over upper limit(4294967295).");
-    }
-    curStep += step;
-    CALL_ACL_API(aclrtSynchronizeDevice);
-
-    for (auto task : subDebuggers) {
-        task->OnStep(curStep);
-    }
+    MSAclDumper::GetInstance().Step();
 }
 
 }
