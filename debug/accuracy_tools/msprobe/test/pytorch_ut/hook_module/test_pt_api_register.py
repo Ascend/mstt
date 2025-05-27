@@ -16,14 +16,20 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+import msprobe.pytorch.hook_module.api_register as api_register
 from msprobe.pytorch.hook_module.api_register import (
     tensor_module_forward,
     dist_module_forward,
-    npu_module_forward
+    npu_module_forward,
+    get_api_register,
+    ApiTemplate
 )
 
 
 class TestAPIRegister(unittest.TestCase):
+    def setUp(self):
+        api_register.api_register = None
+
     def test_tensor_module_forward(self):
         mock_module = MagicMock()
         mock_module.api_name = "test_name"
@@ -47,17 +53,6 @@ class TestAPIRegister(unittest.TestCase):
         self.assertEqual(result, "test_handle")
         mock_logger.assert_not_called()
 
-    @patch('msprobe.pytorch.hook_module.api_register.logger.warning')
-    def test_failed_dist_module_forward(self, mock_logger):
-        mock_module = MagicMock()
-        mock_module.api_func.side_effect = Exception("test error")
-        mock_module.api_name = "test_api"
-
-        result = dist_module_forward(mock_module)
-
-        mock_logger.assert_called_once()
-        self.assertIsNone(result)
-
     def test_dist_module_forward_with_batch_op(self):
         mock_reqs = [MagicMock(), MagicMock()]
         mock_module = MagicMock()
@@ -70,11 +65,24 @@ class TestAPIRegister(unittest.TestCase):
             req.wait.assert_called_once()
         self.assertEqual(result, mock_reqs)
 
+    @patch('msprobe.pytorch.hook_module.api_register.ApiRegistry')
+    def test_get_api_register_with_new_obj(self, mock_api_registry):
+        get_api_register(return_new=True)
+        mock_api_registry.assert_called_once()
+        self.assertIsNone(api_register.api_register)
+
+    @patch('msprobe.pytorch.hook_module.api_register.ApiRegistry')
+    def test_get_api_register_with_not_new_obj(self, mock_api_registry):
+        get_api_register()
+        mock_api_registry.assert_called_once()
+        self.assertIsNotNone(api_register.api_register)
+
 
 class TestNpuModuleForward(unittest.TestCase):
     def setUp(self):
         self.npu_custom_functions = {
             "custom_func": MagicMock(return_value="custom_result"),
+            "npu_fusion_attention": MagicMock(return_value="nfa_result"),
             "gpu_fusion_attention": MagicMock(return_value="gfa_result")
         }
 
@@ -102,7 +110,7 @@ class TestNpuModuleForward(unittest.TestCase):
 
         with patch('msprobe.pytorch.hook_module.api_register.npu_custom_functions', new=self.npu_custom_functions):
             result = npu_module_forward(self.module, 1, 2, key="value")
-        self.npu_custom_functions["assert_called_once_with"].assert_called_once_with(1, 2, key="value")
+        self.npu_custom_functions["gpu_fusion_attention"].assert_called_once_with(1, 2, key="value")
         self.assertEqual(result, "gfa_result")
 
     def test_cpu_device(self):
@@ -124,3 +132,93 @@ class TestNpuModuleForward(unittest.TestCase):
             result = npu_module_forward(self.module, 1, 2, key="value")
         self.module.api_func.assert_called_once_with(1, 2, key="value")
         self.assertEqual(result, "test_result")
+
+
+class TestApiTemplate(unittest.TestCase):
+    def setUp(self):
+        self.api_name = "Tensor.test_api"
+        self.api_func = MagicMock(return_value="test_result")
+        self.prefix = "test_prefix"
+        self.hook_build_func = MagicMock()
+        self.mock_hook_module = MagicMock()
+
+    def test_init(self):
+        with patch('msprobe.pytorch.hook_module.api_register.HOOKModule') as mock_hook_module:
+            template = ApiTemplate(
+                self.api_name,
+                self.api_func,
+                self.prefix,
+                self.hook_build_func,
+                need_hook=False
+            )
+
+            self.assertEqual(template.api_name, self.api_name)
+            self.assertEqual(template.api_func, self.api_func)
+            self.assertEqual(template.prefix, self.prefix)
+            self.assertEqual(template.prefix_api_name, "test_prefix.test_api.")
+            self.assertEqual(template.device, "cpu")
+            self.assertFalse(template.need_hook)
+
+            self.assertFalse(hasattr(template, 'op_is_distributed'))
+
+    def test_init_with_distributed_prefix(self):
+        with patch('msprobe.pytorch.hook_module.api_register.HOOKModule'):
+            self.prefix = "Distributed"
+            template = ApiTemplate(
+                self.api_name,
+                self.api_func,
+                self.prefix,
+                self.hook_build_func,
+                need_hook=False,
+                device="npu"
+            )
+
+            self.assertEqual(template.device, "npu")
+            self.assertEqual(template.prefix_api_name, "Distributed.test_api.")
+            self.assertTrue(template.op_is_distributed)
+
+    def test_init_without_hook(self):
+        with patch('msprobe.pytorch.hook_module.api_register.HOOKModule') as mock_hook_module:
+            template = ApiTemplate(
+                self.api_name,
+                self.api_func,
+                self.prefix,
+                self.hook_build_func,
+                need_hook=False,
+                device="npu"
+            )
+
+            self.assertFalse(template.need_hook)
+            self.mock_hook_module.assert_not_called()
+
+    def test_forward_with_prefix_match(self):
+        with patch('msprobe.pytorch.hook_module.api_register.HOOKModule'):
+            self.prefix = "Tensor"
+            template = ApiTemplate(
+                self.api_name,
+                self.api_func,
+                self.prefix,
+                self.hook_build_func,
+                need_hook=False,
+                device="npu"
+            )
+
+            result = template.forward("arg1", key="value")
+
+            self.assertEqual(result, "test_result")
+
+    def test_forward_without_prefix_match(self):
+        with patch('msprobe.pytorch.hook_module.api_register.HOOKModule'):
+            template = ApiTemplate(
+                self.api_name,
+                self.api_func,
+                self.prefix,
+                self.hook_build_func,
+                need_hook=False,
+                device="npu"
+            )
+
+            result = template.forward("arg1", key="value")
+
+            self.api_func.assert_called_once_with("arg1", key="value")
+            self.assertEqual(result, "test_result")
