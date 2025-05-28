@@ -187,9 +187,6 @@ class BaseGraphMerger:
     def compare_node_param_data(self, main_node, other_nodes):
         """
         当前节点与若干其他节点比较输入输出参数的数据是否一致，如果发现有不一致的参数，将参数暂存于列表中
-        :param main_node: 当前节点
-        :param other_nodes: 其他节点列表
-        :return: 输入不一致的参数dict，输出不一致的参数dict，两个dict都为空列表代表两个节点的输入输出完全一致
         """
         if not other_nodes:
             return {}, {}
