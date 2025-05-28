@@ -417,12 +417,9 @@ class PPMerger(BaseGraphMerger):
                         index += 1
                     if self.MARK_PATTERN.search(item.id):
                         item.pp_index = index
-
                 for item in new_sub_nodes2:
                     self._update_node_id(main_graph, item)
-
                 node.upnode.subnodes = new_sub_nodes
-
             stack.extend(node.subnodes)
 
     def _add_node_to_main_graph(self, main_graph: Graph, node: BaseNode):
@@ -521,7 +518,6 @@ class TPMerger(BaseGraphMerger):
         """
         合并tp切分的各rank参数统计值
         tp_need_merge_param: {input.0: [{"Max": 0, "Min": 0, ...}, {"Max": 0.1, "Min": 0, ...}, ...]}
-        return: 计算详情
         """
         merge_info = []
         for key, param_list in tp_need_merge_param.items():
