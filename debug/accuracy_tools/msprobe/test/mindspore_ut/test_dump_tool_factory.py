@@ -22,6 +22,7 @@ from msprobe.core.common.const import Const as CoreConst
 from msprobe.mindspore.common.const import Const
 from msprobe.mindspore.debugger.debugger_config import DebuggerConfig
 from msprobe.mindspore.dump.dump_tool_factory import DumpToolFactory
+from msprobe.mindspore.ms_config import StatisticsConfig
 
 
 class TestDumpToolFactory(TestCase):
@@ -37,7 +38,7 @@ class TestDumpToolFactory(TestCase):
         }
 
         common_config = CommonConfig(json_config)
-        task_config = BaseConfig(json_config)
+        task_config = StatisticsConfig(json_config)
         config = DebuggerConfig(common_config, task_config)
 
         config.data_mode = [CoreConst.INPUT, CoreConst.OUTPUT]
@@ -60,12 +61,22 @@ class TestDumpToolFactory(TestCase):
         with self.assertRaises(ValueError):
             DumpToolFactory.create(config)
         mock_logger_error.assert_called_with("Data dump is not supported in None mode when dump level is kernel.")
+        mock_logger_error.reset_mock()
 
         config.execution_mode = Const.GRAPH_GE_MODE
         config.level = Const.CELL
-        with self.assertRaises(Exception) as context:
-            DumpToolFactory.create(config)
-        self.assertEqual(str(context.exception), "The model is empty and cell dump is not enabled.")
+        with patch('msprobe.mindspore.dump.dump_tool_factory.is_graph_mode_cell_dump_allowed') as \
+             mock_is_cell_dump_allowed:
+            mock_is_cell_dump_allowed.return_value = True
+            with self.assertRaises(ValueError):
+                DumpToolFactory.create(config)
+            mock_logger_error.assert_called_with("Data dump is not supported in graph_ge mode when dump level is cell.")
+            mock_logger_error.reset_mock()
+
+            mock_is_cell_dump_allowed.return_value = False
+            with self.assertRaises(Exception) as context:
+                DumpToolFactory.create(config)
+            self.assertEqual(str(context.exception), "Cell dump is not supported in graph mode.")
 
         config.execution_mode = Const.GRAPH_KBYK_MODE
         config.level = Const.KERNEL
