@@ -77,7 +77,7 @@ def get_ordered_stats(stats):
     return [stat for stat in MonitorConst.OP_LIST if stat in stats]
 
 
-def pre_scan_single_rank(files, data_type_list):
+def pre_scan_single_rank(rank, files):
     metrics = set()
     min_step = None
     max_step = 0
@@ -90,8 +90,7 @@ def pre_scan_single_rank(files, data_type_list):
         if not match:
             continue
         metric_name, step_start, step_end = match.groups()
-        if metric_name not in data_type_list:
-            continue
+
         step_start, step_end = int(step_start), int(step_end)
         metrics.add(metric_name)
         min_step = step_start if min_step is None or min_step > step_start else min_step
@@ -109,9 +108,8 @@ def pre_scan_single_rank(files, data_type_list):
             if target not in targets:
                 targets[target] = None
 
-    rank = int(re.search(r"rank(\d+)-", files[0]).group(1))
     return {
-        'max_rank': rank,
+        'max_rank': int(rank),
         'metrics': metrics,
         'min_step': min_step,
         'max_step': max_step,
@@ -183,7 +181,7 @@ def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, 
                     table_batches[table_name] = []  # 清空批处理
 
         # 插入剩余数据
-        with conn: 
+        with conn:
             for table_name, rows in table_batches.items():
                 if rows:
                     placeholders = ', '.join(['?'] * len(rows[0]))
@@ -289,6 +287,7 @@ class MonitorDB:
         return table_name
 
     def update_global_stats(self, max_rank, min_step, max_step):
+        min_step = 0 if min_step is None else min_step
         with self.conn:
             self.conn.execute(
                 "UPDATE global_stats SET stat_value = ? WHERE stat_name = 'max_rank'",
@@ -303,8 +302,9 @@ class MonitorDB:
                 (min_step,)
             )
 
-    def import_data(self, rank_tasks, workers=4):
+    def import_data(self, data_dirs, data_type_list,  workers=4):
         # 在主进程中查询 metric_id_dict 和 target_dict
+        rank_tasks = self._pre_scan(self, data_dirs, data_type_list, workers=1)
         metric_id_dict = self.conn.execute(
             "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
             "FROM monitoring_metrics m "
@@ -332,12 +332,25 @@ class MonitorDB:
             for _ in tqdm(as_completed(futures), total=len(futures), desc="Processing ranks"):
                 pass
 
-    def pre_scan(self, data_dirs, data_type_list, workers=1):
+    def _pre_scan(self, data_dirs, data_type_list, workers=1):
         """Pre-scan all targets, metrics, and statistics"""
         logger.info("Scanning dimensions...")
+        rank_files = defaultdict(list)
+
+        for rank, dir_path in data_dirs.items():
+            files = os.listdir(dir_path)
+            for file in files:
+                match = re.match(CSV_FILE_PATTERN, file)
+                if not match:
+                    continue
+                metric_name, _, _ = match.groups()
+                if metric_name not in data_type_list:
+                    continue
+                rank_files[rank].append(os.path.join(dir_path, file))
+
         with ProcessPoolExecutor(max_workers=workers) as executor:
             futures = {executor.submit(
-                pre_scan_single_rank, files, data_type_list): rank for rank, files in data_dirs.items()}
+                pre_scan_single_rank, rank, files): rank for rank, files in rank_files.items()}
             results = []
             with tqdm(total=len(futures), desc="Pre-scanning ranks") as pbar:
                 for future in as_completed(futures):
@@ -399,8 +412,7 @@ class MonitorDB:
 
         self.conn.commit()
         self.update_global_stats(max_rank, min_step, max_step)
-
-        return
+        return rank_files
 
     def get_metric_id(self, metric_name):
         cursor = self.conn.execute(
@@ -424,10 +436,8 @@ def csv2db(
     check_data_type_list(data_type_list)
     target_output_dirs = get_target_output_dir(
         monitor_path, time_start, time_end)
-    target_output_dirs = [{"rank": rank, "path": path}
-                          for rank, path in target_output_dirs.items()]
     if output_dirpath is None:
-        local_tz = pytz.timezone("Asia/Shanghai") 
+        local_tz = pytz.timezone("Asia/Shanghai")
         cur_time = datetime.datetime.now(local_tz).strftime("%b%d_%H-%M-%S")
         output_dirpath = os.path.join(monitor_path, f"{cur_time}-csv2db")
     create_directory(output_dirpath)
@@ -437,8 +447,7 @@ def csv2db(
         logger.warning(f"existing path {db_path} will be recovered")
     db = MonitorDB(db_path, step_partition)
     try:
-        db.pre_scan(target_output_dirs, data_type_list, workers=process_num)
-        db.import_data(monitor_path, workers=process_num)
+        db.import_data(target_output_dirs, data_type_list, workers=process_num)
     finally:
         db.conn.close()
 
