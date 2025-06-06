@@ -146,8 +146,7 @@ def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, 
                 continue
             metric_id, stats = metric_info
 
-            data = read_csv(file)
-            for _, row in data.iterrows():
+            for _, row in read_csv(file).iterrows():
                 name = row.get(MonitorConst.HEADER_NAME)
                 vpp_stage = int(row['vpp_stage'])
                 micro_step = int(row.get('micro_step', DEFAULT_INT_VALUE))
@@ -302,9 +301,9 @@ class MonitorDB:
                 (min_step,)
             )
 
-    def import_data(self, data_dirs, data_type_list,  workers=4):
+    def import_data(self, data_dirs, data_type_list, workers=4):
         # 在主进程中查询 metric_id_dict 和 target_dict
-        rank_tasks = self._pre_scan(self, data_dirs, data_type_list, workers=1)
+        rank_tasks = self._pre_scan(data_dirs, data_type_list, workers)
         metric_id_dict = self.conn.execute(
             "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
             "FROM monitoring_metrics m "
@@ -319,10 +318,10 @@ class MonitorDB:
         target_dict = {(row[1], row[2], row[3]): row[0] for row in target_dict}
         with ProcessPoolExecutor(max_workers=workers) as executor:
             futures = []
-            for task in rank_tasks:
+            for rank, files in rank_tasks.items():
                 future = executor.submit(
                     process_single_rank,
-                    task,
+                    (rank, files),
                     metric_id_dict,
                     target_dict,
                     self.step_partition_size,
@@ -400,7 +399,6 @@ class MonitorDB:
                 [(metric_id, stat) for stat in ordered_stats]
             )
 
-            # Create all necessary tables during pre-scan
             # 计算需要创建的分区范围
             first_partition = min_step // self.step_partition_size
             last_partition = max_step // self.step_partition_size
