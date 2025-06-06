@@ -120,7 +120,7 @@ def pre_scan_single_rank(rank, files):
 
 def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, db_path):
     rank, files = task
-    BATCH_SIZE = 50000  # 增加批处理大小
+    batch_size = 50000  # 增加批处理大小
     total_inserted = 0  # 跟踪插入行数
 
     # 优化连接配置
@@ -168,7 +168,7 @@ def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, 
                 table_batches[table_name].append(tuple(data))
 
                 # 当表批处理达到阈值时执行插入
-                if len(table_batches[table_name]) >= BATCH_SIZE:
+                if len(table_batches[table_name]) >= batch_size:
                     with conn:  # 显式事务控制
                         placeholders = ', '.join(
                             ['?'] * len(table_batches[table_name][0]))
@@ -208,6 +208,38 @@ class MonitorDB:
         self._init_schema()
         self.available_stats = set()
 
+    def import_data(self, data_dirs, data_type_list, workers=4):
+        # 在主进程中查询 metric_id_dict 和 target_dict
+        rank_tasks = self._pre_scan(data_dirs, data_type_list, workers)
+        metric_id_dict = self.conn.execute(
+            "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
+            "FROM monitoring_metrics m "
+            "LEFT JOIN metric_stats ms ON m.metric_id = ms.metric_id "
+            "GROUP BY m.metric_id"
+        ).fetchall()
+        metric_id_dict = {
+            row[1]: [row[0], get_ordered_stats(row[2].split(','))]
+            for row in metric_id_dict
+        }
+        target_dict = self.conn.execute(
+            "SELECT target_id, target_name, vpp_stage, micro_step FROM monitoring_targets"
+        ).fetchall()
+        target_dict = {(row[1], row[2], row[3]): row[0] for row in target_dict}
+        with ProcessPoolExecutor(max_workers=workers) as executor:
+            futures = []
+            for rank, files in rank_tasks.items():
+                future = executor.submit(
+                    process_single_rank,
+                    (rank, files),
+                    metric_id_dict,
+                    target_dict,
+                    self.step_partition_size,
+                    self.db_path
+                )
+                futures.append(future)
+            for _ in tqdm(as_completed(futures), total=len(futures), desc="Processing ranks"):
+                pass
+
     def _get_connection(self):
         """SQLite性能优化配置"""
         conn = sqlite3.connect(self.db_path, timeout=300)
@@ -241,8 +273,8 @@ class MonitorDB:
         ) WITHOUT ROWID""")
         self.conn.execute("""
         CREATE TABLE IF NOT EXISTS global_stats (
-          stat_name TEXT PRIMARY KEY,
-          stat_value INTEGER NOT NULL
+            stat_name TEXT PRIMARY KEY,
+            stat_value INTEGER NOT NULL
         ) WITHOUT ROWID""")
         self.conn.executemany(
             "INSERT OR IGNORE INTO global_stats VALUES (?, ?)",
@@ -271,8 +303,10 @@ class MonitorDB:
                 rank_files[rank].append(os.path.join(dir_path, file))
 
         with ProcessPoolExecutor(max_workers=workers) as executor:
-            futures = {executor.submit(
-                pre_scan_single_rank, rank, files): rank for rank, files in rank_files.items()}
+            futures = {
+                executor.submit(pre_scan_single_rank, rank, files): rank
+                for rank, files in rank_files.items()
+            }
             results = []
             with tqdm(total=len(futures), desc="Pre-scanning ranks") as pbar:
                 for future in as_completed(futures):
@@ -298,7 +332,7 @@ class MonitorDB:
             max_step = rank_result['max_step'] if max_step < rank_result['max_step'] else max_step
             for metric, stats in rank_result['metric_stats'].items():
                 metric_stats[metric].update(stats)
-            update_with_order_dict(targets, rank_result['targets'])
+            targets = update_with_order_dict(targets, rank_result['targets'])
 
         # Batch insert dimensions
         self.conn.executemany(
@@ -313,7 +347,7 @@ class MonitorDB:
         # Insert metric-stat relationships
         for metric, stats in metric_stats.items():
             # Get metric_id
-            metric_id = self.get_metric_id(metric)
+            metric_id = self._get_metric_id(metric)
             ordered_stats = get_ordered_stats(stats)
 
             # Insert statistics
@@ -332,7 +366,7 @@ class MonitorDB:
                 self._create_metric_table(metric_id, step_start, ordered_stats)
 
         self.conn.commit()
-        self.update_global_stats(max_rank, min_step, max_step)
+        self._update_global_stats(max_rank, min_step, max_step)
         return rank_files
 
     def _create_metric_table(self, metric_id, partition_start_step, stats):
@@ -342,7 +376,7 @@ class MonitorDB:
             partition_start_step,
             partition_start_step + self.step_partition_size - 1
         )
-        if not self.table_exists(table_name):
+        if not self._table_exists(table_name):
             stat_columns = [f"{stat} REAL DEFAULT NULL" for stat in stats]
             create_sql = f"""
             CREATE TABLE IF NOT EXISTS {table_name} (
@@ -359,14 +393,14 @@ class MonitorDB:
             self.conn.commit()
         return table_name
 
-    def table_exists(self, table_name: str) -> bool:
+    def _table_exists(self, table_name: str) -> bool:
         cursor = self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
             (table_name,)
         )
         return cursor.fetchone() is not None
 
-    def update_global_stats(self, max_rank, min_step, max_step):
+    def _update_global_stats(self, max_rank, min_step, max_step):
         min_step = 0 if min_step is None else min_step
         with self.conn:
             self.conn.execute(
@@ -382,37 +416,7 @@ class MonitorDB:
                 (min_step,)
             )
 
-    def import_data(self, data_dirs, data_type_list, workers=4):
-        # 在主进程中查询 metric_id_dict 和 target_dict
-        rank_tasks = self._pre_scan(data_dirs, data_type_list, workers)
-        metric_id_dict = self.conn.execute(
-            "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
-            "FROM monitoring_metrics m "
-            "LEFT JOIN metric_stats ms ON m.metric_id = ms.metric_id "
-            "GROUP BY m.metric_id"
-        ).fetchall()
-        metric_id_dict = {
-            row[1]: [row[0], get_ordered_stats(row[2].split(','))] for row in metric_id_dict}
-        target_dict = self.conn.execute(
-            "SELECT target_id, target_name, vpp_stage, micro_step FROM monitoring_targets"
-        ).fetchall()
-        target_dict = {(row[1], row[2], row[3]): row[0] for row in target_dict}
-        with ProcessPoolExecutor(max_workers=workers) as executor:
-            futures = []
-            for rank, files in rank_tasks.items():
-                future = executor.submit(
-                    process_single_rank,
-                    (rank, files),
-                    metric_id_dict,
-                    target_dict,
-                    self.step_partition_size,
-                    self.db_path
-                )
-                futures.append(future)
-            for _ in tqdm(as_completed(futures), total=len(futures), desc="Processing ranks"):
-                pass
-
-    def get_metric_id(self, metric_name):
+    def _get_metric_id(self, metric_name):
         cursor = self.conn.execute(
             "SELECT metric_id FROM monitoring_metrics WHERE metric_name = ?",
             (metric_name,)
