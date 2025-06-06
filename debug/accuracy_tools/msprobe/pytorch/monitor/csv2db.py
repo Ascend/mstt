@@ -205,7 +205,6 @@ class MonitorDB:
         self.step_partition_size = step_partition_size
         self.conn = self._get_connection()
         self._init_schema()
-        self.available_stats = set()
 
     def import_data(self, data_dirs, data_type_list, workers=4):
         # 在主进程中查询 metric_id_dict 和 target_dict
