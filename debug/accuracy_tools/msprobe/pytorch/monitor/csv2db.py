@@ -203,7 +203,6 @@ class MonitorDB:
     def __init__(self, db_path, step_partition_size):
         self.db_path = db_path
         self.step_partition_size = step_partition_size
-        os.makedirs(os.path.dirname(db_path), exist_ok=True)
         self.conn = self._get_connection()
         self._init_schema()
         self.available_stats = set()
