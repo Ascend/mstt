@@ -254,83 +254,6 @@ class MonitorDB:
     def _get_metric_table_name(self, metric_id, step_start, step_end):
         return f"metric_{metric_id}_step_{step_start}_{step_end}"
 
-    def table_exists(self, table_name: str) -> bool:
-        cursor = self.conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
-            (table_name,)
-        )
-        return cursor.fetchone() is not None
-
-    def _create_metric_table(self, metric_id, partition_start_step, stats):
-        """创建按分区划分的指标表"""
-        table_name = self._get_metric_table_name(
-            metric_id,
-            partition_start_step,
-            partition_start_step + self.step_partition_size - 1
-        )
-        if not self.table_exists(table_name):
-            stat_columns = [f"{stat} REAL DEFAULT NULL" for stat in stats]
-            create_sql = f"""
-            CREATE TABLE IF NOT EXISTS {table_name} (
-                rank INTEGER NOT NULL,
-                step INTEGER NOT NULL CHECK(step BETWEEN {partition_start_step} 
-                    AND {partition_start_step + self.step_partition_size - 1}),
-                target_id INTEGER NOT NULL,
-                {', '.join(stat_columns)},
-                PRIMARY KEY (rank, step, target_id),
-                FOREIGN KEY (target_id) REFERENCES monitoring_targets(target_id)
-            ) WITHOUT ROWID
-            """
-            self.conn.execute(create_sql)
-            self.conn.commit()
-        return table_name
-
-    def update_global_stats(self, max_rank, min_step, max_step):
-        min_step = 0 if min_step is None else min_step
-        with self.conn:
-            self.conn.execute(
-                "UPDATE global_stats SET stat_value = ? WHERE stat_name = 'max_rank'",
-                (max_rank,)
-            )
-            self.conn.execute(
-                "UPDATE global_stats SET stat_value = ? WHERE stat_name = 'max_step'",
-                (max_step,)
-            )
-            self.conn.execute(
-                "UPDATE global_stats SET stat_value = ? WHERE stat_name = 'min_step'",
-                (min_step,)
-            )
-
-    def import_data(self, data_dirs, data_type_list, workers=4):
-        # 在主进程中查询 metric_id_dict 和 target_dict
-        rank_tasks = self._pre_scan(data_dirs, data_type_list, workers)
-        metric_id_dict = self.conn.execute(
-            "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
-            "FROM monitoring_metrics m "
-            "LEFT JOIN metric_stats ms ON m.metric_id = ms.metric_id "
-            "GROUP BY m.metric_id"
-        ).fetchall()
-        metric_id_dict = {
-            row[1]: [row[0], get_ordered_stats(row[2].split(','))] for row in metric_id_dict}
-        target_dict = self.conn.execute(
-            "SELECT target_id, target_name, vpp_stage, micro_step FROM monitoring_targets"
-        ).fetchall()
-        target_dict = {(row[1], row[2], row[3]): row[0] for row in target_dict}
-        with ProcessPoolExecutor(max_workers=workers) as executor:
-            futures = []
-            for rank, files in rank_tasks.items():
-                future = executor.submit(
-                    process_single_rank,
-                    (rank, files),
-                    metric_id_dict,
-                    target_dict,
-                    self.step_partition_size,
-                    self.db_path
-                )
-                futures.append(future)
-            for _ in tqdm(as_completed(futures), total=len(futures), desc="Processing ranks"):
-                pass
-
     def _pre_scan(self, data_dirs, data_type_list, workers=1):
         """Pre-scan all targets, metrics, and statistics"""
         logger.info("Scanning dimensions...")
@@ -411,6 +334,83 @@ class MonitorDB:
         self.conn.commit()
         self.update_global_stats(max_rank, min_step, max_step)
         return rank_files
+
+    def _create_metric_table(self, metric_id, partition_start_step, stats):
+        """创建按分区划分的指标表"""
+        table_name = self._get_metric_table_name(
+            metric_id,
+            partition_start_step,
+            partition_start_step + self.step_partition_size - 1
+        )
+        if not self.table_exists(table_name):
+            stat_columns = [f"{stat} REAL DEFAULT NULL" for stat in stats]
+            create_sql = f"""
+            CREATE TABLE IF NOT EXISTS {table_name} (
+                rank INTEGER NOT NULL,
+                step INTEGER NOT NULL CHECK(step BETWEEN {partition_start_step} 
+                    AND {partition_start_step + self.step_partition_size - 1}),
+                target_id INTEGER NOT NULL,
+                {', '.join(stat_columns)},
+                PRIMARY KEY (rank, step, target_id),
+                FOREIGN KEY (target_id) REFERENCES monitoring_targets(target_id)
+            ) WITHOUT ROWID
+            """
+            self.conn.execute(create_sql)
+            self.conn.commit()
+        return table_name
+
+    def table_exists(self, table_name: str) -> bool:
+        cursor = self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+            (table_name,)
+        )
+        return cursor.fetchone() is not None
+
+    def update_global_stats(self, max_rank, min_step, max_step):
+        min_step = 0 if min_step is None else min_step
+        with self.conn:
+            self.conn.execute(
+                "UPDATE global_stats SET stat_value = ? WHERE stat_name = 'max_rank'",
+                (max_rank,)
+            )
+            self.conn.execute(
+                "UPDATE global_stats SET stat_value = ? WHERE stat_name = 'max_step'",
+                (max_step,)
+            )
+            self.conn.execute(
+                "UPDATE global_stats SET stat_value = ? WHERE stat_name = 'min_step'",
+                (min_step,)
+            )
+
+    def import_data(self, data_dirs, data_type_list, workers=4):
+        # 在主进程中查询 metric_id_dict 和 target_dict
+        rank_tasks = self._pre_scan(data_dirs, data_type_list, workers)
+        metric_id_dict = self.conn.execute(
+            "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
+            "FROM monitoring_metrics m "
+            "LEFT JOIN metric_stats ms ON m.metric_id = ms.metric_id "
+            "GROUP BY m.metric_id"
+        ).fetchall()
+        metric_id_dict = {
+            row[1]: [row[0], get_ordered_stats(row[2].split(','))] for row in metric_id_dict}
+        target_dict = self.conn.execute(
+            "SELECT target_id, target_name, vpp_stage, micro_step FROM monitoring_targets"
+        ).fetchall()
+        target_dict = {(row[1], row[2], row[3]): row[0] for row in target_dict}
+        with ProcessPoolExecutor(max_workers=workers) as executor:
+            futures = []
+            for rank, files in rank_tasks.items():
+                future = executor.submit(
+                    process_single_rank,
+                    (rank, files),
+                    metric_id_dict,
+                    target_dict,
+                    self.step_partition_size,
+                    self.db_path
+                )
+                futures.append(future)
+            for _ in tqdm(as_completed(futures), total=len(futures), desc="Processing ranks"):
+                pass
 
     def get_metric_id(self, metric_name):
         cursor = self.conn.execute(
