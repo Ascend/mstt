@@ -1,10 +1,28 @@
+# Copyright (c) 2025-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
 import pandas as pd
 
+from msprobe.pytorch.common.log import logger
 from msprobe.pytorch.api_accuracy_checker.compare.compare_utils import DETAIL_TEST_ROWS
 from msprobe.core.common.const import CompareConst
-from ..precision_standard.triton_standard_register import absolute_standard_api_list, \
-    binary_standard_api_list, ulp_standard_api_list, thousandth_standard_api_list
-from .const import accumulative_error_eb_threshold, ulp_err_threshold
+from msprobe.pytorch.api_accuracy_checker.triton_adapter.precision_standard.triton_standard_register import \
+    absolute_standard_api_list, binary_standard_api_list, ulp_standard_api_list, thousandth_standard_api_list
+from msprobe.pytorch.api_accuracy_checker.triton_adapter.common.const import accumulative_error_eb_threshold, \
+    ulp_err_threshold
 
 
 def convert_compare_column_to_row(compare_column, api_name):
@@ -42,4 +60,5 @@ def print_check_details(compare_column, api_name):
                   compare_column.eb]
         thresholds = [0, 0, 0, accumulative_error_eb_threshold]
 
-    print(f"Checked by precision standard:{standard}, metrics:{metrics}, values:{values}, thresholds:{thresholds}")
+    logger.info(
+        f"Checked by precision standard:{standard}, metrics:{metrics}, values:{values}, thresholds:{thresholds}")

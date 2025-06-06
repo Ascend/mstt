@@ -1,12 +1,29 @@
+# Copyright (c) 2025-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
 from msprobe.core.common.const import CompareConst
 from msprobe.pytorch.api_accuracy_checker.compare.compare_utils import API_PRECISION_COMPARE_UNSUPPORT_LIST, \
     ApiPrecisionCompareColumn
 from msprobe.pytorch.api_accuracy_checker.compare.api_precision_compare import record_absolute_threshold_result, \
     record_binary_consistency_result, record_thousandth_threshold_result, record_accumulative_error_compare_result
 from msprobe.pytorch.api_accuracy_checker.compare.compare_column import ApiPrecisionOutputColumn
-from .precision_standard.ulp_compare import record_ulp_compare_result
-from .precision_standard.triton_standard_register import TritonStandardRegister
-from .common.compare_input import PrecisionCompareInput
+from msprobe.pytorch.api_accuracy_checker.triton_adapter.precision_standard.ulp_compare import record_ulp_compare_result
+from msprobe.pytorch.api_accuracy_checker.triton_adapter.precision_standard.triton_standard_register import \
+    TritonStandardRegister
+from msprobe.pytorch.api_accuracy_checker.triton_adapter.common.compare_input import PrecisionCompareInput
 
 
 def register_compare_func():

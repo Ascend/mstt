@@ -1,3 +1,19 @@
+# Copyright (c) 2025-2025, Huawei Technologies Co., Ltd.
+# All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
 import torch
 
 from msprobe.pytorch.api_accuracy_checker.precision_standard.absolute_threshold import AbsolutethdCompare
@@ -11,7 +27,8 @@ from msprobe.pytorch.api_accuracy_checker.compare.algorithm import get_abs_bench
 from msprobe.pytorch.api_accuracy_checker.compare.compare_column import CompareColumn
 from msprobe.pytorch.api_accuracy_checker.compare.compare_input import CompareInput
 from msprobe.core.common.const import CompareConst
-from .precision_standard.triton_standard_register import TritonStandardRegister
+from msprobe.pytorch.api_accuracy_checker.triton_adapter.precision_standard.triton_standard_register import \
+    TritonStandardRegister
 
 
 class Comparator:
@@ -48,6 +65,10 @@ class Comparator:
         accumulative_error_compare = AccumulativeErrorCompare(input_data)
         accumulative_error_compare.compare()
 
+    def perform_comparison(self, api_name, input_data):
+        comparison_func = self.registry.get_comparison_function(api_name, None)
+        comparison_func(input_data)
+
     def _register_compare_func(self):
         registry = TritonStandardRegister()
         registry.register(CompareConst.ABSOLUTE_THRESHOLD, self._absolute_standard_compare)
@@ -57,10 +78,6 @@ class Comparator:
         registry.register(CompareConst.BENCHMARK, self._benchmark_compare)
         registry.register(CompareConst.ACCUMULATIVE_ERROR_COMPARE, self._accumulative_error_compare)
         return registry
-
-    def perform_comparison(self, api_name, input_data):
-        comparison_func = self.registry.get_comparison_function(api_name, None)
-        comparison_func(input_data)
 
 
 def precision_compare(api_name, expected, actual, dtype):
