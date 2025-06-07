@@ -38,7 +38,7 @@ def initialize_logger():
     logging.basicConfig(
         level=log_level,
         format="%(message)s",
-        handlers=[RichHandler(show_time=False, show_level=False,show_path=False)]
+        handlers=[RichHandler(show_time=False, show_level=False, show_path=False)]
     )
     _logger = logging.getLogger("rich")
     _logger.setLevel(log_level)

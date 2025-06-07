@@ -16,6 +16,7 @@
 from abc import ABC, abstractmethod
 from acs_msprobe.dataset.base_dataset import Dataset
 
+
 class Analyzer(ABC):
     def __init__(self, dataset: Dataset, *args, **kwargs):
         if not isinstance(dataset, Dataset):
