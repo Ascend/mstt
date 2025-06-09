@@ -131,8 +131,8 @@ class SummaryItem:
             try:
                 if not all([is_all_close(_bench[-1], _candidate[-1], rel_tol, abs_tol)]):
                     return index
-            except IndexError:
-                raise IndexError(f"bench_list: {_bench}, candidate_list: {_candidate}")
+            except IndexError as e:
+                raise IndexError(f"bench_list: {_bench}, candidate_list: {_candidate}") from e
             index += 1
         return -1
 
