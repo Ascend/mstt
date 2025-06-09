@@ -15,9 +15,11 @@
 import re
 
 import torch
+import math
 
 from msprobe.pytorch.common.utils import is_float8_tensor
-from msprobe.pytorch.monitor.features import get_max, get_min, get_zeros, get_nans, get_norm, get_mean
+from msprobe.pytorch.monitor.features import get_max, get_min, get_zeros, get_nans, get_norm, get_mean, cal_entropy, \
+    cal_sr, rms_norm_jacobian, layer_norm_jacobian, cal_kl_divergence, cal_avg_token_similarity_chunk, cal_dist_diff
 from msprobe.pytorch.monitor.utils import get_nan_tensor
 
 
@@ -187,3 +189,105 @@ def get_metrics(ops, tag2tensor, eps, out_dict=None):
             fun_metric = config_metric_registry.get(metric_name)
             out_dict[tag][metric_name] = fun_metric.get_metric(tensor, eps)
     return out_dict
+
+
+def get_sr_metric(tag2tensor, eps, out_dict=None):
+    if out_dict is None:
+        out_dict = {}
+    for tag, tensor in tag2tensor.items():
+        if "sr" not in tag:
+            continue
+        if tag not in out_dict:
+            out_dict[tag] = {}
+        sr, eig = cal_sr(tensor)
+        #
+        out_dict[tag]['sr'] = sr
+        out_dict[tag]['kernel_norm'] = eig
+        #
+
+
+def get_entropy_metric(tag2tensor, eps, out_dict=None):
+    if out_dict is None:
+        out_dict = {}
+    for tag, tensor in tag2tensor.items():
+        if tag not in out_dict:
+            out_dict[tag] = {}
+        entropy, softmax_max = cal_entropy(tensor)
+        out_dict[tag]['entropy'] = entropy
+        out_dict[tag]['softmax_max'] = softmax_max
+
+
+def get_divergence_prob(features):
+    prob = 1 / (1 + math.exp(
+        -(29.933 + 1.683 * features['entropy'].item() - 1.345 * features["dense1_sr"].item() - 1.479 *
+          features["dense2_sr"].item()
+          )))
+    return prob
+
+
+def get_avg_token_similarity_metric(tag2tensor, eps, out_dict=None):
+    if out_dict is None:
+        out_dict = {}
+    for tag, tensor in tag2tensor.items():
+        if "avg" not in tag:
+            continue
+        if tag not in out_dict:
+            out_dict[tag] = {}
+
+        if tensor.dim() == 2:
+            cal_tensor = tensor
+        elif tensor.dim() == 3:
+            cal_tensor = tensor[:1024, 0, :tensor.shape[-1] // 4]
+        avg_token_similarity = cal_avg_token_similarity_chunk(cal_tensor)
+        out_dict[tag]['avg_token_similarity'] = avg_token_similarity
+
+
+def get_norm_stability_metric(tag2tensor, eps=1e-8, out_dict=None):
+    if out_dict is None:
+        out_dict = {}
+    for tag, tensor in tag2tensor.items():
+        if tag not in out_dict:
+            out_dict[tag] = {}
+        input, weight = tensor
+        if input.dim() == 2:
+            cal_tensor = input[:, :].mean(dim=0, keepdim=True)
+        elif input.dim() == 3:
+            cal_tensor = input[:, 0, :].mean(dim=0, keepdim=True)
+        std_x, jacobian = rms_norm_jacobian(cal_tensor, weight, eps)
+
+        out_dict[tag]['std_x'] = std_x
+        out_dict[tag]['jacobian'] = torch.log(jacobian)
+
+
+def get_kl_divergence_metric(tag2tensor, eps, out_dict=None):
+    if out_dict is None:
+        out_dict = {}
+
+    for tag, tensor in tag2tensor.items():
+        if "kl_divergence" not in tag:
+            continue
+        if tag not in out_dict:
+            out_dict[tag] = {}
+
+        input, output = tensor
+        kl_divergence = cal_kl_divergence(input[:1024, 0, :input.shape[-1] // 4],
+                                          output[:1024, 0, :output.shape[-1] // 4])
+        out_dict[tag]['kl_divergence'] = kl_divergence
+
+
+def get_dict_diff_metric(tag2tensor, eps, out_dict=None):
+    if out_dict is None:
+        out_dict = {}
+
+    for tag, tensor in tag2tensor.items():
+        if "dict" not in tag:
+            continue
+        if tag not in out_dict:
+            out_dict[tag] = {}
+
+        input, output = tensor
+        wasserstein_1, mean_diff, std_diff = cal_dist_diff(input[:1024, 0, :input.shape[-1] // 4],
+                                                           output[:1024, 0, :output.shape[-1] // 4])
+        out_dict[tag]['wasserstein_1'] = wasserstein_1
+        out_dict[tag]['mean_diff'] = mean_diff
+        out_dict[tag]['std_diff'] = mean_diff
