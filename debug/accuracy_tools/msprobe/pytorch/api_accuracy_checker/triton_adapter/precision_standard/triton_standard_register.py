@@ -20,7 +20,6 @@ from msprobe.core.common.file_utils import load_yaml
 from msprobe.core.common.const import CompareConst
 from msprobe.pytorch.api_accuracy_checker.precision_standard.standard_register import StandardRegistry
 
-
 cur_dir = os.path.dirname(os.path.realpath(__file__))
 standard_yaml_path = os.path.join(cur_dir, 'triton_op_precision_standard.yaml')
 apis = load_yaml(standard_yaml_path)

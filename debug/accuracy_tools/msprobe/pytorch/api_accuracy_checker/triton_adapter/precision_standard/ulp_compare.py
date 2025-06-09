@@ -23,9 +23,7 @@ from msprobe.pytorch.api_accuracy_checker.precision_standard.base_standard impor
 from msprobe.pytorch.api_accuracy_checker.compare.compare_utils import ApiPrecisionCompareColumn, convert_str_to_float
 from msprobe.core.common.const import Const, CompareConst
 
-from msprobe.pytorch.api_accuracy_checker.triton_adapter.common.const import ULP_ERR_MSG
-
-
+ULP_ERR_MSG = "ERROR: ULP误差不满足标准\n"
 UlpInfNanConsistency = namedtuple('UlpInfNanConsistency',
                                   ['mean_ulp_err_inf_nan_consistency',
                                    'ulp_err_proportion_ratio_inf_nan_consistency'])
@@ -33,7 +31,6 @@ UlpInfNanConsistency = namedtuple('UlpInfNanConsistency',
 
 class UlpPrecisionCompare(BasePrecisionCompare):
     def __init__(self, input_data):
-        # input_data.row_gpu = None  # 由于复用了msprobe中的BasePrecisionCompare，需要补上row_gpu属性，无作用
         super().__init__(input_data)
         self.compare_algorithm = CompareConst.ULP_COMPARE_ALGORITHM_NAME
 

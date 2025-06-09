@@ -22,8 +22,23 @@ from msprobe.core.common.const import CompareConst
 
 from msprobe.pytorch.api_accuracy_checker.triton_adapter.precision_standard.triton_standard_register import \
     absolute_standard_api_list, binary_standard_api_list, ulp_standard_api_list, thousandth_standard_api_list
-from msprobe.pytorch.api_accuracy_checker.triton_adapter.common.const import accumulative_error_eb_threshold, \
-    ulp_err_threshold
+
+accumulative_error_eb_threshold = {
+    'torch.float16': 2 ** -20,
+    'torch.bfloat16': 2 ** -7,
+    'torch.float32': 2 ** -14,
+    'default': 2 ** -14
+}
+
+ulp_err_threshold = {
+    'torch.float32': {
+        'mean_ulp_error': 64,
+        'ulp_err_proportion': 0.05
+    },
+    'torch.float16': {
+        'ulp_err_proportion': 0.001
+    }
+}
 
 
 def convert_compare_column_to_row(compare_column, api_name):
