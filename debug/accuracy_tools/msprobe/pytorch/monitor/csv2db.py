@@ -54,6 +54,12 @@ def check_process_num(process_num):
             f"The maximum supported process_num is {MAX_PROCESS_NUM}, current value: {process_num}.")
 
 
+def check_step_partition(step_partition):
+    if not is_int(step_partition) or step_partition <= 0:
+        raise ValueError(
+            f"step_partition is not a positive integer")
+
+
 def check_data_type_list(data_type_list):
     if data_type_list is None:
         logger.info(
@@ -273,7 +279,8 @@ class MonitorDB:
             target_id INTEGER PRIMARY KEY AUTOINCREMENT,
             target_name TEXT NOT NULL,
             vpp_stage INTEGER NOT NULL,
-            micro_step INTEGER NOT NULL DEFAULT 0
+            micro_step INTEGER NOT NULL DEFAULT 0,
+            UNIQUE(target_name, vpp_stage, micro_step) 
         )""")
         self.conn.execute("""
         CREATE TABLE IF NOT EXISTS monitoring_metrics (
@@ -451,6 +458,7 @@ class CSV2DBConfig:
 
 def csv2db(config: CSV2DBConfig):
     check_process_num(config.process_num)
+    check_step_partition(config.step_partition)
     check_data_type_list(config.data_type_list)
 
     target_output_dirs = get_target_output_dir(
