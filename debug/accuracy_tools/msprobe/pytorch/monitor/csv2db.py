@@ -19,6 +19,8 @@ import sqlite3
 from collections import OrderedDict, defaultdict
 from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass
+from typing import List, Optional
 
 import pytz
 from msprobe.core.common.const import MonitorConst
@@ -40,12 +42,13 @@ all_data_type_list = [
 DEFAULT_INT_VALUE = 0
 MAX_PROCESS_NUM = 128
 CSV_FILE_PATTERN = r"(\w+)_(\d+)-(\d+)\.csv"
+BATCH_SIZE = 50000
 
 
 def check_process_num(process_num):
     if not is_int(process_num) or process_num <= 0:
         raise ValueError(
-            f"process_num({process_num}) is not a positive integer")
+            f"process_num is not a positive integer")
     if process_num > MAX_PROCESS_NUM:
         raise ValueError(
             f"The maximum supported process_num is {MAX_PROCESS_NUM}, current value: {process_num}.")
@@ -120,7 +123,6 @@ def pre_scan_single_rank(rank, files):
 
 def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, db_path):
     rank, files = task
-    batch_size = 50000  # 增加批处理大小
     total_inserted = 0  # 跟踪插入行数
 
     # 优化连接配置
@@ -168,7 +170,7 @@ def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, 
                 table_batches[table_name].append(tuple(data))
 
                 # 当表批处理达到阈值时执行插入
-                if len(table_batches[table_name]) >= batch_size:
+                if len(table_batches[table_name]) >= BATCH_SIZE:
                     with conn:  # 显式事务控制
                         placeholders = ', '.join(
                             ['?'] * len(table_batches[table_name][0]))
@@ -209,20 +211,32 @@ class MonitorDB:
     def import_data(self, data_dirs, data_type_list, workers=4):
         # 在主进程中查询 metric_id_dict 和 target_dict
         rank_tasks = self._pre_scan(data_dirs, data_type_list, workers)
-        metric_id_dict = self.conn.execute(
-            "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
-            "FROM monitoring_metrics m "
-            "LEFT JOIN metric_stats ms ON m.metric_id = ms.metric_id "
-            "GROUP BY m.metric_id"
-        ).fetchall()
+        # 获得扫描的Metric信息
+        try:
+            metric_id_dict = self.conn.execute(
+                "SELECT m.metric_id, m.metric_name, GROUP_CONCAT(ms.stat_name) "
+                "FROM monitoring_metrics m "
+                "LEFT JOIN metric_stats ms ON m.metric_id = ms.metric_id "
+                "GROUP BY m.metric_id"
+            ).fetchall()
+        except sqlite3.OperationalError as e:
+            logger.error(f"Failed to execute metric_id_dict query: {str(e)}")
+            return
+
         metric_id_dict = {
             row[1]: [row[0], get_ordered_stats(row[2].split(','))]
             for row in metric_id_dict
         }
-        target_dict = self.conn.execute(
-            "SELECT target_id, target_name, vpp_stage, micro_step FROM monitoring_targets"
-        ).fetchall()
+        try:
+            target_dict = self.conn.execute(
+                "SELECT target_id, target_name, vpp_stage, micro_step FROM monitoring_targets"
+            ).fetchall()
+        except sqlite3.OperationalError as e:
+            logger.error(f"Failed to execute target_dict query: {str(e)}")
+            return
+
         target_dict = {(row[1], row[2], row[3]): row[0] for row in target_dict}
+
         with ProcessPoolExecutor(max_workers=workers) as executor:
             futures = []
             for rank, files in rank_tasks.items():
@@ -280,9 +294,6 @@ class MonitorDB:
              ('step_partition_size', self.step_partition_size)]
         )
         self.conn.commit()
-
-    def _get_metric_table_name(self, metric_id, step_start, step_end):
-        return f"metric_{metric_id}_step_{step_start}_{step_end}"
 
     def _pre_scan(self, data_dirs, data_type_list, workers=1):
         """Pre-scan all targets, metrics, and statistics"""
@@ -422,34 +433,49 @@ class MonitorDB:
         result = cursor.fetchone()
         return result[0] if result else None
 
+    @staticmethod
+    def _get_metric_table_name(metric_id, step_start, step_end):
+        return f"metric_{metric_id}_step_{step_start}_{step_end}"
 
-def csv2db(
-        monitor_path,
-        time_start=None,
-        time_end=None,
-        process_num=1,
-        data_type_list=None,
-        output_dirpath=None,
-        step_partition=500
-):
-    check_process_num(process_num)
-    check_data_type_list(data_type_list)
+
+@dataclass
+class CSV2DBConfig:
+    monitor_path: str
+    time_start: Optional[str] = None
+    time_end: Optional[str] = None
+    process_num: int = 1
+    data_type_list: Optional[List[str]] = None
+    output_dirpath: Optional[str] = None
+    step_partition: int = 500
+
+
+def csv2db(config: CSV2DBConfig):
+    check_process_num(config.process_num)
+    check_data_type_list(config.data_type_list)
+
     target_output_dirs = get_target_output_dir(
-        monitor_path, time_start, time_end)
-    if output_dirpath is None:
+        config.monitor_path, config.time_start, config.time_end)
+
+    if config.output_dirpath is None:
         local_tz = pytz.timezone("Asia/Shanghai")
         cur_time = datetime.datetime.now(local_tz).strftime("%b%d_%H-%M-%S")
-        output_dirpath = os.path.join(monitor_path, f"{cur_time}-csv2db")
-    create_directory(output_dirpath)
-    db_path = os.path.join(output_dirpath, "monitor_metrics.db")
+        config.output_dirpath = os.path.join(
+            config.monitor_path, f"{cur_time}-csv2db")
+
+    create_directory(config.output_dirpath)
+    db_path = os.path.join(config.output_dirpath, "monitor_metrics.db")
+
     if os.path.exists(db_path):
         remove_path(db_path)
-        logger.warning(f"existing path {db_path} will be recovered")
-    db = MonitorDB(db_path, step_partition)
+        logger.warning(f"Existing path {db_path} will be recovered")
+
+    db = MonitorDB(db_path, config.step_partition)
     try:
-        db.import_data(target_output_dirs, data_type_list, workers=process_num)
+        db.import_data(target_output_dirs,
+                       config.data_type_list,
+                       workers=config.process_num)
     finally:
         db.conn.close()
 
-    recursive_chmod(output_dirpath)
-    logger.info(f"output has been saved to: {output_dirpath}")
+    recursive_chmod(config.output_dirpath)
+    logger.info(f"Output has been saved to: {config.output_dirpath}")
