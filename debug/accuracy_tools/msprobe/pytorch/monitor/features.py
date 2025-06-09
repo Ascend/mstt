@@ -37,6 +37,7 @@ def get_mean(x: torch.tensor):
 def get_mean(x: torch.tensor):
     return torch.mean(x)
 
+
 @torch.no_grad()
 def get_norm(x: torch.tensor):
     return torch.norm(x.to(torch.float64), p=2)
@@ -45,6 +46,7 @@ def get_norm(x: torch.tensor):
 @torch.no_grad()
 def get_max(x: torch.tensor):
     return torch.max(x)
+
 
 @torch.no_grad()
 def get_zeros(x: torch.tensor, eps: float):
@@ -109,3 +111,159 @@ def cal_histc(tensor_cal, bins_total, min_val, max_val):
 @torch.no_grad()
 def get_nans(t):
     return torch.isnan(t).sum()
+
+
+@torch.no_grad()
+def max_eigenvalue(input_tensor: torch.Tensor, num_iterations=3):
+    input_tensor = input_tensor.float()
+    in_features = input_tensor.shape[1]
+    u_tensor = torch.randn(in_features).to(input_tensor.device)
+    u_tensor = u_tensor / u_tensor.norm()
+    input_seq = torch.matmul(input_tensor.T, input_tensor)
+    for _ in range(num_iterations):
+        v_tensor = torch.matmul(input_seq, u_tensor)
+        spectral_norm = torch.matmul(v_tensor.T, u_tensor)
+        u_tensor = v_tensor / v_tensor.norm()
+    return spectral_norm.sqrt()
+
+
+@torch.no_grad()
+def cal_entropy(qk_tensor, mask=None):
+    if mask is None:
+        mask = torch.tril(torch.ones(qk_tensor.shape[1], qk_tensor.shape[1])).to(
+            qk_tensor.device)
+    qk_tensor = qk_tensor - torch.amax(qk_tensor, dim=1, keepdim=True)
+    qk_tensor = qk_tensor.masked_fill(mask == 0, float('-inf'))
+    softmax_qkt = torch.nn.functional.softmax(qk_tensor.float(), dim=1)
+    softmax_max = torch.mean(torch.amax(softmax_qkt, dim=1))
+    entropy = torch.mean(-torch.nansum(softmax_max *
+                         torch.log(softmax_qkt), dim=1))
+    return entropy, softmax_max
+
+
+@torch.no_grad()
+def cal_qkt(q_h, k_h, order="s,b,h,d"):
+    # q_h shape is [s, b, h, d]
+    if order == "s,b,h,d":
+        qkt = torch.matmul(
+            q_h[:, 0, 0, :], k_h[:, 0, 0, :].t()) / q_h.shape[-1] ** 0.5
+    elif order == "b,s,h,d":
+        qkt = torch.matmul(
+            q_h[0, :, 0, :], k_h[0, :, 0, :].t()) / q_h.shape[-1] ** 0.5
+    else:
+        raise NotImplementedError
+    return qkt
+
+
+@torch.no_grad()
+def cal_sr(weight: torch.Tensor):
+    eig = max_eigenvalue(weight)
+    f_norm = torch.norm(weight, p="fro")
+    return f_norm / eig, eig
+
+
+@torch.no_grad()
+def cal_svd_entropy(weight: torch.Tensor, k=50):
+    if isinstance(weight, torch.Tensor):
+        _, s, _ = torch.svd_lowrank(weight.float(), q=k)
+        p = s / torch.sum(s)
+        entropy = -torch.sum(p*torch.log2(p))
+    else:
+        raise ValueError("Not tensor (Weight) is not implemented")
+    return entropy
+
+
+@torch.no_grad()
+def cal_avg_token_similarity(input_sequence: torch.Tensor):
+    cos_sim_matrix = torch.nn.functional.cosine_similarity(
+        input_sequence.unsqueeze(0), input_sequence.unsqueeze(1), dim=-1)
+    abs_cos_sim_matrix = torch.abs(cos_sim_matrix)
+    avg_abs_cos_sim = abs_cos_sim_matrix.mean()
+    return avg_abs_cos_sim
+
+
+@torch.no_grad()
+def layer_norm_jacobian(input, weight, eps=0.):
+    """
+    :param input: input tensor to layer-norm operator, and should be as shape [1, D].
+    :param weight: 1-d weight tensor.
+    :param eps: default is 1e-5
+    """
+    x = input.clone().detach().to(dtype=torch.float32)
+    std_x = torch.std(x)
+    D = x.shape[-1]
+    I = torch.eye(D).cuda()
+    jacobian = (1 / (std_x + eps)) * \
+        (I - (torch.mm(x.T, x) / (std_x * std_x * D + eps)))
+    return std_x, max_eigenvalue(weight * jacobian)
+
+
+@torch.no_grad()
+def cal_avg_token_similarity_chunk(input_sequence: torch.Tensor, chunk_size=256):
+    device = input_sequence.device
+    N, D = input_sequence.shape
+
+    epsilon = 1e-10
+    norms = torch.norm(input_sequence, dim=1, keepdim=True)
+    normalized = input_sequence / (norms + epsilon)
+
+    sum_abs = 0.0
+    count = 0
+
+    for start_i in range(0, N, chunk_size):
+        end_i = min(start_i + chunk_size, N)
+
+        subA = normalized[start_i:end_i, :]
+        sub_sim = subA.mm(normalized.t())
+
+        sum_abs += torch.sum(torch.abs(sub_sim)).item()
+        count += sub_sim.numel()
+    avg_abs_cos_sim = sum_abs / count
+
+    return torch.tensor(avg_abs_cos_sim, device=device)
+
+
+@torch.no_grad()
+def cal_kl_divergence(input, output):
+    device = input.device
+    data1 = input.flatten().to(dtype=torch.float32, device=device)
+    data2 = output.flatten().to(dtype=torch.float32, device=device)
+
+    min_val = torch.min(torch.min(data1), torch.min(data2))
+    max_val = torch.max(torch.max(data1), torch.max(data2))
+
+    bins = 100
+    epsilon = 1e-10
+    bin_edges = torch.linspace(min_val, max_val, steps=bins+1, device=device)
+    bin_width = bin_edges[-1] - bin_edges[0]
+
+    def compute_hist(data):
+        idx = ((data - bin_edges[0]) / bin_width) .floor().long()
+        idx = torch.clamp(idx, 0, bins-1)
+        hist = torch.bincount(idx, minlength=bins).float()
+        return hist / (hist.sum() + epsilon)
+
+    hist1 = compute_hist(data1)
+    hist2 = compute_hist(data2)
+
+    kl_div = torch.sum(
+        hist1 * torch.log((hist1 + epsilon)) / (hist2 + epsilon))
+    return kl_div
+
+
+@torch.no_grad()
+def cal_dist_diff(input, output):
+    device = input.device
+    x = input.flatten().to(dtype=torch.float32, device=device)
+    y = output.flatten().to(dtype=torch.float32, device=device)
+
+    epsilon = 1e-10
+
+    mean_diff = torch.abs(x.mean() - y.mean())
+    std_diff = torch.abs(x.std(unbiased=False) - y.std(unbiased=False))
+
+    N = min(x.numel(), y.numel())
+    x_sorted = torch.sort(x[:N])[0]
+    y_sorted = torch.sort(y[:N])[0]
+    wasserstein_1 = torch.mean(torch.abs(x_sorted - y_sorted))
+    return wasserstein_1, mean_diff, std_diff
