@@ -99,7 +99,7 @@ def is_all_close(bench, candidate, rel_tol=1e-5, abs_tol=1e-5):
             return _banch == _candidate
 
         if _banch is None and _candidate is None:
-            return True
+            continue
         if _banch is None or _candidate is None:
             return False
 

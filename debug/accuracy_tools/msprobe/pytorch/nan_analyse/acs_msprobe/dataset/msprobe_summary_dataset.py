@@ -46,13 +46,12 @@ class ProcessGroupMonitor:
 
 
 class SummaryDumpDataset(Dataset):
-    DTYPE_CLASS_INT, DTYPE_CLASS_FLOAT = "<class 'int'>", "<class 'float'>"
 
     def __init__(self, input_path, framework):
         super().__init__(input_path)
         self.framework: str = framework
         # 区分PyTorch和MindSpore的ProcessGroup字段名称
-        self.process_group = constant.VALID_TORCH_GROUP if framework == "pytorch" else None
+        self.process_group = constant.VALID_TORCH_GROUP if framework == constant.PYTORCH else None
         self.process_group_monitor = ProcessGroupMonitor(self.process_group)
         self.parse_all_ranks()
 
@@ -97,8 +96,8 @@ class SummaryDumpDataset(Dataset):
             if dtype in ["float", "int"]:
                 # item类型
                 value = meta_info.get("value")
-                dtype = self.DTYPE_CLASS_INT if dtype == "int" \
-                    else self.DTYPE_CLASS_FLOAT
+                dtype = constant.DTYPE_CLASS_INT if dtype == "int" \
+                    else constant.DTYPE_CLASS_FLOAT
                 shape = '[]'
                 api_meta_info = [dtype, shape]
                 api_static_info = [value, value, value, value]

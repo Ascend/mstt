@@ -71,14 +71,14 @@ class SummaryItem:
                  group=None,
                  rank: int = -1,
                  stack_info: str = None,
-                 input: List = None,
+                 input_list: List = None,
                  output: List = None):
         self.api_name = api_name
         self.line = line
         self.group = group
         self.rank = rank
         self.stack_info = stack_info
-        self.input = input if input is not None else []
+        self.input = input_list if input_list is not None else []
         self.output = output if output is not None else []
 
     def is_empty(self):
@@ -128,8 +128,11 @@ class SummaryItem:
                 _bench = _bench[0]
             if isinstance(_candidate, list) and len(_candidate) > 0 and isinstance(_candidate[0], tuple):
                 _candidate = _candidate[0]
-            if not all([is_all_close(_bench[-1], _candidate[-1], rel_tol, abs_tol)]):
-                return index
+            try:
+                if not all([is_all_close(_bench[-1], _candidate[-1], rel_tol, abs_tol)]):
+                    return index
+            except IndexError:
+                raise IndexError(f"bench_list: {_bench}, candidate_list: {_candidate}")
             index += 1
         return -1
 

@@ -47,6 +47,10 @@ DELIMITER = "."
 CMP_REL_TOL = 0.5
 CMP_ABS_TOL = 0.1
 
+DTYPE_CLASS_INT = "<class 'int'>"
+DTYPE_CLASS_FLOAT = "<class 'float'>"
+PYTORCH = "pytorch"
+
 
 class DISTRIBUTEDENUM(enum.Enum):
     ALL_TO_ALL = "all_to_all_single"
