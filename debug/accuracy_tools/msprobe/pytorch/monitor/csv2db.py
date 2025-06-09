@@ -208,6 +208,10 @@ class MonitorDB:
         self.conn = self._get_connection()
         self._init_schema()
 
+    @staticmethod
+    def _get_metric_table_name(metric_id, step_start, step_end):
+        return f"metric_{metric_id}_step_{step_start}_{step_end}"
+
     def import_data(self, data_dirs, data_type_list, workers=4):
         # 在主进程中查询 metric_id_dict 和 target_dict
         rank_tasks = self._pre_scan(data_dirs, data_type_list, workers)
@@ -432,10 +436,6 @@ class MonitorDB:
         )
         result = cursor.fetchone()
         return result[0] if result else None
-
-    @staticmethod
-    def _get_metric_table_name(metric_id, step_start, step_end):
-        return f"metric_{metric_id}_step_{step_start}_{step_end}"
 
 
 @dataclass
