@@ -23,6 +23,8 @@ from msprobe.pytorch.api_accuracy_checker.precision_standard.base_standard impor
 from msprobe.pytorch.api_accuracy_checker.compare.compare_utils import ApiPrecisionCompareColumn, convert_str_to_float
 from msprobe.core.common.const import Const, CompareConst
 
+from msprobe.pytorch.api_accuracy_checker.triton_adapter.common.const import ULP_ERR_MSG
+
 
 UlpInfNanConsistency = namedtuple('UlpInfNanConsistency',
                                   ['mean_ulp_err_inf_nan_consistency',
@@ -31,27 +33,25 @@ UlpInfNanConsistency = namedtuple('UlpInfNanConsistency',
 
 class UlpPrecisionCompare(BasePrecisionCompare):
     def __init__(self, input_data):
-        input_data.row_gpu = None  # 由于服用了msprobe中的BasePrecisionCompare，需要补上row_gpu属性，无作用
+        # input_data.row_gpu = None  # 由于复用了msprobe中的BasePrecisionCompare，需要补上row_gpu属性，无作用
         super().__init__(input_data)
         self.compare_algorithm = CompareConst.ULP_COMPARE_ALGORITHM_NAME
 
     @staticmethod
     def _get_fp32_ulp_err_status(mean_ulp_err, ulp_err_proportion):
-        mean_ulp_err_threshold, ulp_err_proportion_threshold = StandardConfig.get_ulp_threshold(torch.float32)
+        mean_ulp_err_threshold, ulp_err_proportion_threshold, _ = StandardConfig.get_ulp_threshold(torch.float32)
         if mean_ulp_err < mean_ulp_err_threshold:
             return CompareConst.PASS, ""
         elif ulp_err_proportion < ulp_err_proportion_threshold:
             return CompareConst.PASS, ""
-        compare_message = "ERROR: ULP误差不满足标准\n"
-        return CompareConst.ERROR, compare_message
+        return CompareConst.ERROR, ULP_ERR_MSG
 
     @staticmethod
     def _get_fp16_ulp_err_status(ulp_err_proportion):
         _, ulp_err_proportion_threshold, _ = StandardConfig.get_ulp_threshold(torch.float16)
         if ulp_err_proportion < ulp_err_proportion_threshold:
             return CompareConst.PASS, ""
-        compare_message = "ERROR: ULP误差不满足标准\n"
-        return CompareConst.ERROR, compare_message
+        return CompareConst.ERROR, ULP_ERR_MSG
 
     def _compute_mean_ulp_err(self):
         column_name = ApiPrecisionCompareColumn.MEAN_ULP_ERR
@@ -69,8 +69,7 @@ class UlpPrecisionCompare(BasePrecisionCompare):
 
         if not ulp_inf_nan_consistency:
             compare_result = CompareConst.ERROR
-            metrics[CompareConst.COMPARE_MESSAGE] = metrics.get(CompareConst.COMPARE_MESSAGE, "") + \
-                "ERROR: ULP误差不满足标准\n"
+            metrics[CompareConst.COMPARE_MESSAGE] = metrics.get(CompareConst.COMPARE_MESSAGE, "") + ULP_ERR_MSG
             metrics.update({CompareConst.COMPARE_RESULT: compare_result})
             return metrics
         

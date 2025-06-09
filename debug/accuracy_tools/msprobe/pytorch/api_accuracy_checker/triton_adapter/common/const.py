@@ -14,6 +14,8 @@
 # limitations under the License.
 
 
+ULP_ERR_MSG = "ERROR: ULP误差不满足标准\n"
+
 accumulative_error_eb_threshold = {
     'torch.float16': 2 ** -20,
     'torch.bfloat16': 2 ** -7,

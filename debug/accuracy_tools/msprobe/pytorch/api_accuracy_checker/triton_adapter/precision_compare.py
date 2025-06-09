@@ -27,6 +27,7 @@ from msprobe.pytorch.api_accuracy_checker.compare.algorithm import get_abs_bench
 from msprobe.pytorch.api_accuracy_checker.compare.compare_column import CompareColumn
 from msprobe.pytorch.api_accuracy_checker.compare.compare_input import CompareInput
 from msprobe.core.common.const import CompareConst
+
 from msprobe.pytorch.api_accuracy_checker.triton_adapter.precision_standard.triton_standard_register import \
     TritonStandardRegister
 

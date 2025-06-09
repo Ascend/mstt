@@ -17,5 +17,6 @@
 class PrecisionCompareInput:
     def __init__(self, compare_row, dtype, compare_column):
         self.row_npu = compare_row
+        self.row_gpu = None  # 由于复用了msprobe中的BasePrecisionCompare，需要补上row_gpu属性，无作用
         self.dtype = dtype
         self.compare_column = compare_column
