@@ -9,7 +9,7 @@ from msprobe.pytorch.monitor.features import (
     cal_histc,
     cal_kl_divergence,
     cal_qkt,
-    cal_sr,
+    cal_stable_rank,
     cal_svd_entropy,
     eff_rank,
     get_max,
@@ -165,11 +165,11 @@ class TestMathFunctions(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             cal_qkt(q, k, order="invalid_order")
 
-    def test_cal_sr(self):
+    def test_cal_stable_rank(self):
         """测试谱半径计算"""
         # 创建已知谱半径的矩阵
         A = torch.diag(torch.tensor([3.0, 2.0, 1.0]))
-        sr, eig = cal_sr(A)
+        sr, eig = cal_stable_rank(A)
 
         # 验证Frobenius范数
         fro_norm = torch.norm(A, p='fro')
@@ -177,7 +177,7 @@ class TestMathFunctions(unittest.TestCase):
 
         # 测试正交矩阵
         ortho = torch.eye(5)
-        sr, eig = cal_sr(ortho)
+        sr, eig = cal_stable_rank(ortho)
         self.assertAlmostEqual(sr, torch.tensor(2.23/1), delta=.5)  # F范数应为2.23
         self.assertAlmostEqual(eig, torch.tensor(1.0), delta=.1)  # 特征值应为1
 
