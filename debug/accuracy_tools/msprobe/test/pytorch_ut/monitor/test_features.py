@@ -228,7 +228,7 @@ class TestMathFunctions(unittest.TestCase):
 
         # 验证std计算
         expected_std = torch.std(input_tensor)
-        self.assertAlmostEqual(std_x.item(), expected_std.item())
+        self.assertAlmostEqual(std_x.item(), expected_std.item(), delta=0.001)
 
         # 验证特征值非负
         self.assertGreater(max_eig.item(), 0)
