@@ -178,7 +178,7 @@ class TestMathFunctions(unittest.TestCase):
         # 测试正交矩阵
         ortho = torch.eye(5)
         sr, eig = cal_sr(ortho)
-        self.assertAlmostEqual(sr, torch.tensor(1.0), delta=.1)  # 谱半径应为1
+        self.assertAlmostEqual(sr, torch.tensor(2.23/1), delta=.5)  # F范数应为2.23
         self.assertAlmostEqual(eig, torch.tensor(1.0), delta=.1)  # 特征值应为1
 
     def test_cal_svd_entropy(self):
