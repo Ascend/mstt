@@ -625,8 +625,6 @@ class TrainerMon:
                 self.summary_writer.write_metrics(["entropy", "softmax_max"], context.attention_feature, step,
                                                   "attention_hook", use_micro_step=True)
                 context.attention_feature.clear()
-                # for opt2tensor in context.feature.values():
-                # awdasd
             if len(context.linear_feature) != 0:
                 self.summary_writer.write_metrics(
                     ["sr", "kernel_norm"], context.linear_feature, step, "linear_hook", use_micro_step=True)
@@ -639,9 +637,6 @@ class TrainerMon:
                 self.summary_writer.write_metrics(
                     ["std_x", "jacobian"], context.norm_feature, step, "norm_hook", use_micro_step=True)
                 context.norm_feature.clear()
-            ##
-            ##
-            ##
 
     def write_param_tb(self, opt_context):
         if not self.param_distribution:
@@ -1005,10 +1000,6 @@ class TrainerMon:
             logger.info(msg)
 
     def _save_module_struct(self):
-        # fix: 获取一个pp组打印模型structure
-        # save_module_struct = (not dist.is_initialized()
-        #                     or (self.module_rank_list and dist.get_rank() == min(self.module_rank_list))
-        #                      or (not self.module_rank_list and dist.get_rank() == 0))
         pp_group = mpu.get_pipeline_model_parallel_group()
         pp_group_list = torch.distributed.get_process_group_ranks(pp_group)
 
