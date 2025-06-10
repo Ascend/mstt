@@ -123,7 +123,12 @@ def max_eigenvalue(input_tensor: torch.Tensor, num_iterations=3):
     for _ in range(num_iterations):
         v_tensor = torch.matmul(input_seq, u_tensor)
         spectral_norm = torch.matmul(v_tensor.T, u_tensor)
-        u_tensor = v_tensor / v_tensor.norm()
+        v_norm = v_tensor.norm()
+        if v_norm > 0:
+            u_tensor = v_tensor / v_tensor.norm()
+        else:
+            spectral_norm = torch.tensor(0)
+            break
     return spectral_norm.sqrt()
 
 
@@ -164,10 +169,11 @@ def cal_sr(weight: torch.Tensor):
 
 @torch.no_grad()
 def cal_svd_entropy(weight: torch.Tensor, k=50):
+    epsilon = 1e-10
     if isinstance(weight, torch.Tensor):
         _, s, _ = torch.svd_lowrank(weight.float(), q=k)
         p = s / torch.sum(s)
-        entropy = -torch.sum(p*torch.log2(p))
+        entropy = -torch.sum(p*torch.log2(p+epsilon))
     else:
         raise ValueError("Not tensor (Weight) is not implemented")
     return entropy
@@ -190,9 +196,10 @@ def layer_norm_jacobian(input, weight, eps=0.):
     :param eps: default is 1e-5
     """
     x = input.clone().detach().to(dtype=torch.float32)
+    device = x.device
     D = x.shape[-1]
-    I = torch.eye(D).cuda()
-    ones = torch.ones(D, 1).cuda()
+    I = torch.eye(D).to(device=device)
+    ones = torch.ones(D, 1).to(device=device)
     matrix_A = (1 / D) * torch.mm(ones, ones.T)
     y = torch.mm(x.float(), I - matrix_A)
     std_y = torch.std(y)
@@ -203,9 +210,10 @@ def layer_norm_jacobian(input, weight, eps=0.):
 @torch.no_grad
 def rms_norm_jacobin(input, weight, eps=0.):
     x = input.clone().detach().to(dtype=torch.float32)
+    device = x.device
     std_x = torch.std(x)
     D = x.shape[-1]
-    I = torch.eye(D).cuda()
+    I = torch.eye(D).to(device=device)
     jacobian = (1 / (std_x + eps)) * \
         (I - (torch.mm(x.T, x) / (std_x * std_x * D + eps)))
     return std_x, max_eigenvalue(weight * jacobian)
@@ -260,7 +268,7 @@ def cal_kl_divergence(input, output):
     hist2 = compute_hist(data2)
 
     kl_div = torch.sum(
-        hist1 * torch.log((hist1 + epsilon)) / (hist2 + epsilon))
+        hist1 * torch.log((hist1 + epsilon) / (hist2 + epsilon)))
     return kl_div
 
 
@@ -269,8 +277,6 @@ def cal_dist_diff(input, output):
     device = input.device
     x = input.flatten().to(dtype=torch.float32, device=device)
     y = output.flatten().to(dtype=torch.float32, device=device)
-
-    epsilon = 1e-10
 
     mean_diff = torch.abs(x.mean() - y.mean())
     std_diff = torch.abs(x.std(unbiased=False) - y.std(unbiased=False))
