@@ -44,8 +44,6 @@ from msprobe.pytorch.monitor.optimizer_collect import OptimizerMonFactory
 from msprobe.pytorch.monitor.utils import get_param_struct, validate_config, validate_ops, \
     get_output_base_dir, get_target_output_dir, chmod_tensorboard_dir, validate_set_monitor
 from msprobe.pytorch.monitor.visualizer import HeatmapVisualizer
-from msprobe.core.common.file_utils import write_df_to_csv
-from msprobe.core.common.utils import analyze_api_call_stack
 from megatron.core import mpu
 
 torch_version_above_or_equal_2 = torch.__version__.split('+')[0] >= '2.0'
