@@ -234,7 +234,7 @@ class BaseDataProcessor:
                     "Norm": np.linalg.norm(ndarray).item()
                 }
         except Exception as e:
-            logger.warning(f"Error analyzing ndarray stats: {e}", exc_info=True)
+            logger.warning(f"Error analyzing ndarray stats: {e}")
 
         # 最后一次性更新
         ndarray_json.update(stats)
