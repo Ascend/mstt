@@ -1,5 +1,5 @@
 AbsoluteThreshStandard:
-  - triton_unk_fused_add_native_layer_norm_9_2048_1024
+  - triton_unk_fused_repeat_5
 
 BinaryCompareStandard:
   - test_triton
