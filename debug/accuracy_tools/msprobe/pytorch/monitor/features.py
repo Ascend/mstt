@@ -136,7 +136,7 @@ def cal_entropy(qk_tensor, mask=None):
     qk_tensor = qk_tensor.masked_fill(mask == 0, float('-inf'))
     softmax_qkt = torch.nn.functional.softmax(qk_tensor.float(), dim=1)
     softmax_max = torch.mean(torch.amax(softmax_qkt, dim=1))
-    entropy = torch.mean(-torch.nansum(softmax_max *
+    entropy = torch.mean(-torch.nansum(softmax_qkt *
                          torch.log(softmax_qkt), dim=1))
     return entropy, softmax_max
 
@@ -189,6 +189,19 @@ def layer_norm_jacobian(input, weight, eps=0.):
     :param weight: 1-d weight tensor.
     :param eps: default is 1e-5
     """
+    x = input.clone().detach().to(dtype=torch.float32)
+    D = x.shape[-1]
+    I = torch.eye(D).cuda()
+    ones = torch.ones(D, 1).cuda()
+    matrix_A = (1 / D) * torch.mm(ones, ones.T)
+    y = torch.mm(x.float(), I - matrix_A)
+    std_y = torch.std(y)
+    jacobian = (1 / (std_y + eps)) * ((I - matrix_A) @
+                                      (I - (torch.mm(y.T, y) / (std_y * std_y * D + eps))))
+    return std_y, max_eigenvalue(weight * jacobian)
+                                      
+@torch.no_grad
+def rms_norm_jacobin(input, weight, eps=0.):
     x = input.clone().detach().to(dtype=torch.float32)
     std_x = torch.std(x)
     D = x.shape[-1]
