@@ -200,6 +200,8 @@ def cal_qkt(q_h, k_h, order="s,b,h,d"):
 @torch.no_grad()
 def cal_stable_rank(weight: torch.Tensor):
     eig = max_eigenvalue(weight)
+    if eig == torch.tensor(0):
+        return torch.tensor(0), torch.tensor(0)
     f_norm = torch.norm(weight, p="fro")
     return f_norm / eig, eig
 
@@ -222,6 +224,11 @@ def cal_svd_entropy(weight: torch.Tensor, k=50):
 
 @torch.no_grad()
 def cal_avg_token_similarity(input_sequence: torch.Tensor):
+    try:
+        check_tensor_dim(input_sequence, 2)
+    except (TypeError, ValueError) as e:
+        logger.warning(f"Calculate avg token similarity failed: {e}")
+        return torch.tensor(0)
     cos_sim_matrix = torch.nn.functional.cosine_similarity(
         input_sequence.unsqueeze(0), input_sequence.unsqueeze(1), dim=-1)
     abs_cos_sim_matrix = torch.abs(cos_sim_matrix)
