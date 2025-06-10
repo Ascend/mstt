@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import torch
 from msprobe.pytorch.monitor.features import (
@@ -148,7 +149,8 @@ class TestMathFunctions(unittest.TestCase):
         self.assertAlmostEqual(entropy, 0.4715, delta=0.1)
         self.assertAlmostEqual(softmax_max, 0.7988, delta=0.1)
 
-    def test_cal_qkt(self):
+    @patch("msprobe.pytorch.monitor.features.logger")
+    def test_cal_qkt(self, mock_logger):
         """测试QK^T计算"""
         # 测试s,b,h,d顺序
         q = torch.randn(10, 2, 4, 8)  # [s, b, h, d]
@@ -162,8 +164,9 @@ class TestMathFunctions(unittest.TestCase):
         self.assertEqual(qkt.shape, (10, 10))  # [s, s]
 
         # 测试无效顺序
-        with self.assertRaises(NotImplementedError):
-            cal_qkt(q, k, order="invalid_order")
+        cal_qkt(q, k, order="invalid_order")
+        mock_logger.warning.assert_called_with(
+            "Calculate qk tensor failed: Order unsupported.")
 
     def test_cal_stable_rank(self):
         """测试谱半径计算"""

@@ -253,14 +253,14 @@ def layer_norm_jacobian(input_tensor, weight, eps=1e-10):
     x = x.to(dtype=torch.float32)
     device = x.device
     dim = x.shape[-1]
-    I = torch.eye(dim).to(device=device)
+    diag = torch.eye(dim).to(device=device)
     ones = torch.ones(dim, 1).to(device=device)
-    matrix_A = (1 / dim) * torch.mm(ones, ones.T)
-    y = torch.mm(x.float(), I - matrix_A)
+    matrix_a = (1 / dim) * torch.mm(ones, ones.T)
+    y = torch.mm(x.float(), diag - matrix_a)
     std_y = torch.std(y)
-    jacobian = (1 / (std_y + eps)) * ((I - matrix_A) @
-                                      (I - (torch.mm(y.T, y) / (std_y * std_y * dim + eps))))
-    return std_y, max_eigenvalue(weight * jacobian)
+    jacobian_matrix = (1 / (std_y + eps)) * ((diag - matrix_a) @
+                                      (diag - (torch.mm(y.T, y) / (std_y * std_y * dim + eps))))
+    return std_y, max_eigenvalue(weight * jacobian_matrix)
 
 
 @torch.no_grad
@@ -276,10 +276,10 @@ def rms_norm_jacobin(input_tensor, weight, eps=1e-10):
     device = x.device
     std_x = torch.std(x)
     dim = x.shape[-1]
-    I = torch.eye(dim).to(device=device)
-    jacobian = (1 / (std_x + eps)) * \
-        (I - (torch.mm(x.T, x) / (std_x * std_x * dim + eps)))
-    return std_x, max_eigenvalue(weight * jacobian)
+    diag = torch.eye(dim).to(device=device)
+    jacobian_matrix = (1 / (std_x + eps)) * \
+        (diag - (torch.mm(x.T, x) / (std_x * std_x * dim + eps)))
+    return std_x, max_eigenvalue(weight * jacobian_matrix)
 
 
 @torch.no_grad()
@@ -297,7 +297,7 @@ def cal_avg_token_similarity_chunk(input_sequence: torch.Tensor, chunk_size=256)
         return torch.tensor(0)
 
     device = input_sequence.device
-    N, _ = input_sequence.shape
+    n_dim, _ = input_sequence.shape
 
     epsilon = 1e-10
     norms = torch.norm(input_sequence, dim=1, keepdim=True)
@@ -306,8 +306,8 @@ def cal_avg_token_similarity_chunk(input_sequence: torch.Tensor, chunk_size=256)
     sum_abs = 0.0
     count = 0
 
-    for start_i in range(0, N, chunk_size):
-        end_i = min(start_i + chunk_size, N)
+    for start_i in range(0, n_dim, chunk_size):
+        end_i = min(start_i + chunk_size, n_dim)
 
         sub_a = normalized[start_i:end_i, :]
         sub_sim = sub_a.mm(normalized.t())
@@ -361,8 +361,8 @@ def cal_dist_diff(input_tensor, output_tensor):
     mean_diff = torch.abs(x.mean() - y.mean())
     std_diff = torch.abs(x.std(unbiased=False) - y.std(unbiased=False))
 
-    N = min(x.numel(), y.numel())
-    x_sorted = torch.sort(x[:N])[0]
-    y_sorted = torch.sort(y[:N])[0]
+    n_dim = min(x.numel(), y.numel())
+    x_sorted = torch.sort(x[:n_dim])[0]
+    y_sorted = torch.sort(y[:n_dim])[0]
     wasserstein_1 = torch.mean(torch.abs(x_sorted - y_sorted))
     return wasserstein_1, mean_diff, std_diff
