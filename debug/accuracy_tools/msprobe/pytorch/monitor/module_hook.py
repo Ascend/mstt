@@ -1321,8 +1321,6 @@ class TrainerMon:
                         hooked_count += 1
                 if "norm_hook" in l2_target_names:
                     temp_names = l2_target_names["norm_hook"]
-                    print(
-                        f"in norm hook \n {temp_names} ??? if in {vpp_stage + squash_param_name(module_name, self.squash_name)}")
                     name = self._is_recording_module(module_name, temp_names, vpp_stage)
                     if name:
                         handle = submodule.register_forward_hook(partial(detect_norm_stability, name=name))
