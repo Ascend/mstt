@@ -202,7 +202,7 @@ def get_sr_metric(tag2tensor, eps, out_dict=None):
             continue
         if tag not in out_dict:
             out_dict[tag] = {}
-        sr, eig = cal_sr(tensor)
+        sr, eig = cal_stable_rank(tensor)
         out_dict[tag]['sr'] = sr
         out_dict[tag]['kernel_norm'] = eig
 

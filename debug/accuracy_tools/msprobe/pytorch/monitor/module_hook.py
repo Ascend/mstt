@@ -39,7 +39,7 @@ from msprobe.pytorch.monitor.distributed.wrap_distributed import api_register, c
 from msprobe.pytorch.monitor.features import get_sign_matches, cal_qkt
 from msprobe.pytorch.monitor.module_metric import get_metrics, get_summary_writer_tag_name, \
     TensorMetrics, squash_param_name, get_sr_metric, get_entropy_metric, \
-    get_avg_token_similarity_metric, get_norm_stabililty_metric
+    get_avg_token_similarity_metric, get_norm_stability_metric
 from msprobe.pytorch.monitor.optimizer_collect import OptimizerMonFactory
 from msprobe.pytorch.monitor.utils import get_param_struct, validate_config, validate_ops, \
     get_output_base_dir, get_target_output_dir, chmod_tensorboard_dir, validate_set_monitor
