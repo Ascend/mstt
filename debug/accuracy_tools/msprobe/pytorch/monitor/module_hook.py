@@ -201,6 +201,7 @@ class TrainerMon:
         self.unique_id = str(uuid.uuid4())[:8]
         self.output_base_dir = get_output_base_dir()
         time_tags = self.config.get("append_output", [])
+        self.grad_per_sample_hooked = False
         if dist.is_initialized():
             self.rank = dist.get_rank()
             if time_tags:
@@ -530,7 +531,7 @@ class TrainerMon:
 
     def generate_proxy_metrics(self):
         if not self.proxy_model:
-            return {}, {}
+            return
 
         grad_dict = {}
         for param, name in self.param2name.items():
@@ -555,8 +556,8 @@ class TrainerMon:
             unreduced_norm = torch.stack([value for value in self.proxy_context.gradient_per_sample_metric.values()])
             keys = [key for key in self.proxy_context.gradient_per_sample_metric.keys()]
             rank = torch.distributed.get_rank(self.dp_group)
-            dp_list = [torch.empty_like(unreduced_norm) for _ in
-                       range(torch.distributed.get_world_size(group=self.dp_group))]
+            dp_list = [torch.empty_like(unreduced_norm)
+                       for _ in range(torch.distributed.get_world_size(group=self.dp_group))]
             dp_list[rank] = unreduced_norm
             torch.distributed.all_gather(dp_list, unreduced_norm, group=self.dp_group)
             reduced_norm = torch.stack(dp_list).sum(dim=0)
@@ -568,7 +569,6 @@ class TrainerMon:
                     self.proxy_context.proxy[key]['proxy'] = temp_reduced_norm / item['norm']
                 else:
                     logger.warning(f"reduced_norm is None: {key}, maybe something wrong happened.")
-        return self.proxy_context.proxy
 
     def generate_xy_metrics(self):
         actv = {}
@@ -629,7 +629,8 @@ class TrainerMon:
                 context.token_feature) + len(context.norm_feature)
             if num_features == 0:
                 continue
-            self.write_metrics_if_not_empty(context.attention_feature, ["entropy", "softmax_max"], step, "attention_hook")
+            self.write_metrics_if_not_empty(context.attention_feature, ["entropy", "softmax_max"],
+                                            step, "attention_hook")
             self.write_metrics_if_not_empty(context.linear_feature, ["sr", "kernel_norm"], step, "linear_hook")
             self.write_metrics_if_not_empty(context.token_feature, ["token_similarity"], step, "token_hook")
             self.write_metrics_if_not_empty(context.norm_feature, ["std_x", "jacobian"], step, "norm_hook")
@@ -1239,7 +1240,7 @@ class TrainerMon:
             context: FeatureHookContext = self.feature_hook_context_by_module[module]
 
             tbtag_tensor_map = {}
-            weight  = module.weight
+            weight = module.weight
 
             tbtag_tensor_map.update(
                 self.build_tbtag_tensor_map(f'{context.module_name}.layernorm',
@@ -1287,7 +1288,12 @@ class TrainerMon:
                 hooked_count += 1
         if self.recording_l2_features:
             for module_name, submodule in module.named_modules():
-                func_map = {"attention_hook": extract_attention_feature_hook}
+                func_map = {
+                    "attention_hook": extract_attention_feature_hook,
+                    "linear_hook": extract_linear_sr_hook,
+                    "token_hook": extract_token_similarity,
+                    "norm_hook": detect_norm_stability
+                }
                 hooks = ["attention_hook", "linear_hook", "token_hook", "norm_hook"]
                 for hook in hooks:
                     if hook in l2_target_names:

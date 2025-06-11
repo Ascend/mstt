@@ -18,7 +18,8 @@ import torch
 
 from msprobe.pytorch.common.utils import is_float8_tensor
 from msprobe.pytorch.monitor.features import get_max, get_min, get_zeros, get_nans, get_norm, get_mean, cal_entropy, \
-    cal_sr, rms_norm_jacobian, layer_norm_jacobian, cal_kl_divergence, cal_avg_token_similarity_chunk, cal_dist_diff
+    cal_stable_rank, rms_norm_jacobian, layer_norm_jacobian, cal_kl_divergence, cal_avg_token_similarity_chunk, \
+    cal_dist_diff
 from msprobe.pytorch.monitor.utils import get_nan_tensor
 
 CAL_SIM_SEQ_LENGTH = 1024
@@ -240,11 +241,11 @@ def get_norm_stability_metric(tag2tensor, eps=1e-8, out_dict=None):
     for tag, tensor in tag2tensor.items():
         if tag not in out_dict:
             out_dict[tag] = {}
-        input, weight = tensor
-        if input.dim() == 2:
-            cal_tensor = input[:, :].mean(dim=0, keepdim=True)
-        elif input.dim() == 3:
-            cal_tensor = input[:, 0, :].mean(dim=0, keepdim=True)
+        input_tensor, weight = tensor
+        if input_tensor.dim() == 2:
+            cal_tensor = input_tensor[:, :].mean(dim=0, keepdim=True)
+        elif input_tensor.dim() == 3:
+            cal_tensor = input_tensor[:, 0, :].mean(dim=0, keepdim=True)
         std_x, jacobian = rms_norm_jacobian(cal_tensor, weight, eps)
 
         out_dict[tag]['std_x'] = std_x
