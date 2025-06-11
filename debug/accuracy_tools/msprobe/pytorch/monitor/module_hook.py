@@ -97,6 +97,12 @@ class FeatureHookContext:
         self.norm_feature = {}
         self.module_name = module_name
 
+    def reset(self):
+        self.attention_feature.clear()
+        self.linear_feature.clear()
+        self.token_feature.clear()
+        self.norm_feature.clear()
+
 
 start_step = 0
 
@@ -867,7 +873,7 @@ class TrainerMon:
             vpp_stage = f'{vpp_stage}{MonitorConst.NAME_SEP}'
             targets = [x for x, _ in model_chunk.named_modules()] if self.print_struct else self.config[
                 'targets'].keys()
-            l2_target_names = self.config['l2_targets']
+            l2_target_names = self.config.get('l2_targets', '')
             hooked_count += self._hook_module(targets, l2_target_names, model_chunk, vpp_stage)
 
         logger.info_on_rank_0(f"> {hooked_count} modules are monitored.")
@@ -917,6 +923,8 @@ class TrainerMon:
             fwd_context.reset()
         for bwd_context in self.module_bwd_hook_context_by_module.values():
             bwd_context.reset()
+        for feature_context in self.feature_hook_context_by_module.values():
+            feature_context.reset()
         self.grad_context.reset()  # 权重梯度和激活值梯度都在这
         self.proxy_context.reset()
 
