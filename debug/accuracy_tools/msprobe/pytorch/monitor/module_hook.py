@@ -48,9 +48,9 @@ from msprobe.pytorch.monitor.visualizer import HeatmapVisualizer
 try:
     from megatron.core import mpu
 except ImportError:
-    MPU_IMPORT = True
-else:
     MPU_IMPORT = False
+else:
+    MPU_IMPORT = True
 
 torch_version_above_or_equal_2 = torch.__version__.split('+')[0] >= '2.0'
 if not torch_version_above_or_equal_2:
