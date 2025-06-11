@@ -44,7 +44,13 @@ from msprobe.pytorch.monitor.optimizer_collect import OptimizerMonFactory
 from msprobe.pytorch.monitor.utils import get_param_struct, validate_config, validate_ops, \
     get_output_base_dir, get_target_output_dir, chmod_tensorboard_dir, validate_set_monitor
 from msprobe.pytorch.monitor.visualizer import HeatmapVisualizer
-from megatron.core import mpu
+
+try:
+    from megatron.core import mpu
+except ImportError:
+    MPU_IMPORT = True
+else:
+    MPU_IMPORT = False
 
 torch_version_above_or_equal_2 = torch.__version__.split('+')[0] >= '2.0'
 if not torch_version_above_or_equal_2:
@@ -541,8 +547,8 @@ class TrainerMon:
         get_metrics(['norm'], grad_dict, self.eps, self.proxy_context.global_gradient)
 
         if self.grad_per_sample_hooked:
-            for key in self.proxy_context.gradient_per_sample.keys():
-                temp_dict = get_metrics(['norm'], grad_dict, self.proxy_context.gradient_per_sample[key], self.eps)
+            for key, value in self.proxy_context.gradient_per_sample.items():
+                temp_dict = get_metrics(['norm'], grad_dict, value, self.eps)
                 self.proxy_context.gradient_per_sample_metric[key] = torch.stack(
                     [value['norm'] for value in temp_dict.values()]).sum()
         if self.proxy_context.gradient_per_sample_metric:
@@ -582,7 +588,7 @@ class TrainerMon:
             handle.remove()
         self.handles['xy'].clear()
         self.hook_modules()
-        for _, fwd_context in self.module_fwd_hook_context_by_module.items():
+        for fwd_context in self.module_fwd_hook_context_by_module.values():
             fwd_context.actv.clear()
 
     def write_adhoc_check(self, step):
@@ -592,7 +598,7 @@ class TrainerMon:
         stack_data = []
         header = ["module_name", "stack_info"]
         stack_data.append(header)
-        for _, fwd_context in self.module_fwd_hook_context_by_module.items():
+        for fwd_context in self.module_fwd_hook_context_by_module.values():
             stack_data.append([fwd_context.module_name, fwd_context.stack])
         filepath = os.path.join(self.tensorboard_dir, f'stack_info.csv')
         if not os.path.exists(filepath):
@@ -602,7 +608,7 @@ class TrainerMon:
     def write_xy_tb(self, step):
         if not self.xy_distribution:
             return
-        for _, fwd_context in self.module_fwd_hook_context_by_module.items():
+        for fwd_context in self.module_fwd_hook_context_by_module.values():
             if len(fwd_context.actv) == 0:
                 continue
             self.summary_writer.write_metrics(self.ops, fwd_context.actv, step, MonitorConst.ACTV)
@@ -610,31 +616,23 @@ class TrainerMon:
         if self.grad_context.actv:
             self.summary_writer.write_metrics(self.ops, self.grad_context.actv, step, MonitorConst.ACTVGRAD)
 
+    def write_metrics_if_not_empty(self, features, metrics, step, hook_name):
+        if len(features) != 0:
+            self.summary_writer.write_metrics(metrics, features, step, hook_name, use_micro_step=True)
+            features.clear()
+
     def write_features_tb(self, step):
-        regression = {}
         if not self.recording_l2_features:
             return
-        for _, context in self.feature_hook_context_by_module.items():
+        for context in self.feature_hook_context_by_module.values():
             num_features = len(context.attention_feature) + len(context.linear_feature) + len(
                 context.token_feature) + len(context.norm_feature)
             if num_features == 0:
                 continue
-            if len(context.attention_feature) != 0:
-                self.summary_writer.write_metrics(["entropy", "softmax_max"], context.attention_feature, step,
-                                                  "attention_hook", use_micro_step=True)
-                context.attention_feature.clear()
-            if len(context.linear_feature) != 0:
-                self.summary_writer.write_metrics(
-                    ["sr", "kernel_norm"], context.linear_feature, step, "linear_hook", use_micro_step=True)
-                context.attention_feature.clear()
-            if len(context.token_feature) != 0:
-                self.summary_writer.write_metrics(
-                    ["token_similarity"], context.token_feature, step, "token_hook", use_micro_step=True)
-                context.token_feature.clear()
-            if len(context.norm_feature) != 0:
-                self.summary_writer.write_metrics(
-                    ["std_x", "jacobian"], context.norm_feature, step, "norm_hook", use_micro_step=True)
-                context.norm_feature.clear()
+            self.write_metrics_if_not_empty(context.attention_feature, ["entropy", "softmax_max"], step, "attention_hook")
+            self.write_metrics_if_not_empty(context.linear_feature, ["sr", "kernel_norm"], step, "linear_hook")
+            self.write_metrics_if_not_empty(context.token_feature, ["token_similarity"], step, "token_hook")
+            self.write_metrics_if_not_empty(context.norm_feature, ["std_x", "jacobian"], step, "norm_hook")
 
     def write_param_tb(self, opt_context):
         if not self.param_distribution:
@@ -914,9 +912,9 @@ class TrainerMon:
             handle.remove()
         self.handles['L2_features'].clear()
         # 清空对应context缓存
-        for _, fwd_context in self.module_fwd_hook_context_by_module.items():
+        for fwd_context in self.module_fwd_hook_context_by_module.values():
             fwd_context.reset()
-        for _, bwd_context in self.module_bwd_hook_context_by_module.items():
+        for bwd_context in self.module_bwd_hook_context_by_module.values():
             bwd_context.reset()
         self.grad_context.reset()  # 权重梯度和激活值梯度都在这
         self.proxy_context.reset()
@@ -998,10 +996,14 @@ class TrainerMon:
             logger.info(msg)
 
     def _save_module_struct(self):
-        pp_group = mpu.get_pipeline_model_parallel_group()
-        pp_group_list = torch.distributed.get_process_group_ranks(pp_group)
-
-        save_module_struct = not dist.is_initialized() or dist.get_rank() in pp_group_list
+        if MPU_IMPORT:
+            pp_group = mpu.get_pipeline_model_parallel_group()
+            pp_group_list = torch.distributed.get_process_group_ranks(pp_group)
+            save_module_struct = not dist.is_initialized() or dist.get_rank() in pp_group_list
+        else:
+            save_module_struct = (not dist.is_initialized()
+                                  or (self.module_rank_list and dist.get_rank() == min(self.module_rank_list))
+                                  or (not self.module_rank_list and dist.get_rank() == 0))
         if save_module_struct:
             module_struct_file = os.path.realpath(
                 os.path.join(get_output_base_dir(), f'{dist.get_rank()}_module_struct.json'))
@@ -1075,7 +1077,7 @@ class TrainerMon:
                     return vpp_stage + squash_param_name(module_name, self.squash_name)
             return ""
         else:
-            raise NotImplementedError("IF monitoring L2 features, the targets should be set specifically.")
+            raise NotImplementedError("If monitoring L2 features, the targets should be set specifically.")
 
     def _hook_module(self, target_names, l2_target_names, module: torch.nn.Module, vpp_stage=''):
         if '_modules' not in module.__dict__:
@@ -1157,9 +1159,7 @@ class TrainerMon:
             return
 
         def extract_attention_feature_hook(module, module_input, module_output, name):
-            if is_recomputation():
-                return
-            if not module.training:
+            if is_recomputation() or not module.training:
                 return
 
             if module not in self.feature_hook_context_by_module:
@@ -1167,7 +1167,8 @@ class TrainerMon:
             context: FeatureHookContext = self.feature_hook_context_by_module[module]
 
             tbtag_tensor_map = {}
-            assert len(module_input) >= 2
+            if len(module_input) < 2:
+                raise ValueError("the length of module_input should be greater than or equal to 2.")
             q_h = module_input[0]
             k_h = module_input[1]
             qkt = cal_qkt(q_h, k_h, order=self.sa_order)
@@ -1184,9 +1185,7 @@ class TrainerMon:
             return
 
         def extract_linear_sr_hook(module, module_input, module_output, name):
-            if is_recomputation():
-                return
-            if not module.training:
+            if is_recomputation() or not module.training:
                 return
 
             if module not in self.feature_hook_context_by_module:
@@ -1209,9 +1208,7 @@ class TrainerMon:
             return
 
         def extract_token_similarity(module, module_input, module_output, name):
-            if is_recomputation():
-                return
-            if not module.training:
+            if is_recomputation() or not module.training:
                 return
 
             if module not in self.feature_hook_context_by_module:
@@ -1233,13 +1230,8 @@ class TrainerMon:
                 context.step += 1
             return
 
-        def detect_grad_history_similarity(module, module_input, module_output, name):
-            pass
-
         def detect_norm_stability(module, module_input, module_output, name):
-            if is_recomputation():
-                return
-            if not module.training:
+            if is_recomputation() or not module.training:
                 return
 
             if module not in self.feature_hook_context_by_module:
@@ -1295,38 +1287,19 @@ class TrainerMon:
                 hooked_count += 1
         if self.recording_l2_features:
             for module_name, submodule in module.named_modules():
-                if "attention_hook" in l2_target_names:
-                    temp_names = l2_target_names["attention_hook"]
-                    name = self._is_recording_module(module_name, temp_names, vpp_stage)
-                    if name:
-                        handle = submodule.register_forward_hook(partial(extract_attention_feature_hook, name=name))
-                        logger.info_on_rank_0(f'> Attention features of {name} is monutored successfully')
-                        self.handles["L2_features"].append(handle)
-                        hooked_count += 1
-                if "linear_hook" in l2_target_names:
-                    temp_names = l2_target_names['linear_hook']
-                    name = self._is_recording_module(module_name, temp_names, vpp_stage)
-                    if name:
-                        handle = submodule.register_forward_hook(partial(extract_linear_sr_hook, name=name))
-                        logger.info_on_rank_0(f'> Linear features of {name} is monitored successfully')
-                        self.handles["L2_features"].append(handle)
-                        hooked_count += 1
-                if "token_hook" in l2_target_names:
-                    temp_names = l2_target_names["token_hook"]
-                    name = self._is_recording_module(module, temp_names, vpp_stage)
-                    if name:
-                        handle = submodule.register_forward_hook(partial(extract_token_similarity, name=name))
-                        logger.info_on_rank_0(f'> Token features of {name} is monitored successfully')
-                        self.handles["L2_features"].append(handle)
-                        hooked_count += 1
-                if "norm_hook" in l2_target_names:
-                    temp_names = l2_target_names["norm_hook"]
-                    name = self._is_recording_module(module_name, temp_names, vpp_stage)
-                    if name:
-                        handle = submodule.register_forward_hook(partial(detect_norm_stability, name=name))
-                        logger.info_on_rank_0(f"> Norm hook of {name} is monitored successfully")
-                        self.handles["L2_features"].append(handle)
-                        hooked_count += 1
+                func_map = {"attention_hook": extract_attention_feature_hook}
+                hooks = ["attention_hook", "linear_hook", "token_hook", "norm_hook"]
+                for hook in hooks:
+                    if hook in l2_target_names:
+                        temp_names = l2_target_names["token_hook"]
+                        name = self._is_recording_module(module_name, temp_names, vpp_stage)
+                        if name:
+                            handle = submodule.register_forward_hook(partial(func_map[hook], name=name))
+                            print_feature_name = hook.split('_')[0]
+                            logger.info_on_rank_0(
+                                f'> {print_feature_name} features of {name} is monitored successfully')
+                            self.handles["L2_features"].append(handle)
+                            hooked_count += 1
                 continue
 
         return hooked_count

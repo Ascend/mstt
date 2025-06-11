@@ -15,12 +15,14 @@
 import re
 
 import torch
-import math
 
 from msprobe.pytorch.common.utils import is_float8_tensor
 from msprobe.pytorch.monitor.features import get_max, get_min, get_zeros, get_nans, get_norm, get_mean, cal_entropy, \
     cal_sr, rms_norm_jacobian, layer_norm_jacobian, cal_kl_divergence, cal_avg_token_similarity_chunk, cal_dist_diff
 from msprobe.pytorch.monitor.utils import get_nan_tensor
+
+CAL_SIM_SEQ_LENGTH = 1024
+CAL_SIM_H_CHUNK_RATIO = 4
 
 
 def get_summary_writer_tag_name(module_or_param_name: str, tag: str, rank):
@@ -200,10 +202,8 @@ def get_sr_metric(tag2tensor, eps, out_dict=None):
         if tag not in out_dict:
             out_dict[tag] = {}
         sr, eig = cal_sr(tensor)
-        #
         out_dict[tag]['sr'] = sr
         out_dict[tag]['kernel_norm'] = eig
-        #
 
 
 def get_entropy_metric(tag2tensor, eps, out_dict=None):
@@ -215,14 +215,6 @@ def get_entropy_metric(tag2tensor, eps, out_dict=None):
         entropy, softmax_max = cal_entropy(tensor)
         out_dict[tag]['entropy'] = entropy
         out_dict[tag]['softmax_max'] = softmax_max
-
-
-def get_divergence_prob(features):
-    prob = 1 / (1 + math.exp(
-        -(29.933 + 1.683 * features['entropy'].item() - 1.345 * features["dense1_sr"].item() - 1.479 *
-          features["dense2_sr"].item()
-          )))
-    return prob
 
 
 def get_avg_token_similarity_metric(tag2tensor, eps, out_dict=None):
@@ -237,7 +229,7 @@ def get_avg_token_similarity_metric(tag2tensor, eps, out_dict=None):
         if tensor.dim() == 2:
             cal_tensor = tensor
         elif tensor.dim() == 3:
-            cal_tensor = tensor[:1024, 0, :tensor.shape[-1] // 4]
+            cal_tensor = tensor[:CAL_SIM_SEQ_LENGTH, 0, :tensor.shape[-1] // CAL_SIM_H_CHUNK_RATIO]
         avg_token_similarity = cal_avg_token_similarity_chunk(cal_tensor)
         out_dict[tag]['avg_token_similarity'] = avg_token_similarity
 
@@ -269,9 +261,11 @@ def get_kl_divergence_metric(tag2tensor, eps, out_dict=None):
         if tag not in out_dict:
             out_dict[tag] = {}
 
-        input, output = tensor
-        kl_divergence = cal_kl_divergence(input[:1024, 0, :input.shape[-1] // 4],
-                                          output[:1024, 0, :output.shape[-1] // 4])
+        input_tensor, output_tensor = tensor
+        kl_divergence = cal_kl_divergence(input_tensor[:CAL_SIM_SEQ_LENGTH, 0,
+                                          :input_tensor.shape[-1] // CAL_SIM_H_CHUNK_RATIO],
+                                          output_tensor[:CAL_SIM_SEQ_LENGTH, 0,
+                                          :output_tensor.shape[-1] // CAL_SIM_H_CHUNK_RATIO])
         out_dict[tag]['kl_divergence'] = kl_divergence
 
 
@@ -285,9 +279,11 @@ def get_dict_diff_metric(tag2tensor, eps, out_dict=None):
         if tag not in out_dict:
             out_dict[tag] = {}
 
-        input, output = tensor
-        wasserstein_1, mean_diff, std_diff = cal_dist_diff(input[:1024, 0, :input.shape[-1] // 4],
-                                                           output[:1024, 0, :output.shape[-1] // 4])
+        input_tensor, output_tensor = tensor
+        wasserstein_1, mean_diff, std_diff = cal_dist_diff(input_tensor[:CAL_SIM_SEQ_LENGTH, 0,
+                                                           :input_tensor.shape[-1] // CAL_SIM_H_CHUNK_RATIO],
+                                                           output_tensor[:CAL_SIM_SEQ_LENGTH, 0,
+                                                           :output_tensor.shape[-1] // CAL_SIM_H_CHUNK_RATIO])
         out_dict[tag]['wasserstein_1'] = wasserstein_1
         out_dict[tag]['mean_diff'] = mean_diff
-        out_dict[tag]['std_diff'] = mean_diff
+        out_dict[tag]['std_diff'] = std_diff
