@@ -102,8 +102,10 @@ def validate_ops(ops):
         valid_ops.append(default_op)
         logger.info_on_rank_0(f"There is no valid ops, default op {default_op} is used")
     # 增加默认shape和dtype参数
-    if "shape" not in valid_ops and "dtype" not in valid_ops:
-        valid_ops.extend(["shape", "dtype"])
+    if "shape" not in valid_ops:
+        valid_ops.append("shape")
+    if "dtype" not in valid_ops:
+        valid_ops.append("dtype")
     return valid_ops
 
 
@@ -222,6 +224,13 @@ def validate_dynamic_on(dynamic_on):
         raise TypeError('dynamic_on should be a bool')
 
 
+def validate_monitor_mbs_grad(monitor_mbs_grad):
+    if not isinstance(monitor_mbs_grad, bool):
+        logger.warning(f'monitor_mbs_grad should be a bool, actual value is {monitor_mbs_grad}.')
+        return False
+    return monitor_mbs_grad
+
+
 def validate_config(config):
     config['ops'] = validate_ops(config.get('ops', []))
 
@@ -275,6 +284,8 @@ def validate_config(config):
 
     squash_name = config.get('squash_name', True)
     validate_squash_name(squash_name)
+
+    config["monitor_mbs_grad"] = validate_monitor_mbs_grad(config.get('monitor_mbs_grad', False))
 
     dynamic_on = config.get('dynamic_on', False)
     validate_dynamic_on(dynamic_on)

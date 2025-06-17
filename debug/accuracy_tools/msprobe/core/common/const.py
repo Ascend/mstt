@@ -99,6 +99,7 @@ class Const:
     GRAD_OUTPUT = 'grad_output'
     PARAMS = 'parameters'
     PARAMS_GRAD = 'parameters_grad'
+    DEBUG = 'debug'
     START = "start"
     STOP = "stop"
     ENV_ENABLE = "1"
@@ -736,7 +737,7 @@ class MonitorConst:
     DEFAULT_MIN_COLLECT_TIMES = 0
     DEFAULT_STEP_INTERVAL = 1
 
-    OP_LIST = ["norm", "min", "max", "zeros", "nans", "id", "mean"]
+    OP_LIST = ["norm", "min", "max", "zeros", "nans", "id", "mean", "shape", "dtype"]
     MONITOR_OUTPUT_DIR = "MONITOR_OUTPUT_DIR"
     DEFAULT_MONITOR_OUTPUT_DIR = "./monitor_output"
     DATABASE = "database"
@@ -775,7 +776,7 @@ class MonitorConst:
     POST_PARAM = "param_updated"
 
     CSV_HEADER = ["vpp_stage", "name", "step"]
-    CSV_HEADER_XY = ["vpp_stage", "name", "step", "micro_step"]
+    CSV_HEADER_MICRO_STEP = ["vpp_stage", "name", "step", "micro_step"]
     OUTPUT_DIR_PATTERN = r"([\w-]{0,20})-rank(\d{1,5})-"
     ANOMALY_JSON = "anomaly.json"
     ANALYSE_JSON = "anomaly_analyse.json"
@@ -785,6 +786,25 @@ class MonitorConst:
     HEADER_NAME = 'name'
 
     MAX_NDIGITS = 20
+
+    DEFAULT_STAGE = -1
+    FORWARD_STAGE = 0
+    BACKWARD_STAGE = 1
+    OPTIMIZER_STAGE = 2
+    FORWARD_KEY = [ACTV]
+    BACKWARD_KEY = [ACTVGRAD, PRE_GRAD, POST_GRAD, ACC_GRAD]
+    OPTIMIZER_KEY = [EXP_AVG, EXP_AVG_SQ]
+
+    CAL_SIM_SEQ_LENGTH = 1024
+    CAL_SIM_H_CHUNK_RATIO = 4
+
+    TRAIN_STAGE = {}
+    for key in FORWARD_KEY:
+        TRAIN_STAGE[key] = FORWARD_STAGE
+    for key in BACKWARD_KEY:
+        TRAIN_STAGE[key] = BACKWARD_STAGE
+    for key in OPTIMIZER_KEY:
+        TRAIN_STAGE[key] = OPTIMIZER_STAGE
 
 
 class DistributedCheckConst:
