@@ -51,6 +51,8 @@ class DiffAnalyzer:
     """
     def _resolve_input_path(self):
         contents = os.listdir(self._input_path)
+        rank_paths = {}
+        
         for path in contents:
             # 检查文件名是否符合compare_result_rank{rank_id}_{timestamp}.json格式
             if not path.startswith('compare_result_rank'):
@@ -61,9 +63,9 @@ class DiffAnalyzer:
             # 从文件名中提取rank_id
             try:
                 path_ele_list = path.split('_')
-                if len(path.split('_')) <= 2:
+                if len(path_ele_list) <= 2:
                     continue
-                rank_part = [2]
+                rank_part = path_ele_list[2]
                 if not rank_part.startswith('rank'):
                     continue
                 rank_str = rank_part.strip('rank')  # 去掉'rank'前缀
@@ -73,7 +75,11 @@ class DiffAnalyzer:
                 
             # 构建完整的json文件路径
             dump_path = os.path.join(self._input_path, path)
-            self._paths[rank] = RankPath(rank, dump_path)
+            rank_paths[rank] = RankPath(rank, dump_path)
+            
+        # 按照rank id排序后添加到self._paths中
+        for rank in sorted(rank_paths.keys()):
+            self._paths[rank] = rank_paths[rank]
 
     def _pre_analyze(self):
         logger.info('Start searching diff node before communication.')
