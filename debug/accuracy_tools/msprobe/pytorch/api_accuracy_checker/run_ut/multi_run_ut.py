@@ -88,7 +88,7 @@ def split_json_file(input_file, num_splits, filter_api):
                 except FileNotFoundError:
                     logger.error(f"File not found and could not be deleted: {file}")
             msg = 'ERROR: Split json file failed, please check the input file and try again.'
-            raise CompareException(CompareException.PARSE_FILE_ERROR, msg)
+            raise CompareException(CompareException.PARSE_FILE_ERROR, msg) from e
     return split_files, total_items
 
 
