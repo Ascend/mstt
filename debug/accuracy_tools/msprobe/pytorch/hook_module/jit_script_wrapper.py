@@ -68,7 +68,8 @@ def wrap_compile_script_func():
         return _wrapped
 
     # 最后把原函数替换掉
-    torch._dynamo.convert_frame = _patched_convert_frame
+    import torch._dynamo.convert_frame as _cf_mod
+    _cf_mod.convert_frame = _patched_convert_frame
 
 
 def wrap_script_func():
