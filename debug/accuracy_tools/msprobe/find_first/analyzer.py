@@ -52,16 +52,27 @@ class DiffAnalyzer:
     def _resolve_input_path(self):
         contents = os.listdir(self._input_path)
         for path in contents:
-            if not path.startswith('rank'):
+            # 检查文件名是否符合compare_result_rank{rank_id}_{timestamp}.json格式
+            if not path.startswith('compare_result_rank'):
                 continue
-            rank_str = path.strip('rank')
-            if not rank_str:
-                rank = 0
-            elif not rank_str.isdigit():
+            if not path.endswith('.json'):
                 continue
-            else:
-                rank = int(rank_str)
-            dump_path = os.path.join(self._input_path, path, DiffAnalyseConst.DUMP_FILE)
+                
+            # 从文件名中提取rank_id
+            try:
+                path_ele_list = path.split('_')
+                if len(path.split('_')) <= 2:
+                    continue
+                rank_part = [2]
+                if not rank_part.startswith('rank'):
+                    continue
+                rank_str = rank_part.strip('rank')  # 去掉'rank'前缀
+                rank = int(rank_str) if rank_str else 0
+            except (IndexError, ValueError):
+                continue
+                
+            # 构建完整的json文件路径
+            dump_path = os.path.join(self._input_path, path)
             self._paths[rank] = RankPath(rank, dump_path)
 
     def _pre_analyze(self):
