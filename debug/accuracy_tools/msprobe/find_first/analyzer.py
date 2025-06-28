@@ -228,7 +228,7 @@ class DiffAnalyzer:
                 node = get_next_node(nodes)
                 if not node:
                     continue
-                if not groups or node.node_id in all_ids_in_groups:
+                if not groups or node.node_id not in all_ids_in_groups:
                     new_group = find_all_members(node)
                     groups.append(new_group)
                     all_ids_in_groups.update(new_group)

@@ -27,7 +27,6 @@ class DataNode:
     inputs: dict
     outputs: dict
     op_data: list
-    is_same: bool
     layer: int = 0  # 和communication_node的layer保持一致
     sub_layer: int = 0  # 调用顺序，越小表示越先调用
 
