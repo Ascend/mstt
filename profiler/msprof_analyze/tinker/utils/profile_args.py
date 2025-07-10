@@ -15,15 +15,25 @@
 
 import re
 from dataclasses import dataclass, fields
+from typing import Optional
 
 from tinker.profiler.profile_space import ScriptArgs
 
 
 @dataclass(frozen=True)
 class ProfileArgs(ScriptArgs):
+    """
+    测量属性，继承自ScriptArgs
+
+    属性：
+        mbs: int - micro barch size
+        tp: int - tensor parallel size
+        sp: int - sequence parallel size
+        ep: int - expert parallel
+    """
     mbs: int = 1
     algo: int = 0
-    model: str = None
+    model: Optional[str] = None
 
     @property
     def hint(self):

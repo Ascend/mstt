@@ -71,6 +71,14 @@ class MemoryImpact:
 
 @dataclass(frozen=True)
 class ScriptArgs:
+    """
+    基础脚本参数
+
+    属性：
+        tp: int - tensor parallel size
+        sp: int - sequence parallel size
+        ep: int - expert parallel
+    """
     tp: int = 1
     sp: int = 0
     ep: int = 1
