@@ -37,7 +37,7 @@ class ResultOutputHandler:
 
 
     @staticmethod
-    def _write_strategy_to_file(self, script: str, strategy_param):
+    def _write_strategy_to_file(script: str, strategy_param):
         """
         替换用户脚本中的指定参数，若为空，则返回
         :param script:
@@ -119,7 +119,7 @@ class ResultOutputHandler:
 
 
     @staticmethod
-    def _get_result_dict(self, rank: int, result_pair: Tuple[ResultArgs, Metrics]):
+    def _get_result_dict(rank: int, result_pair: Tuple[ResultArgs, Metrics]):
         strategy, metric = result_pair
         # 提取 info_text 中的指标值到 value_dict
         info_values = {

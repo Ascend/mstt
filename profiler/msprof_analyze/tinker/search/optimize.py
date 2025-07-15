@@ -24,13 +24,14 @@ from multiprocessing import Pool
 from typing import Iterator, List, Tuple
 
 sys.path.append("./")
+from tinker.profiler.profile_classes import ProfileArgs
+from tinker.search.process import ResultOutputHandler
 from tinker.search.data import SearchArgs, ResultArgs, Metrics, TaskParam, StageData
 from tinker.search.cost_model import TinkerCostModel
 from tinker.search.arguments import print_args, preprocess_args
-from tinker.search.process import ResultOutputHandler
+
 from tinker.utils.utils import read_file, load_infos, convert_to_num_layers
 from tinker.utils.logger import logger, init_log
-from tinker.utils.profile_args import ProfileArgs
 
 MAX_FLOAT = 1.0e9
 PRECISION_REDUNDANCY = 1.0e-7
