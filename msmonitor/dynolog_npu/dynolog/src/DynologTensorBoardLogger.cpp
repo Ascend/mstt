@@ -40,10 +40,8 @@ DynologTensorBoardLogger::DynologTensorBoardLogger(const std::string& metric_log
     if (!validateLogDir(logPath_)) {
         std::runtime_error("Unable to record logs in the target folder");
     }
-  
-    // logger = std::make_unique<TensorBoardLogger>(FLAGS_metric_log_dir);
-    LOG(INFO) << "Initialized tensorboard logger on = "
-              << FLAGS_metric_log_dir;
+
+    LOG(INFO) << "Initialized tensorboard logger on = " << logPath_;
 }
 
 void DynologTensorBoardLogger::finalize()
