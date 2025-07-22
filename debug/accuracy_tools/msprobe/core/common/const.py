@@ -137,6 +137,7 @@ class Const:
     NPU = 'NPU'
     NPU_LOWERCASE = 'npu'
     CPU_LOWERCASE = 'cpu'
+    GPU_LOWERCASE = 'gpu'
     CUDA_LOWERCASE = 'cuda'
     DEVICE = 'device'
     DISTRIBUTED = 'Distributed'
@@ -373,6 +374,11 @@ class Const:
         'Torch._fused_adamw_': _fused_adamw_
     }
 
+    ASCEND = "ASCEND"
+    MATCH_MODE_NAME = "pure name"
+    MATCH_MODE_MAPPING = "mapping"
+    MATCH_MODE_SIMILARITY = "similarity"
+
 
 class CompareConst:
     """
@@ -541,6 +547,8 @@ class CompareConst:
     ULP_FLOAT16_THRESHOLD = 1
 
     # compare result data
+    NO_REAL_DATA = 'No real data'
+    API_UNMATCH = 'api unmatched'
     READ_NONE = 'No data'
     NONE = 'None'
     SHAPE_UNMATCH = 'shape unmatched'
@@ -572,6 +580,7 @@ class CompareConst:
 
     # error message
     NO_BENCH = "No bench data matched."
+
 
     # compare const
     FLOAT_TYPE = [np.half, np.single, float, np.double, np.float64, np.longdouble]
@@ -660,6 +669,7 @@ class FileCheckConst:
     YAML_SUFFIX = ".yaml"
     IR_SUFFIX = ".ir"
     ZIP_SUFFIX = ".zip"
+    SHELL_SUFFIX = ".sh"
     MAX_PKL_SIZE = 1073741824  # 1 * 1024 * 1024 * 1024
     MAX_NUMPY_SIZE = 10737418240  # 10 * 1024 * 1024 * 1024
     MAX_JSON_SIZE = 1073741824  # 1 * 1024 * 1024 * 1024
