@@ -13,7 +13,7 @@ msprof-analyze的安装方式包括：**pip安装**、**下载whl包安装**和*
 pip install msprof-analyze
 ```
 
-使用`pip install msprof-analyze==版本号`可安装指定版本的包，支持1.2.1及之后版本，版本号参见“**下载whl包安装**”。
+使用`pip install msprof-analyze==版本号`可安装指定版本的包,使用采集性能数据对应的CANN版本号即可,如不清楚版本号可不指定,使用最新程序包
 
 pip命令会自动安装最新的包及其配套依赖。
 
@@ -26,7 +26,7 @@ Successfully installed msprof-analyze-{version}
 ### 下载whl包安装
 
 1. whl包获取。
-   请通过**下载链接**链接下载whl包.
+   请通过**[下载链接](#发布程序包下载链接)**链接下载whl包.
 
 2. whl包校验。
 
@@ -107,35 +107,36 @@ pip3 install ./msprof_analyze-{version}-py3-none-any.whl
 
 ## 🚀 使用方法
 ### 数据准备
-msprof-analzye需要传入采集的性能数据文件夹,如何采集性能数据请参见<**采集profiling性能数据指导**>章节.
+msprof-analzye需要传入采集的性能数据文件夹,如何采集性能数据请参见<[采集profiling性能数据指导](#采集profiling性能数据指导)>章节.
 
+### 使用样例
 msprof-analzye性能分析工具通过命令行方式启动性能分析。使用样例如下：
 
 ```
-msprof_analyze -m cluster_time_summary -d ./profiling_data -o ./cluster_output
+msprof_analyze -m [option] -d ./profiling_data -o ./cluster_output
 ```
 
-其中，profiling_data为profiling数据文件夹, cluster_output是分析结果输出文件夹,cluster_time_summary为指定的分析能力.
+其中，-m为指定的分析能力,profiling_data为profiling数据文件夹, cluster_output是分析结果输出文件夹,
 
 ### 参数说明
-#### 基础参数：
+#### 基础参数
 主要包括输入输出域格式、执行参数以及帮助信息等。
 
    | 参数名                | 说明                                                         | 是否必选 |
    | --------------------- | ------------------------------------------------------------ | -------- |
    | --profiling_path或-d  | 性能数据汇集目录。未配置-o参数时，运行分析脚本之后会在该目录下自动创建cluster_analysis_output文件夹，保存分析数据。 | 是       |
    | --output_path或-o     | 自定义输出路径，运行分析脚本之后会在该目录下自动创建cluster_analysis_output文件夹，保存分析数据。 | 否       |
-   | --mode或-m            | 分析能力选项，取值详见“**分析能力特性说明**表。  默认参数为all,all会同时解析communication_matrix通信矩阵和communication_time通信耗时              | 否       |
+   | --mode或-m            | 分析能力选项，取值详见“**[分析能力特性说明](#-特性介绍)**表。  默认参数为all,all会同时解析communication_matrix通信矩阵和communication_time通信耗时              | 否       |
    | --export_type         | 设置导出的数据形式。取值为db（.db格式文件）和notebook（Jupyter Notebook文件），默认值为db。       | 否       |
    | --force               | 强制执行,配置后可强制跳过如下情况：<br/>        指定的目录、文件的用户属主不属于当前用户，忽略属主判断直接执行。<br/>        csv文件大于5G、json文件大于10G、db文件大于8G，忽略文件过大判断直接执行。<br/>配置该参数表示开启强制执行，默认未配置表示关闭。 | 否       |
    | --parallel_mode       | 设置收集多卡、多节点db数据时的并发方式。取值为concurrent（使用concurrent.feature进程池实现并发）。| 否       |
    | --data_simplification | 数据精简模式。对于数据量过大的性能数据db文件，可以通过配置该参数将数据精简，并提高工具分析效率。配置该参数表示开启数据精简，默认未配置表示关闭,当前参数只针对communication_matrix/communication_time分析能力。 | 否       |
 
-#### 分析能力专有参数:
+#### 分析能力参数:
 
    | 参数名                | 说明                                                         | 是否必选 |
    | --------------------- | ------------------------------------------------------------ | -------- |
-   | --rank_list           | 对特定Rank上的数据进行统计，默认值为all（表示对所有Rank进行统计），须根据实际卡的Rank ID配置。应配置为大于等于0的整数，若所配置的值大于实际训练所运行的卡的Rank ID，则仅解析合法的RankID的数据，比如当前环境Rank ID为0到7，实际训练运行0到3卡，此时若配置Rank ID为0, 3, 4或不存在的10等其他值，则仅解析0和3。配置示例：--rank_list 0, 1, 2。<br/>**需要分析能力适配才可使用。** | 否       |
+   | --rank_list           | 对特定Rank上的数据进行统计，默认值为all（表示对所有Rank进行统计），须根据实际卡的Rank ID配置。应配置为大于等于0的整数，若所配置的值大于实际训练所运行的卡的Rank ID，则仅解析合法的RankID的数据，比如当前环境Rank ID为0到7，实际训练运行0到3卡，此时若配置Rank ID为0, 3, 4或不存在的10等其他值，则仅解析0和3。配置示例：--rank_list 0, 1, 2。<br/>**需要对应分析能力适配才可使用。** | 否       |
    | --top_num             | 设置TopN耗时的通信算子的数量，默认值为15，配置示例：--top_num 20。<br/>**只有-m配置hccl_sum时可配置此参数。** | 否       |
    | --exclude_op_name    | 控制compute_op_name结果是否包含op_name,示例：--exclude_op_name,后面不需要跟参数。<br/>**只有-m配置compute_op_sum时可配置此参数。** | 否       |
    | --bp                 | 要对比的标杆集群数据，示例：--bp {bp_cluster_profiling_path}，表示profiling_path和bp_cluster_profiling_path的数据进行对比。<br/>**只有-m配置cluster_time_compare_summary时可配置此参数。** | 否       |
@@ -147,32 +148,79 @@ msprof_analyze -m cluster_time_summary -d ./profiling_data -o ./cluster_output
 | advisor             | [advisor(专家建议子功能)](./advisor/README.md)。基于性能数据进行分析，并输出性能调优建议。                        |
 | auto-completion     | 自动补全。配置后在当前视图下配置msprof-analyze工具所有的子参数时，可以使用Tab将所有子参数自动补全。             |
 
-### 使用样例
-#### 最简使用
+
+## 🌟 特性介绍
+
+### 拆解对比类:
+
+| 分析能力    | 介绍                                     | 介绍链接 |
+|---------|----------------------------------------|-----|
+| cluster_time_summary | 数据细粒度拆解,替换step_trace_time.csv内容 | [link](./docs/cluster_time_summary.md)  |
+| cluster_time_compare_summary | 数据细粒度对比, | [link](./docs/cluster_time_compare_summary.md)   |
+
+### 计算类特性
+
+| 分析能力    | 介绍                                     | 介绍链接 |
+|---------|----------------------------------------|-----|
+| compute_op_sum | device侧运行的计算类算子汇总 | -  |
+| freq_analysis | 识别是否aicore存在空闲（频率为800MHz）、异常（频率不为1800MHz或800MHz）的情况并给出分析结果 | -  |
+| ep_load_balance | moe负载信息汇总分析 |   |
+
+### 通信类特性
+
+| 分析能力    | 介绍                                     | 介绍链接 |
+|---------|----------------------------------------|-----|
+| communication_matrix | 通信矩阵分析 | -  |
+| communication_time| 通信耗时分析  | -   |
+| hccl_sum | 通信类算子信息汇总(包括hccl或者lccl等全部通信算子,是否改个名字,comm_op_sum)  | -   |
+| pp_chart | pp流水图:针对pp并行下各个阶段的耗时分析与可视化能力  | [link](./docs/pp_chart.md)             |
+| slow_rank | 根据当前的快慢卡统计算法,展示各个rank得出的快慢卡影响次数,识别嫌疑根因慢卡 | -  |
+| slow_link | 集群慢链路异常分析 | -  |
+| slow_rank_pp_stage | pp stage通信对比分析 | -  |
+
+
+### Host类下发类
+
+| 分析能力    | 介绍                                     | 介绍链接 |
+|---------|----------------------------------------|-----|
+| cann_api_sum | CANN层API的汇总 | -  |
+| mstx_sum | MSTX自定义打点汇总 | -  |
+
+### 其他特性
+| 分析能力   | 类别 | 介绍                                     | 介绍链接 |
+|---------|----| ------------------------------------|-----|
+| mstx2comm | 数据处理类 | 将通过MSTX内置通信打点的通信数据转换成通信算子表格 | -  |
+| p2p_pairing | 数据处理类 | P2P算子生成全局关联索引,输出的关联索引会作为一个新的字段`opConnectionId`附在`COMMUNICATION_OP`的表中 | -  |
+| filter_db | 数据处理类 | 提取通信类大算子数据，计算类关键函数和框架关键函数，节约90%+ 内存，促进快速全局分析 | -  |
+
+交付件详细内容请参见[recipe结果和cluster_analysis.db交付件表结构说明](#recipe结果和cluster_analysisdb交付件表结构说明)。
+
+## 使用样例
+### 最简使用
 ```bash
 # 只传入cluster_data性能数据文件夹,输入cluster_time_summary分析能力,在cluster_data输入文件夹下生成cluster_文件夹,保存分析结果信息
 msprof_analyze -m cluster_time_summary -d ./cluster_data
 ```
 
-#### 分析能力=all模式下使用
+### 分析能力=all模式下使用
 ```bash
 # 可以输入-m参数=all 当前输出通信矩阵/通信耗时/step_trace_time交付件
 msprof_analyze -m all -d ./cluster_data
 ```
 
-#### 自定义输出路径指定
+### 自定义输出路径指定
 ```bash
 # 设置-o参数,指定自定义输出路径
 msprof_analyze -m cluster_time_summary -d ./cluster_data -o ./cluster_output
 ```
 
-#### 指定输出格式
+### 设置输出格式
 ```bash
 # 设置-o参数,指定自定义输出路径
 msprof_analyze -m cluster_time_summary -d ./cluster_data --export_type db
 ```
 
-#### 性能对比子功能（compare）
+### 性能对比(compare)子功能
 支持GPU与NPU之间、NPU与NPU之间两组性能数据的深度对比，通过多维度量化指标直观呈现性能差异。
 
 ```bash
@@ -188,7 +236,7 @@ msprof_analyze compare -d ./ascend_pt  # 昇腾NPU性能数据目录
 
 > 对比规则维度、参数说明及报告解读，请参考 [msprof-analyze compare 专项文档](./cluster_analyse/README.md)。
 
-#### 专家建议子功能（advisor）
+### 专家建议(advisor)子功能
 自动分析性能数据，识别算子执行效率、下发调度、集群通信等潜在瓶颈，并生成分级优化建议，助力快速定位问题。
 
 ```bash
@@ -202,54 +250,9 @@ msprof_analyze advisor all -d ./prof_data -o ./advisor_output
 
 > 详细分析规则、参数配置及结果解读，请参考 [msprof-analyze advisor 专项文档](./advisor/README.md)。
        
-
-## 🌟 特性介绍
-
-### 计算类特性
-
-| 分析能力    | 介绍                                     | 介绍链接 |
-|---------|----------------------------------------|-----|
-| compute_op_sum | device侧运行的计算类算子汇总 | [link](./docs/xxx.md)  |
-| freq_analysis | 识别是否aicore存在空闲（频率为800MHz）、异常（频率不为1800MHz或800MHz）的情况并给出分析结果 | [link](./docs/xxx.md)  |
-| ep_load_balance | moe负载信息汇总分析 | [link](./docs/xxx.md)  |
-
-### 通信类特性
-
-| 分析能力    | 介绍                                     | 介绍链接 |
-|---------|----------------------------------------|-----|
-| communication_matrix | 通信矩阵分析 | [link](./docs/xxx.md)  |
-| communication_time| 通信耗时分析  | [link](./docs/xxx.md)   |
-| hccl_sum | 通信类算子信息汇总(包括hccl或者lccl等全部通信算子,是否改个名字,comm_op_sum)  | [link](./docs/xxx.md)   |
-| pp_chart | pp流水图:针对pp并行下各个阶段的耗时分析与可视化能力  | [link](./docs/pp_chart.md)             |
-| slow_rank | 根据当前的快慢卡统计算法,展示各个rank得出的快慢卡影响次数,识别嫌疑根因慢卡 | [link](./docs/xxx.md)  |
-| slow_link | 集群慢链路异常分析 | [link](./docs/xxx.md)  |
-| slow_rank_pp_stage | pp stage通信对比分析 | [link](./docs/xxx.md)  |
-
-
-### Host类下发类
-
-| 分析能力    | 介绍                                     | 介绍链接 |
-|---------|----------------------------------------|-----|
-| cann_api_sum | CANN层API的汇总 | [link](./docs/xxx.md)  |
-| mstx_sum | MSTX自定义打点汇总 | [link](./docs/xxx.md)  |
-
-
-### 拆解对比类:
-
-| 分析能力    | 介绍                                     | 介绍链接 |
-|---------|----------------------------------------|-----|
-| cluster_time_summary | 数据细粒度拆解,替换step_trace_time.csv内容 | [link](./docs/xxx.md)  |
-| cluster_time_compare_summary | 数据细粒度对比, | [link](./docs/xxx.md)  |
-
-### 其他特性
-| 分析能力   | 类别 | 介绍                                     | 介绍链接 |
-|---------|----| ------------------------------------|-----|
-| mstx2comm | 数据处理类 | 将通过MSTX内置通信打点的通信数据转换成通信算子表格 | [link](./docs/xxx.md)  |
-| p2p_pairing | 数据处理类 | P2P算子生成全局关联索引,输出的关联索引会作为一个新的字段`opConnectionId`附在`COMMUNICATION_OP`的表中 | [link](./docs/xxx.md)  |
-| filter_db | 数据处理类 | 提取通信类大算子数据，计算类关键函数和框架关键函数，节约90%+ 内存，促进快速全局分析 | [link](./docs/xxx.md)  |
-
-
---mode参数设置不同的数据解析模式，可调用不同的分析能力，交付件详细内容请参见[recipe结果和cluster_analysis.db交付件表结构说明](#recipe结果和cluster_analysisdb交付件表结构说明)。
+## 扩展功能
+### 自定义开发指导
+用户可自定义一套性能数据的分析规则，需要详细了解性能分析的开发人员，具体开发指导请参见“[自定义分析规则开发指导](#自定义分析规则开发指导)”。
 
 
 ## 附录
@@ -258,16 +261,7 @@ msprof_analyze advisor all -d ./prof_data -o ./advisor_output
   * PyTorch 场景：参见“性能数据采集 > [PyTorch](https://www.hiascend.com/document/detail/zh/mindstudio/81RC1/msquickstart/atlasquick_train_0018.html)”。
   * MindSpore 场景：参见“性能数据采集 > [MindSpore](https://www.hiascend.com/document/detail/zh/mindstudio/81RC1/msquickstart/atlasquick_train_0017.html)”。
 
-
-### 版本配套说明-- 是不是可以去掉了 关联性不大
-* Ascend PyTorch Profiler接口支持AscendPyTorch 1.11.0或更高版本，支持的PyTorch和CANN以及PyTorch和Python软件版本配套关系请参见《[Ascend Extension for PyTorch插件](https://gitee.com/ascend/pytorch)》。
-* MindSpore Profiler接口支持MindSpore 2.5.0或更高版本，支持的MindSpore和CANN以及MindSpore和Python软件版本配套关系请参见《[MindSpore-安装](https://www.mindspore.cn/install/)》。
-* Ascend PyTorch Profiler接口支持的固件驱动版本与配套CANN软件支持的固件驱动版本相同，开发者可通过“[昇腾社区-固件与驱动](https://gitee.com/link?target=https%3A%2F%2Fwww.hiascend.com%2Fhardware%2Ffirmware-drivers%2Fcommunity%3Fproduct%3D2%26model%3D28%26cann%3D8.0.RC3.alpha003%26driver%3D1.0.25.alpha)”页面根据产品型号与CANN软件版本获取配套的固件与驱动。
-
-### 自定义开发指导
-与cann_api_sum、compute_op_sum、hccl_sum等参数功能类似，用户可自定义一套性能数据的分析规则，需要详细了解性能分析的开发人员，具体开发指导请参见“[自定义分析规则开发指导](#自定义分析规则开发指导)”。
-
-### 版本下载whl包链接
+### 发布程序包下载链接
 | profiler版本 | 发布日期       | 下载链接                                                                                                                                            | 校验码                                                       |
 |----------|------------|-------------------------------------------------------------------------------------------------------------------------------------------------| ------------------------------------------------------------ |
 | 8.1.0    | 2025-07-30 | [msprof_analyze-8.1.0-py3-none-any.whl](https://ptdbg.obs.cn-north-4.myhuaweicloud.com/profiler/package/8.1.0/msprof_analyze-8.1.0-py3-none-any.whl) | 064f68ff22c88d91d8ec8c47045567d030d1f9774169811c618c06451ef697e4 |
@@ -290,7 +284,11 @@ msprof_analyze advisor all -d ./prof_data -o ./advisor_output
 | 1.1.0    | 2024-05-28 | [msprof_analyze-1.1.0-py3-none-any.whl](https://ptdbg.obs.myhuaweicloud.com/profiler/package/1.1.0/msprof_analyze-1.1.0-py3-none-any.whl)       | b339f70e7d1e45e81f289332ca64990a744d0e7ce6fdd84a8d82e814fa400698 |
 | 1.0      | 2024-05-10 | [msprof_analyze-1.0-py3-none-any.whl](https://ptdbg.obs.myhuaweicloud.com/profiler/package/1.0/msprof_analyze-1.0-py3-none-any.whl)             | 95b2f41c8c8e8afe4887b738c8cababcb4f412e1874483b6adae4a025fcbb7d4 |
 
-# 致谢
+
+## FAQ
+暂无
+
+## 致谢
 
 🔎 msprof-analyze 由华为公司的下列部门联合贡献 ：
 
@@ -299,10 +297,5 @@ msprof_analyze advisor all -d ./prof_data -o ./advisor_output
 - 昇腾计算MindStudio开发部
 - 昇腾计算生态使能部
 - 2012网络实验室
-
-此外，msprof-analzye 感谢以下团队对项目的贡献：
-
-- 微信基础架构中心
-- 科大讯飞AI工程院内核技术部
 
 感谢来自社区的每一个PR，欢迎贡献 msprof-analzye！
