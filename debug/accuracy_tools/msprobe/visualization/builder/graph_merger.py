@@ -21,8 +21,8 @@ from msprobe.visualization.graph.graph import Graph, BaseNode
 from msprobe.visualization.graph.node_op import NodeOp
 from msprobe.core.common.log import logger
 from msprobe.visualization.utils import GraphConst
-from msprobe.core.common.exceptions import MsprobeException
 from msprobe.core.common.decorator import recursion_depth_decorator
+from msprobe.core.common.parallel_state import get_tp_pp_default_groups
 
 MAX_INFO = 'The Max value merging method for '
 MIN_INFO = 'The Min value merging method for '
@@ -41,11 +41,11 @@ class GraphMerger:
         elif param.tp == param.rank_size:
             return TPMerger(results, param, is_bench)
         elif param.pp == param.rank_size:
-            return PPMerger(results, param, is_bench)
+            return PPMerger(results, param, is_bench) if param.vpp == 1 else VPPMerger(results, param, is_bench)
         elif param.pp == 1:
             return TPMerger(results, param, is_bench)
         elif param.tp == 1:
-            return PPMerger(results, param, is_bench)
+            return PPMerger(results, param, is_bench) if param.vpp == 1 else VPPMerger(results, param, is_bench)
         elif param.tp * param.pp == param.rank_size:
             return TPPPMerger(results, param, is_bench)
         else:
@@ -185,7 +185,7 @@ class BaseGraphMerger:
         rank_results_mapping = {result.rank: result for result in self.build_graph_results}
         return [[rank_results_mapping.get(rank) for rank in ranks] for ranks in groups]
 
-    def compare_node_param_data(self, main_node, other_nodes):
+    def compare_node_param_data(self, main_node, other_nodes, compare_data=True):
         """
         当前节点与若干其他节点比较输入输出参数的数据是否一致，如果发现有不一致的参数，将参数暂存于列表中
         """
@@ -195,7 +195,7 @@ class BaseGraphMerger:
         for data_type, data_dict in data_types.items():
             main_data_dict = getattr(main_node, data_type)
             for key, main_param in main_data_dict.items():
-                same_flag = True
+                same_flag = compare_data
                 if main_param.get(Const.DTYPE) not in self.dtype_list:
                     continue
                 tp_need_merge_params = [main_param]
@@ -205,7 +205,7 @@ class BaseGraphMerger:
                     if other_param.get(Const.DTYPE) not in self.dtype_list:
                         break
                     tp_need_merge_params.append(other_param)
-                    if not self.compare_param_same(main_param, other_param, has_uncertainty=True):
+                    if compare_data and not self.compare_param_same(main_param, other_param, has_uncertainty=True):
                         same_flag = False
                 if not same_flag:
                     # {input.0: [{"Max": 0, "Min": 0, ...}, {"Max": 0.1, "Min": 0, ...}, ...]}
@@ -231,34 +231,8 @@ class BaseGraphMerger:
         tp_groups: 张量并行组列表，每个元素是一个包含组内rank的列表
         pp_groups: 流水线并行组列表，每个元素是一个包含组内rank的列表
         """
-        rank_size = self.parallel_param.rank_size
-        tp_size = self.parallel_param.tp
-        pp_size = self.parallel_param.pp
-
-        if rank_size % (tp_size * pp_size) != 0:
-            logger.error(f'{self.log_prefix} The parallel param "rank_size" must be divisible by "tp * pp"!')
-            raise MsprobeException(MsprobeException.INVALID_PARAM_ERROR)
-        dp_size = int(rank_size / tp_size / pp_size)
-
-        # 存储并行组信息
-        tp_groups = []
-        pp_groups = []
-
-        # 创建张量并行组
-        for dp_rank in range(dp_size):
-            for pp_rank in range(pp_size):
-                # 计算当前DP组和PP组组合下的TP组的第一个rank
-                base_rank = dp_rank * tp_size * pp_size + pp_rank * tp_size
-                group_ranks = [base_rank + tp_rank for tp_rank in range(tp_size)]
-                tp_groups.append(group_ranks)
-
-        # 创建流水线并行组
-        for dp_rank in range(dp_size):
-            for tp_rank in range(tp_size):
-                # 计算当前DP组和TP组组合下的PP组的第一个rank
-                base_rank = dp_rank * tp_size * pp_size + tp_rank
-                group_ranks = [base_rank + pp_rank * tp_size for pp_rank in range(pp_size)]
-                pp_groups.append(group_ranks)
+        tp_groups, pp_groups = get_tp_pp_default_groups(self.parallel_param.rank_size, self.parallel_param.tp,
+                                                        self.parallel_param.pp, order=self.parallel_param.order)
 
         return tp_groups, pp_groups
 
@@ -393,14 +367,11 @@ class PPMerger(BaseGraphMerger):
                         break
                 if pp_rank is not None:
                     break
-            if pp_rank is None:
-                logger.warning(f'{self.log_prefix} Unable to get pp groups because '
-                               f'the batch_isend_irecv, send, or isend were not found.')
-            else:
+            if pp_rank is not None:
                 p2p_mapping[rank] = pp_rank
         pp_groups = self._trace_p2p_mapping(p2p_mapping)
         if not pp_groups:
-            logger.info('Unable to get pp groups based on Distributed Api, '
+            logger.info('Unable to get pp groups based on Distributed Api (batch_isend_irecv, send, or isend), '
                         'generate pp groups using parallel param "rank_size", "tp" and "pp".')
             _, pp_groups = self.get_default_groups()
         logger.info(f'{self.log_prefix} All pp groups is {pp_groups}.')
@@ -555,6 +526,7 @@ class TPMerger(BaseGraphMerger):
             'formula': lambda key, values: f'{NORM_INFO}{key} is: ({" + ".join([f"{v} ** 2" for v in values])}) ** 0.5'
         }
     }
+    TP_MERGED_INFO = f'This data is the merged data after tensor parallelism(TP), and the data is merged from rank '
 
     @staticmethod
     def _merge_params(tp_need_merge_param: dict):
@@ -620,6 +592,16 @@ class TPMerger(BaseGraphMerger):
 
         return other_nodes
 
+    @staticmethod
+    def _slice_list_at_id(node_list, target_id1, target_id2):
+        start_index, end_index = -1, -1
+        for index, node in enumerate(node_list):
+            if target_id1 in node.id:
+                start_index = index
+            elif target_id2 in node.id:
+                end_index = index
+        return [] if start_index == -1 or end_index == -1 else node_list[start_index:end_index + 1]
+
     def merge_graphs(self):
         results_groups = self.split_graph_results_by_groups(self.get_groups())
         results = []
@@ -647,11 +629,12 @@ class TPMerger(BaseGraphMerger):
                 ranks = [main_node.rank]
                 for other_node in other_nodes:
                     ranks.append(other_node.rank)
-                main_node.parallel_merge_info.append(f'This data is the merged data after tensor parallelism(TP), '
-                                                     f'and the data is merged from rank {ranks}.')
+                main_node.parallel_merge_info.append(f'{self.TP_MERGED_INFO}{ranks}.')
                 merge_info_in = self._merge_params(tp_need_merge_param_in)
                 merge_info_out = self._merge_params(tp_need_merge_param_out)
                 main_node.parallel_merge_info.extend(merge_info_in + merge_info_out)
+        for main_node in main_graph_result.graph.node_map.values():
+            self._merge_tp_megatron_column_row_parallel(main_node, graphs[1:], tp_merge_mapping)
         return [main_graph_result]
 
     def get_groups(self):
@@ -664,7 +647,7 @@ class TPMerger(BaseGraphMerger):
                         tp_groups.append(group_ranks)
                     break
         if not tp_groups:
-            logger.info('Unable to get tp groups based on Distributed Api, '
+            logger.info('Unable to get tp groups based on Distributed Api (reduce_scatter or all_reduce), '
                         'generate tp groups using parallel param "rank_size", "tp" and "pp".')
             tp_groups, _ = self.get_default_groups()
         logger.info(f'{self.log_prefix} All tp groups is {tp_groups}.')
@@ -718,9 +701,7 @@ class TPMerger(BaseGraphMerger):
                     ranks = [matmul_node.rank]
                     for other_node in other_nodes:
                         ranks.append(other_node.rank)
-                    matmul_node.parallel_merge_info.append(
-                        f'This data is the merged data after tensor parallelism(TP), '
-                        f'and the data is merged from rank {ranks}.')
+                    matmul_node.parallel_merge_info.append(f'{self.TP_MERGED_INFO}{ranks}.')
                     merge_info_in = self._merge_params(tp_need_merge_param_in)
                     matmul_node.parallel_merge_info.extend(merge_info_in)
                 # matmul的output0替换为all_reduce/reduce_scatter的output0
@@ -733,6 +714,49 @@ class TPMerger(BaseGraphMerger):
                 reduce_list.remove(reduce_node)
                 break
 
+    def _merge_tp_megatron_column_row_parallel(self, node, other_graphs, tp_merge_mapping):
+        if node.op != NodeOp.module or node.parallel_merge_info:
+            return
+        splits = node.id.split(Const.SEP)
+        if len(splits) < 4:
+            return
+        is_forward_with_column_parallel = splits[-2] == Const.FORWARD and 'ColumnParallelLinear' in splits[-3]
+        if not is_forward_with_column_parallel:
+            return
+        if not node.upnode:
+            return
+        # 获取[ColumnParallelLinear, RowParallelLinear]结构
+        nodes = self._slice_list_at_id(node.upnode.subnodes, node.id, 'RowParallelLinear')
+        if len(nodes) < 2:
+            return
+        stack = nodes[:]
+        while stack:
+            current_node = stack.pop()
+            stack.extend(reversed(current_node.subnodes))
+
+            if current_node.parallel_merge_info or current_node.id.startswith(Const.DISTRIBUTED):
+                continue
+
+            other_nodes = self._get_need_merge_node(current_node, other_graphs, tp_merge_mapping)
+            param_in, param_out = self.compare_node_param_data(current_node, other_nodes, False)
+
+            if param_in or param_out:
+                ranks = [current_node.rank]
+                for other_node in other_nodes:
+                    ranks.append(other_node.rank)
+                current_node.parallel_merge_info.append(f'{self.TP_MERGED_INFO}{ranks}.')
+                # ColumnParallelLinear层的输入、其中的matmul输入不需要合并
+                if current_node == nodes[0] or ('matmul' in current_node.id and current_node.upnode == nodes[0]):
+                    param_in.pop('input.0', None)
+                # RowParallelLinear层的输出、其中的matmul输出不需要合并, bias不需要合并
+                elif current_node == nodes[-1] or ('matmul' in current_node.id and current_node.upnode == nodes[-1]):
+                    param_out = {}
+                    param_in.pop('parameters.bias', None)
+
+                merge_info_in = self._merge_params(param_in)
+                merge_info_out = self._merge_params(param_out)
+                current_node.parallel_merge_info.extend(merge_info_in + merge_info_out)
+
 
 class NoParallelMerger(BaseGraphMerger):
     def merge_graphs(self):
@@ -743,7 +767,8 @@ class NoParallelMerger(BaseGraphMerger):
 class TPPPMerger(BaseGraphMerger):
     def merge_graphs(self):
         tp_merger = TPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
-        pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
+        pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench) \
+            if self.parallel_param.vpp == 1 else VPPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
         pp_groups = pp_merger.get_groups()
         tp_groups = tp_merger.get_groups()
         # 进入TP+PP混合处理器，PP和TP必然大于1
@@ -765,7 +790,8 @@ class TPPPMerger(BaseGraphMerger):
 class FullMerger(BaseGraphMerger):
     def merge_graphs(self):
         tp_merger = TPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
-        pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
+        pp_merger = PPMerger(self.build_graph_results, self.parallel_param, self.is_bench) \
+            if self.parallel_param.vpp == 1 else VPPMerger(self.build_graph_results, self.parallel_param, self.is_bench)
         pp_groups = pp_merger.get_groups()
         tp_groups = tp_merger.get_groups()
         tp_merge_mapping = {}
@@ -799,3 +825,155 @@ class FullMerger(BaseGraphMerger):
             self.sort_merged_api_collection(tp_merged_result[0].graph)
             tp_results.extend(tp_merged_result)
         return tp_results
+
+
+class VPPMerger(PPMerger):
+    LAYERS_NUM_PATTERN = re.compile(r"(layers\.|layer\.)(\d+)(\.)")
+    FORWARD_PATTERN = re.compile(r'\.forward\.\d+$')
+
+    @staticmethod
+    def _replace_vpp_id(s, vpp_id):
+        parts = s.split(Const.SEP)
+        if len(parts) < 2 or not parts[1].isdigit():
+            return s
+        parts[1] = str(vpp_id)
+        return Const.SEP.join(parts)
+
+    def merge_pp_graphs(self, results):
+        if not results or len(results) < 2:
+            return results
+        graphs = [x.graph for x in results]
+        main_graph_result = results[0]
+        for main_node in main_graph_result.graph.root.subnodes:
+            if main_node.op == NodeOp.module and main_node.id not in self.unmerged_module:
+                self._merge_nodes(main_graph_result.graph, main_node, graphs[1:])
+                self._sort_nodes(main_graph_result.graph, main_node)
+        self._merge_vpp_data(main_graph_result.graph)
+        self._merge_vpp_chunks(main_graph_result.graph)
+        return [main_graph_result]
+
+    def _merge_vpp_data(self, graph):
+        """
+        所有chunk的数据都合并到chunk0，前向chunk0的输出使用最后一个chunk的输出，反向chunk0的输入使用最后一个chunk的输入
+        """
+        module_list = []
+        for node in reversed(graph.root.subnodes):
+            parts = node.id.split(Const.SEP)
+            if len(parts) < 2:
+                continue
+            if parts[1] in [GraphConst.VPP_CHUNK_0, str(self.parallel_param.vpp - 1)]:
+                module_list.append(node)
+        if not module_list:
+            return
+        stack = module_list[:]
+        while stack:
+            current_node = stack.pop()
+            if hasattr(current_node, 'is_pp_merged') or hasattr(current_node,
+                                                                'pp_index') or current_node.op != NodeOp.module:
+                continue
+            is_forward = self.FORWARD_PATTERN.search(current_node.id)
+            stack.extend(reversed(current_node.subnodes))
+            target_id = self._replace_vpp_id(current_node.id, self.parallel_param.vpp - 1)
+            target_node = graph.node_map.get(target_id)
+            if not target_node:
+                continue
+            if is_forward:
+                current_node.output_data = self._update_node_data_key(target_node.id, current_node.id,
+                                                                      target_node.output_data)
+            else:
+                current_node.input_data = self._update_node_data_key(target_node.id, current_node.id,
+                                                                     target_node.input_data)
+
+    def _merge_vpp_chunks(self, graph):
+        """
+        所有chunk都合并到chunk0，layers层搬到chunk0并重排序号
+        """
+        chunk_id_list = [i for i in range(1, self.parallel_param.vpp)]
+        chunk_0_list = []
+        for node in reversed(graph.root.subnodes):
+            parts = node.id.split(Const.SEP)
+            if len(parts) < 2:
+                continue
+            if parts[1] == GraphConst.VPP_CHUNK_0:
+                chunk_0_list.append(node)
+        if not chunk_0_list:
+            return
+        stack = chunk_0_list[:]
+        layers_need_merge_dict = {}
+        while stack:
+            current_node = stack.pop()
+            if hasattr(current_node, 'is_pp_merged') or hasattr(current_node, 'pp_index') \
+                    and current_node.upnode.id not in layers_need_merge_dict:
+                layers_need_merge_dict[current_node.upnode.id] = current_node.upnode
+                continue
+            stack.extend(reversed(current_node.subnodes))
+        for node in layers_need_merge_dict.values():
+            is_forward = self.FORWARD_PATTERN.search(node.id)
+            for vpp_id in chunk_id_list:
+                target_node = graph.node_map.get(self._replace_vpp_id(node.id, vpp_id))
+                if not target_node:
+                    continue
+                # 其他chunk的layers都搬到chunk0，forward追加到后面，backward追加到前面
+                if is_forward:
+                    node.subnodes.extend(target_node.subnodes)
+                else:
+                    node.subnodes = target_node.subnodes + node.subnodes
+                for sub_node in target_node.subnodes:
+                    sub_node.upnode = node
+                # 获取其他chunk的层级链路，删除所有父节点，不在前端展示已合并的其他chunk节点
+                ancestors = target_node.get_ancestors()
+                if len(ancestors) < 2:
+                    continue
+                for module_id in ancestors[1:]:
+                    graph.node_map.pop(module_id, None)
+                graph.root.subnodes = [node for node in graph.root.subnodes if node.id != ancestors[1]]
+            # layers层重排序号
+            self._sort_layers(node.subnodes, graph, is_forward)
+
+    def _sort_layers(self, node_list, graph, is_forward):
+        if not is_forward:
+            node_list = list(reversed(node_list))
+        index = -1
+        for node in node_list:
+            match = self.LAYERS_NUM_PATTERN.search(node.id)
+            if match:
+                index += 1
+            parts = node.id.split(Const.SEP)
+            # Module.0.xxx代表第一个chunk，不必重排序
+            if len(parts) < 2 or parts[1] == GraphConst.VPP_CHUNK_0:
+                continue
+            # layers层修改chunk号和layers序号，非layers层修改chunk号
+            new_node_id_prefix = ''
+            if match:
+                prefix, number, dot = match.groups()
+                new_string = prefix + str(index) + dot
+                start, end = match.span()
+                new_node_id_prefix = node.id[:start] + new_string
+                new_node_id_prefix = self._replace_vpp_id(new_node_id_prefix, GraphConst.VPP_CHUNK_0)
+                new_node_id = new_node_id_prefix + node.id[end:]
+            else:
+                new_node_id = self._replace_vpp_id(node.id, GraphConst.VPP_CHUNK_0)
+            graph.node_map.pop(node.id, None)
+            node.input_data = self._update_node_data_key(node.id, new_node_id, node.input_data)
+            node.output_data = self._update_node_data_key(node.id, new_node_id, node.output_data)
+            node.id = new_node_id
+            graph.node_map[new_node_id] = node
+            stack = node.subnodes[:]
+            while stack:
+                current_node = stack.pop()
+                if current_node.op != NodeOp.module:
+                    continue
+                stack.extend(reversed(current_node.subnodes))
+                match = self.LAYERS_NUM_PATTERN.search(current_node.id)
+                if match:
+                    _, e = match.span()
+                    new_current_node_id = new_node_id_prefix + current_node.id[e:]
+                else:
+                    new_current_node_id = self._replace_vpp_id(current_node.id, GraphConst.VPP_CHUNK_0)
+                current_node.input_data = self._update_node_data_key(current_node.id, new_current_node_id,
+                                                                     current_node.input_data)
+                current_node.output_data = self._update_node_data_key(current_node.id, new_current_node_id,
+                                                                      current_node.output_data)
+                graph.node_map.pop(current_node.id, None)
+                current_node.id = new_current_node_id
+                graph.node_map[new_current_node_id] = current_node

@@ -31,13 +31,14 @@ from msprobe.core.common.file_utils import (
     remove_path,
 )
 from msprobe.core.common.utils import is_int
+from msprobe.core.monitor.utils import get_target_output_dir
 from msprobe.pytorch.common.log import logger
-from msprobe.pytorch.monitor.utils import get_target_output_dir
 from tqdm import tqdm
 
 all_data_type_list = [
     "actv", "actv_grad", "exp_avg", "exp_avg_sq",
-    "grad_unreduced", "grad_reduced", "param_origin", "param_updated"
+    "grad_unreduced", "grad_reduced", "param_origin", "param_updated",
+    "linear_hook", "norm_hook", "proxy_model", "token_hook", "attention_hook"
 ]
 DEFAULT_INT_VALUE = 0
 MAX_PROCESS_NUM = 128
@@ -61,7 +62,7 @@ def check_step_partition(step_partition):
 
 
 def check_data_type_list(data_type_list):
-    if data_type_list is None:
+    if data_type_list is None or data_type_list == []:
         logger.info(
             f"data_type_list is None, use default all_data_type_list: {all_data_type_list}")
         return
@@ -83,7 +84,7 @@ def update_with_order_dict(main_dict, new_list):
 def get_ordered_stats(stats):
     if not isinstance(stats, Iterable):
         return []
-    return [stat for stat in MonitorConst.OP_LIST if stat in stats]
+    return [stat for stat in MonitorConst.OP_MONVIS_SUPPORTED if stat in stats]
 
 
 def pre_scan_single_rank(rank, files):
@@ -106,7 +107,7 @@ def pre_scan_single_rank(rank, files):
         max_step = step_end if max_step < step_end else max_step
 
         data = read_csv(file_path)
-        stats = [k for k in data.keys() if k in MonitorConst.OP_LIST]
+        stats = [k for k in data.keys() if k in MonitorConst.OP_MONVIS_SUPPORTED]
         metric_stats[metric_name].update(stats)
 
         for _, row in data.iterrows():
@@ -154,7 +155,7 @@ def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, 
                 continue
             metric_id, stats = metric_info
 
-            for _, row in read_csv(file).iterrows():
+            for row_id, row in read_csv(file).iterrows():
                 name = row.get(MonitorConst.HEADER_NAME)
                 vpp_stage = int(row['vpp_stage'])
                 micro_step = int(row.get('micro_step', DEFAULT_INT_VALUE))
@@ -163,9 +164,17 @@ def process_single_rank(task, metric_id_dict, target_dict, step_partition_size, 
                     continue
 
                 step = int(row['step'])
-                data = [rank, step, target_id] + [
-                    float(row[stat]) if stat in row and row[stat] else None for stat in stats
-                ]
+                try:
+                    data = [rank, step, target_id] + [
+                        float(row[stat]) if stat in row else None for stat in stats
+                    ]
+                except ValueError as e:
+                    logger.error(
+                        "CSV float conversion failed | "
+                        f"file={file}:{row_id+2}| "
+                        f"error={str(e)} "
+                    )
+                    continue
 
                 # 计算表名
                 partition_start = (
@@ -480,7 +489,7 @@ def csv2db(config: CSV2DBConfig):
     db = MonitorDB(db_path, config.step_partition)
     try:
         db.import_data(target_output_dirs,
-                       config.data_type_list,
+                       config.data_type_list if config.data_type_list else all_data_type_list,
                        workers=config.process_num)
     finally:
         db.conn.close()

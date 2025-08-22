@@ -16,6 +16,7 @@
 import inspect
 import os
 import random
+import sys
 import types
 
 import mindspore as ms
@@ -41,6 +42,7 @@ else:
 mindtorch_check_result = None
 register_backward_hook_functions = {}
 kwargs_exist_in_forward_hook = None
+is_output_of_backward_hook_a_view = None
 
 
 class MsprobeStep(ms.train.Callback):
@@ -95,6 +97,9 @@ def save_tensor_as_npy(tensor, file_path):
 
 
 def convert_to_int(value):
+    if isinstance(value, bool):
+        logger.error('The value in rank_id or step should be int, please check!')
+        raise CompareException(CompareException.INVALID_OBJECT_TYPE_ERROR)
     try:
         return int(value)
     except Exception:
@@ -126,7 +131,7 @@ def list_lowest_level_directories(root_dir):
     return lowest_level_dirs
 
 
-def seed_all(seed=1234, mode=False, rm_dropout=True):
+def seed_all(seed=1234, mode=False, rm_dropout=False):
     check_seed_all(seed, mode, rm_dropout)
     os.environ['PYTHONHASHSEED'] = str(seed)
     ms.set_seed(seed)
@@ -176,6 +181,8 @@ def is_mindtorch():
     global mindtorch_check_result
     if mindtorch_check_result is None:
         mindtorch_check_result = False
+        if 'torch' not in sys.modules:
+            return mindtorch_check_result
         try:
             import torch
         except ImportError:
@@ -326,3 +333,43 @@ def has_kwargs_in_forward_hook():
         return kwargs_exist_in_forward_hook
 
     return kwargs_exist_in_forward_hook
+
+
+def is_backward_hook_output_a_view():
+    global is_output_of_backward_hook_a_view
+
+    if is_output_of_backward_hook_a_view is None:
+        is_output_of_backward_hook_a_view = False
+        if getattr(ms, '__version__', '2.4.0') < '2.7.0':
+            return is_output_of_backward_hook_a_view
+        try:
+            from mindspore.ops.operations import _inner_ops as inner
+            call_func = getattr(inner.CellBackwardHook, '__call__')
+            func_params = inspect.signature(call_func).parameters
+        except Exception:
+            return is_output_of_backward_hook_a_view
+        if 'args' in func_params and func_params['args'].kind == inspect.Parameter.POSITIONAL_OR_KEYWORD:
+            is_output_of_backward_hook_a_view = True
+
+    return is_output_of_backward_hook_a_view
+
+
+def wrap_backward_hook_call_func(call_func):
+    if not is_backward_hook_output_a_view():
+        return call_func
+
+    from mindspore.common.api import _pynative_executor as executor
+    from mindspore._c_expression import CreationType
+
+    def new_call(self, args):
+        outputs = call_func(self, args)
+        if isinstance(outputs, ms.Tensor):
+            executor.set_creation_type(outputs, CreationType.DEFAULT)
+        elif isinstance(outputs, tuple):
+            for item in outputs:
+                if isinstance(item, ms.Tensor):
+                    executor.set_creation_type(item, CreationType.DEFAULT)
+        return outputs
+    new_call.__name__ = '__call__'
+
+    return new_call

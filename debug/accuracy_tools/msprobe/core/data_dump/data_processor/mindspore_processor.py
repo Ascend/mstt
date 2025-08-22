@@ -13,7 +13,9 @@
 # limitations under the License.
 # ============================================================================
 
+import os
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 
 import mindspore as ms
 from mindspore import mint, ops, hal
@@ -28,6 +30,7 @@ from msprobe.core.common.file_utils import path_len_exceeds_limit
 from msprobe.mindspore.common.utils import convert_bf16_to_fp32, save_tensor_as_npy
 from msprobe.mindspore.common.log import logger
 from msprobe.mindspore.dump.hook_cell.api_register import get_api_register
+from msprobe.mindspore.common.utils import is_mindtorch
 
 has_adump = True
 try:
@@ -35,9 +38,15 @@ try:
 except ImportError:
     has_adump = False
 
+if is_mindtorch():
+    from torch import distributed as dist
+
 
 class MindsporeDataProcessor(BaseDataProcessor):
-    mindspore_special_type = tuple([ms.Tensor, Number, distributed.P2POp])
+    if is_mindtorch():
+        mindspore_special_type = tuple([ms.Tensor, Number, distributed.P2POp, dist.ProcessGroup])
+    else:
+        mindspore_special_type = tuple([ms.Tensor, Number, distributed.P2POp])
 
     def __init__(self, config, data_writer):
         super().__init__(config, data_writer)
@@ -46,6 +55,11 @@ class MindsporeDataProcessor(BaseDataProcessor):
         }
         self._async_dump_cache = {}
         self.api_register = get_api_register()
+        self._crc_executor = ThreadPoolExecutor(max_workers=os.cpu_count() // 2)
+
+    @staticmethod
+    def compute_crc32_bytes(tensor_bytes):
+        return f"{zlib.crc32(tensor_bytes):08x}"
 
     @staticmethod
     def get_md5_for_tensor(x):
@@ -59,51 +73,6 @@ class MindsporeDataProcessor(BaseDataProcessor):
         return {"type": "mindspore.dtype", "value": str(element)}
 
     @staticmethod
-    def get_stat_info_sync(data):
-        tensor_stat = TensorStatInfo()
-        if data.dtype == ms.bool_:
-            tensor_stat.max = mint.any(data)
-            tensor_stat.min = mint.all(data)
-        elif not data.shape:
-            tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data
-        elif data.dtype == ms.complex64 or data.dtype == ms.complex128:
-            data_abs = np.abs(data.asnumpy())
-            tensor_stat.max = np.max(data_abs).item()
-            tensor_stat.min = np.min(data_abs).item()
-            tensor_stat.mean = np.mean(data_abs).item()
-            tensor_stat.norm = np.linalg.norm(data_abs).item()
-        else:
-            if not ops.is_floating_point(data) or data.dtype == ms.float64:
-                data = data.to(ms.float32)
-            get_norm_value = mint.norm if hasattr(mint, "norm") else ops.norm
-            tensor_stat.max = mint.max(data)
-            tensor_stat.min = mint.min(data)
-            tensor_stat.mean = mint.mean(data)
-            tensor_stat.norm = get_norm_value(data)
-        return tensor_stat
-
-    @staticmethod
-    def get_stat_info_async(data):
-        tensor_stat = TensorStatInfo()
-        if data.dtype == ms.bool_:
-            tensor_stat.max = mint.any(data)
-            tensor_stat.min = mint.all(data)
-        elif not data.shape:
-            tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data
-        elif data.dtype == ms.complex64 or data.dtype == ms.complex128:
-            logger.warning("Async dump do not support complex data!")
-            return tensor_stat
-        else:
-            if not ops.is_floating_point(data) or data.dtype == ms.float64:
-                data = data.to(ms.float32)
-            get_norm_value = mint.norm if hasattr(mint, "norm") else ops.norm
-            tensor_stat.max = mint.max(data)
-            tensor_stat.min = mint.min(data)
-            tensor_stat.mean = mint.mean(data)
-            tensor_stat.norm = get_norm_value(data)
-        return tensor_stat
-
-    @staticmethod
     def is_hookable_element(element):
         return hasattr(element, "register_hook") and callable(element.register_hook)
 
@@ -112,6 +81,19 @@ class MindsporeDataProcessor(BaseDataProcessor):
         group_ranks = distributed.get_process_group_ranks(arg)
         group_ranks_hash = zlib.crc32(str(group_ranks).encode('utf-8'))
         return f"{group_ranks_hash:08x}"
+
+    @staticmethod
+    def _analyze_process_group(arg):
+        group_info = {"type": "mindspore.ProcessGroup"}
+        try:
+            group_ranks = dist.get_process_group_ranks(arg)
+            group_info.update({"group_ranks": group_ranks})
+            group_ranks_hash = zlib.crc32(str(group_ranks).encode('utf-8'))
+            group_id = f"{group_ranks_hash:08x}"
+            group_info.update({"group_id": group_id})
+        except Exception as e:
+            logger.warning(f"Failed to get process group ranks info with error info: {e}.")
+        return group_info
 
     @classmethod
     def get_special_types(cls):
@@ -126,14 +108,37 @@ class MindsporeDataProcessor(BaseDataProcessor):
         self.api_register.restore_inner_used_api()
         tensor_stat = TensorStatInfo()
         if data.numel() == 0:
-            stat_info = tensor_stat
-        else:
+            pass
+        elif data.dtype == ms.bool_:
             if self.config.async_dump:
-                stat_info = MindsporeDataProcessor.get_stat_info_async(data)
+                tensor_stat.max = mint.any(data)
+                tensor_stat.min = mint.all(data)
             else:
-                stat_info = MindsporeDataProcessor.get_stat_info_sync(data)
+                data_np = data.asnumpy()
+                tensor_stat.max = np.max(data_np).item()
+                tensor_stat.min = np.min(data_np).item()
+        elif not data.shape:
+            tensor_stat.max = tensor_stat.min = tensor_stat.mean = tensor_stat.norm = data.copy()
+        elif data.dtype == ms.complex64 or data.dtype == ms.complex128:
+            if self.config.async_dump:
+                logger.warning("Async dump do not support complex data!")
+            else:
+                data_abs = np.abs(data.asnumpy())
+                tensor_stat.max = np.max(data_abs).item()
+                tensor_stat.min = np.min(data_abs).item()
+                tensor_stat.mean = np.mean(data_abs).item()
+                tensor_stat.norm = np.linalg.norm(data_abs).item()
+        else:
+            if self.config.precision == Const.DUMP_PRECISION_HIGH or not ops.is_floating_point(
+                    data) or data.dtype == ms.float64:
+                data = data.to(ms.float32)
+            get_norm_value = mint.norm if hasattr(mint, "norm") else ops.norm
+            tensor_stat.max = mint.max(data)
+            tensor_stat.min = mint.min(data)
+            tensor_stat.mean = mint.mean(data)
+            tensor_stat.norm = get_norm_value(data)
         self.api_register.register_inner_used_api()
-        return stat_info
+        return tensor_stat
 
     def analyze_single_element(self, element, suffix_stack):
         if suffix_stack and suffix_stack[-1] in self.mindspore_object_key:
@@ -148,6 +153,8 @@ class MindsporeDataProcessor(BaseDataProcessor):
             (np.ndarray, lambda e: self._analyze_ndarray(e, suffix_str)),
             (distributed.P2POp, lambda e: self._analyze_p2pop(e, suffix_str))
         ]
+        if is_mindtorch():
+            type_analyzer.append((dist.ProcessGroup, self._analyze_process_group))
         for type_key, analyze_fn in type_analyzer:
             if isinstance(element, type_key):
                 return analyze_fn(element)
@@ -188,8 +195,18 @@ class MindsporeDataProcessor(BaseDataProcessor):
         tensor_json.update({Const.TENSOR_STAT_INDEX: placeholder_index})
 
         if self.config.summary_mode == Const.MD5 and not self.config.async_dump:
-            tensor_md5 = self.get_md5_for_tensor(tensor)
-            tensor_json.update({Const.MD5: tensor_md5})
+            tensor = convert_bf16_to_fp32(tensor)
+            # 拷贝并搬到 CPU
+            tensor_bytes = tensor.asnumpy().tobytes()
+
+            future = self._crc_executor.submit(
+                MindsporeDataProcessor.compute_crc32_bytes,
+                tensor_bytes
+            )
+
+            crc_placeholder = self.data_writer.append_crc32_to_buffer(future)
+            tensor_json[Const.MD5_INDEX] = crc_placeholder
+
         return tensor_json
 
     def _analyze_and_save_tensor(self, tensor, suffix):
@@ -296,11 +313,17 @@ class OverflowCheckDataProcessor(MindsporeDataProcessor):
         if max_tensor is None or min_tensor is None:
             return
 
-        if mint.isinf(max_tensor) or mint.isnan(max_tensor):
+        def check_inf_nan(value):
+            # Use .item() if it's a tensor-like structure
+            if hasattr(value, "item"):
+                value = value.item()
+            return np.isinf(value) or np.isnan(value)
+
+        if check_inf_nan(max_tensor):
             self.has_overflow = True
             return
 
-        if mint.isinf(min_tensor) or mint.isnan(min_tensor):
+        if check_inf_nan(min_tensor):
             self.has_overflow = True
 
     def _analyze_tensor(self, tensor, suffix):
