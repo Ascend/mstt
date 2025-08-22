@@ -6,6 +6,7 @@ msprof-analyze（MindStudio Profiler Analyze）是MindStudio全流程工具链�
 ## 🔧 安装
 
 msprof-analyze的安装方式包括：**pip安装**、**下载whl包安装**和**源代码编译安装**。
+本分支建议源代码编译安装方式。
 
 ###  pip安装
 
