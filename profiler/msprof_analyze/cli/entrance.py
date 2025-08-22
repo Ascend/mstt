@@ -22,7 +22,6 @@ from msprof_analyze.cli.complete_cli import auto_complete_cli
 from msprof_analyze.cli.compare_cli import compare_cli
 from msprof_analyze.cli.cluster_cli import cluster_cli
 from msprof_analyze.advisor.version import print_version_callback, cli_version
-from msprof_analyze.cli.precheck_cli import precheck_cli
 
 logger = logging.getLogger()
 CONTEXT_SETTINGS = dict(help_option_names=['-H', '-h', '--help'],
@@ -65,7 +64,7 @@ class SpecialHelpOrder(click.Group):
             args = ['cluster'] + args
         # 如果没有子命令也没有参数，执行--help
         elif not has_subcommand and not args:
-            args = ['--help']
+            args = ['cluster'] + ['--help']
 
         return super(SpecialHelpOrder, self).parse_args(ctx, args)
 
