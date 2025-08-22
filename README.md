@@ -25,7 +25,7 @@ mstt包括精度工具（msprobe）和性能工具（msprof-analyze），分析�
 
 ## [性能工具](./profiler)
 
-[msprof-analzye（MindStudio Profiler Analyze 性能分析工具）](./profiler/msprof_analyze/)
+[msprof-analyze（MindStudio Profiler Analyze 性能分析工具）](./profiler/msprof_analyze/)
 
 基于采集的性能数据进行分析，识别AI作业中的性能瓶颈。
 
