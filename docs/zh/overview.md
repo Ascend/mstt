@@ -18,7 +18,7 @@ MindStudio Analysis and Migration Tool（MindStudio分析迁移工具，msfmktra
 
 MindStudio Probe（MindStudio精度调试工具，msProbe）
 
-模型开发精度调试环节使用的工具包，是针对昇腾提供的全场景精度工具链，帮助用户提高模型精度定位效率。详细介绍请参见《[精度调试工具](https://gitcode.com/Ascend/msprobe/blob/26.0.0/docs/zh/dump/mindspore_dump_quick_start.md)》。
+模型开发精度调试环节使用的工具包，是针对昇腾提供的全场景精度工具链，帮助用户提高模型精度问题定位效率。详细介绍请参见《[精度调试工具](https://gitcode.com/Ascend/msprobe/blob/26.0.0/docs/zh/dump/mindspore_dump_quick_start.md)》。
 
 ## 性能调优工具
 

@@ -79,7 +79,7 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 **前提条件**
 
 1. 完成[环境准备](#环境准备)。
-2. 本样例选用ResNet50模型，以“pytorch_main.py”命名为例，创建训练脚本文件，脚本内容直接拷贝[PyTorch GPU环境训练脚本样例](#pytorch-gpu环境训练脚本样例)（也可以下载[main.py](https://gitcode.com/Ascend/mstt/blob/26.0.0/sample/transfer_to_npu/main.py)文件），确保该脚本在GPU环境下正常运行。
+2. 本样例选用ResNet50模型，以“pytorch_main.py”命名为例，创建训练脚本文件，脚本内容直接拷贝[PyTorch GPU环境训练脚本样例](#pytorch-gpu环境训练脚本样例)，确保该脚本在GPU环境下正常运行。
 
 **执行迁移**
 
@@ -503,7 +503,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
    命令如下：
 
    ```bash
-   msprobe compare -tp /home/dump/dump_data_gpu/step0/rank/dump.json -gp /home/dump/dump_data_npu/step0/rank/dump.json -o /home/accuracy_compare
+   msprobe compare -tp /home/dump/dump_data_npu/step0/rank/dump.json -gp /home/dump/dump_data_gpu/step0/rank/dump.json -o /home/accuracy_compare
    ```
 
    出现如下打印说明比对成功：
