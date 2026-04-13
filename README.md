@@ -90,13 +90,13 @@ PyTorch训练脚本一键式迁移至昇腾NPU的功能，开发者可做到少�
 
   如果安装的是8.x版本及之前的MindStudio-Probe，请参考[MindStudio-Probe-8.x](debug/accuracy_tools/msprobe/README.md)
 
-- [Tensorboard](https://gitcode.com/Ascend/msprobe/tree/master/plugins/tb_graph_ascend)
+- [Tensorboard](https://gitcode.com/Ascend/msprobe/tree/26.0.0/plugins/tb_graph_ascend)
 
   Tensorboard支持模型结构进行分级可视化展示的插件tb-graph-ascend
 
   可将模型的层级关系、精度数据进行可视化，并支持将调试模型和标杆模型进行分视图展示和关联比对，方便用户快速定位精度问题。
 
-  **注：MindStudio昇腾平台训练工具链现已全面开源，模型分级可视化插件已经并入MindStudio Probe仓库，此仓库相关内容后续不再维护演进，建议使用最新版本，请参考**[tb_graph_ascend](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/accuracy_compare/pytorch_visualization_instruct.md)；如果安装的是8.x版本及之前的MindStudio-Probe，请参考[tb_graph_ascend-8.x](plugins/tensorboard-plugins/tb_graph_ascend)。
+  **注：MindStudio昇腾平台训练工具链现已全面开源，模型分级可视化插件已经并入MindStudio Probe仓库，此仓库相关内容后续不再维护演进，建议使用最新版本，请参考**[tb_graph_ascend](https://gitcode.com/Ascend/msprobe/blob/26.0.0/docs/zh/accuracy_compare/pytorch_visualization_instruct.md)；如果安装的是8.x版本及之前的MindStudio-Probe，请参考[tb_graph_ascend-8.x](plugins/tensorboard-plugins/tb_graph_ascend)。
 
 ### 性能调优工具
 

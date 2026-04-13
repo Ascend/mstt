@@ -14,7 +14,7 @@
 
  1. msMonitor在线监控、msProbe在线预检功能在默认安全模式下，需提供根证书、服务端证书、服务端私钥文件、证书吊销列表文件所在的目录，用户需保证目录权限为700、证书等文件权限为600。
 
- 2. 用户向工具提供输入文件输入时，建议提供的文件属主与工具进程属主一致，且文件权限他人不可修改（包括group、others）。工具落盘文件权限默认他人不可写，用户可根据需要自行对生成后的相关文件进行权限控制。
+ 2. 用户向工具提供输入文件时，建议提供的文件属主与工具进程属主一致，且文件权限他人不可修改（包括group、others）。工具落盘文件权限默认他人不可写，用户可根据需要自行对生成后的相关文件进行权限控制。
 
  3. 用户安装和使用过程需要做好权限控制，建议参考如下**文件权限参考**表格进行设置。
 
@@ -88,19 +88,19 @@ python等脚本语言，源码发布，建议直接使用资料说明的公开�
 
 **1. dynolog原生全零监听安全风险**
 
-**背景：**msMonitor引入了开源第三方库dynolog。msMonitor对dynolog进行了NPU适配，适配引入的文件msMonitor/dynolog_npu/dynolog/src/rpc/SimpleJsonServer.cpp中包含全零监听代码，为保证工具功能和易用性，未对原生dynolog全零监听还没进行修改。
+**背景**：msMonitor引入了开源第三方库dynolog。msMonitor对dynolog进行了NPU适配，适配引入的文件msMonitor/dynolog_npu/dynolog/src/rpc/SimpleJsonServer.cpp中包含全零监听代码，为保证工具功能和易用性，未对原生dynolog全零监听还没进行修改。
 
-**风险：**该库的dynolog/src/rpc/SimpleJsonServer.cpp文件包含全零监听功能（bind to in6addr_any）,存在网络暴露安全风险。该安全风来源于dynolog开源三方库。
+**风险**：该库的dynolog/src/rpc/SimpleJsonServer.cpp文件包含全零监听功能（bind to in6addr_any）,存在网络暴露安全风险。该安全风险来源于dynolog开源三方库。
 
-**风险消减措施：**在默认安全模式下，需提供根证书、服务端证书、服务端私钥文件、客户端证书、客户端私钥文件、证书吊销列表文件，用户需保证提供的证书文件的有效性、合法性，同时用户需保证证书所在的目录文件权限为700、证书等文件权限为600；建议用户配置iptables等防火墙机制限制对RPC端口的网络访问。
+**风险消减措施**：在默认安全模式下，需提供根证书、服务端证书、服务端私钥文件、客户端证书、客户端私钥文件、证书吊销列表文件，用户需保证提供的证书文件的有效性、合法性，同时用户需保证证书所在的目录文件权限为700、证书等文件权限为600；建议用户配置iptables等防火墙机制限制对RPC端口的网络访问。
 
 **2. 模型分级可视化TensorBoard插件**
 
-**背景：**模型分级可视化插件（plugins/tensorboard-plugins/tb_graph_ascend）基于TensorBoard底座开发和调试，安装插件完毕，需要启动TensorBoard后使用。
+**背景**：模型分级可视化插件（plugins/tensorboard-plugins/tb_graph_ascend）基于TensorBoard底座开发和调试，安装插件完毕，需要启动TensorBoard后使用。
 
-**风险：**TensorBoard启动时可以通过--host指定IP，或通过--bind-all指定绑定在全零监听。由于分级可视化插件仅为TensorBoard的插件，无法针对TensorBoard自身服务进行安全加固，建议用户使用时确保环境安全。
+**风险**：TensorBoard启动时可以通过--host指定IP，或通过--bind-all指定绑定在全零监听。由于分级可视化插件仅为TensorBoard的插件，无法针对TensorBoard自身服务进行安全加固，建议用户使用时确保环境安全。
 
-**风险消减措施：**建议使用时绑定--host=127.0.0.1或localhost，并尽量避免使用root用户启动。如因远程访问场景需要将TensorBoard服务启动在非localhost，建议用户确保环境自身的安全以及通过网络安全加固方案进行防护，如通过iptables等访问控制策略限制使用的客户端，或通过nginx等反向代理工具进行https加固。
+**风险消减措施**：建议使用时绑定--host=127.0.0.1或localhost，并尽量避免使用root用户启动。如因远程访问场景需要将TensorBoard服务启动在非localhost，建议用户确保环境自身的安全以及通过网络安全加固方案进行防护，如通过iptables等访问控制策略限制使用的客户端，或通过nginx等反向代理工具进行https加固。
 
 ## 通信矩阵
 
