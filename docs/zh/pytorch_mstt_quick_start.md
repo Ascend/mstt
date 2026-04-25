@@ -1,5 +1,7 @@
 # PyTorch场景msTT工具快速入门
 
+<br>
+
 ## 概述
 
 本文介绍训练场景开发工具快速入门，主要针对训练开发流程中的模型开发&迁移、模型精度调试和模型性能调优环节分别使用的开发工具进行介绍。
@@ -11,8 +13,6 @@
   基于昇腾开发的大模型或者是从GPU迁移到昇腾NPU环境的大模型，在训练过程中可能出现精度溢出、loss曲线跑飞或不收敛等异常问题。由于训练loss等指标无法精确定位问题模块，本文提供了msProbe（MindStudio Probe，精度调试工具）进行快速定界。精度调试工具在下文均简称为msProbe。
 
   msProbe为msTT工具链的精度工具，通过分别对标杆环境（如已调试好的CPU、GPU或昇腾NPU等环境）和昇腾NPU环境下的训练精度数据进行采集和比对，从而找出差异点。
-
-  msProbe工具包含众多功能，详细介绍请参见《[MindStudio Probe](https://gitcode.com/Ascend/msprobe)》。
 
 - Ascend PyTorch Profiler接口工具：PyTorch训练场景下的性能数据采集。
 
@@ -64,7 +64,7 @@
 
 1. 准备一台基于昇腾NPU的训练服务器（如Atlas A2 训练系列产品），并安装NPU驱动和固件。
 
-2. 安装配套版本的CANN Toolkit开发套件包和ops算子包并配置CANN环境变量，以CANN 8.5.0版本为例，具体请参见《[CANN软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0000.html?Mode=PmIns&InstallType=local&OS=openEuler)》。
+2. 安装配套版本的CANN Toolkit开发套件包和ops算子包并配置CANN环境变量，以CANN 8.5.0版本为例，具体请参见[CANN快速安装](https://www.hiascend.com/cann/download)。
 
 3. 安装框架。
 
@@ -74,7 +74,7 @@
 
 PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训练脚本迁移为支持昇腾NPU环境的脚本，大幅度提高脚本迁移速度，降低开发者的工作量。本样例可以让开发者快速体验分析迁移工具的迁移效率。原基于GPU的训练脚本迁移成功后可在昇腾NPU环境上运行。
 
-分析迁移工具更多介绍请参见《[分析迁移工具用户指南](https://www.hiascend.com/document/detail/zh/canncommercial/850/devaids/migrationtools/atlasfmkt_16_0001.html)》。
+分析迁移工具更多介绍请参见《[分析迁移工具用户指南](https://gitcode.com/Ascend/mstt/blob/26.0.0/msfmktransplt/docs/zh/msfmktransplt_instruct.md)》。
 
 **前提条件**
 
@@ -125,7 +125,7 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 
 根据本手册的样例，需要将工具接口添加到训练脚本中进行配置检查。
 
-> [!NOTE] 说明
+> [!NOTE]
 >
 > 需要在GPU和昇腾NPU环境上分别执行检查。
 
@@ -152,7 +152,7 @@ pip install mindstudio-probe --pre
 
    分别在GPU和昇腾NPU环境下执行以下操作。需要注意给予两个zip包不同的命名。
 
-   > [!NOTE] 说明
+   > [!NOTE]
    >
    > GPU和NPU环境可分别拷贝[PyTorch GPU训练前配置检查代码样例](#pytorch-gpu训练前配置检查代码样例)和[PyTorch昇腾NPU训练前配置检查代码样例](#pytorch昇腾npu训练前配置检查代码样例)中的完整代码执行。
 
@@ -257,7 +257,7 @@ pip install mindstudio-probe --pre
 
 2. 在训练脚本中添加工具，如下所示。
 
-   > [!NOTE] 说明
+   > [!NOTE]
    >
    > 可直接拷贝[PyTorch训练状态监测代码样例](#pytorch训练状态监测代码样例)中的完整代码执行，下列仅为说明脚本中需要添加的工具接口。
 
@@ -345,7 +345,7 @@ pip install mindstudio-probe --pre
 
 2. 分别在GPU和昇腾NPU环境下的训练脚本（pytorch_main.py文件）中添加工具，如下所示。
 
-   > [!NOTE] 说明
+   > [!NOTE]
    >
    > GPU和昇腾NPU环境可直接拷贝[PyTorch精度数据采集代码样例](#pytorch精度数据采集代码样例)中的完整代码执行，其中GPU环境下执行训练时，脚本中不需要添加如下24、25行。
 
@@ -377,7 +377,7 @@ pip install mindstudio-probe --pre
    362         debugger.step()    # 结束数据dump，若继续开启数据dump，采集数据将记录在下一个step中
    ```
    
-   > [!NOTE] 说明
+   > [!NOTE]
    >
    > 精度数据会占据一定的磁盘空间，可能存在磁盘写满导致服务器不可用的风险。精度数据所需空间跟模型的参数、采集开关配置、采集的迭代数量有较大关系，须用户自行保证落盘目录下的可用磁盘空间。
    
@@ -607,7 +607,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
 1. 在昇腾NPU环境下的训练脚本（pytorch_main.py文件）中添加Ascend PyTorch Profiler接口工具，如下所示。
 
-   > [!NOTE] 说明
+   > [!NOTE]
    >
    > 可直接拷贝[Ascend PyTorch Profiler接口采集性能数据代码样例](#ascend-pytorch-profiler接口采集性能数据代码样例)中的完整代码执行，下列仅为说明脚本中需要添加的工具接口。
 
@@ -641,9 +641,9 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
    ...
    ```
 
-   > [!NOTE] 说明
+   > [!NOTE]
    >
-   > - 以上仅提供简单示例，若需要配置更完整的采集参数以及对应接口详细介绍请参见《[性能调优工具用户指南](https://www.hiascend.com/document/detail/zh/canncommercial/850/devaids/Profiling/atlasprofiling_16_0001.html)》中的“[Ascend PyTorch调优工具](https://www.hiascend.com/document/detail/zh/canncommercial/850/devaids/Profiling/atlasprofiling_16_0033.html)”。
+   > - 以上仅提供简单示例，若需要配置更完整的采集参数以及对应接口详细介绍请参见《[Ascend PyTorch调优工具](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.0.0/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md)》。
    > - 性能数据会占据一定的磁盘空间，可能存在磁盘写满导致服务器不可用的风险。性能数据所需空间跟模型的参数、采集开关配置、采集的迭代数量有较大关系，须用户自行保证落盘目录下的可用磁盘空间。
 
 2. 执行训练脚本命令，工具会采集模型训练过程中的性能数据。
@@ -714,7 +714,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
 **执行msprof-analyze分析**<a name="执行msprof-analyze分析"></a>
 
-> [!NOTE] 说明
+> [!NOTE]
 >
 > 以下仅提供操作指导，无具体数据分析。
 
@@ -734,7 +734,7 @@ msprof-analyze主要对基于通信域的迭代内耗时分析、通信时间分
 
    分析结果在-d参数指定目录下生成cluster_analysis_output文件夹并输出cluster_step_trace_time.csv、cluster_communication_matrix.json、cluster_communication.json文件。
 
-   更多介绍请参见《[msprof-analyze](https://gitcode.com/Ascend/msprof-analyze)》。
+   更多介绍请参见《[msprof-analyze](https://gitcode.com/Ascend/msprof-analyze/blob/26.0.0/docs/zh/README.md)》。
 
    集群分析工具的交付件通过MindStudio Insight工具展示，详细操作请参见[使用MindStudio Insight工具可视化性能数据](#使用MindStudio Insight工具可视化性能数据)。
 
