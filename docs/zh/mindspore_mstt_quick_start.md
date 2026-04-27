@@ -271,7 +271,7 @@ pip install mindstudio-probe --pre
 
    ![img](figures/5.png)
 
-   输出结果详细介绍请参见“[输出结果](https://gitcode.com/Ascend/msprobe/blob/26.0.0/docs/zh/monitor_v2_instruct.md#输出结果)”。
+   输出结果详细介绍请参见“[输出结果文件说明](https://gitcode.com/Ascend/msprobe/blob/26.0.0/docs/zh/monitor_v2_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E6%96%87%E4%BB%B6%E8%AF%B4%E6%98%8E)”。
 
 ### 精度数据采集
 

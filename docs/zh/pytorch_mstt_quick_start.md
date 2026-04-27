@@ -74,7 +74,7 @@
 
 PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训练脚本迁移为支持昇腾NPU环境的脚本，大幅度提高脚本迁移速度，降低开发者的工作量。本样例可以让开发者快速体验分析迁移工具的迁移效率。原基于GPU的训练脚本迁移成功后可在昇腾NPU环境上运行。
 
-分析迁移工具更多介绍请参见《[分析迁移工具用户指南](https://gitcode.com/Ascend/mstt/blob/26.0.0/msfmktransplt/docs/zh/msfmktransplt_instruct.md)》。
+分析迁移工具更多介绍请参见《[分析迁移工具用户指南](https://gitcode.com/Ascend/mstt/blob/26.0.0/msfmktransplt/README.md)》。
 
 **前提条件**
 
@@ -307,7 +307,7 @@ pip install mindstudio-probe --pre
 
    ![img](figures/4.png)
 
-   输出结果详细介绍请参见“[输出结果](https://gitcode.com/Ascend/msprobe/blob/26.0.0/docs/zh/monitor_v2_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C)”。
+   输出结果详细介绍请参见“[输出结果文件说明](https://gitcode.com/Ascend/msprobe/blob/26.0.0/docs/zh/monitor_v2_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E6%96%87%E4%BB%B6%E8%AF%B4%E6%98%8E)”。
 
 ### 精度数据采集
 
