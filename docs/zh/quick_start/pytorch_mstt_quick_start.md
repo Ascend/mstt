@@ -38,7 +38,7 @@
 
    2. 训练状态监测
 
-      监测训练过程中计算，通信，优化器等部分出现的异常情况。
+      监测训练过程中计算、通信、优化器等部分出现的异常情况。
 
    3. 精度数据采集
 
@@ -62,9 +62,9 @@
 
 **环境准备**<a name="环境准备"></a>
 
-1. 准备一台基于昇腾NPU的训练服务器（如Atlas A2 训练系列产品），并安装NPU驱动和固件。
+1. 准备一台基于昇腾NPU的训练服务器（如Atlas A2 训练系列产品）。
 
-2. 安装配套版本的CANN Toolkit开发套件包和ops算子包并配置CANN环境变量，以CANN 8.5.0版本为例，具体请参见[CANN快速安装](https://www.hiascend.com/cann/download)。
+2. 安装昇腾NPU驱动和配套版本的CANN软件（包含Toolkit和ops包）并配置环境变量，具体请参见《[CANN 快速安装](https://www.hiascend.com/cann/download)》。
 
 3. 安装框架。
 
@@ -105,6 +105,8 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
    ```bash
    python pytorch_main.py -a resnet50 -b 32 --gpu 1 --dummy
    ```
+
+   其中--gpu参数为指定执行的GPU，在昇腾NPU环境中执行时该参数不生效，上述操作添加的接口会自动适配该命令。
 
    如果训练正常进行，开始打印迭代日志，说明训练功能迁移成功，如下所示。
 
@@ -387,7 +389,7 @@ pip install mindstudio-probe --pre
    python pytorch_main.py -a resnet50 -b 32 --gpu 1 --dummy
    ```
 
-   日志打印出现如下信息即可手动停止模型训练查看采集数据，节省时间。
+   日志打印出现如下信息后，即可手动停止模型训练查看采集数据，节省时间。
 
    ```ColdFusion
    ****************************************************************************
@@ -402,7 +404,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 ```ColdFusion
 /home/dump/
 ├── step0
-    └── proc3209296
+    └── proc3209296                  # 单卡训练中，训练进程没有rank信息，此时数据保存在proc{pid}，多卡场景下为rank{id}
         ├── construct.json           # 保存Module的层级关系信息，当前场景为空
         ├── dump.json                # 保存前反向API的输入输出的统计量信息和溢出信息等
         └── stack.json               # 保存API的调用栈信息
@@ -430,11 +432,11 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
    分别在GPU和昇腾NPU环境下使用**run_ut**命令执行预检操作。（预检场景GPU环境需要使用昇腾NPU环境拷贝的精度数据）
 
    ```bash
-   msprobe acc_check -api_info /home/dump/step0/rank/dump.json -o /home/checker_result/gpu
+   msprobe acc_check -api_info /home/dump/step0/proc3209297/dump.json -o /home/checker_result/gpu
    ```
 
    ```bash
-   msprobe acc_check -api_info /home/dump/step0/rank/dump.json -o /home/checker_result/npu
+   msprobe acc_check -api_info /home/dump/step0/proc3209296/dump.json -o /home/checker_result/npu
    ```
 
    出现如下日志表示预检完成。
@@ -494,16 +496,16 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    完成前提条件中GPU和昇腾NPU环境的数据dump后，将GPU环境下dump的精度数据拷贝至昇腾NPU环境。注意区分dump_path指定的目录名称，以dump_data_npu和dump_data_gpu为例。
 
-   dump_data_gpu目录下dump.json路径为`/home/dump/dump_data_gpu/step0/rank/dump.json`。
+   dump_data_gpu目录下dump.json路径为`/home/dump/dump_data_gpu/step0/proc3209297/dump.json`。
 
-   dump_data_npu目录下dump.json路径为`/home/dump/dump_data_npu/step0/rank/dump.json`。
+   dump_data_npu目录下dump.json路径为`/home/dump/dump_data_npu/step0/proc3209296/dump.json`。
 
 2. 执行比对。
 
    命令如下：
 
    ```bash
-   msprobe compare -tp /home/dump/dump_data_npu/step0/rank/dump.json -gp /home/dump/dump_data_gpu/step0/rank/dump.json -o /home/accuracy_compare
+   msprobe compare -tp /home/dump/dump_data_npu/step0/proc3209296/dump.json -gp /home/dump/dump_data_gpu/step0/proc3209297/dump.json -o /home/accuracy_compare
    ```
 
    出现如下打印说明比对成功：
@@ -522,20 +524,6 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    compare_result_{timestamp}.xlsx：文件列出了所有执行精度比对的API详细信息和比对结果，可通过比对结果（Result）、错误信息提示（Err_Message）定位可疑算子，但鉴于每种指标都有对应的判定标准，还需要结合实际情况进行判断。
 
-   示例如下：
-
-   **图1** compare_result_1
-
-   ![img](../figures/1.png)
-
-   **图2** compare_result_2
-
-   ![img](../figures/2.png)
-
-   **图3** compare_result_3
-   
-   ![img](../figures/3.png)
-   
    更多比对结果分析请参见“[精度比对结果分析](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/accuracy_compare/pytorch_accuracy_compare_instruct.md#%E7%B2%BE%E5%BA%A6%E6%AF%94%E5%AF%B9%E7%BB%93%E6%9E%9C%E5%88%86%E6%9E%90)”。
 
 #### 分级可视化构图比对
@@ -546,8 +534,6 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
 - 完成[精度数据采集](#精度数据采集)，得到GPU和昇腾NPU环境的精度数据。
 
-  分级可视化构图要求dump数据时config.json配置文件的"level"参数配置为"L0"或"mix"，本样例以配置"mix"为例，重新采集精度数据。
-  
 **执行比对**
 
 1. 数据准备。
@@ -569,7 +555,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 3. 启动TensorBoard。
 
    ```bash
-   tensorboard --logdir ./output --bind_all
+   tensorboard --logdir /home/dump/output --bind_all
    ```
 
    --logdir指定的路径即为步骤2中的/home/dump/output路径。
@@ -580,7 +566,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
    TensorBoard 2.20.0 at http://ubuntu:6006/ (Press CTRL+C to quit)
    ```
 
-   需要在Windows环境下打开浏览器，访问地址`http://ubuntu:6006/`，其中ubuntu修改为服务器的IP地址，例如`http://192.168.1.10:6008/`。
+   需要在Windows环境下打开浏览器，访问地址`http://ubuntu:6006/`，其中ubuntu修改为服务器的IP地址，例如`http://192.168.1.10:6006/`。
 
    访问地址成功后页面显示TensorBoard界面，如下所示。
 
