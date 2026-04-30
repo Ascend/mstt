@@ -38,7 +38,7 @@
 
    2. 训练状态监测
 
-      监测训练过程中计算，通信，优化器等部分出现的异常情况。
+      监测训练过程中计算、通信、优化器等部分出现的异常情况。
 
    3. 精度数据采集
 
@@ -62,13 +62,13 @@
 
 **环境准备**<a name="环境准备"></a>
 
-1. 准备一台基于昇腾NPU的训练服务器（如Atlas A2 训练系列产品），并安装NPU驱动和固件。
+1. 准备一台基于昇腾NPU的训练服务器（如Atlas A2 训练系列产品）。
 
-2. 安装配套版本的CANN Toolkit开发套件包和ops算子包并配置CANN环境变量，具体请参见[CANN快速安装](https://www.hiascend.com/cann/download)。
+2. 安装昇腾NPU驱动和配套版本的CANN软件（包含Toolkit和ops包）并配置环境变量，具体请参见《[CANN 快速安装](https://www.hiascend.com/cann/download)》。
 
 3. 安装框架。
 
-   MindSpore训练场景以安装2.7.2和2.8.0版本为例，具体操作请参见《[MindSpore安装指南](https://www.mindspore.cn/install/)》。
+   MindSpore训练场景以安装2.6.0和2.7.0版本为例，具体操作请参见《[MindSpore安装指南](https://www.mindspore.cn/install/)》。
 
 ## 模型开发&迁移
 
@@ -123,7 +123,7 @@ pip install mindstudio-probe --pre
 
 1. 获取两个环境的zip包（包含影响训练精度的环境配置：环境变量、第三方库版本、权重、数据集、随机函数等）。
 
-   分别以MindSpore 2.7.2和MindSpore 2.8.0环境执行以下操作。需要注意给予两个zip包不同的命名。
+   分别以MindSpore 2.6.0和MindSpore 2.7.0环境执行以下操作。需要注意给予两个zip包不同的命名。
 
    > [!NOTE] 
    >
@@ -194,7 +194,7 @@ pip install mindstudio-probe --pre
    random          pass
    ```
    
-   此处MindSpore场景本身就是分别以MindSpore 2.7.2和MindSpore 2.8.0版本为例，所以这里的pip检查第三方库版本显示error。
+   此处MindSpore场景本身就是分别以MindSpore 2.6.0和MindSpore 2.7.0版本为例，所以这里的pip检查第三方库版本显示error。
 
 ### 训练状态监测
 
@@ -302,7 +302,7 @@ pip install mindstudio-probe --pre
    }
    ```
 
-2. 分别以MindSpore 2.7.2和MindSpore 2.8.0环境下的训练脚本（mindspore_main.py文件）中添加工具，如下所示。
+2. 分别以MindSpore 2.6.0和MindSpore 2.7.0环境下的训练脚本（mindspore_main.py文件）中添加工具，如下所示。
 
    > [!NOTE]
    >
@@ -352,7 +352,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 ```ColdFusion
 dump_data/
 ├── step0
-    └── rank
+    └── proc1280778                  # 单卡训练中，训练进程没有rank信息，此时数据保存在proc{pid}，多卡场景下为rank{id}
         ├── construct.json           # 保存Module的层级关系信息，当前场景为空
         ├── dump.json                # 保存前反向API的输入输出的统计量信息和溢出信息等
         ├── dump_tensor_data         # 保存前反向API的输入输出tensor的真实数据信息等
@@ -380,7 +380,7 @@ dump_data/
 直接在昇腾NPU环境下执行预检。
 
 ```bash
-msprobe acc_check -api_info ./dump_data/step0/rank/dump.json -o ./checker_result
+msprobe acc_check -api_info ./dump_data/step0/proc1280778/dump.json -o ./checker_result
 ```
 
 此时**-o**参数指定的路径下会生成两个csv文件，分别为accuracy_checking_details\_{timestamp}.csv和accuracy_checking_result_{timestamp}.csv。
@@ -404,31 +404,31 @@ accuracy_checking_result\_{timestamp}.csv标明每个API是否通过测试。对
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
-- 以MindSpore框架内，不同版本下的cell模块比对场景为例，参见[精度数据采集](#精度数据采集)，完成不同框架版本的cell模块dump，其中不同框架版本以MindSpore 2.7.2和MindSpore 2.8.0为例。
+- 以MindSpore框架内，不同版本下的cell模块比对场景为例，参见[精度数据采集](#精度数据采集)，完成不同框架版本的cell模块dump，其中不同框架版本以MindSpore 2.6.0和MindSpore 2.7.0为例。
 
 **执行比对**
 
 1. 数据准备。
 
-   根据**前提条件**获得两份精度数据目录，两份数据保存目录名称分别以dump_data_2.7.2和dump_data_2.8.0为例。
+   根据**前提条件**获得两份精度数据目录，两份数据保存目录名称分别以dump_data_2.6.0和dump_data_2.7.0为例。
 
-   dump_data_2.7.2目录下dump.json路径为`/home/dump/dump_data_2.7.2/step0/rank/dump.json`。
+   dump_data_2.6.0目录下dump.json路径为`/home/dump/dump_data_2.6.0/step0/proc1280778/dump.json`。
 
-   dump_data_2.8.0目录下dump.json路径为`/home/dump/dump_data_2.8.0/step0/rank/dump.json`。
+   dump_data_2.7.0目录下dump.json路径为`/home/dump/dump_data_2.7.0/step0/proc1280779/dump.json`。
 
 2. 执行比对。
 
    命令如下：
 
    ```bash
-   msprobe compare -tp /home/dump/dump_data_2.8.0/step0/rank/dump.json -gp /home/dump/dump_data_2.7.2/step0/rank/dump.json -o ./compare_result/accuracy_compare
+   msprobe compare -tp /home/dump/dump_data_2.7.0/step0/proc1280779/dump.json -gp /home/dump/dump_data_2.6.0/step0/proc1280778/dump.json -o ./compare_result/accuracy_compare
    ```
 
    出现如下打印说明比对成功：
 
    ```ColdFusion
    ...
-   Compare result is /xxx/compare_result/accuracy_compare/compare_result_{timestamp}.xlsx
+   The result excel file path is: /xxx/compare_result/accuracy_compare/compare_result_{timestamp}.xlsx
    ...
    ************************************************************************************
    *                        msprobe compare ends successfully.                        *
@@ -463,41 +463,41 @@ accuracy_checking_result\_{timestamp}.csv标明每个API是否通过测试。对
 
 - 完成[环境准备](#环境准备)。
 
-- 以MindSpore框架内，不同版本下的cell模块比对场景为例，参见[精度数据采集](#精度数据采集)，完成不同框架版本的cell模块dump，其中不同框架版本以MindSpore 2.7.2和MindSpore 2.8.0为例。
+- 以MindSpore框架内，不同版本下的cell模块比对场景为例，参见[精度数据采集](#精度数据采集)，完成不同框架版本的cell模块dump，其中不同框架版本以MindSpore 2.6.0和MindSpore 2.7.0为例。
 
 **执行比对**
 
 1. 数据准备。
 
-   根据**前提条件**获得两份精度数据目录，两份数据保存目录名称分别以dump_data_2.7.2和dump_data_2.8.0为例。
+   根据**前提条件**获得两份精度数据目录，两份数据保存目录名称分别以dump_data_2.6.0和dump_data_2.7.0为例。
 
-   dump_data_2.7.2目录路径为`/home/dump/dump_data_2.7.2`。
+   dump_data_2.6.0目录路径为`/home/dump/dump_data_2.6.0`。
 
-   dump_data_2.8.0目录路径为`/home/dump/dump_data_2.8.0`。
+   dump_data_2.7.0目录路径为`/home/dump/dump_data_2.7.0`。
 
 2. 执行图构建比对。
 
    ```bash
-   msprobe graph_visualize -tp /home/dump/dump_data_2.8.0 -gp /home/dump/dump_data_2.7.2 -o /home/dump/output
+   msprobe graph_visualize -tp /home/dump/dump_data_2.7.0 -gp /home/dump/dump_data_2.6.0 -o /home/dump/output
    ```
 
-   比对完成后在./output下生成vis后缀文件。
+   比对完成后在/home/dump/output下生成vis后缀文件。
 
 3. 启动TensorBoard。
 
    ```bash
-   tensorboard --logdir ./output --bind_all
+   tensorboard --logdir /home/dump/output --bind_all
    ```
 
-   --logdir指定的路径即为步骤2中的-o参数指定的路径。
+   --logdir指定的路径即为步骤2中的/home/dump/output路径。
 
    执行以上命令后打印如下日志。
 
    ```bash
-   TensorBoard 2.19.0 at http://ubuntu:6008/ (Press CTRL+C to quit)
+   TensorBoard 2.20.0 at http://ubuntu:6006/ (Press CTRL+C to quit)
    ```
 
-   需要在Windows环境下打开浏览器，访问地址`http://ubuntu:6008/`，其中ubuntu修改为服务器的IP地址，例如`http://192.168.1.10:6008/`。
+   需要在Windows环境下打开浏览器，访问地址`http://ubuntu:6006/`，其中ubuntu修改为服务器的IP地址，例如`http://192.168.1.10:6006/`。
 
    访问地址成功后页面显示TensorBoard界面，如下所示。
 
@@ -522,7 +522,7 @@ accuracy_checking_result\_{timestamp}.csv标明每个API是否通过测试。对
 
 **执行采集**
 
-采集动作主要以MindSpore 2.8.0版本为例，若需要进行性能比对操作，也可以再采集MindSpore 2.7.2版本的性能数据。
+采集动作主要以MindSpore 2.7.0版本为例，若需要进行性能比对操作，也可以再采集MindSpore 2.6.0版本的性能数据。
 
 1. 在昇腾NPU环境下的训练脚本（mindspore_main.py文件）中添加MindSpore Profiler接口工具，如下所示。
 
@@ -567,7 +567,7 @@ accuracy_checking_result\_{timestamp}.csv标明每个API是否通过测试。对
 
    > [!NOTE]
    >
-   > - 以上仅提供简单示例，若需要配置更完整的采集参数以及对应接口详细介绍请参见《[mindspore.profiler.profile](https://www.mindspore.cn/docs/zh-CN/r2.8.0/api_python/mindspore/mindspore.profiler.profile.html)》。
+   > - 以上仅提供简单示例，若需要配置更完整的采集参数以及对应接口详细介绍请参见《[mindspore.profiler.profile](https://www.mindspore.cn/docs/zh-CN/r2.7.0/api_python/mindspore/mindspore.profiler.profile.html)》。
    > - 性能数据会占据一定的磁盘空间，可能存在磁盘写满导致服务器不可用的风险。性能数据所需空间跟模型的参数、采集开关配置、采集的迭代数量有较大关系，须用户自行保证落盘目录下的可用磁盘空间。
 
 2. 执行训练脚本命令，工具会采集模型训练过程中的性能数据。
@@ -685,7 +685,7 @@ compare_tools功能用于对比不同框架或其他软件版本下，采集同�
 命令如下：
 
 ```bash
-msprof-analyze compare -d $HOME/2.8.0/profiling_data/*_ascend_ms -bp $HOME/2.7.2/profiling_data/*_ascend_ms --output_path ./compare_result/profiler_compare
+msprof-analyze compare -d $HOME/2.7.0/profiling_data/*_ascend_ms -bp $HOME/2.6.0/profiling_data/*_ascend_ms --output_path ./compare_result/profiler_compare
 ```
 
 分析结果输出到执行终端中，并在**--output_path**参数指定路径下生成“performance_comparison_result_{timestamp}.xlsx”文件供用户查看。
