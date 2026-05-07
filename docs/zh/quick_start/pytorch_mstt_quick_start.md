@@ -585,7 +585,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 - 完成[环境准备](#环境准备)。
 - 根据[模型开发&迁移](#模型开发迁移)中的PyTorch部分，得到可正常执行训练任务的GPU和昇腾NPU环境。
 
-> [!NOTICE] 须知
+> [!NOTICE]
 >
 > 在执行性能数据采集前请先将训练脚本（pytorch_main.py文件）中的[精度数据采集](#精度数据采集)相关接口删除，因为精度数据采集和性能数据采集不可同时执行。
 
@@ -2216,7 +2216,7 @@ def validate(val_loader, model, criterion, args):
                 i = base_progress + i
                 if use_accel:
                     if args.gpu is not None and device.type=='cuda':
-                        torch.accelerator.set_device_index(argps.gpu)
+                        torch.accelerator.set_device_index(args.gpu)
                         images = images.cuda(args.gpu, non_blocking=True)
                         target = target.cuda(args.gpu, non_blocking=True)
                     else:
@@ -2759,7 +2759,7 @@ def validate(val_loader, model, criterion, args):
                 i = base_progress + i
                 if use_accel:
                     if args.gpu is not None and device.type=='cuda':
-                        torch.accelerator.set_device_index(argps.gpu)
+                        torch.accelerator.set_device_index(args.gpu)
                         images = images.cuda(args.gpu, non_blocking=True)
                         target = target.cuda(args.gpu, non_blocking=True)
                     else:
@@ -3829,7 +3829,7 @@ def validate(val_loader, model, criterion, args):
                 i = base_progress + i
                 if use_accel:
                     if args.gpu is not None and device.type=='cuda':
-                        torch.accelerator.set_device_index(argps.gpu)
+                        torch.accelerator.set_device_index(args.gpu)
                         images = images.cuda(args.gpu, non_blocking=True)
                         target = target.cuda(args.gpu, non_blocking=True)
                     else:
