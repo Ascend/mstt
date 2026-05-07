@@ -516,7 +516,7 @@ accuracy_checking_result\_{timestamp}.csv标明每个API是否通过测试。对
 - 完成[环境准备](#环境准备)。
 - 根据[模型开发&迁移](#模型开发迁移)中的MindSpore部分，完成MindSpore场景的训练任务。
 
-> [!NOTICE] 须知
+> [!NOTICE]
 >
 > 在执行性能数据采集前请先将训练脚本（mindspore_main.py文件）中的[精度数据采集](#精度数据采集)相关接口删除，因为精度数据采集和性能数据采集不可同时执行。
 
