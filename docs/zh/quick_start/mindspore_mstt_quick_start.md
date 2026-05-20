@@ -123,7 +123,7 @@ pip install mindstudio-probe --pre
 
 1. 获取两个环境的zip包（包含影响训练精度的环境配置：环境变量、第三方库版本、权重、数据集、随机函数等）。
 
-   分别以MindSpore 2.6.0和MindSpore 2.7.0环境执行以下操作。需要注意给予两个zip包不同的命名。
+   分别在MindSpore 2.6.0和MindSpore 2.7.0环境执行以下操作。需要注意给予两个zip包不同的命名。
 
    > [!NOTE] 
    >
@@ -302,7 +302,7 @@ pip install mindstudio-probe --pre
    }
    ```
 
-2. 分别以MindSpore 2.6.0和MindSpore 2.7.0环境下的训练脚本（mindspore_main.py文件）中添加工具，如下所示。
+2. 分别在MindSpore 2.6.0和MindSpore 2.7.0环境下的训练脚本（mindspore_main.py文件）中添加工具，如下所示。
 
    > [!NOTE]
    >
