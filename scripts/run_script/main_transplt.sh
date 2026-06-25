@@ -43,7 +43,6 @@ function convert_install_path() {
     if [ -z "${_install_path}" ]; then
         _install_path="/"
     fi
-    # covert relative path to absolute path
     # 处理以 "./" 或 "." 开头的路径
     if [[ "${_install_path}" =~ ^\./.* ]] || [[ "${_install_path}" =~ ^\.$ ]]; then
         # 移除开头的 "./" 或 "."
@@ -59,7 +58,6 @@ function convert_install_path() {
             _install_path="${run_path}/${_install_path}"
         fi
     fi
-    # covert '~' to home path
     local _suffix_path=`echo "${_install_path}" | cut -d"~" -f2`
     if [ "${_suffix_path}" != "${_install_path}" ]; then
         local _home_path=`eval echo "~" | sed "s/\/*$//g"`
@@ -108,12 +106,16 @@ main_install() {
 function get_install_path() {
     if [ -z "${input_install_path}" ]; then
         local _install_path
-        _install_path="/usr/local/Ascend/tools"
+        if [ -n "${ASCEND_TOOLKIT_HOME}" ]; then
+            _install_path="${ASCEND_TOOLKIT_HOME}/tools"
+        else
+            _install_path="/usr/local/Ascend/tools"
+        fi
     else
         _install_path="${input_install_path}/tools"
     fi
-    echo $_install_path
-    install_path=$(convert_install_path "${_install_path}")
+    local install_path=$(convert_install_path "${_install_path}")
+    echo "${install_path}"
 }
 
 register_uninstall_transplt() {
@@ -136,12 +138,12 @@ register_uninstall_transplt() {
     local _uninstall_source="${_script_dir}/uninstall.sh"
     local _version_source="${_script_dir}/version.info"
     local _cann_uninstall="${_install_path}/../cann_uninstall.sh"
- 
+
     # 如果存在cann_uninstall.sh，则执行sed命令
     if [ -f "${_cann_uninstall}" ] && ! grep -q "uninstall_package \"share/info/ms_fmk_transplt\"" "${_cann_uninstall}"; then
         sed -i "/^exit /i uninstall_package \"share/info/ms_fmk_transplt\"" "${_cann_uninstall}"
     fi
-    
+
     # 检查父目录是否存在和权限
     local _parent_dir=$(dirname "${_info_dir}")
     info "Checking parent directory: ${_parent_dir}"
@@ -150,14 +152,34 @@ register_uninstall_transplt() {
         error "Please ensure the installation directory structure is correct"
         return 1
     fi
-    
+
+    # cp前提权：目录/文件无写权限则临时加写权限，flag记录是否改动过
+    # 使用 u+w 仅给当前用户提权，避免 world-writable 安全风险
+    local _chmod_parent=0
+    local _chmod_info=0
+    local _chmod_info_list=""
     if [ ! -w "${_parent_dir}" ]; then
-        error "No write permission to parent directory: ${_parent_dir}"
-        error "Current user: $(whoami)"
-        error "Please run with appropriate permissions"
-        return 1
+        chmod u+w "${_parent_dir}" 2>/dev/null && _chmod_parent=1
     fi
-    
+    # 目录可能可写但里面旧文件属主不同不可写，用 -R 递归加写权限
+    # 同时记录提权前原本不可写的文件列表，恢复时只回退这些文件，避免:
+    # 1. 无差别移除原有可写文件的写权限
+    # 2. 误伤本次新拷贝的 version.info 和 uninstall.sh
+    if [ -d "${_info_dir}" ]; then
+        _chmod_info_list=$(mktemp)
+        find "${_info_dir}" -mindepth 1 ! -perm /u+w -print0 > "${_chmod_info_list}" 2>/dev/null
+        chmod -R u+w "${_info_dir}" 2>/dev/null && _chmod_info=1
+    fi
+
+    # 权限恢复函数：确保所有退出路径（包括提前return）都能恢复权限
+    _restore_chmod() {
+        if [ "${_chmod_info:-0}" -eq 1 ] && [ -n "${_chmod_info_list}" ] && [ -f "${_chmod_info_list}" ]; then
+            xargs -0 -r chmod u-w < "${_chmod_info_list}" 2>/dev/null || true
+            rm -f "${_chmod_info_list}"
+        fi
+        [ "${_chmod_parent:-0}" -eq 1 ] && chmod u-w "${_parent_dir}" 2>/dev/null || true
+    }
+
     # 创建目录
     info "Creating directory: ${_info_dir}"
     mkdir -p "${_info_dir}" 2>&1
@@ -167,20 +189,17 @@ register_uninstall_transplt() {
         error "Parent directory: ${_parent_dir}"
         error "Parent directory writable: $([ -w "${_parent_dir}" ] && echo "yes" || echo "no")"
         error "mkdir exit code: ${_mkdir_result}"
+        _restore_chmod
         return 1
     fi
-    
+
     # 验证目录是否创建成功
     if [ ! -d "${_info_dir}" ]; then
         error "Directory was not created: ${_info_dir}"
+        _restore_chmod
         return 1
     fi
-    
-    if [ ! -w "${_info_dir}" ]; then
-        error "Directory exists but is not writable: ${_info_dir}"
-        return 1
-    fi
-    
+
     # 拷贝version.info
     if [ -f "${_version_source}" ]; then
         info "Copying version info from ${_version_source} to ${_info_dir}/version.info"
@@ -192,6 +211,7 @@ register_uninstall_transplt() {
             error "Destination: ${_info_dir}/version.info"
             error "Destination directory writable: $([ -w "${_info_dir}" ] && echo "yes" || echo "no")"
             error "cp exit code: ${_cp_result}"
+            _restore_chmod
             return 1
         fi
         info "Version info registered successfully"
@@ -200,9 +220,10 @@ register_uninstall_transplt() {
         warn "Script directory: ${_script_dir}"
         warn "Current working directory: $(pwd)"
         warn "Script path (\$0): $0"
+        _restore_chmod
         return 1
     fi
-    
+
     # 拷贝uninstall.sh
     if [ -f "${_uninstall_source}" ]; then
         info "Copying uninstall script from ${_uninstall_source} to ${_info_dir}/uninstall.sh"
@@ -214,6 +235,7 @@ register_uninstall_transplt() {
             error "Destination: ${_info_dir}/uninstall.sh"
             error "Destination directory writable: $([ -w "${_info_dir}" ] && echo "yes" || echo "no")"
             error "cp exit code: ${_cp_result}"
+            _restore_chmod
             return 1
         fi
         chmod +x "${_info_dir}/uninstall.sh" 2>/dev/null || true
@@ -223,9 +245,11 @@ register_uninstall_transplt() {
         warn "Script directory: ${_script_dir}"
         warn "Current working directory: $(pwd)"
         warn "Script path (\$0): $0"
+        _restore_chmod
         return 1
     fi
-    
+
+    _restore_chmod
     return 0
 }
 
@@ -234,8 +258,8 @@ main_uninstall() {
     TRANSPLT_DIR=$(get_install_path)
     local _install_path="$INSTALL_DIR"
     local _cann_uninstall="${_install_path}/../cann_uninstall.sh"
-    
-    
+
+
     if [[ "$SILENT_MODE" != "true" ]]; then
         echo "========================================="
         echo "  mindstudio-transplt Uninstaller"
@@ -243,14 +267,14 @@ main_uninstall() {
         echo "Target directory: $TRANSPLT_DIR"
         echo ""
     fi
-    
+
     # 检查目录是否存在
     if [[ ! -d "$TRANSPLT_DIR" ]]; then
         warn "Directory does not exist: $TRANSPLT_DIR"
         warn "Nothing to uninstall"
         return 0
     fi
-    
+
     # 检查写权限
     if [[ ! -w "$(dirname "$TRANSPLT_DIR")" ]]; then
         error "No permission to delete $TRANSPLT_DIR"
@@ -259,10 +283,10 @@ main_uninstall() {
         error "or manually delete: rm -rf $TRANSPLT_DIR"
         exit 1
     fi
-    
+
     info "Uninstalling mindstudio-transplt..."
     info "Removing directory: $TRANSPLT_DIR"
-    
+
     if rm -rf "$TRANSPLT_DIR"; then
         info "mindstudio-transplt has been successfully removed"
         return 0
