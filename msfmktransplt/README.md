@@ -489,7 +489,6 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 - 自动迁移工具与昇腾已适配的第三方库可能存在功能冲突，若发生冲突，请使用[PyTorch GPU2Ascend工具迁移方式](#pytorch-gpu2ascend工具迁移方式)进行迁移。
 - 当前自动迁移暂不支持**channel_last**特性，建议用户使用**contiguous**进行替换。
 - 若原脚本中使用的backend为nccl，在init_process_group初始化进程组后，backend已被自动迁移工具替换为hccl。如果后续代码逻辑包含backend是否为nccl的判断，例如assert backend in ['gloo', 'nccl']、if backend == 'nccl'，请手动将字符串nccl改写为hccl。
-- 若用户训练脚本中包含昇腾NPU平台不支持的**torch.cuda.default_generators**接口，需要手动修改为**torch_npu.npu.default_generators**接口。
 
 **迁移操作使用示例**
 
