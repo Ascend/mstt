@@ -68,13 +68,25 @@
 
 3. 安装框架。
 
-   PyTorch训练场景以安装PyTorch 2.9.0、Python 3.12、系统架构AArch64、torchvision==0.24.0为例，具体操作请参见《[Ascend Extension for PyTorch 软件安装指南](https://www.hiascend.com/document/detail/zh/Pytorch/730/configandinstg/instg/insg_0001.html)》的“安装PyTorch > [方式一：二进制软件包安装](https://www.hiascend.com/document/detail/zh/Pytorch/730/configandinstg/instg/docs/zh/installation_guide/installation_via_binary_package.md)”章节。
+   PyTorch训练场景以安装PyTorch 2.9.0、Python 3.12、系统架构AArch64、torchvision==0.24.0为例，具体操作请参见《[Ascend for PyTorch 软件安装指南](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_description.md)》的“安装PyTorch > [方式一：离线安装（Whl）](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_via_binary_package.md)”章节。
+   
+      > [!NOTE]
+      >
+      > 建议使用conda安装环境，通过如下命令创建conda、安装相关依赖再根据上述链接的文档安装PyTorch 2.9.0：
+      >
+      > ```bash
+      > conda create -n <conda_name>  python=3.12
+      > conda activate <conda_name>
+      > pip install torchvision==0.24.0
+      > pip install decorator
+      > pip install attrs
+      > ```
 
 ## 模型开发&迁移
 
 PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训练脚本迁移为支持昇腾NPU环境的脚本，大幅度提高脚本迁移速度，降低开发者的工作量。本样例可以让开发者快速体验分析迁移工具的迁移效率。原基于GPU的训练脚本迁移成功后可在昇腾NPU环境上运行。
 
-分析迁移工具更多介绍请参见《[分析迁移工具用户指南](https://gitcode.com/Ascend/mstt/blob/master/msfmktransplt/README.md)》。
+分析迁移工具更多介绍请参见《[分析迁移工具用户指南](https://gitcode.com/Ascend/mstt/blob/26.1.0/msfmktransplt/README.md)》。
 
 **前提条件**
 
@@ -89,7 +101,7 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 
 2. 在训练脚本中导入自动迁移的库代码。
 
-   在[PyTorch GPU环境训练脚本样例](#pytorch-gpu环境训练脚本样例)中的24 25行添加自动迁移的库代码，即可在昇腾NPU环境下直接执行训练，如下所示。
+   在[PyTorch GPU环境训练脚本样例](#pytorch-gpu环境训练脚本样例)中的24、25行添加自动迁移的库代码，即可在昇腾NPU环境下直接执行训练，如下所示。
 
    ```python
     23
@@ -144,7 +156,7 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 pip install mindstudio-probe --pre
 ```
 
-具体请参见《[msProbe工具安装指南](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/msprobe_install_guide.md)》。
+具体请参见《[msProbe工具安装指南](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/quick_start/pytorch_quick_start.md)》。
 
 **执行检查**
 
@@ -309,7 +321,7 @@ pip install mindstudio-probe --pre
 
    ![img](../figures/4.png)
 
-   输出结果详细介绍请参见“[输出结果](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/monitor_v2_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C)”。
+   输出结果详细介绍请参见“[输出结果](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/user_guide/monitor_v2_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C)”。
 
 ### 精度数据采集
 
@@ -429,7 +441,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
 2. 启动预检。
 
-   分别在GPU和昇腾NPU环境下使用**run_ut**命令执行预检操作。（预检场景GPU环境需要使用昇腾NPU环境拷贝的精度数据）
+   分别在GPU和昇腾NPU环境下使用**acc_check**命令执行预检操作。（预检场景GPU环境需要使用昇腾NPU环境拷贝的精度数据）
 
    ```bash
    msprobe acc_check -api_info /home/dump/step0/proc3209297/dump.json -o /home/checker_result/gpu
@@ -479,7 +491,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
      ![img](../figures/zh-cn_image_0000002479906833.png)
 
-     更多比对结果字段含义请参见“[预检结果比对](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/accuracy_checker/pytorch_accuracy_checker_instruct.md#%E9%A2%84%E6%A3%80%E7%BB%93%E6%9E%9C%E6%AF%94%E5%AF%B9)”。
+     更多比对结果字段含义请参见“[预检结果比对](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/user_guide/accuracy_checker/pytorch_accuracy_checker_instruct.md#%E9%A2%84%E6%A3%80%E7%BB%93%E6%9E%9C%E6%AF%94%E5%AF%B9)”。
 
 ### 精度比对
 
@@ -524,7 +536,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    compare_result_{timestamp}.csv：文件列出了所有执行精度比对的API详细信息和比对结果，可通过比对结果（Result）、错误信息提示（Err_Message）定位可疑算子，但鉴于每种指标都有对应的判定标准，还需要结合实际情况进行判断。
 
-   更多比对结果分析请参见“[精度比对结果分析](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/accuracy_compare/pytorch_accuracy_compare_instruct.md#%E7%B2%BE%E5%BA%A6%E6%AF%94%E5%AF%B9%E7%BB%93%E6%9E%9C%E5%88%86%E6%9E%90)”。
+   更多比对结果分析请参见“[精度比对结果分析](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/user_guide/accuracy_compare/pytorch_accuracy_compare_instruct.md#%E7%B2%BE%E5%BA%A6%E6%AF%94%E5%AF%B9%E7%BB%93%E6%9E%9C%E5%88%86%E6%9E%90)”。
 
 #### 分级可视化构图比对
 
@@ -533,6 +545,8 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 - 完成[环境准备](#环境准备)。
 
 - 完成[精度数据采集](#精度数据采集)，得到GPU和昇腾NPU环境的精度数据。
+
+  由于本样例在dump数据时"level"配置为"L1"，故采集到模型结构数据为空，分级可视化构图时需要将"level"配置为"mix"，并将训练脚本中的debugger.start()改为debugger.start(model)。
 
 **执行比对**
 
@@ -566,7 +580,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
    TensorBoard 2.20.0 at http://ubuntu:6006/ (Press CTRL+C to quit)
    ```
 
-   需要在Windows环境下打开浏览器，访问地址`http://ubuntu:6006/`，其中ubuntu修改为服务器的IP地址，例如`http://192.168.1.10:6006/`。
+   可以在任意操作系统的浏览器中打开，访问地址`http://ubuntu:6006/`，其中ubuntu修改为服务器的IP地址，例如`http://192.168.1.10:6006/`。
 
    访问地址成功后页面显示TensorBoard界面，如下所示。
 
@@ -574,8 +588,6 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    ![img](../figures/zh-cn_image_0000002446706788.png)
    
-   由于本样例在dump数据时"level"配置为"L1"，故采集到模型结构数据为空，分级可视化构图时无数据，如上图为其他数据示例。
-
 ## 模型性能调优
 
 ### 性能数据采集
@@ -629,7 +641,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    > [!NOTE]
    >
-   > - 以上仅提供简单示例，若需要配置更完整的采集参数以及对应接口详细介绍请参见《[Ascend PyTorch调优工具](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md)》。
+   > - 以上仅提供简单示例，若需要配置更完整的采集参数以及对应接口详细介绍请参见《[Ascend PyTorch调优工具](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md)》。
    > - 性能数据会占据一定的磁盘空间，可能存在磁盘写满导致服务器不可用的风险。性能数据所需空间跟模型的参数、采集开关配置、采集的迭代数量有较大关系，须用户自行保证落盘目录下的可用磁盘空间。
 
 2. 执行训练脚本命令，工具会采集模型训练过程中的性能数据。
@@ -696,7 +708,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
    Successfully installed msprof-analyze-{version}
    ```
 
-   msprof-analyze工具详细介绍请参见《[msprof-analyze](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/getting_started/quick_start.md)》。
+   msprof-analyze工具详细介绍请参见《[msprof-analyze](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/quick_start/msprof-analyze_quick_start.md)》。
 
 **执行msprof-analyze分析**<a name="执行msprof-analyze分析"></a>
 
@@ -704,7 +716,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 >
 > 以下仅提供操作指导，无具体数据分析。
 
-msprof-analyze主要对基于通信域的迭代内耗时分析、通信时间分析以及通信矩阵分析为主，从而定位慢卡、慢节点以及慢链路问题。
+msprof-analyze主要以基于通信域的迭代内耗时分析、通信时间分析以及通信矩阵分析为主，从而定位慢卡、慢节点以及慢链路问题。
 
 操作如下：
 
@@ -720,13 +732,13 @@ msprof-analyze主要对基于通信域的迭代内耗时分析、通信时间分
 
    分析结果在-d参数指定目录下生成cluster_analysis_output文件夹并输出cluster_step_trace_time.csv、cluster_communication_matrix.json、cluster_communication.json文件。
 
-   更多介绍请参见《[msprof-analyze](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/getting_started/quick_start.md)》。
+   更多介绍请参见《[msprof-analyze](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/quick_start/msprof-analyze_quick_start.md)》。
 
    集群分析工具的交付件通过MindStudio Insight工具展示，详细操作请参见[使用MindStudio Insight工具可视化性能数据](#使用MindStudio Insight工具可视化性能数据)。
 
 **执行advisor分析**
 
-msprof-analyze的advisor功能是将MindSpore Profiler采集并解析出的性能数据进行分析，并输出性能调优建议。
+msprof-analyze的advisor功能是将Profiling采集并解析出的性能数据进行分析，并输出性能调优建议。
 
 命令如下：
 
@@ -738,7 +750,7 @@ msprof-analyze advisor all -d $HOME/profiling_data/
 
 advisor工具的分析结果主要提供可能存在性能问题的专家建议。
 
-详细结果介绍请参见《[advisor](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/user_guide/advisor_instruct.md)》中的“[输出结果文件说明](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/user_guide/advisor_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E6%96%87%E4%BB%B6%E8%AF%B4%E6%98%8E)”。
+详细结果介绍请参见《[advisor](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/user_guide/advisor_instruct.md)》中的“[输出结果文件说明](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/user_guide/advisor_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E6%96%87%E4%BB%B6%E8%AF%B4%E6%98%8E)”。
 
 **执行compare_tools性能比对**
 
@@ -752,7 +764,7 @@ msprof-analyze compare -d $HOME/npu/profiling_data/*_ascend_pt -bp $HOME/gpu/pro
 
 分析结果输出到执行终端中，并在**--output_path**参数指定路径下生成“performance_comparison_result_{timestamp}.xlsx”文件供用户查看。
 
-性能比对工具将总体性能拆解为训练耗时和内存占用，其中训练耗时可拆分为算子（包括nn.Module）、通信、调度三个维度，并打印输出总体指标，帮助用户定位劣化的方向。与此同时，工具还会在“performance_comparison_result_{timestamp}.xlsx”文件中展示每个算子在执行耗时、通信耗时、内存占用的优劣，可通过DIFF列大于0筛选出劣化算子。此处不提供示例，详细结果介绍请参见《[性能比对工具](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/user_guide/compare_tool_instruct.md)》中的“[输出结果文件说明](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/user_guide/compare_tool_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E6%96%87%E4%BB%B6%E8%AF%B4%E6%98%8E)”。
+性能比对工具将总体性能拆解为训练耗时和内存占用，其中训练耗时可拆分为算子（包括nn.Module）、通信、调度三个维度，并打印输出总体指标，帮助用户定位劣化的方向。与此同时，工具还会在“performance_comparison_result_{timestamp}.xlsx”文件中展示每个算子在执行耗时、通信耗时、内存占用的优劣，可通过DIFF列大于0筛选出劣化算子。此处不提供示例，详细结果介绍请参见《[性能比对工具](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/user_guide/compare_tool_instruct.md)》中的“[输出结果文件说明](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/user_guide/compare_tool_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E6%96%87%E4%BB%B6%E8%AF%B4%E6%98%8E)”。
 
 #### 使用MindStudio Insight工具可视化性能数据
 
@@ -767,7 +779,7 @@ msprof-analyze compare -d $HOME/npu/profiling_data/*_ascend_pt -bp $HOME/gpu/pro
 
 1. 安装MindStudio Insight。
 
-   参见《[MindStudio Insight工具安装指南](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/install_guide/mindstudio_insight_install_guide.md)》下载并安装MindStudio Insight。
+   参见《[MindStudio Insight工具安装指南](https://gitcode.com/Ascend/msinsight/blob/26.1.0/docs/zh/install_guide/mindstudio_insight_install_guide.md)》下载并安装MindStudio Insight。
 
    MindStudio Insight可视化工具推荐在Windows环境使用。
 
@@ -785,7 +797,7 @@ msprof-analyze compare -d $HOME/npu/profiling_data/*_ascend_pt -bp $HOME/gpu/pro
 
 4. 分析性能数据。
 
-   MindStudio Insight工具将性能数据可视化后可以更直观地分析性能瓶颈，详细分析方法请参见《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/overview.md)》。
+   MindStudio Insight工具将性能数据可视化后可以更直观地分析性能瓶颈，详细分析方法请参见《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/26.1.0/docs/zh/user_guide/overview.md)》。
 
 ## 代码样例
 
