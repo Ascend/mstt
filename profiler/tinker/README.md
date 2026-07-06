@@ -11,7 +11,7 @@ Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供�
 
 ## 使用前CheckList
 
-1. 配置训练框架相关环境：请确保使用当前环境已安装/配置`CANN套件`、`训练框架依赖库`、`Megatron`、`MindSpeed加速库`等依赖（Tinker运行需求训练框架能力）；
+1. 配置训练框架相关环境：请确保使用当前环境已安装/配置`CANN套件`、`训练框架依赖库`、`Megatron`、`MindSpeed加速库`等依赖（Tinker运行需要训练框架能力）；
 
    | 软件及版本     | 对应分支                           |
    |-----------|--------------------------------|
@@ -70,7 +70,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 - `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件夹(一键运行模式时不需要该参数)
 - `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据批尺寸、节点数量、单节点计算卡数
-- `--memory_limit`: 指定内存上限（单位MB，仅算子内存占用，64G内存推荐设定57000，性能摸高时可设定60000；32G内存推荐设定25000，性能摸高时可设定27000）
+- `--memory_limit`: 指定内存上限（单位MB，仅算子内存占用，64GB内存推荐设定57000，性能摸高时可设定60000；32GB内存推荐设定25000，性能摸高时可设定27000）
 - `--cpus`: 指定多进程加速计算时使用的进程数(可选，默认值5)
 - `--output_dir`: 指定输出结果路径(可选，默认为`./results`)
 
@@ -79,7 +79,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 【simulate模式参数】
 
 - `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件
-- `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据尺寸、节点数量、单节点计算卡数
+- `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据批尺寸、节点数量、单节点计算卡数
 - `--simu_tp`: 指定tp值(可选，默认值1)
 - `--simu_pp`: 指定pp值(可选，默认值1)
 - `--simu_ep`: 指定ep值(可选，默认值1)
@@ -98,7 +98,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 3. 一键运行模式需要profile模式参数和search模式参数，其余模式只需要对应参数
 
-4. 全参微调脚本使用时，确保脚本名称存在`tune` `full`关键字(如不符合则使能--is_full_tune参数）， 数据集请使用转换后的微调数据集，其余使用流程无变更
+4. 全参微调脚本使用时，确保脚本名称存在`tune` `full`关键字（如不符合则使能--is_full_tune参数），数据集请使用转换后的微调数据集，其余使用流程无变更
 
 【配置文件示例】
 
@@ -143,7 +143,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 1. 性能测量中Tinker对训练脚本依赖的说明
 
-   Tinker测量数据时会处理、储存指定的训练脚本并部分运行。请确保正确填写`TOKENIZER_PATH`，`DATA_PATH`（可参考MindSpeed-LLM的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/introduction.md)填写）。Tinker在处理脚本时，会删除torchrun逻辑、并行策略、预训练权重存取相关命令行参数，然后将其他模型、训练相关参数存放于`GPT_ARGS`中。具体剔除的参数包括：
+   Tinker测量数据时会处理、保存指定的训练脚本并部分运行。请确保正确填写`TOKENIZER_PATH`，`DATA_PATH`（可参考MindSpeed-LLM的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/introduction.md)填写）。Tinker在处理脚本时，会删除torchrun逻辑、并行策略、预训练权重存取相关命令行参数，然后将其他模型、训练相关参数存放于`GPT_ARGS`中。具体剔除的参数包括：
 
    ```bash
    --tensor-model-parallel-size
@@ -164,5 +164,5 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
    --kv-head-repeat-before-uly-alltoall
    ```
 
-2. 策略寻优中设定内存上限`-mem`推荐值的解释：当前推荐值为经验值。Tinker仅预测torch算子占用内存开销，因此设定`-mem`时需注意预留CANN、HCCL等组件的内存开销，并避免极端内存使用带来的反复内存搬移，导致性能降低。
+2. 策略寻优中设定内存上限`--memory_limit`推荐值的解释：当前推荐值为经验值。Tinker仅预测torch算子占用内存开销，因此设定`--memory_limit`时需注意预留CANN、HCCL等组件的内存开销，并避免极端内存使用带来的反复内存搬移，导致性能降低。
 3. Tinker在策略寻优完成后可能推荐新的并行策略，此时权重参数可能需要额外转换，请确保脚本中预训练权重参数(ckpt相关参数)匹配新并行策略，且文件路径已正确配置。
