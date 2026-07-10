@@ -1,6 +1,6 @@
 # mstx_torch_plugin
 
-Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://www.hiascend.com/document/detail/zh/canncommercial/80RC3/devaids/devtools/profiling/atlasprofiling_16_0033.html#ZH-CN_TOPIC_0000002081898541__section5940122172516)功能已经内置了通信算子的打点。为了方便用户在不修改业务代码的基础上获取更多关键阶段的耗时数据，mstx_torch_plugin在Ascend Pytorch Profiler内置了**dataloader**、**forward**、**step**、**save_checkpoint**这四个关键阶段函数的打点。
+Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md#%E9%87%87%E9%9B%86%E5%B9%B6%E8%A7%A3%E6%9E%90mstx%E6%95%B0%E6%8D%AE)功能已经内置了通信算子的打点。为了方便用户在不修改业务代码的基础上获取更多关键阶段的耗时数据，mstx_torch_plugin在Ascend Pytorch Profiler内置了**dataloader**、**forward**、**step**、**save_checkpoint**这四个关键阶段函数的打点。
 
 ## 约束
 
@@ -22,7 +22,7 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://www.hiasce
 
    2. 进入whl包所在目录，执行如下命令。
 
-      ```
+      ```bash
       sha256sum {name}.whl
       ```
 
@@ -30,7 +30,7 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://www.hiasce
 
       若回显呈现对应版本whl包一致的**校验码**，则表示下载了正确的性能工具whl安装包。示例如下：
 
-      ```
+      ```bash
       sha256sum mstx_torch_plugin-1.0-py3-none-any.whl
       xx *mstx_torch_plugin-1.0-py3-none-any.whl
       ```
@@ -63,21 +63,21 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://www.hiasce
    import mstx_torch_plugin
    ...
    experimental_config = torch_npu.profiler._ExperimentalConfig(
-   	export_type=torch_npu.profiler.ExportType.Text,
-   	profiler_level=torch_npu.profiler.ProfilerLevel.Level_none
+      export_type=torch_npu.profiler.ExportType.Text,
+      profiler_level=torch_npu.profiler.ProfilerLevel.Level_none
    )
    
    with torch_npu.profiler.profile(
-   	activities=[
-   		torch_npu.profiler.ProfilerActivity.CPU,
-   		torch_npu.profiler.ProfilerActivity.NPU
-   		],
-   	schedule=torch_npu.profiler.schedule(wait=0, warmup=0, active=1, repeat=1, skip_first=1),
-   	on_trace_ready=torch_npu.profiler.tensorboard_trace_handler("./result"),
-   	experimental_config=experimental_config) as prof:
-   		for step in range(steps):
-   			train_one_step(step, steps, train_loader, model, optimizer, criterion)
-   			prof.step()
+      activities=[
+         torch_npu.profiler.ProfilerActivity.CPU,
+         torch_npu.profiler.ProfilerActivity.NPU
+         ],
+      schedule=torch_npu.profiler.schedule(wait=0, warmup=0, active=1, repeat=1, skip_first=1),
+      on_trace_ready=torch_npu.profiler.tensorboard_trace_handler("./result"),
+      experimental_config=experimental_config) as prof:
+         for step in range(steps):
+            train_one_step(step, steps, train_loader, model, optimizer, criterion)
+            prof.step()
    ```
 
 ## 采集结果
