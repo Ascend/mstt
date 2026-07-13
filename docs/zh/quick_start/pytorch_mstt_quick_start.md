@@ -2,7 +2,7 @@
 
 <br>
 
-## 概述
+## 1. 概述
 
 本文介绍训练场景开发工具快速入门，主要针对训练开发流程中的模型开发&迁移、模型精度调试和模型性能调优环节分别使用的开发工具进行介绍。
 
@@ -68,7 +68,7 @@
 
 3. 安装框架。
 
-   PyTorch训练场景以安装PyTorch 2.9.0、Python 3.12、系统架构AArch64、torchvision==0.24.0为例，具体操作请参见《[Ascend for PyTorch 软件安装指南](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_description.md)》的“安装PyTorch > [方式一：离线安装（Whl）](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_via_binary_package.md)”章节。
+   PyTorch训练场景以安装PyTorch 2.9.0、Python 3.12、系统架构AArch64、torchvision==0.24.0为例，具体操作请参见《[TorchNPU软件安装](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_description.md)》的“安装PyTorch > [方式一：离线安装（Whl）](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_via_binary_package.md)”章节。
    
       > [!NOTE]
       >
@@ -82,7 +82,7 @@
       > pip install attrs
       > ```
 
-## 模型开发&迁移
+## 2. 模型开发&迁移
 
 PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训练脚本迁移为支持昇腾NPU环境的脚本，大幅度提高脚本迁移速度，降低开发者的工作量。本样例可以让开发者快速体验分析迁移工具的迁移效率。原基于GPU的训练脚本迁移成功后可在昇腾NPU环境上运行。
 
@@ -91,7 +91,7 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 **前提条件**
 
 1. 完成[环境准备](#环境准备)。
-2. 本样例选用ResNet50模型，以“pytorch_main.py”命名为例，创建训练脚本文件，脚本内容直接拷贝[PyTorch GPU环境训练脚本样例](#pytorch-gpu环境训练脚本样例)，确保该脚本在GPU环境下正常运行。
+2. 本样例选用ResNet50模型，以“pytorch_main.py”命名为例，创建训练脚本文件，脚本内容直接拷贝[PyTorch GPU环境训练脚本样例](#51-pytorch-gpu环境训练脚本样例)，确保该脚本在GPU环境下正常运行。
 
 **执行迁移**
 
@@ -101,7 +101,7 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 
 2. 在训练脚本中导入自动迁移的库代码。
 
-   在[PyTorch GPU环境训练脚本样例](#pytorch-gpu环境训练脚本样例)中的24、25行添加自动迁移的库代码，即可在昇腾NPU环境下直接执行训练，如下所示。
+   在[PyTorch GPU环境训练脚本样例](#51-pytorch-gpu环境训练脚本样例)中的24、25行添加自动迁移的库代码，即可在昇腾NPU环境下直接执行训练，如下所示。
 
    ```python
     23
@@ -110,7 +110,7 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
     26
    ```
 
-   也可直接拷贝添加完成后的完整代码[PyTorch昇腾NPU环境训练脚本样例](#pytorch昇腾npu环境训练脚本样例)。
+   也可直接拷贝添加完成后的完整代码[PyTorch昇腾NPU环境训练脚本样例](#52-pytorch昇腾npu环境训练脚本样例)。
 
 3. 迁移完成后的训练脚本可在昇腾NPU环境上运行，执行以下训练命令。
 
@@ -133,9 +133,9 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 
 4. 成功保存权重，说明保存权重功能迁移成功。
 
-## 模型精度调试
+## 3. 模型精度调试
 
-### 训练前配置检查
+### 3.1 训练前配置检查
 
 根据本手册的样例，需要将工具接口添加到训练脚本中进行配置检查。
 
@@ -146,17 +146,17 @@ PyTorch训练场景使用分析迁移工具的自动迁移，将基于GPU的训�
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
-- 完成[模型开发&迁移](#模型开发迁移)，确保在所有示例的环境可正常完成训练任务。
+- 完成[模型开发&迁移](#2-模型开发迁移)，确保在所有示例的环境可正常完成训练任务。
 
 **工具安装**
 
 在昇腾NPU环境下安装msProbe工具，执行如下命令：
 
 ```bash
-pip install mindstudio-probe --pre
+pip install mindstudio-probe
 ```
 
-具体请参见《[msProbe工具安装指南](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/quick_start/pytorch_quick_start.md)》。
+具体请参见《[msProbe工具安装指南](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/install_guide/msprobe_install_guide.md)》。
 
 **执行检查**
 
@@ -168,7 +168,7 @@ pip install mindstudio-probe --pre
 
    > [!NOTE]
    >
-   > GPU和NPU环境可分别拷贝[PyTorch GPU训练前配置检查代码样例](#pytorch-gpu训练前配置检查代码样例)和[PyTorch昇腾NPU训练前配置检查代码样例](#pytorch昇腾npu训练前配置检查代码样例)中的完整代码执行。
+   > GPU和NPU环境可分别拷贝[PyTorch GPU训练前配置检查代码样例](#53-pytorch-gpu训练前配置检查代码样例)和[PyTorch昇腾NPU训练前配置检查代码样例](#54-pytorch昇腾npu训练前配置检查代码样例)中的完整代码执行。
 
    1. 在训练流程执行到的第一个Python脚本开始处插入如下代码（本样例即为pytorch_main.py文件）。
 
@@ -235,12 +235,12 @@ pip install mindstudio-probe --pre
    random          pass
    ```
 
-### 训练状态监测
+### 3.2 训练状态监测
 
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
-- 完成[训练前配置检查](#训练前配置检查)。
+- 完成[训练前配置检查](#31-训练前配置检查)。
 
 **操作步骤**
 
@@ -273,7 +273,7 @@ pip install mindstudio-probe --pre
 
    > [!NOTE]
    >
-   > 可直接拷贝[PyTorch训练状态监测代码样例](#pytorch训练状态监测代码样例)中的完整代码执行，下列仅为说明脚本中需要添加的工具接口。
+   > 可直接拷贝[PyTorch训练状态监测代码样例](#55-pytorch训练状态监测代码样例)中的完整代码执行，下列仅为说明脚本中需要添加的工具接口。
 
    ```python
     23
@@ -323,14 +323,14 @@ pip install mindstudio-probe --pre
 
    输出结果详细介绍请参见“[输出结果](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/user_guide/monitor_v2_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C)”。
 
-### 精度数据采集
+### 3.3 精度数据采集
 
 本样例选用ResNet50模型，采用虚拟数据训练，节省数据集下载时间。
 
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
-- 完成[训练前配置检查](#训练前配置检查)。
+- 完成[训练前配置检查](#31-训练前配置检查)。
 
 **执行采集**
 
@@ -361,7 +361,7 @@ pip install mindstudio-probe --pre
 
    > [!NOTE]
    >
-   > GPU和昇腾NPU环境可直接拷贝[PyTorch精度数据采集代码样例](#pytorch精度数据采集代码样例)中的完整代码执行，其中GPU环境下执行训练时，脚本中不需要添加如下24、25行。
+   > GPU和昇腾NPU环境可直接拷贝[PyTorch精度数据采集代码样例](#56-pytorch精度数据采集代码样例)中的完整代码执行，其中GPU环境下执行训练时，脚本中不需要添加如下24、25行。
 
    ```python
     23
@@ -424,14 +424,14 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 ...
 ```
 
-采集后的数据需要用[精度预检](#精度预检)和[精度比对](#精度比对)等工具进行进一步分析。
+采集后的数据需要用[精度预检](#34-精度预检)和[精度比对](#35-精度比对)等工具进行进一步分析。
 
-### 精度预检
+### 3.4 精度预检
 
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
-- 完成[精度数据采集](#精度数据采集)，得到PyTorch训练场景昇腾NPU环境的精度数据。
+- 完成[精度数据采集](#33-精度数据采集)，得到PyTorch训练场景昇腾NPU环境的精度数据。
 
 **执行预检**
 
@@ -493,14 +493,14 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
      更多比对结果字段含义请参见“[预检结果比对](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/user_guide/accuracy_checker/pytorch_accuracy_checker_instruct.md#%E9%A2%84%E6%A3%80%E7%BB%93%E6%9E%9C%E6%AF%94%E5%AF%B9)”。
 
-### 精度比对
+### 3.5 精度比对
 
-#### compare精度比对
+#### 3.5.1 compare精度比对
 
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
-- 完成[精度数据采集](#精度数据采集)，得到GPU和昇腾NPU环境的精度数据。
+- 完成[精度数据采集](#33-精度数据采集)，得到GPU和昇腾NPU环境的精度数据。
 
 **执行比对**
 
@@ -538,13 +538,13 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    更多比对结果分析请参见“[精度比对结果分析](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/user_guide/accuracy_compare/pytorch_accuracy_compare_instruct.md#%E7%B2%BE%E5%BA%A6%E6%AF%94%E5%AF%B9%E7%BB%93%E6%9E%9C%E5%88%86%E6%9E%90)”。
 
-#### 分级可视化构图比对
+#### 3.5.2 分级可视化构图比对
 
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
 
-- 完成[精度数据采集](#精度数据采集)，得到GPU和昇腾NPU环境的精度数据。
+- 完成[精度数据采集](#33-精度数据采集)，得到GPU和昇腾NPU环境的精度数据。
 
   由于本样例在dump数据时"level"配置为"L1"，故采集到模型结构数据为空，分级可视化构图时需要将"level"配置为"mix"，并将训练脚本中的debugger.start()改为debugger.start(model)。
 
@@ -588,18 +588,18 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    ![img](../figures/zh-cn_image_0000002446706788.png)
    
-## 模型性能调优
+## 4. 模型性能调优
 
-### 性能数据采集
+### 4.1 性能数据采集
 
 **前提条件**
 
 - 完成[环境准备](#环境准备)。
-- 根据[模型开发&迁移](#模型开发迁移)中的PyTorch部分，得到可正常执行训练任务的GPU和昇腾NPU环境。
+- 根据[模型开发&迁移](#2-模型开发迁移)中的PyTorch部分，得到可正常执行训练任务的GPU和昇腾NPU环境。
 
-> [!NOTICE]
+> [!NOTE]
 >
-> 在执行性能数据采集前请先将训练脚本（pytorch_main.py文件）中的[精度数据采集](#精度数据采集)相关接口删除，因为精度数据采集和性能数据采集不可同时执行。
+> 在执行性能数据采集前请先将训练脚本（pytorch_main.py文件）中的[精度数据采集](#33-精度数据采集)相关接口删除，因为精度数据采集和性能数据采集不可同时执行。
 
 **执行采集**
 
@@ -607,7 +607,7 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
 
    > [!NOTE]
    >
-   > 可直接拷贝[Ascend PyTorch Profiler接口采集性能数据代码样例](#ascend-pytorch-profiler接口采集性能数据代码样例)中的完整代码执行，下列仅为说明脚本中需要添加的工具接口。
+   > 可直接拷贝[Ascend PyTorch Profiler接口采集性能数据代码样例](#57-ascend-pytorch-profiler接口采集性能数据代码样例)中的完整代码执行，下列仅为说明脚本中需要添加的工具接口。
 
    ```python
     23
@@ -684,17 +684,17 @@ dump_path参数指定的路径下会出现如下目录结构，可以根据需�
        └── profiler_metadata.json
    ```
    
-   Ascend PyTorch Profiler接口采集的性能数据可以使用msTT的msprof-analyze工具进行辅助分析，也可以直接使用MindStudio Insight工具进行可视化分析，详细操作请参见[使用msprof-analyze工具分析性能数据](#使用msprof-analyze工具分析性能数据)和[使用MindStudio Insight工具可视化性能数据](#使用MindStudio Insight工具可视化性能数据)。
+   Ascend PyTorch Profiler接口采集的性能数据可以使用msTT的msprof-analyze工具进行辅助分析，也可以直接使用MindStudio Insight工具进行可视化分析，详细操作请参见[使用msprof-analyze工具分析性能数据](#421-使用msprof-analyze工具分析性能数据)和[使用MindStudio Insight工具可视化性能数据](#422-使用mindstudio-insight工具可视化性能数据)。
 
-### 性能数据分析
+### 4.2 性能数据分析
 
-#### 使用msprof-analyze工具分析性能数据
+#### 4.2.1 使用msprof-analyze工具分析性能数据
 
 **前提条件**
 
 1. 完成[环境准备](#环境准备)。
 
-2. 完成[性能数据采集](#性能数据采集)，得到昇腾NPU环境的性能数据。
+2. 完成[性能数据采集](#41-性能数据采集)，得到昇腾NPU环境的性能数据。
 
 3. 安装msprof-analyze，命令如下：
 
@@ -766,14 +766,14 @@ msprof-analyze compare -d $HOME/npu/profiling_data/*_ascend_pt -bp $HOME/gpu/pro
 
 性能比对工具将总体性能拆解为训练耗时和内存占用，其中训练耗时可拆分为算子（包括nn.Module）、通信、调度三个维度，并打印输出总体指标，帮助用户定位劣化的方向。与此同时，工具还会在“performance_comparison_result_{timestamp}.xlsx”文件中展示每个算子在执行耗时、通信耗时、内存占用的优劣，可通过DIFF列大于0筛选出劣化算子。此处不提供示例，详细结果介绍请参见《[性能比对工具](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/user_guide/compare_tool_instruct.md)》中的“[输出结果文件说明](https://gitcode.com/Ascend/msprof-analyze/blob/26.1.0/docs/zh/user_guide/compare_tool_instruct.md#%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E6%96%87%E4%BB%B6%E8%AF%B4%E6%98%8E)”。
 
-#### 使用MindStudio Insight工具可视化性能数据
+#### 4.2.2 使用MindStudio Insight工具可视化性能数据
 
-- [性能数据采集](#性能数据采集)生成的性能数据均可以使用MindStudio Insight工具将性能数据可视化。
+- [性能数据采集](#41-性能数据采集)生成的性能数据均可以使用MindStudio Insight工具将性能数据可视化。
 - [执行msprof-analyze分析](#执行msprof-analyze分析)时，输出的交付件需要使用MindStudio Insight工具将数据可视化。
 
 **前提条件**
 
-完成[性能数据采集](#性能数据采集)或[执行msprof-analyze分析](#执行msprof-analyze分析)，获取对应交付件。
+完成[性能数据采集](#41-性能数据采集)或[执行msprof-analyze分析](#执行msprof-analyze分析)，获取对应交付件。
 
 **操作步骤**
 
@@ -787,7 +787,7 @@ msprof-analyze compare -d $HOME/npu/profiling_data/*_ascend_pt -bp $HOME/gpu/pro
 
 3. 导入性能数据。
 
-   1. 将[性能数据采集](#性能数据采集)或[执行msprof-analyze分析](#执行msprof-analyze分析)的性能数据拷贝至Windows环境。
+   1. 将[性能数据采集](#41-性能数据采集)或[执行msprof-analyze分析](#执行msprof-analyze分析)的性能数据拷贝至Windows环境。
 
    2. 单击MindStudio Insight界面左上方“导入数据”，在弹框中选择性能数据文件或目录，然后单击“确认”进行导入，导入结果如下图所示。
 
@@ -799,9 +799,9 @@ msprof-analyze compare -d $HOME/npu/profiling_data/*_ascend_pt -bp $HOME/gpu/pro
 
    MindStudio Insight工具将性能数据可视化后可以更直观地分析性能瓶颈，详细分析方法请参见《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/26.1.0/docs/zh/user_guide/overview.md)》。
 
-## 代码样例
+## 5. 代码样例
 
-### PyTorch GPU环境训练脚本样例
+### 5.1 PyTorch GPU环境训练脚本样例
 
 ```python
 import argparse
@@ -1322,7 +1322,7 @@ if __name__ == '__main__':
     main()
 ```
 
-### PyTorch昇腾NPU环境训练脚本样例
+### 5.2 PyTorch昇腾NPU环境训练脚本样例
 
 ```python
 import argparse
@@ -1843,7 +1843,7 @@ if __name__ == '__main__':
     main()
 ```
 
-### PyTorch GPU训练前配置检查代码样例
+### 5.3 PyTorch GPU训练前配置检查代码样例
 
 ```python
 from msprobe.core.config_check import ConfigChecker
@@ -2386,7 +2386,7 @@ if __name__ == '__main__':
     main()
 ```
 
-### PyTorch昇腾NPU训练前配置检查代码样例
+### 5.4 PyTorch昇腾NPU训练前配置检查代码样例
 
 ```python
 from msprobe.core.config_check import ConfigChecker
@@ -2929,7 +2929,7 @@ if __name__ == '__main__':
     main()
 ```
 
-### PyTorch训练状态监测代码样例
+### 5.5 PyTorch训练状态监测代码样例
 
 ```python
 import argparse
@@ -3454,7 +3454,7 @@ if __name__ == '__main__':
     main()
 ```
 
-### PyTorch精度数据采集代码样例
+### 5.6 PyTorch精度数据采集代码样例
 
 ```python
 import argparse
@@ -3999,7 +3999,7 @@ if __name__ == '__main__':
     main()
 ```
 
-### Ascend PyTorch Profiler接口采集性能数据代码样例
+### 5.7 Ascend PyTorch Profiler接口采集性能数据代码样例
 
 ```python
 import argparse
