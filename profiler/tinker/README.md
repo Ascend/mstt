@@ -22,7 +22,7 @@ Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供�
    | MindSpeed-LLM 2.0.0 | git checkout 2.0.0_core_r0.8.0 |
    | MindSpeed-LLM 2.3.0 | git checkout 2.3.0             |
 
-   python, driver, firmware, CANN, torch, torch_npu以及其他依赖安装步骤请参考训练框架（MindSpeed-LLM）的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/introduction.md)。
+   python, driver, firmware, CANN, torch, torch_npu以及其他依赖安装步骤请参考训练框架（MindSpeed-LLM）的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/26.1.0/docs/zh/introduction.md)。
 
    备注：ModelLink从1.0.0开始正式更名为MindSpeed-LLM，Tinker支持上述版本的ModelLink/MindSpeed-LLM，建议使用最新版本以获得更好的性能和功能支持。
 
@@ -143,7 +143,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 1. 性能测量中Tinker对训练脚本依赖的说明
 
-   Tinker测量数据时会处理、保存指定的训练脚本并部分运行。请确保正确填写`TOKENIZER_PATH`，`DATA_PATH`（可参考MindSpeed-LLM的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/introduction.md)填写）。Tinker在处理脚本时，会删除torchrun逻辑、并行策略、预训练权重存取相关命令行参数，然后将其他模型、训练相关参数存放于`GPT_ARGS`中。具体剔除的参数包括：
+   Tinker测量数据时会处理、保存指定的训练脚本并部分运行。请确保正确填写`TOKENIZER_PATH`，`DATA_PATH`（可参考MindSpeed-LLM的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/26.1.0/docs/zh/introduction.md)填写）。Tinker在处理脚本时，会删除torchrun逻辑、并行策略、预训练权重存取相关命令行参数，然后将其他模型、训练相关参数存放于`GPT_ARGS`中。具体剔除的参数包括：
 
    ```bash
    --tensor-model-parallel-size

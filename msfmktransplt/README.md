@@ -27,7 +27,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 迁移功能执行完成后，若需在NPU上运行迁移后的训练脚本，还需完成以下额外依赖的安装：
 
-- 安装配套版本的CANN Toolkit开发套件包和ops算子包，请参见《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0000.html?Mode=PmIns&InstallType=netconda&OS=openEuler)》。
+- 安装配套版本的CANN Toolkit开发套件包和ops算子包，请参见《[CANN 快速安装](https://www.hiascend.com/cann/download)》。
 - 配置环境变量。
 
     安装CANN软件后，使用CANN运行用户进行编译、运行时，需要以CANN运行用户登录环境，执行`source $_{install_path}_set_env.sh`命令设置环境变量。其中${install_path}为CANN软件的安装目录，例如：/usr/local/Ascend/cann。
@@ -44,9 +44,9 @@ pip3 install jedi           # 必选，用于跨文件解析
 - 分析和迁移工具当前支持PyTorch2.1.0、2.6.0、2.7.1、2.8.0版本训练脚本的分析和迁移。
 - 原脚本需要在GPU环境下且基于Python3.7及以上能够运行成功。
 - 分析迁移后的执行逻辑与迁移前需保持一致。
-- 若原始代码中调用了第三方库，迁移过程可能会存在适配问题。在迁移原始代码前，用户需要根据已调用的第三方库，自行安装昇腾已适配的第三方库版本，已适配的第三方库信息和使用指南请参考《[Ascend Extension for PyTorch 套件与三方库支持清单](https://www.hiascend.com/document/detail/zh/Pytorch/730/modthirdparty/modparts/thirdpart_0003.html)》。
+- 若原始代码中调用了第三方库，迁移过程可能会存在适配问题。在迁移原始代码前，用户需要根据已调用的第三方库，自行安装昇腾已适配的第三方库版本，已适配的第三方库信息和使用指南请参考《[TorchNPU配套软件库](https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.1.0/zh/supported_suites_and_third_party_libraries/supported_suites_and_third_party_libraries.md)》。
 - APEX中使用的FusedAdam优化器不支持使用自动迁移和PyTorch GPU2Ascend工具进行迁移，若原始代码中包含该优化器，用户需自行修改。
-- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboexs_diou()、bboexs_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[Ascend Extension for PyTorch 自定义API参考](https://www.hiascend.com/document/detail/zh/Pytorch/730/apiref/torchnpuCustomsapi/context/overview.md)》中“Python接口 > torch_npu.contrib”节点进行分析和替换。
+- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboexs_diou()、bboexs_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[TorchNPU自定义API参考](https://gitcode.com/Ascend/op-plugin/blob/26.1.0/docs/zh/custom_APIs/overview.md)》中“Python接口 > torch_npu.contrib”节点进行分析和替换。
 - 若用户训练脚本中包含昇腾NPU平台不支持的**amp_C**模块，需要用户手动删除import amp_C相关代码内容后，再进行训练。
 - 由于转换后的脚本与原始脚本平台不一致，迁移后的脚本在调试运行过程中可能会由于算子差异等原因而抛出异常，导致进程终止，该类异常需要用户根据异常信息进一步调试解决。
 
@@ -68,9 +68,9 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 **环境准备**
 
-- 准备一台基于Atlas训练系列产品的训练服务器，并安装对应的驱动和固件。驱动和固件的安装请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0000.html?Mode=PmIns&InstallType=netconda&OS=openEuler)》中的“[安装NPU驱动固件](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0005.html?Mode=PmIns&InstallType=local&OS=openEuler)”章节。
-- 安装开发套件包Ascend-cann-toolkit及ops算子包，具体请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0000.html?Mode=PmIns&InstallType=netconda&OS=openEuler)》的“[安装CANN](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0008.html?Mode=PmIns&InstallType=local&OS=openEuler)”节点。
-- 以安装PyTorch 2.1.0版本为例，具体操作请参考《[Ascend Extension for PyTorch 软件安装指南](https://www.hiascend.com/document/detail/zh/Pytorch/730/configandinstg/instg/insg_0004.html)》的“[安装PyTorch](https://www.hiascend.com/document/detail/zh/Pytorch/730/configandinstg/instg/docs/zh/installation_guide/installation_via_binary_package.md)”章节，完成PyTorch框架和torch_npu插件的安装。
+- 准备一台基于Atlas训练系列产品的训练服务器，并安装对应的驱动和固件。驱动和固件的安装请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netconda)》中的“[安装NPU驱动固件](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0005.html?OS=openEuler&InstallType=netconda)”章节。
+- 安装开发套件包Ascend-cann-toolkit及ops算子包，具体请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》的“[安装CANN](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0089.html?OS=openEuler&InstallType=netyum)”节点。
+- 以安装PyTorch 2.1.0版本为例，具体操作请参考《[TorchNPU软件安装](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_description.md)》的“[方式一：离线安装（Whl）](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/installation_guide/installation_via_binary_package.md)”章节，完成PyTorch框架和TorchNPU插件的安装。
 
 - 下载[main.py](https://gitee.com/ascend/mstt/blob/master/sample/transfer_to_npu/main.py)文件，将获得ResNet50模型放到用户自定义路径下（如/home/user）。
 
@@ -252,7 +252,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </th>
     <th class="cellrowborder" valign="top" width="22.2%" id="mcps1.2.5.1.2"><p id="p235583355616"><a name="p235583355616"></a><a name="p235583355616"></a>API信息参考链接</p>
     </th>
-    <th class="cellrowborder" valign="top" width="25.230000000000004%" id="mcps1.2.5.1.3"><p id="zh-cn_topic_0000001774027073_p2725034161614"><a name="zh-cn_topic_0000001774027073_p2725034161614"></a><a name="zh-cn_topic_0000001774027073_p2725034161614"></a><span id="ph4892155445110"><a name="ph4892155445110"></a><a name="ph4892155445110"></a>Ascend Extension for PyTorch</span>版本</p>
+    <th class="cellrowborder" valign="top" width="25.230000000000004%" id="mcps1.2.5.1.3"><p id="zh-cn_topic_0000001774027073_p2725034161614"><a name="zh-cn_topic_0000001774027073_p2725034161614"></a><a name="zh-cn_topic_0000001774027073_p2725034161614"></a><span id="ph4892155445110"><a name="ph4892155445110"></a><a name="ph4892155445110"></a>TorchNPU</span>版本</p>
     </th>
     <th class="cellrowborder" valign="top" width="35.57%" id="mcps1.2.5.1.4"><p id="p19979202325211"><a name="p19979202325211"></a><a name="p19979202325211"></a>CANN版本</p>
     </th>
@@ -512,7 +512,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 - 如果模型包含评估、在线推理功能，也可在对应脚本中导入自动迁移库代码，并通过对比评估推理结果和日志打印情况，判断与GPU、CPU是否一致决定是否迁移成功。
 - 若训练过程中提示部分CUDA接口报错，可能是部分API（算子API或框架API）不支持引起，用户可参考以下方案进行解决。
     - 使用分析迁移工具对模型脚本进行分析，获得支持情况存疑的API列表，进入[昇腾开源社区](https://gitcode.com/Ascend/pytorch)提出ISSUE求助。
-    - Ascend C算子请参考《[Ascend Extension for PyTorch](https://www.hiascend.com/document/detail/zh/Pytorch/730/ptmoddevg/Frameworkfeatures/featuresguide_00021.html)》中的“PyTorch框架特性指南 >  自定义算子适配开发 > [基于OpPlugin算子适配开发](https://www.hiascend.com/document/detail/zh/Pytorch/730/ptmoddevg/Frameworkfeatures/docs/zh/framework_feature_guide_pytorch/adaptation_description_opplugin.md)”章节进行算子适配。
+    - Ascend C算子请参考“PyTorch框架特性指南 >  自定义算子适配开发 > [基于OpPlugin算子适配开发](https://gitcode.com/Ascend/pytorch/blob/v2.7.1-26.1.0/docs/zh/framework_feature_guide_pytorch/adaptation_overview_opplugin.md)”章节进行算子适配。
 
 ### PyTorch GPU2Ascend工具迁移方式
 
@@ -599,7 +599,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 
 **使用示例**
 
-- 为了提升模型运行速度，建议开启使用二进制算子，请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0000.html?Mode=PmIns&InstallType=local&OS=openEuler)》中的“[安装CANN](https://www.hiascend.com/document/detail/zh/canncommercial/850/softwareinst/instg/instg_0008.html?Mode=PmIns&InstallType=local&OS=openEuler)”章节安装Toolkit开发套件包及ops算子包后，参考如下方式开启：
+- 为了提升模型运行速度，建议开启使用二进制算子，请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=local)》中的“[安装CANN](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0008.html?OS=openEuler&InstallType=local)”章节安装Toolkit开发套件包及ops算子包后，参考如下方式开启：
     - 单卡场景下，修改训练入口文件例如main.py文件，在import torch_npu下方添加如下代码。
 
         ```python
@@ -777,7 +777,7 @@ for images, labels in train_loader:
 
  - 可能原因二：
 
-    训练脚本中包含两个0维Tensor在不同设备上进行比较的代码，当前该比较不支持在torch_npu上运行。
+    训练脚本中包含两个0维Tensor在不同设备上进行比较的代码，当前该比较不支持在TorchNPU上运行。
 
 **解决方案**
 

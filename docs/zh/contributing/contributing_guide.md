@@ -14,12 +14,12 @@
 |-----------------|------|:---------------------------------------------------------------------------------------------------:|
 | **msfmktransplt** | 分析迁移 |                                   [点击查看](../../../msfmktransplt)                                    |
 | **msProbe**       | 精度调试 |                             [点击查看](https://gitcode.com/Ascend/msprobe)                              |
-| **TensorBoard**   | 分级可视 |           [点击查看](https://gitcode.com/Ascend/msprobe/tree/master/plugins/tb_graph_ascend)            |
+| **TensorBoard**   | 分级可视 |           [点击查看](https://gitcode.com/Ascend/msprobe/blob/26.1.0/docs/zh/user_guide/accuracy_compare/pytorch_visualization_instruct.md)            |
 | **msProf**        | 模型调优 |                              [点击查看](https://gitcode.com/Ascend/msprof)                              |
 | **msprof-analyze**| 性能分析 |                          [点击查看](https://gitcode.com/Ascend/msprof-analyze)                          |
 | **msMonitor**     | 在线监控 |                            [点击查看](https://gitcode.com/Ascend/msmonitor)                             |
 | **msPTI**         | 性能剖析 |                              [点击查看](https://gitcode.com/Ascend/mspti)                               |
 | **msMemScope**    | 显存检测 |                            [点击查看](https://gitcode.com/Ascend/msmemscope)                            |
 | **msInsight**     | 可视调优 |                            [点击查看](https://gitcode.com/Ascend/msinsight)                             |
-| **Tinker**        | 并行寻优 |                 [点击查看](https://gitcode.com/Ascend/mstt/tree/master/profiler/tinker)                 |
-| **bind_core**     | 一键绑核 |           [点击查看](https://gitcode.com/Ascend/mstt/tree/master/profiler/affinity_cpu_bind)            |
+| **Tinker**        | 并行寻优 |                 [点击查看](https://gitcode.com/Ascend/mstt/tree/26.1.0/profiler/tinker)                 |
+| **bind_core**     | 一键绑核 |           [点击查看](https://gitcode.com/Ascend/mstt/tree/26.1.0/profiler/affinity_cpu_bind)            |
