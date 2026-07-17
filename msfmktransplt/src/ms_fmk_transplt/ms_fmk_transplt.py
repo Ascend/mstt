@@ -15,6 +15,7 @@
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
 # -------------------------------------------------------------------------
+# pylint: disable=duplicate-code
 
 import argparse
 import os
@@ -29,7 +30,7 @@ from transfer.rules.rule_getter import rule_getter
 TRANSPLANT_OUTPUT_DIR_NAME = 'transplant_result_file'
 
 
-class MsFmkTransplt(object):
+class MsFmkTransplt:
     TRANSPLANT_OUTPUT_PATH_SUFFIX = '_msft'
 
     def __init__(self):
@@ -45,8 +46,9 @@ class MsFmkTransplt(object):
     def __check_distributed_rule_param_valid(args):
         if not hasattr(args, 'main'):
             return
-        utils.check_input_file_valid(args.main,
-                                     utils.InputInfo(max_file_size=utils.MAX_PYTHON_FILE_SIZE, file_name='Main file'))
+        utils.check_input_file_valid(
+            args.main, utils.InputInfo(max_file_size=utils.MAX_PYTHON_FILE_SIZE, file_name='Main file')
+        )
         main_file = os.path.realpath(args.main)
         if not main_file.endswith('.py'):
             raise ValueError('Main file %s should be a python file!' % args.main)
@@ -58,22 +60,34 @@ class MsFmkTransplt(object):
 
     @staticmethod
     def __distributed_parser(subparsers):
-        distributed_parser = subparsers.add_parser('distributed',
-                                                   help='This option is required only if you want to transplant '
-                                                        'a single GPU script to a distributed NPU script. '
-                                                        'Ensure that your code is a single GPU script. '
-                                                        'This option contains the -m and -t parameters. '
-                                                        'If you want to view the specific information of '
-                                                        'the parameters, please execute the command '
-                                                        '"./pytorch_gpu2npu.sh distributed -h"')
-        distributed_parser.add_argument('-m', '--main', default='', metavar='FILE', required=True,
-                                        help='The entry python file of the project, for example, train.py main.py.')
-        distributed_parser.add_argument('-t', '--target_model', metavar='model', default='model',
-                                        help='The variable name of the target model, for example, '
-                                             '"model=LeNet() model", "self.model=LeNet() self.model"')
+        distributed_parser = subparsers.add_parser(
+            'distributed',
+            help='This option is required only if you want to transplant '
+            'a single GPU script to a distributed NPU script. '
+            'Ensure that your code is a single GPU script. '
+            'This option contains the -m and -t parameters. '
+            'If you want to view the specific information of '
+            'the parameters, please execute the command '
+            '"./pytorch_gpu2npu.sh distributed -h"',
+        )
+        distributed_parser.add_argument(
+            '-m',
+            '--main',
+            default='',
+            metavar='FILE',
+            required=True,
+            help='The entry python file of the project, for example, train.py main.py.',
+        )
+        distributed_parser.add_argument(
+            '-t',
+            '--target_model',
+            metavar='model',
+            default='model',
+            help='The variable name of the target model, for example, '
+            '"model=LeNet() model", "self.model=LeNet() self.model"',
+        )
 
     def main(self):
-        utils.root_privilege_warning()
         args = self.__parse_command()
         ret = 0
         result_dict = {}
@@ -111,7 +125,6 @@ class MsFmkTransplt(object):
             translog.info('MsFmkTransplt run succeeded, welcome to the next use.')
             analysis_rel_path = os.path.basename(self.output)
             utils.get_analysis_result_statistics(result_dict, analysis_rel_path)
-        self.__set_report_files_permission(0o440)
         return ret
 
     def __get_global_visitor(self):
@@ -119,29 +132,23 @@ class MsFmkTransplt(object):
         if utils.IS_JEDI_INSTALLED:
             utils.refresh_parso_cache()
             from global_analysis import GlobalReferenceVisitor
+
             global_reference_visitor = GlobalReferenceVisitor(self.input, self.package_env_path_set)
         else:
-            translog.warning('Since jedi is not correctly installed, global analysis will not take effect. You '
-                             'can install it via pip.')
+            translog.warning(
+                'Since jedi is not correctly installed, global analysis will not take effect. You '
+                'can install it via pip.'
+            )
         return global_reference_visitor
-
-    def __set_report_files_permission(self, permission):
-        output_dir = os.path.dirname(self.transplant_file_output) if os.path.isfile(self.transplant_file_output) \
-            else self.transplant_file_output
-        report_files = [
-            'msFmkTranspltlog.txt', 'unsupported_api.csv', 'change_list.csv', 'unknown_api.csv', 'cuda_op_list.csv',
-            'api_performance_advice.csv', 'api_precision_advice.csv'
-        ]
-        report_files.extend(f'msFmkTranspltlog.txt.{idx}' for idx in range(1, translog.BACKUP_COUNT + 1))
-        for filename in report_files:
-            file_path = os.path.join(output_dir, filename)
-            if not os.path.isfile(file_path):
-                continue
-            os.chmod(file_path, permission)
 
     def __para_check_valid(self, args):
         if utils.islink(args.input):
-            raise utils.SoftlinkCheckException("Input path doesn't support soft link.")
+            translog.warning(
+                "The input path is a soft link. Please check.\n"
+                "msTransplant is a development-phase tool. "
+                "Users are responsible for ensuring the security and trustworthiness "
+                "of the files processed by the tool."
+            )
 
         input_path = os.path.realpath(args.input)
         output = os.path.realpath(args.output)
@@ -157,27 +164,24 @@ class MsFmkTransplt(object):
         if not os.access(input_path, os.R_OK):
             raise PermissionError('Input %s is not readable!' % args.input)
 
-        if not utils.check_path_owner_consistent(input_path):
-            utils.user_interactive_confirm(
-                'The input path is insecure because it does not belong to you. Do you want to continue?')
-
         if not utils.check_path_length_valid(output):
             raise ValueError('The real path or file name of output is too long.')
 
         utils.check_path_pattern_valid(output)
 
         if utils.islink(args.output):
-            raise utils.SoftlinkCheckException("Output path doesn't support soft link.")
+            translog.warning(
+                "The output path is a soft link. Please check.\n"
+                "msTransplant is a development-phase tool. "
+                "Users are responsible for ensuring the security and trustworthiness "
+                "of the files processed by the tool."
+            )
 
         if not os.path.isdir(output):
             raise ValueError('Output %s is not a valid directory!' % args.output)
 
         if not os.access(output, os.W_OK):
             raise PermissionError('Output %s is not writeable!' % args.output)
-
-        if not utils.check_path_owner_consistent(output):
-            utils.user_interactive_confirm(
-                'The output path is insecure because it does not belong to you. Do you want to continue?')
 
         if utils.check_is_subdirectory(args.input, args.output):
             raise ValueError('Output %s should not be a subdirectory of Input %s' % (args.output, args.input))
@@ -187,17 +191,26 @@ class MsFmkTransplt(object):
     def __parse_command(self):
         description = 'Pytorch GPU2NPU powered by MindStudio\nCopyright (c) Huawei Technologies Co., Ltd. 2022-2025'
         parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
-        parser.add_argument('-i', '--input', required=True, metavar='(DIR, FILE)',
-                            help='Input path or file. (required)')
+        parser.add_argument(
+            '-i', '--input', required=True, metavar='(DIR, FILE)', help='Input path or file. (required)'
+        )
         parser.add_argument('-o', '--output', required=True, default='', metavar='DIR', help='Output path. (required)')
-        parser.add_argument('-s', '--specify-device', dest='specify_device', action='store_true',
-                            help='This option is required only if you want to use the DEVICE_ID'
-                                 'environment variable to specify the running device.')
-        parser.add_argument('-v', '--version', required=True,
-                            choices=['2.1.0', '2.6.0', '2.7.1', '2.8.0'],
-                            help='Target pytorch version of output. (required)')
-        parser.add_argument('-m', '--modelarts', action='store_true',
-                            help='Convert to a ModelArts-compatible project.')
+        parser.add_argument(
+            '-s',
+            '--specify-device',
+            dest='specify_device',
+            action='store_true',
+            help='This option is required only if you want to use the DEVICE_ID'
+            'environment variable to specify the running device.',
+        )
+        parser.add_argument(
+            '-v',
+            '--version',
+            required=True,
+            choices=['2.1.0', '2.6.0', '2.7.1', '2.8.0'],
+            help='Target pytorch version of output. (required)',
+        )
+        parser.add_argument('-m', '--modelarts', action='store_true', help='Convert to a ModelArts-compatible project.')
         subparsers = parser.add_subparsers(help='commands')
         self.__distributed_parser(subparsers)
         return parser.parse_args()
@@ -205,7 +218,6 @@ class MsFmkTransplt(object):
     def __copy_project(self):
         translog.info("Start to copy files...")
         shutil.copytree(self.input, self.output, symlinks=True)
-        utils.change_mode(self.output)
 
     def __init_custom_para(self, args):
         if args.specify_device:
@@ -224,16 +236,16 @@ class MsFmkTransplt(object):
             return
         shutil.rmtree(dst_path, ignore_errors=True)
         shutil.copytree(function_pack_dir, dst_path)
-        utils.change_mode(dst_path)
-        translog.info(f"Package {pack_name} has been copy to the output dir, "
-                      f"please add {os.path.dirname(dst_path)} to PYTHONPATH before run net.")
+        translog.info(
+            f"Package {pack_name} has been copy to the output dir, "
+            f"please add {os.path.dirname(dst_path)} to PYTHONPATH before run net."
+        )
 
     def __init_logger(self):
         log_file = os.path.join(self.transplant_file_output, 'msFmkTranspltlog.txt')
         if os.path.exists(log_file):
             utils.remove_path(log_file)
         translog.init_logging_file(log_file)
-        utils.change_mode(log_file)
 
     def __init_rules(self, args):
         self.rule_list = rule_getter.get_builtin_rule(self.feature_switch, args)
@@ -262,9 +274,10 @@ class MsFmkTransplt(object):
     def __check_transplant_file_output_valid(self):
         self.transplant_file_output = os.path.join(self.output, TRANSPLANT_OUTPUT_DIR_NAME)
         if os.path.exists(self.transplant_file_output):
-            utils.user_interactive_confirm("The transplant result file output directory "
-                                           "'transplant_result_file' already exists. Do you want to overwrite?")
-            self.__set_report_files_permission(0o640)
+            utils.user_interactive_confirm(
+                "The transplant result file output directory "
+                "'transplant_result_file' already exists. Do you want to overwrite?"
+            )
             utils.remove_path(self.transplant_file_output)
 
 
