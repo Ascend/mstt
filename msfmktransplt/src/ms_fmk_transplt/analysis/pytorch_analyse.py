@@ -15,6 +15,7 @@
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
 # -------------------------------------------------------------------------
+# pylint: disable=duplicate-code
 
 import argparse
 import os.path
@@ -39,7 +40,7 @@ class PyTorchAnalyse:
             'third_party': ThirdPartyAnalyzer,
             'torch_apis': UnsupportedApiAnalyzer,
             'dynamic_shape': DynamicShapeAnalyzer,
-            'affinity_apis': AffinityApiAnalyzer
+            'affinity_apis': AffinityApiAnalyzer,
         }
         self.dynamic_shape_analysis_package = 'dynamic_shape_analysis/msft_dynamic_analysis'
 
@@ -47,18 +48,31 @@ class PyTorchAnalyse:
     def __parse_command():
         description = 'Pytorch Analyse powered by MindStudio\nCopyright (c) Huawei Technologies Co., Ltd. 2022-2025'
         parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
-        parser.add_argument('-i', '--input', required=True, metavar='(DIR, FILE)',
-                            help='Input path or file. (required)')
+        parser.add_argument(
+            '-i', '--input', required=True, metavar='(DIR, FILE)', help='Input path or file. (required)'
+        )
         parser.add_argument('-o', '--output', required=True, default='', metavar='DIR', help='Output path. (required)')
-        parser.add_argument('-v', '--version', required=True,
-                            choices=['2.1.0', '2.6.0', '2.7.1', '2.8.0'],
-                            help='Target pytorch version of output. (required)')
-        parser.add_argument('-m', '--mode', default='torch_apis',
-                            choices=['third_party', 'torch_apis', 'dynamic_shape', 'affinity_apis'],
-                            help='The way the script is analyzed. Only support torch_apis,'
-                                 'third_party and dynamic_shape currently.')
-        parser.add_argument('-api', '--api-files', nargs='*', metavar='FILE',
-                            help='The unsupported op list file path output by the third-party analyse.')
+        parser.add_argument(
+            '-v',
+            '--version',
+            required=True,
+            choices=['2.1.0', '2.6.0', '2.7.1', '2.8.0'],
+            help='Target pytorch version of output. (required)',
+        )
+        parser.add_argument(
+            '-m',
+            '--mode',
+            default='torch_apis',
+            choices=['third_party', 'torch_apis', 'dynamic_shape', 'affinity_apis'],
+            help='The way the script is analyzed. Only support torch_apis,third_party and dynamic_shape currently.',
+        )
+        parser.add_argument(
+            '-api',
+            '--api-files',
+            nargs='*',
+            metavar='FILE',
+            help='The unsupported op list file path output by the third-party analyse.',
+        )
         parser.add_argument('-env', '--env-path', nargs='*', type=str, help='env path of the input project.')
         return parser.parse_args()
 
@@ -86,7 +100,6 @@ class PyTorchAnalyse:
                 raise ValueError('env path %s should be a subdirectory of Input %s' % (path, args.input))
 
     def main(self):
-        utils.root_privilege_warning()
         args = self.__parse_command()
         ret = 0
         result_dict = {}
@@ -107,8 +120,9 @@ class PyTorchAnalyse:
                 pytorch_analysis = self.analyse_dict.get(args.mode)(self.output_path, self.output_path, args.version)
             else:
                 self.__init_logger()
-                pytorch_analysis = self.analyse_dict.get(args.mode)(self.input_path, self.output_path, args.version,
-                                                                    args.api_files)
+                pytorch_analysis = self.analyse_dict.get(args.mode)(
+                    self.input_path, self.output_path, args.version, args.api_files
+                )
             translog.info('PyTorch analysis start working now, please wait for a moment.')
             env_path = pytorch_analysis.package_env_path_set
             if args.env_path:
@@ -134,7 +148,6 @@ class PyTorchAnalyse:
         else:
             translog.info('Analyse run succeeded, welcome to the next use.')
             utils.get_analysis_result_statistics(result_dict, os.path.basename(self.output_path))
-        self.__set_report_files_permission(0o440)
         return ret
 
     def __operation_in_different_args_mode(self, args, result_dict):
@@ -143,11 +156,17 @@ class PyTorchAnalyse:
         if args.mode == 'third_party' and result_dict.get('full_unsupported_results.csv', 0) > 0:
             translog.info(
                 "The path to the 'full_unsupported_results.csv' file can be used as the -api parameter "
-                "to analyze the full unsupported api information in the script.")
+                "to analyze the full unsupported api information in the script."
+            )
 
     def __check_param_valid(self, args):
         if utils.islink(args.input):
-            raise utils.SoftlinkCheckException("Input path doesn't support soft link.")
+            translog.warning(
+                "The input path is a soft link. Please check.\n"
+                "msTransplant is a development-phase tool. "
+                "Users are responsible for ensuring the security and trustworthiness "
+                "of the files processed by the tool."
+            )
 
         # check input path
         self.input_path = os.path.realpath(args.input)
@@ -162,14 +181,15 @@ class PyTorchAnalyse:
 
         utils.check_path_pattern_valid(self.input_path)
 
-        if not utils.check_path_owner_consistent(self.input_path):
-            utils.user_interactive_confirm(
-                'The input path is insecure because it does not belong to you. Do you want to continue?')
-
         # check output path
         output_path = os.path.realpath(args.output)
         if utils.islink(args.output):
-            raise utils.SoftlinkCheckException("Output path doesn't support soft link.")
+            translog.warning(
+                "The output path is a soft link. Please check.\n"
+                "msTransplant is a development-phase tool. "
+                "Users are responsible for ensuring the security and trustworthiness "
+                "of the files processed by the tool."
+            )
 
         if not os.path.isdir(output_path):
             raise ValueError('Output %s is not a valid directory!' % args.output)
@@ -181,10 +201,6 @@ class PyTorchAnalyse:
             raise ValueError('The real path or file name of output is too long.')
 
         utils.check_path_pattern_valid(output_path)
-
-        if not utils.check_path_owner_consistent(output_path):
-            utils.user_interactive_confirm(
-                'The output path is insecure because it does not belong to you. Do you want to continue?')
 
         if utils.check_is_subdirectory(args.input, args.output):
             raise ValueError('Output %s should not be a subdirectory of Input %s' % (args.output, args.input))
@@ -204,12 +220,10 @@ class PyTorchAnalyse:
             self.output_path = os.path.join(output_path, os.path.split(self.input_path)[1] + '_analysis')
         if os.path.exists(self.output_path):
             utils.user_interactive_confirm('The output directory already exists. Do you want to overwrite?')
-            self.__set_report_files_permission(0o640)
             utils.remove_path(self.output_path)
 
     def __copy_project(self):
         shutil.copytree(self.input_path, self.output_path + '/', symlinks=True)
-        utils.change_mode(self.output_path)
 
     def __copy_analysis_pack(self):
         function_pack_dir = os.path.join(os.path.dirname(__file__), self.dynamic_shape_analysis_package)
@@ -220,24 +234,16 @@ class PyTorchAnalyse:
             return
         shutil.rmtree(dst_path, ignore_errors=True)
         shutil.copytree(function_pack_dir, dst_path)
-        utils.change_mode(dst_path)
-        translog.info(f"Package {base_pack_dir} has been copy to the output dir, "
-                      f"please add {os.path.dirname(dst_path)} to PYTHONPATH before run net.")
+        translog.info(
+            f"Package {base_pack_dir} has been copy to the output dir, "
+            f"please add {os.path.dirname(dst_path)} to PYTHONPATH before run net."
+        )
 
     def __init_logger(self):
         log_file = os.path.join(self.output_path, 'pytorch_analysis.txt')
         if os.path.exists(log_file):
             utils.remove_path(log_file)
         translog.init_logging_file(log_file)
-
-    def __set_report_files_permission(self, permission):
-        report_files = ['pytorch_analysis.txt', 'unsupported_op.csv']
-        report_files.extend(f'pytorch_analysis.txt.{idx}' for idx in range(1, translog.BACKUP_COUNT + 1))
-        for filename in report_files:
-            file_path = os.path.join(self.output_path, filename)
-            if not os.path.isfile(file_path):
-                continue
-            os.chmod(file_path, permission)
 
     def __get_global_visitor(self, env_path):
         from global_analysis import GlobalReferenceVisitor

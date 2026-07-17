@@ -9,10 +9,10 @@
 - （推荐）自动迁移：修改内容少，只需在训练脚本中导入库代码，迁移后直接在昇腾NPU平台上运行。
 - PyTorch GPU2Ascend工具迁移：迁移过程会生成分析文件，支持用户查看API支持度分析报告和迁移过程中对原训练脚本的修改内容，并支持单卡脚本迁移为多卡脚本。
 
-> [!NOTE] 说明  
+> [!NOTE] 说明
 > 使用分析迁移工具迁移前，请用户自行确认原工程内各参数的正确性，需在原工程运行成功的基础上使用工具进行迁移。
 
-## 使用前准备 
+## 使用前准备
 
 **环境准备**
 
@@ -33,7 +33,7 @@ pip3 install jedi           # 必选，用于跨文件解析
     安装CANN软件后，使用CANN运行用户进行编译、运行时，需要以CANN运行用户登录环境，执行`source $_{install_path}_set_env.sh`命令设置环境变量。其中${install_path}为CANN软件的安装目录，例如：/usr/local/Ascend/cann。
 
     > [!NOTE] 说明
-    > 
+    >
     > 上述环境变量只在当前窗口生效，用户可以将上述命令写入~.bashrc文件，使其永久生效，操作如下：
     > 1. 以安装用户在任意目录下执行`vi ~.bashrc`，打开.bashrc文件，并在该文件最后添加上述环境变量。
     > 2. 执行`:wq!`命令，保存文件并退出。
@@ -52,9 +52,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 **安全注意事项**
 
-- 在Linux环境使用工具时，出于安全性及权限最小化角度考虑，本工具不应使用root等高权限账户进行操作，建议使用普通用户权限安装执行。
-- 在Linux环境使用工具时，请确保使用前执行用户的umask值大于等于0027，否则可能会造成工具生成的数据文件和目录权限过大。
-- 在Linux环境使用工具时，用户须自行保证使用最小权限原则，如给工具输入的文件要求other用户不可写，在一些对安全要求更严格的功能场景下还需确保输入的文件group用户不可写。
+- 本工具属于开发态工具，在Linux环境使用工具时，不限制工具处理文件对象的属主与权限，需用户基于使用场景分配合适的属主、权限，并确保工具处理的文件内容安全可信。
 - 由于本工具依赖CANN，为保证安全，应使用同一低权限用户默认安装的CANN包，source命令执行后请不要随意修改set_env.sh中涉及的环境变量。
 - 本工具为开发调测工具，不建议在生产环境使用。
 
@@ -70,8 +68,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 - 准备一台基于Atlas训练系列产品的训练服务器，并安装对应的驱动和固件。驱动和固件的安装请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netconda)》中的“[安装NPU驱动固件](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0005.html?OS=openEuler&InstallType=netconda)”章节。
 - 安装开发套件包Ascend-cann-toolkit及ops算子包，具体请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》的“[安装CANN](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0089.html?OS=openEuler&InstallType=netyum)”节点。
-- 以安装PyTorch 2.1.0版本为例，具体操作请参考《[TorchNPU软件安装](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/installation_guide/installation_description.md)》的“[安装PyTorch](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/installation_guide/installation_via_binary_package.md)”章节，完成PyTorch框架和TorchNPU插件的安装。
-
+- 安装PyTorch框架和TorchNPU插件，具体请参考《[Ascend Extension for PyTorch 软件安装](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/installation_guide/quick_install.md)》。
 - 下载[main.py](https://gitee.com/ascend/mstt/blob/master/sample/transfer_to_npu/main.py)文件，将获得ResNet50模型放到用户自定义路径下（如/home/user）。
 
 **自动迁移（推荐）**
@@ -82,8 +79,8 @@ pip3 install jedi           # 必选，用于跨文件解析
 
     ```python
     from torch.utils.data import Subset
-    import torch_npu 
-    from torch_npu.contrib import transfer_to_npu   
+    import torch_npu
+    from torch_npu.contrib import transfer_to_npu
     .....
     ```
 
@@ -103,13 +100,13 @@ pip3 install jedi           # 必选，用于跨文件解析
 1. 进入迁移工具所在路径。
 
     ```shell
-    cd msfmktransplt/src/ms_fmk_transplt/  
+    cd msfmktransplt/src/ms_fmk_transplt/
     ```
 
 2. 执行脚本迁移任务，参考[**表 6** 参数说明](#参数说明)配置信息。
 
     ```shell
-    bash pytorch_gpu2npu.sh -i /home/user -o /home/out -v 2.1.0  
+    bash pytorch_gpu2npu.sh -i /home/user -o /home/out -v 2.1.0
     ```
 
     /home/user为原始脚本路径， /home/out为脚本迁移结果输出路径，2.1.0为原始脚本的PyTorch框架版本。
@@ -125,27 +122,27 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 4. 完成脚本迁移，进入脚本迁移结果的输出路径查看结果件。
 
-    > [!NOTE] 说明  
+    > [!NOTE] 说明
     > 脚本迁移过程中会启动迁移分析，默认使用torch_apis和affinity_apis的分析模式，可参见[输出结果文件说明](#输出结果文件说明)查看对应的结果件。
 
 5. 迁移工具自动保存权重成功，说明迁移成功。
 
 ## 迁移分析
 
-**功能说明**  
+**功能说明**
 
 PyTorch Analyse工具提供分析脚本，帮助用户在执行迁移操作前，分析基于GPU平台的PyTorch训练脚本中API、第三方库套件、亲和API分析以及动态shape的支持情况，具体请参见[**表 1**  分析模式介绍](#分析模式介绍)。
 
 分析脚本所在路径为：msfmktransplt/src/ms_fmk_transplt/pytorch_analyse.sh。
 
-**表 1** 分析模式介绍 <a id="分析模式介绍"></a>  
+**表 1** 分析模式介绍 <a id="分析模式介绍"></a>
 
 |分析模式|分析脚本|分析结果|调优建议
 |--|--|--|--
 |第三方库套件分析模式|需用户提供待分析的第三方库套件源码。|可快速获得源码中不支持的第三方库API和CUDA信息。<br>说明：第三方库API是指在第三方库代码中的函数，如果某函数的函数体内使用了不支持的torch算子或者CUDA自定义算子，则此函数就是第三方库不支持的API。如果第三方库中其他函数调用了这些不支持的API，则这些调用函数也为不支持的API。| -
 |API支持情况分析模式|需用户提供待分析的PyTorch训练脚本。|可快速获得训练脚本中不支持的torch API和CUDA API信息。|输出训练脚本中API精度和性能调优的专家建议。
-|动态shape分析模式|需用户提供待分析的PyTorch训练脚本。|可快速获得训练脚本中包含的动态shape信息。|- 
-|亲和API分析模式 |需用户提供待分析的PyTorch训练脚本。|可快速获得训练脚本中可替换的亲和API信息。|- 
+|动态shape分析模式|需用户提供待分析的PyTorch训练脚本。|可快速获得训练脚本中包含的动态shape信息。|-
+|亲和API分析模式 |需用户提供待分析的PyTorch训练脚本。|可快速获得训练脚本中可替换的亲和API信息。|-
 
 **命令格式**
 
@@ -182,11 +179,11 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     参考[表2 参数说明](#参数说明1)配置信息，执行如下命令启动分析任务。
 
     ```shell
-    bash pytorch_analyse.sh -i /home/xxx/analysis -o /home/xxx/analysis_output -v 2.1.0    
+    bash pytorch_analyse.sh -i /home/xxx/analysis -o /home/xxx/analysis_output -v 2.1.0
     ```
 
     其中/home/xxx/analysis为待分析脚本路径，/home/xxx/analysis_output为分析结果输出路径，2.1.0为待分析脚本框架版本。
-    
+
     若`-m`参数指定的分析模式为dynamic_shape，分析任务完成后需参考[训练配置](#训练配置)对训练脚本进行修改，才能获取动态shape分析报告。
 
 3. 分析完成后，进入脚本分析结果输出路径，查看分析报告，具体请参见[输出结果文件说明](#输出结果文件说明)。
@@ -202,7 +199,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 2. 使用-m参数的third_party第三方库套件分析功能，获得第三方库中不支持迁移的API列表（csv文件）。
 
     ```shell
-    bash pytorch_analyse.sh -i third_party_input_path -o third_party_output_path -v 2.1.0 -m third_party  
+    bash pytorch_analyse.sh -i third_party_input_path -o third_party_output_path -v 2.1.0 -m third_party
     ```
 
     third_party_input_path为第三方库文件夹路径，third_party_output_path为结果输出路径，2.1.0为待分析脚本框架版本。
@@ -246,7 +243,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     **图1** 不支持的API列表示例![](./docs/zh/figures/不支持的API列表示例.png)<a id="不支持的API列表示例"></a>
 
     **表 4**  PyTorch API接口信息<a id="PyTorchAPI接口信息"></a>
-    
+
    <a name="zh-cn_topic_0000001774027073_table8304143215317"></a>
     <table><thead align="left"><tr id="zh-cn_topic_0000001774027073_row0305173213319"><th class="cellrowborder" valign="top" width="17%" id="mcps1.2.5.1.1"><p id="zh-cn_topic_0000001774027073_p7305432183113"><a name="zh-cn_topic_0000001774027073_p7305432183113"></a><a name="zh-cn_topic_0000001774027073_p7305432183113"></a>PyTorch框架版本</p>
     </th>
@@ -427,8 +424,8 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     |full_unsupported_results.csv|全量不支持的API列表，由于不支持CUDA和PyTorch框架而导致不支持第三方库的API列表。可以在其他调用已分析第三方库源码的训练脚本执行分析操作时，使用`-api`指定，帮助用户快速获得分析结果。|
     |migration_needed_op.csv|待迁移的API列表，列表中的API支持使用迁移工具进行迁移。|
     |unknown_op.csv|支持情况存疑的API列表。如果训练失败，可以到[昇腾开源社区](https://gitcode.com/Ascend/pytorch)求助。|
-   
-    **图2**  不支持的API列表示例 <a id="不支持的API列表示例2"></a>     
+
+    **图2**  不支持的API列表示例 <a id="不支持的API列表示例2"></a>
     ![](./docs/zh/figures/框架不支持的API列表示例.png)
 
 - 分析模式为“affinity_apis“时，分析结果如下所示：
@@ -441,7 +438,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
     分析报告affinity_api_call.csv包括原生API的调用信息，并将其分为几种类型：class（类）、function（方法）、torch（Pytorch框架API）以及special（特殊表达式）。用户可以根据分析报告，在训练脚本中将原生API手动替换为指定的亲和API，替换后的脚本在昇腾AI处理器上运行时，性能更优。分析报告示例如下。
 
-    **图3**  亲和API分析报告示例  
+    **图3**  亲和API分析报告示例
     ![](./docs/zh/figures/亲和API分析报告示例.png "亲和API分析报告示例")
 
 - 分析模式为“dynamic_shape”时，分析结果如下所示：
@@ -471,7 +468,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     运行分析修改后的训练脚本，将在分析结果件所在的根目录下生成保存动态shape的分析报告msft_dynamic_shape_analysis_report.csv。
 
     > [!NOTE] 说明
-    > 
+    >
     > - 动态shape分析得到的模型训练脚本文件建议在GPU上执行。若已完成模型训练脚本文件迁移且需要在NPU上运行时，则存在动态shape的算子运行时间将会较长。
     > - 若生成的msft_dynamic_shape_analysis_report.csv文件内容为空时，表示训练脚本中没使用动态shape。
 
@@ -500,7 +497,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     ```python
     import torch
     import torch_npu
-    from torch_npu.contrib import transfer_to_npu   
+    from torch_npu.contrib import transfer_to_npu
     .....
     ```
 
@@ -554,7 +551,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 1. 进入迁移工具所在路径。
 
     ```shell
-    cd msfmktransplt/src/ms_fmk_transplt  
+    cd msfmktransplt/src/ms_fmk_transplt
     ```
 
 2. 启动迁移任务。
@@ -562,7 +559,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
     参考[**表 6** 参数说明](#参数说明)配置信息，执行如下命令启动迁移任务。
 
     ```shell
-    bash pytorch_gpu2npu.sh -i /home/username/fmktransplt -o /home/username/fmktransplt_output -v 2.1.0 distributed -m /home/train/train.py   
+    bash pytorch_gpu2npu.sh -i /home/username/fmktransplt -o /home/username/fmktransplt_output -v 2.1.0 distributed -m /home/train/train.py
     ```
 
     其中/home/username/fmktransplt为原始脚本路径，/home/username/fmktransplt_output为脚本迁移结果输出路径，2.1.0为原始脚本框架版本，/home/train/train.py为训练脚本的入口文件，model为目标模型变量名。distributed及其参数-m、-t在语句最后指定。
@@ -571,9 +568,9 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 
     ```shell
     # 单卡
-    bash pytorch_gpu2npu.sh -i /home/train/ -o /home/out -v 2.1.0 
+    bash pytorch_gpu2npu.sh -i /home/train/ -o /home/out -v 2.1.0
     # 分布式
-    bash pytorch_gpu2npu.sh -i /home/train/ -o /home/out -v 2.1.0  distributed -m /home/train/train.py 
+    bash pytorch_gpu2npu.sh -i /home/train/ -o /home/out -v 2.1.0  distributed -m /home/train/train.py
     ```
 
 3. 完成脚本迁移，进入脚本迁移结果的输出路径查看结果件。
@@ -626,7 +623,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 - 若用户训练脚本中包含昇腾NPU平台不支持的**amp_C**模块，需要用户手动删除**import amp_C**相关代码内容后，再进行训练。
 - 若用户训练脚本中包含**torch.cuda.get_device_capability**接口，迁移后在昇腾NPU平台上运行时，会返回“None”值。
 
-    > [!NOTE] 说明  
+    > [!NOTE] 说明
     > GPU平台调用**torch.cuda.get_device_capability**接口时，会返回数据类型为Tuple[int, int]的GPU算力值。而NPU平台的**torch.npu.get_device_capability**接口没有相应概念，会返回“None”。若遇报错，需要用户将“None”值手动修改为Tuple[int, int]类型的固定值。
 
 - **torch.cuda.get_device_properties**接口迁移后在昇腾NPU平台上运行时，返回值不包含minor和major属性，建议用户注释掉调用minor和major属性的代码。
@@ -649,7 +646,7 @@ transform = transforms.Compose([
 train_dataset = datasets.MNIST(root='./data', train=True, download=True, transform=transform)
 test_dataset = datasets.MNIST(root='./data', train=False, download=True, transform=transform)
 # 创建数据加载器
-train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=64, shuffle=True, num_workers=4) 
+train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=64, shuffle=True, num_workers=4)
 test_loader = torch.utils.data.DataLoader(test_dataset, batch_size=64, shuffle=False, num_workers=4)
 # 使用数据加载器迭代样本
 for images, labels in train_loader:
@@ -661,7 +658,7 @@ for images, labels in train_loader:
 
 如果迁移时启用了“distributed“参数，想将GPU单卡脚本迁移为NPU多卡脚本，需进行如下操作获取结果文件：
 
-> [!NOTE] 说明 
+> [!NOTE] 说明
 > 将GPU单卡脚本迁移为NPU多卡脚本之后，若原模型训练命令中包含指定卡号进行单卡运行的参数（如--gpu），需要删除该参数，以确保多卡运行不失效。
 
 1. 训练脚本语句替换。
@@ -671,20 +668,20 @@ for images, labels in train_loader:
     “run_distributed_npu.sh“文件如下所示：
 
     ```shell
-    export MASTER_ADDR=127.0.0.1 
-    export MASTER_PORT=29688 
-    export HCCL_WHITELIST_DISABLE=1    
-     
-    NPUS=($(seq 0 7)) 
-    export RANK_SIZE=${#NPUS[@]} 
-    rank=0 
-    for i in ${NPUS[@]} 
-    do 
-        export DEVICE_ID=${i} 
-        export RANK_ID=${rank} 
-        echo run process ${rank} 
-        please input your shell script here > output_npu_${i}.log 2>&1 & 
-        let rank++ 
+    export MASTER_ADDR=127.0.0.1
+    export MASTER_PORT=29688
+    export HCCL_WHITELIST_DISABLE=1
+
+    NPUS=($(seq 0 7))
+    export RANK_SIZE=${#NPUS[@]}
+    rank=0
+    for i in ${NPUS[@]}
+    do
+        export DEVICE_ID=${i}
+        export RANK_ID=${rank}
+        echo run process ${rank}
+        please input your shell script here > output_npu_${i}.log 2>&1 &
+        let rank++
     done
     ```
 
@@ -721,7 +718,7 @@ for images, labels in train_loader:
     ```python
     def main():
         args = parser.parse_args()
-     
+
         if args.seed is not None:
             random.seed(args.seed)
             torch.manual_seed(args.seed)
@@ -732,16 +729,16 @@ for images, labels in train_loader:
                           'which can slow down your training considerably! '
                           'You may see unexpected behavior when restarting '
                           'from checkpoints.')
-     
+
         if args.gpu is not None:
             warnings.warn('You have chosen a specific GPU. This will completely '
                           'disable data parallelism.')
-     
+
         if args.dist_url == "env://" and args.world_size == -1:
             args.world_size = int(os.environ["WORLD_SIZE"])
-     
+
         args.distributed = args.world_size > 1 or args.multiprocessing_distributed
-     
+
         if torch_npu.npu.is_available():
             ngpus_per_node = torch_npu.npu.device_count()
         else:
@@ -809,22 +806,22 @@ for images, labels in train_loader:
 
 引用库找不到的问题，有可能是以下三种情况，请根据实际情况进行排查：
 
-**问题现象一**  
+**问题现象一**
 当前目录或子目录中存在的文件夹或者文件找不到引用库。
 
-**解决方案一**   
+**解决方案一**
 只需将该目录的父目录加到PYTHONPATH环境变量中即可。
 
-**问题现象二**  
+**问题现象二**
 找不到的引用库为requirements.txt中说明需要pip安装的包。
 
-**解决方案二**  
+**解决方案二**
 可以使用**pip install 包名**进行安装，若安装失败可以git clone安装包，使用python3 setup.py install安装。
 
-**问题现象三**  
+**问题现象三**
 找不到的引用库为readme.md中说明需要通过git clone下载安装的安装包。
 
-**解决方案三**  
+**解决方案三**
 请按照要求下载并安装。
 
 ### Muls算子不支持int64
@@ -833,7 +830,7 @@ for images, labels in train_loader:
 
 ![](./docs/zh/figures/FAQ3.png)
 
-**解决方案**  
+**解决方案**
 如上图所示，将label_batch.npu()改成label_batch.int().npu()，即把当前报错行的变量类型改成int32，规避此类Muls算子不支持int64的问题。
 
 ### 对于报错“No supported Ops kernel and engine are found for [ReduceStdV2A], optype [ReduceStdV2A]”，算子ReduceStdV2A不支持的问题
@@ -842,7 +839,7 @@ for images, labels in train_loader:
 
 报错“No supported Ops kernel and engine are found for [ReduceStdV2A], optype [ReduceStdV2A]”，算子ReduceStdV2A不支持。
 
-**解决方案**  
+**解决方案**
 可以通过用std求标准差再平方得到var，均值单独调用mean接口求来规避问题例如：
 
 ![](./docs/zh/figures/脚本迁移FAQ1.png)
@@ -858,7 +855,7 @@ for images, labels in train_loader:
 |报错信息|解决措施|
 |--|--|
 |运行报错：RuntimeError: Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False. If you are running on a CPU-only machine, please use torch.load with map_location=torch.device(‘cpu’) to map your storages to the CPU.|一般在报错代码行加入参数map_location=torch.device(‘cpu’)即可规避此问题。|
-|运行报错：Unsupport data type: at::ScalarType::Double.|在报错代码行前添加数据类型转换语句即可规避此问题。如报错代码行为pos = label.data.eq(1).nonzero(as_tuple =False).squeeze().npu()不支持数据类型，在代码上一行加上label = label.cpu().float().npu()进行数据类型转换。|
+|运行报错：Unsupported data type: at::ScalarType::Double.|在报错代码行前添加数据类型转换语句即可规避此问题。如报错代码行为pos = label.data.eq(1).nonzero(as_tuple =False).squeeze().npu()不支持数据类型，在代码上一行加上label = label.cpu().float().npu()进行数据类型转换。|
 |运行报错：IndexError: invalid index of a 0-dim tensor. Use tensor.item() in Python or tensor.item() in C++ to convert a 0-dim tensor to a number.|遇到类似错误直接将代码中.data[0]改成.item()。例如将：`M = (d_loss_real + torch.abs(diff)).data[0]`改为：`M = (d_loss_real + torch.abs(diff)).item()`|
 |运行报错：Could not run ‘aten::empty_with_format’ with arguments from the ‘CPUTensorId’ backend. ‘aten::empty_with_format’ is only available for these backend "CUDA、NPU".|需要将Tensor放到NPU上，类似input = input.npu()。|
 |运行报错：options.device().type() == DeviceType::NPU INTERNAL ASSERT FAILED xxx:|需要将Tensor放到NPU上，类似input = input.npu()。|
