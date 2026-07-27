@@ -264,8 +264,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" rowspan="2" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p18771719123914"><a name="p18771719123914"></a><a name="p18771719123914"></a><a href="https://www.hiascend.com/developer/download/commercial/result?module=pt" target="_blank" rel="noopener noreferrer">7.2.0</a></p>
     </td>
-    <td class="cellrowborder" rowspan="2" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p3771171916395"><a name="p3771171916395"></a><a name="p3771171916395"></a>商用版：<a href="https://www.hiascend.com/developer/download/commercial/result?module=pt" target="_blank" rel="noopener noreferrer">8.3.RC1</a></p>
-    <p id="p09011133123818"><a name="p09011133123818"></a><a name="p09011133123818"></a>社区版：<a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.3.RC1" target="_blank" rel="noopener noreferrer">8.3.RC1</a></p>
+    <td class="cellrowborder" rowspan="2" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p3771171916395"><a name="p3771171916395"></a><a name="p09011133123818"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.3.RC1" target="_blank" rel="noopener noreferrer">8.3.RC1</a></p>
     </td>
     </tr>
     <tr id="row192006546308"><td class="cellrowborder" valign="top" headers="mcps1.2.5.1.1 "><p id="p16196554163016"><a name="p16196554163016"></a><a name="p16196554163016"></a>2.7.1</p>
@@ -279,8 +278,8 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" rowspan="3" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p2402181212017"><a name="p2402181212017"></a><a name="p2402181212017"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=c5b8ed4e2c804f70906a0cdffee12b9f" target="_blank" rel="noopener noreferrer">7.1.0</a></p>
     </td>
-    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p2090714577508"><a name="p2090714577508"></a><a name="p2090714577508"></a>商用版：<a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=c5b8ed4e2c804f70906a0cdffee12b9f" target="_blank" rel="noopener noreferrer">8.2.RC1</a></p>
-    <p id="p9907135785011"><a name="p9907135785011"></a><a name="p9907135785011"></a>社区版：<a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.2.RC1" target="_blank" rel="noopener noreferrer">8.2.RC1</a></p>
+    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p2090714577508"><a name="p2090714577508"></a></p>
+    <p id="p9907135785011"><a name="p9907135785011"></a><a name="p9907135785011"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.2.RC1" target="_blank" rel="noopener noreferrer">8.2.RC1</a></p>
     </td>
     </tr>
     <tr id="row10762142405"><td class="cellrowborder" valign="top" headers="mcps1.2.5.1.1 "><p id="p13244191511411"><a name="p13244191511411"></a><a name="p13244191511411"></a>2.5.1</p>
@@ -299,8 +298,8 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" rowspan="4" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p1586155815918"><a name="p1586155815918"></a><a name="p1586155815918"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=14&amp;solution=95660a4d75cf44a49463373d356c1a78" target="_blank" rel="noopener noreferrer">7.0.0</a></p>
     </td>
-    <td class="cellrowborder" rowspan="4" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p197476212215"><a name="p197476212215"></a><a name="p197476212215"></a>商用版：<a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=95660a4d75cf44a49463373d356c1a78" target="_blank" rel="noopener noreferrer">8.1.RC1</a></p>
-    <p id="p1274716292217"><a name="p1274716292217"></a><a name="p1274716292217"></a>社区版：<a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.1.RC1" target="_blank" rel="noopener noreferrer">8.1.RC1</a></p>
+    <td class="cellrowborder" rowspan="4" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p197476212215"><a name="p197476212215"></a></p>
+    <p id="p1274716292217"><a name="p1274716292217"></a><a name="p1274716292217"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.1.RC1" target="_blank" rel="noopener noreferrer">8.1.RC1</a></p>
     </td>
     </tr>
     <tr id="row245105020091"><td class="cellrowborder" valign="top" headers="mcps1.2.5.1.1 "><p id="p1850716371927"><a name="p1850716371927"></a><a name="p1850716371927"></a>2.4.0</p>
@@ -324,8 +323,8 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" rowspan="3" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p5882131818183"><a name="p5882131818183"></a><a name="p5882131818183"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=14&amp;solution=30612d961f7741b1a95f87775a9b2bcb" target="_blank" rel="noopener noreferrer">6.0.0</a></p>
     </td>
-    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p155231440155011"><a name="p155231440155011"></a><a name="p155231440155011"></a>商用版：<a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=30612d961f7741b1a95f87775a9b2bcb" target="_blank" rel="noopener noreferrer">8.0.0</a></p>
-    <p id="p20023840165011"><a name="p20023840165011"></a><a name="p20023840165011"></a>社区版：<a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.0.beta1" target="_blank" rel="noopener noreferrer">8.0.0.beta1</a></p>
+    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p155231440155011"><a name="p155231440155011"></a></p>
+    <p id="p20023840165011"><a name="p20023840165011"></a><a name="p20023840165011"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.0.beta1" target="_blank" rel="noopener noreferrer">8.0.0.beta1</a></p>
     </td>
     </tr>
     <tr id="row898493121811"><td class="cellrowborder" valign="top" headers="mcps1.2.5.1.1 "><p id="p688371861817"><a name="p688371861817"></a><a name="p688371861817"></a>2.3.1</p>
@@ -344,8 +343,8 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" rowspan="3" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p14532013384"><a name="p14532013384"></a><a name="p14532013384"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=14&amp;solution=4f0929885dcb40a7a12be5704f5ccb15" target="_blank" rel="noopener noreferrer">6.0.rc3</a></p>
     </td>
-    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p8524940105011"><a name="p8524940105011"></a><a name="p8524940105011"></a>商用版：<a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=4f0929885dcb40a7a12be5704f5ccb15" target="_blank" rel="noopener noreferrer">8.0.RC3</a></p>
-    <p id="p1652416401501"><a name="p1652416401501"></a><a name="p1652416401501"></a>社区版：<a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.RC3.beta1" target="_blank" rel="noopener noreferrer">8.0.RC3.beta1</a></p>
+    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p8524940105011"><a name="p8524940105011"></a></p>
+    <p id="p1652416401501"><a name="p1652416401501"></a><a name="p1652416401501"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.RC3.beta1" target="_blank" rel="noopener noreferrer">8.0.RC3.beta1</a></p>
     </td>
     </tr>
     <tr id="row552004618373"><td class="cellrowborder" valign="top" headers="mcps1.2.5.1.1 "><p id="p8520164610371"><a name="p8520164610371"></a><a name="p8520164610371"></a>2.3.1</p>
@@ -364,8 +363,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" rowspan="4" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p2504105210118"><a name="p2504105210118"></a><a name="p2504105210118"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=14&amp;solution=e61cfe776f1f4a84925d853055ee059c" target="_blank" rel="noopener noreferrer">6.0.rc2</a></p>
     </td>
-    <td class="cellrowborder" rowspan="4" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p1752494045012"><a name="p1752494045012"></a><a name="p1752494045012"></a>商用版：<a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=e61cfe776f1f4a84925d853055ee059c" target="_blank" rel="noopener noreferrer">8.0.RC2</a></p>
-    <p id="p17524154025010"><a name="p17524154025010"></a><a name="p17524154025010"></a>社区版：<a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.RC2.beta1" target="_blank" rel="noopener noreferrer">8.0.RC2.beta1</a></p>
+    <td class="cellrowborder" rowspan="4" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p1752494045012"><a name="p1752494045012"></a><a name="p17524154025010"></a><a name="p17524154025010"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.RC2.beta1" target="_blank" rel="noopener noreferrer">8.0.RC2.beta1</a></p>
     </td>
     </tr>
     <tr id="row125841346619"><td class="cellrowborder" valign="top" headers="mcps1.2.5.1.1 "><p id="p15051152013"><a name="p15051152013"></a><a name="p15051152013"></a>2.1.0</p>
@@ -389,8 +387,8 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" rowspan="3" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="zh-cn_topic_0000001774027073_p712617528323"><a name="zh-cn_topic_0000001774027073_p712617528323"></a><a name="zh-cn_topic_0000001774027073_p712617528323"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=14&amp;solution=3b6d40b14b96433a8c5e40ed08e4b83e" target="_blank" rel="noopener noreferrer">6.0.rc1</a></p>
     </td>
-    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p18524140135020"><a name="p18524140135020"></a><a name="p18524140135020"></a>商用版：<a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=3b6d40b14b96433a8c5e40ed08e4b83e" target="_blank" rel="noopener noreferrer">8.0.RC1</a></p>
-    <p id="p1052494085012"><a name="p1052494085012"></a><a name="p1052494085012"></a>社区版：<a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.RC1.beta1" target="_blank" rel="noopener noreferrer">8.0.RC1.beta1</a></p>
+    <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p18524140135020"><a name="p18524140135020"></a></p>
+    <p id="p1052494085012"><a name="p1052494085012"></a><a name="p1052494085012"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.0.RC1.beta1" target="_blank" rel="noopener noreferrer">8.0.RC1.beta1</a></p>
     </td>
     </tr>
     <tr id="zh-cn_topic_0000001774027073_row230553218315"><td class="cellrowborder" valign="top" headers="mcps1.2.5.1.1 "><p id="zh-cn_topic_0000001774027073_p2030513213119"><a name="zh-cn_topic_0000001774027073_p2030513213119"></a><a name="zh-cn_topic_0000001774027073_p2030513213119"></a>2.1.0</p>
