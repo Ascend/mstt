@@ -33,7 +33,7 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
     METADATA_DEPENDENCIES = (libcst.metadata.PositionProvider, libcst.metadata.QualifiedNameProvider)
 
     def __init__(self, op_info, global_reference_visitor=None):
-        super(UnsupportedApiVisitor, self).__init__()
+        super().__init__()
         self.supported_op_dict = op_info.supported_op_dict
         self.unsupported_op_dict = op_info.unsupported_op_dict
         self.cuda_op_list = op_info.cuda_op_list
@@ -124,15 +124,17 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
             self.unknown_api_result.extend(unknown_apis)
         return True
 
-
     def print_unsupported_ops(self):
         for unsupported_op in self.unsupported_op_result:
             if unsupported_op.info:
                 unsupported_op_info = "Message: %s" % unsupported_op.info
             else:
                 unsupported_op_info = "Message: %s is not supported now!" % unsupported_op.name
-            msg = "%-21s %-35s %s" % ("line: %s ~ %s" % (unsupported_op.start_line, unsupported_op.end_line),
-                                      "Operation Type: UNSUPPORTED", unsupported_op_info)
+            msg = "%-21s %-35s %s" % (
+                "line: %s ~ %s" % (unsupported_op.start_line, unsupported_op.end_line),
+                "Operation Type: UNSUPPORTED",
+                unsupported_op_info,
+            )
             translog.warning(msg)
 
     def get_full_name_for_node(self, node: Union[str, libcst.CSTNode]) -> Optional[str]:
@@ -145,7 +147,7 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
 
     def get_api_instances(self, call_node, full_name, position, file_path):
         if full_name.endswith(".__init__"):
-            full_name = full_name[:-1 * len(".__init__")]
+            full_name = full_name[: -1 * len(".__init__")]
         if self._match_cuda_op(call_node, full_name):
             return [ApiInstance(full_name, position, file_path, "User-defined CUDA Operator.")], []
         elif not m.findall(call_node.func, m.Call()) and self._is_class_api(call_node, full_name):
@@ -158,8 +160,14 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
     def get_class_api_instances(self, full_name, position, file_path):
         if full_name in self.unsupported_op_dict:
             return [ApiInstance(full_name, position, file_path, self.unsupported_op_dict.get(full_name))], []
-        elif full_name.startswith('torch.') and full_name not in self.supported_op_dict:
-            return [], [ApiInstance(full_name, position, file_path)]
+        elif full_name.startswith('torch.'):
+            if full_name not in self.supported_op_dict:
+                return [], [ApiInstance(full_name, position, file_path)]
+            # 如果支持列表的value包含"暂不支持Ascend 950DT"前缀，则判定为"支持情况未知"
+            supported_info = self.supported_op_dict.get(full_name, "")
+            if supported_info and supported_info.startswith("暂不支持Ascend 950DT"):
+                return [], [ApiInstance(full_name, position, file_path)]
+            return [], []
         else:
             return [], []
 
@@ -192,8 +200,11 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
         return full_name.startswith(self.all_module_names)
 
     def _handle_instance_func(self, full_name, call_node, file_path):
-        if "." not in full_name or full_name.startswith("builtins.") or \
-                not isinstance(call_node.func, libcst.Attribute):
+        if (
+            "." not in full_name
+            or full_name.startswith("builtins.")
+            or not isinstance(call_node.func, libcst.Attribute)
+        ):
             return [], []
         func_name = full_name.split(".")[-1]
         if func_name in ("get", "set", "add") or func_name not in self.unsupported_instance_op_dict:
@@ -207,8 +218,9 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
                 return [], []
             if defined_node_type == 'module':
                 defined_node_full_name = defined_node.full_name if defined_node.full_name else defined_node.name
-                full_call_obj_name = defined_node_full_name + full_name[
-                                                              len(defined_node_full_name):full_name.rfind(".")]
+                full_call_obj_name = (
+                    defined_node_full_name + full_name[len(defined_node_full_name) : full_name.rfind(".")]
+                )
                 call_obj_name = self._get_call_obj_name(full_call_obj_name)
                 call_obj_name_set = {call_obj_name} if call_obj_name else {}
                 break
@@ -216,11 +228,13 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
         if call_obj_name_set:
             return self._get_instance_func_list(call_position, file_path, full_name, call_obj_name_set)
         call_obj_position = self.get_metadata(libcst.metadata.PositionProvider, call_node.func.value)
-        call_obj_define_list = self.global_reference_visitor.goto(call_obj_position.end.line,
-                                                                  call_obj_position.end.column)
-        if call_obj_define_list and \
-                all(call_obj_define.full_name and call_obj_define.full_name.startswith("builtins.")
-                    for call_obj_define in call_obj_define_list):
+        call_obj_define_list = self.global_reference_visitor.goto(
+            call_obj_position.end.line, call_obj_position.end.column
+        )
+        if call_obj_define_list and all(
+            call_obj_define.full_name and call_obj_define.full_name.startswith("builtins.")
+            for call_obj_define in call_obj_define_list
+        ):
             return [], []
         call_obj_name_set = self._get_call_obj_name_set_by_define_nodes(call_obj_define_list)
         return self._get_instance_func_list(call_position, file_path, full_name, call_obj_name_set)
@@ -231,8 +245,10 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
         func_name = full_name.split(".")[-1]
         if call_obj_name_set:
             unsupported_instance_func_list = self._get_unsupported_instance_func_list(func_name, call_obj_name_set)
-            unsupported_list.extend(ApiInstance(instance_func_name, call_position, file_path)
-                                    for instance_func_name in unsupported_instance_func_list)
+            unsupported_list.extend(
+                ApiInstance(instance_func_name, call_position, file_path)
+                for instance_func_name in unsupported_instance_func_list
+            )
         elif func_name not in ("forward", "wait"):
             possible_func_names = ', '.join(self.unsupported_instance_op_dict.get(func_name))
             print_func_name = f"{full_name} ({possible_func_names})"
@@ -283,7 +299,8 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
             class_nodes = self.global_reference_visitor.search_in_project(class_full_name)
             for class_node in class_nodes:
                 if "torch.nn.Module" in self.global_reference_visitor.get_super_class(
-                        class_node.name, str(class_node.module_path)):
+                    class_node.name, str(class_node.module_path)
+                ):
                     call_obj_name_set.add("torch.Tensor")
             return
         start_index = define_node.description.index(":")
@@ -301,8 +318,9 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
             return
         for node in next_define_nodes:
             if self.global_reference_visitor.get_type(node) == 'module':
-                full_name = (node.full_name if node.full_name else node.name) + \
-                            (name[name.index("."):] if "." in name else "")
+                full_name = (node.full_name if node.full_name else node.name) + (
+                    name[name.index(".") :] if "." in name else ""
+                )
                 call_obj_name = self._get_call_obj_name(full_name)
                 if call_obj_name:
                     call_obj_name_set.add(call_obj_name)
@@ -318,7 +336,7 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
             call_obj_name_set.add(define_node.full_name)
 
     def _handle_define_type_property(self, define_node, call_obj_name_set):
-        if "->" not in define_node.description[:define_node.description.index(":")]:
+        if "->" not in define_node.description[: define_node.description.index(":")]:
             return
         start_index = define_node.description.index("->")
         end_index = start_index + define_node.description[start_index:].index(":")
@@ -328,8 +346,11 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
         if not str(define_node.module_path).startswith(str(self.global_reference_visitor.project.path)):
             call_obj_name_set.add(define_node.full_name)
         else:
-            queue.extend(self.global_reference_visitor.get_jedi_script(define_node.module_path).infer(
-                define_node.line, define_node.column))
+            queue.extend(
+                self.global_reference_visitor.get_jedi_script(define_node.module_path).infer(
+                    define_node.line, define_node.column
+                )
+            )
 
     def _get_multi_module_column_and_name(self, define_node, start_index, end_index=None):
         module_column = 0
@@ -351,8 +372,9 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
             for node in next_define_nodes:
                 if self.global_reference_visitor.get_type(node) != 'module':
                     continue
-                full_name = (node.full_name if node.full_name else node.name) + \
-                            (name[name.index("."):] if "." in name else "")
+                full_name = (node.full_name if node.full_name else node.name) + (
+                    name[name.index(".") :] if "." in name else ""
+                )
                 call_obj_name = self._get_call_obj_name(full_name)
                 if call_obj_name:
                     call_obj_name_set.add(call_obj_name)

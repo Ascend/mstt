@@ -41,7 +41,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 **约束**
 
-- 分析和迁移工具当前支持PyTorch2.1.0、2.6.0、2.7.1、2.8.0版本训练脚本的分析和迁移。
+- 分析和迁移工具当前支持PyTorch2.1.0、2.6.0、2.7.1、2.8.0、2.9.0、2.10.0版本训练脚本的分析和迁移。
 - 原脚本需要在GPU环境下且基于Python3.7及以上能够运行成功。
 - 分析迁移后的执行逻辑与迁移前需保持一致。
 - 若原始代码中调用了第三方库，迁移过程可能会存在适配问题。在迁移原始代码前，用户需要根据已调用的第三方库，自行安装昇腾已适配的第三方库版本，已适配的第三方库信息和使用指南请参考《[TorchNPU配套软件库](https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.1.0/zh/supported_suites_and_third_party_libraries/supported_suites_and_third_party_libraries.md)》。
@@ -476,7 +476,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
 **功能说明**
 
-本章节将指导用户将PyTorch训练脚本从GPU平台迁移至昇腾NPU平台。自动迁移方式支持PyTorch2.1.0、2.6.0、2.7.1、2.8.0版本的训练脚本的迁移，自动迁移方式较简单，且修改内容最少，只需在训练脚本中导入库代码。
+本章节将指导用户将PyTorch训练脚本从GPU平台迁移至昇腾NPU平台。自动迁移方式支持PyTorch2.1.0、2.6.0、2.7.1、2.8.0、2.9.0、2.10.0版本的训练脚本的迁移，自动迁移方式较简单，且修改内容最少，只需在训练脚本中导入库代码。
 
 **注意事项**
 

@@ -207,7 +207,7 @@ class MsFmkTransplt:
             '-v',
             '--version',
             required=True,
-            choices=['2.1.0', '2.6.0', '2.7.1', '2.8.0'],
+            choices=['2.1.0', '2.6.0', '2.7.1', '2.8.0', '2.9.0', '2.10.0'],
             help='Target pytorch version of output. (required)',
         )
         parser.add_argument('-m', '--modelarts', action='store_true', help='Convert to a ModelArts-compatible project.')
