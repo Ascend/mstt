@@ -147,6 +147,10 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
 
     def get_api_instances(self, call_node, full_name, position, file_path):
         if full_name.endswith(".__init__"):
+            # 如果 __init__ 本身在支持列表中且带"暂不支持Ascend 950DT"前缀，判定为"支持情况未知"
+            init_info = self.supported_op_dict.get(full_name, "")
+            if init_info and init_info.startswith("暂不支持Ascend 950DT"):
+                return [], [ApiInstance(full_name, position, file_path, init_info)]
             full_name = full_name[: -1 * len(".__init__")]
         if self._match_cuda_op(call_node, full_name):
             return [ApiInstance(full_name, position, file_path, "User-defined CUDA Operator.")], []
@@ -166,7 +170,7 @@ class UnsupportedApiVisitor(libcst.CSTVisitor):
             # 如果支持列表的value包含"暂不支持Ascend 950DT"前缀，则判定为"支持情况未知"
             supported_info = self.supported_op_dict.get(full_name, "")
             if supported_info and supported_info.startswith("暂不支持Ascend 950DT"):
-                return [], [ApiInstance(full_name, position, file_path)]
+                return [], [ApiInstance(full_name, position, file_path, supported_info)]
             return [], []
         else:
             return [], []

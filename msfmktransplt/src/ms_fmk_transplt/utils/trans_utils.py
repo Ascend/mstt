@@ -28,6 +28,9 @@ from dataclasses import dataclass
 import pandas as pd
 from prettytable import PrettyTable
 
+import libcst
+import libcst.metadata
+
 from . import transplant_logger as translog
 
 try:
@@ -223,6 +226,16 @@ def get_file_content_bytes(file):
             return file_handle.read()
     except Exception as e:
         raise RuntimeError("Can't open file: " + file) from e
+
+
+def parse_code_to_wrapper(file):
+    """读取文件并解析为 libcst MetadataWrapper，解析失败返回 None。"""
+    code = get_file_content_bytes(file)
+    try:
+        return libcst.metadata.MetadataWrapper(libcst.parse_module(code))
+    except Exception:
+        translog.warning(f'{file} has unsupported python syntax, skip.')
+        return None
 
 
 def get_file_content(file):
