@@ -12,7 +12,7 @@
 > [!NOTE] 说明  
 > 使用分析迁移工具迁移前，请用户自行确认原工程内各参数的正确性，需在原工程运行成功的基础上使用工具进行迁移。
 
-## 使用前准备 
+## 使用前准备
 
 **环境准备**
 
@@ -221,7 +221,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
 **输出结果文件说明**<a id="输出结果文件说明"></a>
 
-- 分析模式为“torch_apis“时，分析结果如下所示：
+- 分析模式为“torch_apis”时，分析结果如下所示：
 
     ```tex
     ├── xxxx_analysis     // 分析结果输出目录
@@ -233,7 +233,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     │   ├── pytorch_analysis.txt         // 分析过程日志
     ```
 
-    **表 3** “torch_apis“模式csv文件介绍
+    **表 3** “torch_apis”模式csv文件介绍
 
     |文件名|简介|
     |--|--|
@@ -241,7 +241,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     |cuda_op_list.csv|当前训练脚本包含的CUDA API信息。|
     |unknown_api.csv|支持存疑的API列表，具体的PyTorch API信息请参见[表4 PyTorch API接口信息](#PyTorchAPI接口信息)。如果训练失败，可以到[昇腾开源社区](https://gitcode.com/Ascend/pytorch)求助。|
     |api_precision_advice.csv|当前训练脚本中可以进行精度调优的专家建议，除此之外，还可以使用[msProbe](https://gitcode.com/Ascend/msprobe)工具进行调优。|
-    |api_performance_advice.csv|当前训练脚本中可以进行性能调优的专家建议和指导措施，除此之外，还可以使用[Ascend PyTorch Profiler](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md)工具进行调优。分析结果基于原生PyTorch框架的API接口信息，具体请参见[表4 PyTorch API接口信息](#PyTorchAPI接口信息 )。|
+    |api_performance_advice.csv|当前训练脚本中可以进行性能调优的专家建议和指导措施，除此之外，还可以使用[Ascend PyTorch Profiler](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910/devaids/Profiling/atlasprofiling_16_0033.html)工具进行调优。分析结果基于原生PyTorch框架的API接口信息，具体请参见[表4 PyTorch API接口信息](#PyTorchAPI接口信息)。|
 
     **图1** 不支持的API列表示例![](./docs/zh/figures/不支持的API列表示例.png)<a id="不支持的API列表示例"></a>
 
@@ -404,7 +404,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </tbody>
     </table>
 
-- 分析模式为“third_party“时，分析结果如下所示：
+- 分析模式为“third_party”时，分析结果如下所示：
 
     ```tex
     ├── xxxx_analysis     // 分析结果输出目录
@@ -429,7 +429,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     **图2**  不支持的API列表示例 <a id="不支持的API列表示例2"></a>     
     ![](./docs/zh/figures/框架不支持的API列表示例.png)
 
-- 分析模式为“affinity_apis“时，分析结果如下所示：
+- 分析模式为“affinity_apis”时，分析结果如下所示：
 
     ```ColdFusion
     ├── xxxx_analysis // 分析结果输出目录
@@ -579,7 +579,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
     > [!NOTE] 说明
     >
     > - 脚本迁移过程中会启动迁移分析，默认使用torch_apis和affinity_apis的分析模式，可参见[输出结果文件说明](#输出结果文件说明)查看对应的结果件。
-    > - 若迁移时启用了“distributed“参数，可参见[GPU单卡脚本迁移为NPU多卡脚本](#gpu单卡脚本迁移为npu多卡脚本)获取相关结果件。
+    > - 若迁移时启用了“distributed”参数，可参见[GPU单卡脚本迁移为NPU多卡脚本](#gpu单卡脚本迁移为npu多卡脚本)获取相关结果件。
 
 4. 请参考[训练配置](#训练配置)及原始脚本提供的训练流程，在昇腾NPU平台直接运行修改后的模型脚本。
 5. 成功保存权重，说明保存权重功能迁移成功。
@@ -657,16 +657,16 @@ for images, labels in train_loader:
 
 ### GPU单卡脚本迁移为NPU多卡脚本
 
-如果迁移时启用了“distributed“参数，想将GPU单卡脚本迁移为NPU多卡脚本，需进行如下操作获取结果文件：
+如果迁移时启用了“distributed”参数，想将GPU单卡脚本迁移为NPU多卡脚本，需进行如下操作获取结果文件：
 
 > [!NOTE] 说明 
 > 将GPU单卡脚本迁移为NPU多卡脚本之后，若原模型训练命令中包含指定卡号进行单卡运行的参数（如--gpu），需要删除该参数，以确保多卡运行不失效。
 
 1. 训练脚本语句替换。
 
-    将执行迁移命令后生成的“run_distributed_npu.sh“文件中的please input your shell script here语句替换成模型原来的训练shell脚本。例如将“**please input your shell script here**”替换为模型训练命令“**bash_model_train_script.sh _--data_path  _data_path_**”。
+    将执行迁移命令后生成的“run_distributed_npu.sh”文件中的please input your shell script here语句替换成模型原来的训练shell脚本。例如将“**please input your shell script here**”替换为模型训练命令“**bash_model_train_script.sh _--data_path  _data_path_**”。
 
-    “run_distributed_npu.sh“文件如下所示：
+    “run_distributed_npu.sh”文件如下所示：
 
     ```shell
     export MASTER_ADDR=127.0.0.1 
@@ -698,7 +698,7 @@ for images, labels in train_loader:
     |DEVICE_ID|指定调用的device_id。|
     |RANK_ID|指定调用卡的逻辑ID。|
 
-2. 替换后，执行“run_distributed_npu.sh“文件，会生成指定NPU的log日志。
+2. 替换后，执行“run_distributed_npu.sh”文件，会生成指定NPU的log日志。
 3. 查看结果文件。
 
    脚本迁移完成后，进入结果输出路径查看结果文件。以GPU单卡脚本迁移为NPU多卡脚本为例，结果文件包含以下内容：
@@ -841,7 +841,7 @@ for images, labels in train_loader:
 报错“No supported Ops kernel and engine are found for [ReduceStdV2A], optype [ReduceStdV2A]”，算子ReduceStdV2A不支持。
 
 **解决方案**  
-可以通过用std求标准差再平方得到var，均值单独调用mean接口求来规避问题例如：
+可以通过用std求标准差再平方得到var，均值单独调用mean接口求来规避问题，例如：
 
 ![](./docs/zh/figures/脚本迁移FAQ1.png)
 
@@ -860,5 +860,5 @@ for images, labels in train_loader:
 |运行报错：IndexError: invalid index of a 0-dim tensor. Use tensor.item() in Python or tensor.item() in C++ to convert a 0-dim tensor to a number.|遇到类似错误直接将代码中.data[0]改成.item()。例如将：`M = (d_loss_real + torch.abs(diff)).data[0]`改为：`M = (d_loss_real + torch.abs(diff)).item()`|
 |运行报错：Could not run ‘aten::empty_with_format’ with arguments from the ‘CPUTensorId’ backend. ‘aten::empty_with_format’ is only available for these backend "CUDA、NPU".|需要将Tensor放到NPU上，类似input = input.npu()。|
 |运行报错：options.device().type() == DeviceType::NPU INTERNAL ASSERT FAILED xxx:|需要将Tensor放到NPU上，类似input = input.npu()。|
-|运行报错：Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False.|此错误一般是torch.load()接口导致的，需要加关键字参数map_location，如map_location='npu’或map_location=‘cpu’。|
+|运行报错：Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False.|此错误一般是torch.load()接口导致的，需要加关键字参数map_location，如map_location=‘npu’或map_location=‘cpu’。|
 |运行报错：RuntimeError: Incoming model is an instance of torch.nn.parallel.DistributedDataParallel. Parallel wrappers should only be applied to the model(s) AFTER.|此错误是由于torch.nn.parallel.DistributedDataParallel接口在apex.amp.initial接口之前调用导致的，需要手动将torch.nn.parallel.DistributedDataParallel接口的调用移到apex.amp.initial接口调用之后即可。|
