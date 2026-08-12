@@ -35,7 +35,7 @@ pip3 install jedi           # 必选，用于跨文件解析
     > [!NOTE] 说明
     >
     > 上述环境变量只在当前窗口生效，用户可以将上述命令写入~.bashrc文件，使其永久生效，操作如下：
-    > 1. 以安装用户在任意目录下执行`vi ~.bashrc`，打开.bashrc文件，并在该文件最后添加上述环境变量。
+    > 1. 以安装用户在任意目录下执行`vi ~/.bashrc`，打开.bashrc文件，并在该文件最后添加上述环境变量。
     > 2. 执行`:wq!`命令，保存文件并退出。
     > 3. 执行`source ~.bashrc`命令，使环境变量生效。
 
@@ -68,7 +68,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 - 准备一台基于Atlas训练系列产品的训练服务器，并安装对应的驱动和固件。驱动和固件的安装请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netconda)》中的“[安装NPU驱动固件](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0005.html?OS=openEuler&InstallType=netconda)”章节。
 - 安装开发套件包Ascend-cann-toolkit及ops算子包，具体请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》的“[安装CANN](https://www.hiascend.com/document/detail/zh/canncommercial/900/softwareinst/instg/instg_0089.html?OS=openEuler&InstallType=netyum)”节点。
-- 安装PyTorch框架和TorchNPU插件，具体请参考《[Ascend Extension for PyTorch 软件安装](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/installation_guide/quick_install.md)》。
+- 安装PyTorch框架和TorchNPU插件，具体请参考《[TorchNPU软件安装](https://www.hiascend.com/document/detail/zh/Pytorch/latest/installguide/swinstall/docs/zh/installation_guide/installation_description.md)》。
 - 下载[main.py](https://gitee.com/ascend/mstt/blob/master/sample/transfer_to_npu/main.py)文件，将获得ResNet50模型放到用户自定义路径下（如/home/user）。
 
 **自动迁移（推荐）**
@@ -218,7 +218,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
 **输出结果文件说明**<a id="输出结果文件说明"></a>
 
-- 分析模式为“torch_apis“时，分析结果如下所示：
+- 分析模式为“torch_apis”时，分析结果如下所示：
 
     ```tex
     ├── xxxx_analysis     // 分析结果输出目录
@@ -230,7 +230,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     │   ├── pytorch_analysis.txt         // 分析过程日志
     ```
 
-    **表 3** “torch_apis“模式csv文件介绍
+    **表 3** “torch_apis”模式csv文件介绍
 
     |文件名|简介|
     |--|--|
@@ -238,7 +238,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     |cuda_op_list.csv|当前训练脚本包含的CUDA API信息。|
     |unknown_api.csv|支持存疑的API列表，具体的PyTorch API信息请参见[表4 PyTorch API接口信息](#PyTorchAPI接口信息)。如果训练失败，可以到[昇腾开源社区](https://gitcode.com/Ascend/pytorch)求助。|
     |api_precision_advice.csv|当前训练脚本中可以进行精度调优的专家建议，除此之外，还可以使用[msProbe](https://gitcode.com/Ascend/msprobe)工具进行调优。|
-    |api_performance_advice.csv|当前训练脚本中可以进行性能调优的专家建议和指导措施，除此之外，还可以使用[Ascend PyTorch Profiler](https://gitcode.com/Ascend/pytorch/blob/v2.7.1/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md)工具进行调优。分析结果基于原生PyTorch框架的API接口信息，具体请参见[表4 PyTorch API接口信息](#PyTorchAPI接口信息 )。|
+    |api_performance_advice.csv|当前训练脚本中可以进行性能调优的专家建议和指导措施，除此之外，还可以使用[Ascend PyTorch Profiler](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/devaids/Profiling/atlasprofiling_16_0033.html)工具进行调优。分析结果基于原生PyTorch框架的API接口信息，具体请参见[表4 PyTorch API接口信息](#PyTorchAPI接口信息)。|
 
     **图1** 不支持的API列表示例![](./docs/zh/figures/不支持的API列表示例.png)<a id="不支持的API列表示例"></a>
 
@@ -255,11 +255,30 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </th>
     </tr>
     </thead>
-    <tbody><tr id="row07711219123911"><td class="cellrowborder" valign="top" width="17%" headers="mcps1.2.5.1.1 "><p id="p14771191916397"><a name="p14771191916397"></a><a name="p14771191916397"></a>2.8.0</p>
+    <tbody>
+     <tr id="row0771121912391"><td class="cellrowborder" valign="top" width="17%" headers="mcps1.2.5.1.1 "><p id="p14771191916392"><a name="p14771191916392"></a><a name="p14771191916392"></a>2.10.0</p>
+    </td>
+    <td class="cellrowborder" valign="top" width="22.2%" headers="mcps1.2.5.1.2 "><p id="p677114198391"><a name="p677114198391"></a><a name="p677114198391"></a><a href="https://www.hiascend.com/document/detail/zh/Pytorch/2600/apiref/PyTorchNativeapi/docs/zh/native_apis/pytorch_2-10-0/overview.md" target="_blank" rel="noopener noreferrer">PyTorch2.10.0</a></p>
+    </td>
+    <td class="cellrowborder" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.2 "><p id="p187717191239"><a name="p187717191239"></a><a name="p187717191239"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&model=14&solution=4aa735751511482bbc06f8375a9c64c3" target="_blank" rel="noopener noreferrer">26.0.0</a></p>
+    </td>
+    <td class="cellrowborder" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p3771171916"><a name="p3771171916"></a><a name="p09011133123"></a><a href="https://www.hiascend.com/cann/download?versionId=734&ids=d806%2Ch0501%2Ch0601%2Ch0702">9.0.0</a></p>
+    </td>
+    </tr>
+    <tr id="row07711219123910"><td class="cellrowborder" valign="top" width="17%" headers="mcps1.2.5.1.1 "><p id="p14771191916393"><a name="p14771191916393"></a><a name="p14771191916393"></a>2.9.0</p>
+    </td>
+    <td class="cellrowborder" valign="top" width="22.2%" headers="mcps1.2.5.1.2 "><p id="p677114198391"><a name="p677114198391"></a><a name="p677114198391"></a><a href="https://www.hiascend.com/document/detail/zh/Pytorch/730/apiref/PyTorchNativeapi/docs/zh/native_apis/pytorch_2-9-0/overview.md" target="_blank" rel="noopener noreferrer">PyTorch2.9.0</a></p>
+    </td>
+    <td class="cellrowborder" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.2 "><p id="p1877171912391"><a name="p1877171912391"></a><a name="p1877171912391"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&model=14&solution=71844a7d488042cc9e1fe8622928f83a" target="_blank" rel="noopener noreferrer">7.3.0</a></p>
+    </td>
+    <td class="cellrowborder" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p377117191639"><a name="p377117191639"></a><a name="p0901113312381"></a><a href="https://www.hiascend.com/cann/download?versionId=748&ids=d803%2Ch0501%2Ch0601%2Ch0702" target="_blank" rel="noopener noreferrer">8.5.0</a></p>
+    </td>
+    </tr>
+    <tr id="row07711219123911"><td class="cellrowborder" valign="top" width="17%" headers="mcps1.2.5.1.1 "><p id="p14771191916397"><a name="p14771191916397"></a><a name="p14771191916397"></a>2.8.0</p>
     </td>
     <td class="cellrowborder" valign="top" width="22.2%" headers="mcps1.2.5.1.2 "><p id="p6771141983910"><a name="p6771141983910"></a><a name="p6771141983910"></a><a href="https://www.hiascend.com/document/detail/zh/Pytorch/720/apiref/PyTorchNativeapi/ptaoplist_000003.html" target="_blank" rel="noopener noreferrer">PyTorch2.8.0</a></p>
     </td>
-    <td class="cellrowborder" rowspan="2" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p18771719123914"><a name="p18771719123914"></a><a name="p18771719123914"></a><a href="https://www.hiascend.com/developer/download/commercial/result?module=pt" target="_blank" rel="noopener noreferrer">7.2.0</a></p>
+    <td class="cellrowborder" rowspan="2" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p18771719123914"><a name="p18771719123914"></a><a name="p18771719123914"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&model=14&solution=585c339b0d7344b4a07d5c6f93820d66" target="_blank" rel="noopener noreferrer">7.2.0</a></p>
     </td>
     <td class="cellrowborder" rowspan="2" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p3771171916395"><a name="p3771171916395"></a><a name="p09011133123818"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.3.RC1" target="_blank" rel="noopener noreferrer">8.3.RC1</a></p>
     </td>
@@ -273,7 +292,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" valign="top" width="22.2%" headers="mcps1.2.5.1.2 "><p id="p1254520271339"><a name="p1254520271339"></a><a name="p1254520271339"></a><a href="https://www.hiascend.com/document/detail/zh/Pytorch/710/apiref/PyTorchNativeapi/ptaoplist_000003.html" target="_blank" rel="noopener noreferrer">PyTorch2.6.0</a></p>
     </td>
-    <td class="cellrowborder" rowspan="3" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p2402181212017"><a name="p2402181212017"></a><a name="p2402181212017"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=8&amp;solution=c5b8ed4e2c804f70906a0cdffee12b9f" target="_blank" rel="noopener noreferrer">7.1.0</a></p>
+    <td class="cellrowborder" rowspan="3" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p2402181212017"><a name="p2402181212017"></a><a name="p2402181212017"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&model=14&solution=c5b8ed4e2c804f70906a0cdffee12b9f" target="_blank" rel="noopener noreferrer">7.1.0</a></p>
     </td>
     <td class="cellrowborder" rowspan="3" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p2090714577508"><a name="p2090714577508"></a></p>
     <p id="p9907135785011"><a name="p9907135785011"></a><a name="p9907135785011"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.2.RC1" target="_blank" rel="noopener noreferrer">8.2.RC1</a></p>
@@ -293,7 +312,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </td>
     <td class="cellrowborder" valign="top" width="22.2%" headers="mcps1.2.5.1.2 "><p id="p430914367020"><a name="p430914367020"></a><a name="p430914367020"></a><a href="https://www.hiascend.com/document/detail/zh/Pytorch/700/apiref/apilist/ptaoplist_000005.html" target="_blank" rel="noopener noreferrer">PyTorch2.5.1</a></p>
     </td>
-    <td class="cellrowborder" rowspan="4" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p1586155815918"><a name="p1586155815918"></a><a name="p1586155815918"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&amp;model=14&amp;solution=95660a4d75cf44a49463373d356c1a78" target="_blank" rel="noopener noreferrer">7.0.0</a></p>
+    <td class="cellrowborder" rowspan="4" valign="top" width="25.230000000000004%" headers="mcps1.2.5.1.3 "><p id="p1586155815918"><a name="p1586155815918"></a><a name="p1586155815918"></a><a href="https://www.hiascend.com/developer/download/commercial/result?product=4&model=14&solution=95660a4d75cf44a49463373d356c1a78" target="_blank" rel="noopener noreferrer">7.0.0</a></p>
     </td>
     <td class="cellrowborder" rowspan="4" valign="top" width="35.57%" headers="mcps1.2.5.1.4 "><p id="p197476212215"><a name="p197476212215"></a></p>
     <p id="p1274716292217"><a name="p1274716292217"></a><a name="p1274716292217"></a><a href="https://www.hiascend.com/developer/download/community/result?module=cann&amp;cann=8.1.RC1" target="_blank" rel="noopener noreferrer">8.1.RC1</a></p>
@@ -426,7 +445,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     **图2**  不支持的API列表示例 <a id="不支持的API列表示例2"></a>
     ![](./docs/zh/figures/框架不支持的API列表示例.png)
 
-- 分析模式为“affinity_apis“时，分析结果如下所示：
+- 分析模式为“affinity_apis”时，分析结果如下所示：
 
     ```ColdFusion
     ├── xxxx_analysis // 分析结果输出目录
@@ -434,7 +453,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     │   ├──  pytorch_analysis.txt       // 分析过程日志
     ```
 
-    分析报告affinity_api_call.csv包括原生API的调用信息，并将其分为几种类型：class（类）、function（方法）、torch（Pytorch框架API）以及special（特殊表达式）。用户可以根据分析报告，在训练脚本中将原生API手动替换为指定的亲和API，替换后的脚本在昇腾AI处理器上运行时，性能更优。分析报告示例如下。
+    分析报告affinity_api_call.csv包括原生API的调用信息，并将其分为几种类型：class（类）、function（方法）、torch（PyTorch框架API）以及special（特殊表达式）。用户可以根据分析报告，在训练脚本中将原生API手动替换为指定的亲和API，替换后的脚本在昇腾AI处理器上运行时，性能更优。分析报告示例如下。
 
     **图3**  亲和API分析报告示例
     ![](./docs/zh/figures/亲和API分析报告示例.png "亲和API分析报告示例")
@@ -576,7 +595,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
     > [!NOTE] 说明
     >
     > - 脚本迁移过程中会启动迁移分析，默认使用torch_apis和affinity_apis的分析模式，可参见[输出结果文件说明](#输出结果文件说明)查看对应的结果件。
-    > - 若迁移时启用了“distributed“参数，可参见[GPU单卡脚本迁移为NPU多卡脚本](#gpu单卡脚本迁移为npu多卡脚本)获取相关结果件。
+    > - 若迁移时启用了“distributed”参数，可参见[GPU单卡脚本迁移为NPU多卡脚本](#gpu单卡脚本迁移为npu多卡脚本)获取相关结果件。
 
 4. 请参考[训练配置](#训练配置)及原始脚本提供的训练流程，在昇腾NPU平台直接运行修改后的模型脚本。
 5. 成功保存权重，说明保存权重功能迁移成功。
@@ -606,7 +625,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 
     - 多卡场景下，如果拉起多卡训练的方式为mp.spawn，则torch_npu.npu.set_compile_mode(jit_compile=False)必须加在进程拉起的主函数中才能使能二进制，否则使能方式与单卡场景相同。
 
-        ```shell
+        ```python
         if is_distributed:
             mp.spawn(main_worker, nprocs=ngpus_per_node, args=(ngpus_per_node, args))
         else:
@@ -654,16 +673,16 @@ for images, labels in train_loader:
 
 ### GPU单卡脚本迁移为NPU多卡脚本
 
-如果迁移时启用了“distributed“参数，想将GPU单卡脚本迁移为NPU多卡脚本，需进行如下操作获取结果文件：
+如果迁移时启用了“distributed”参数，想将GPU单卡脚本迁移为NPU多卡脚本，需进行如下操作获取结果文件：
 
 > [!NOTE] 说明
 > 将GPU单卡脚本迁移为NPU多卡脚本之后，若原模型训练命令中包含指定卡号进行单卡运行的参数（如--gpu），需要删除该参数，以确保多卡运行不失效。
 
 1. 训练脚本语句替换。
 
-    将执行迁移命令后生成的“run_distributed_npu.sh“文件中的please input your shell script here语句替换成模型原来的训练shell脚本。例如将“**please input your shell script here**”替换为模型训练命令“**bash_model_train_script.sh _--data_path  _data_path_**”。
+    将执行迁移命令后生成的“run_distributed_npu.sh”文件中的please input your shell script here语句替换成模型原来的训练shell脚本。例如将“**please input your shell script here**”替换为模型训练命令“**bash_model_train_script.sh _--data_path  _data_path_**”。
 
-    “run_distributed_npu.sh“文件如下所示：
+    “run_distributed_npu.sh”文件如下所示：
 
     ```shell
     export MASTER_ADDR=127.0.0.1
@@ -695,7 +714,7 @@ for images, labels in train_loader:
     |DEVICE_ID|指定调用的device_id。|
     |RANK_ID|指定调用卡的逻辑ID。|
 
-2. 替换后，执行“run_distributed_npu.sh“文件，会生成指定NPU的log日志。
+2. 替换后，执行“run_distributed_npu.sh”文件，会生成指定NPU的log日志。
 3. 查看结果文件。
 
    脚本迁移完成后，进入结果输出路径查看结果文件。以GPU单卡脚本迁移为NPU多卡脚本为例，结果文件包含以下内容：
@@ -703,7 +722,7 @@ for images, labels in train_loader:
     ```tex
     ├── xxx_msft/xxx_msft_multi         // 脚本迁移结果输出目录
     │   ├── 生成脚本文件                 // 与迁移前的脚本文件目录结构一致
-    │   ├── msFmkTranspltlog.txt        // 脚本迁移过程日志文件,日志文件限制大小为1M,若超过限制将分多个文件进行存储,最多不会超过10个
+    │   ├── msFmkTranspltlog.txt        // 脚本迁移过程日志文件,日志文件限制大小为1MB,若超过限制将分多个文件进行存储,最多不会超过10个
     │   ├── cuda_op_list.csv            // 分析出的CUDA算子列表
     │   ├── unknown_api.csv             // 支持情况存疑的API列表
     │   ├── unsupported_api.csv         // 不支持的API列表
@@ -838,7 +857,7 @@ for images, labels in train_loader:
 报错“No supported Ops kernel and engine are found for [ReduceStdV2A], optype [ReduceStdV2A]”，算子ReduceStdV2A不支持。
 
 **解决方案**
-可以通过用std求标准差再平方得到var，均值单独调用mean接口求来规避问题例如：
+可以通过用std求标准差再平方得到var，均值单独调用mean接口求来规避问题，例如：
 
 ![](./docs/zh/figures/脚本迁移FAQ1.png)
 
@@ -857,5 +876,5 @@ for images, labels in train_loader:
 |运行报错：IndexError: invalid index of a 0-dim tensor. Use tensor.item() in Python or tensor.item() in C++ to convert a 0-dim tensor to a number.|遇到类似错误直接将代码中.data[0]改成.item()。例如将：`M = (d_loss_real + torch.abs(diff)).data[0]`改为：`M = (d_loss_real + torch.abs(diff)).item()`|
 |运行报错：Could not run ‘aten::empty_with_format’ with arguments from the ‘CPUTensorId’ backend. ‘aten::empty_with_format’ is only available for these backend "CUDA、NPU".|需要将Tensor放到NPU上，类似input = input.npu()。|
 |运行报错：options.device().type() == DeviceType::NPU INTERNAL ASSERT FAILED xxx:|需要将Tensor放到NPU上，类似input = input.npu()。|
-|运行报错：Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False.|此错误一般是torch.load()接口导致的，需要加关键字参数map_location，如map_location='npu’或map_location=‘cpu’。|
+|运行报错：Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False.|此错误一般是torch.load()接口导致的，需要加关键字参数map_location，如map_location='npu'或map_location='cpu'。|
 |运行报错：RuntimeError: Incoming model is an instance of torch.nn.parallel.DistributedDataParallel. Parallel wrappers should only be applied to the model(s) AFTER.|此错误是由于torch.nn.parallel.DistributedDataParallel接口在apex.amp.initial接口之前调用导致的，需要手动将torch.nn.parallel.DistributedDataParallel接口的调用移到apex.amp.initial接口调用之后即可。|
