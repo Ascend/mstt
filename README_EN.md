@@ -13,7 +13,7 @@
 <span style="font-size:14px;">
 
 🔹 **[2026.03.28]**: The Accuracy Debugging module (debug directory) has been officially sunset. For details, see the [Announcement](https://gitcode.com/Ascend/mstt/discussions/2)  
-🔹 **[2026.02.25]**: The Tinker parallel strategy automatic tuning system is officially open-sourced. For details, see the [Tinker Project](https://gitcode.com/Ascend/tinker).  
+🔹 **[2026.02.25]**: The Tinker parallel strategy automatic tuning system is officially open-sourced. For details, see the [Tinker Project](https://gitcode.com/Ascend/mstt/tree/master/profiler/tinker).  
 🔹 **[2026.01.12]**: The license for this repository has been updated. For details, see the [Announcement](https://gitcode.com/Ascend/mstt/discussions/1).  
 🔹 **[2025.12.31]**: The MindStudio training development toolchain is fully open source.
 
@@ -31,7 +31,7 @@ msTT provides the following series of tools:
 
 | Category | Tool                                                                                      | Function                                                |
 |:--:|:------------------------------------------------------------------------------------------|:---------------------------------------------------|
-| Migration | [**msTransplant**](./msfmktransplt/docs/en/msfmktransplt_instruct.md)                                                      | **【Analysis and migration】** One-click migration of PyTorch training scripts to the Ascend NPU, supporting migration with minimal or zero code changes. |
+| Migration | [**msTransplant**](./msfmktransplt)                                                      | **【Analysis and migration】** One-click migration of PyTorch training scripts to the Ascend NPU, supporting migration with minimal or zero code changes. |
 | Accuracy | [**msProbe**](https://gitcode.com/Ascend/msprobe)                                         | **【Accuracy debugging】** Ascend full-scenario accuracy tool for training accuracy debugging and issue locating.                |
 | Accuracy | [**TensorBoard**](https://gitcode.com/Ascend/msprobe/tree/master/plugins/tb_graph_ascend) | **【Hierarchical visualization】** Hierarchically visualizes model structure and accuracy, supporting debugging and comparison with benchmark models to locate accuracy issues.         |
 | Performance | [**msProf**](https://gitcode.com/Ascend/msprof)                                           | **【Model tuning】** Full-scenario performance tuning base, profiling CANN and NPU data to improve device tuning efficiency.    |
@@ -62,7 +62,6 @@ Contributions to the project are welcome. For details, see [Contribution Guide](
 
 ## ⚖️ Related Notes
 
-🔹 [Release Notes](./docs/en/release_notes/release_notes.md)  
 🔹 [License Notice](./docs/en/legal/license_notice.md)  
 🔹 [Security Statement](./docs/en/legal/security_statement.md)  
 🔹 [Disclaimer](./docs/en/legal/disclaimer.md)  
