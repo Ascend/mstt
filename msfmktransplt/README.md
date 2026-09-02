@@ -9,7 +9,8 @@
 - （推荐）自动迁移：修改内容少，只需在训练脚本中导入库代码，迁移后直接在昇腾NPU平台上运行。
 - PyTorch GPU2Ascend工具迁移：迁移过程会生成分析文件，支持用户查看API支持度分析报告和迁移过程中对原训练脚本的修改内容，并支持单卡脚本迁移为多卡脚本。
 
-> [!NOTE] 说明
+> [!NOTE]
+> 
 > 使用分析迁移工具迁移前，请用户自行确认原工程内各参数的正确性，需在原工程运行成功的基础上使用工具进行迁移。
 
 ## 使用前准备
@@ -32,7 +33,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 
     安装CANN软件后，使用CANN运行用户进行编译、运行时，需要以CANN运行用户登录环境，执行`source $_{install_path}_set_env.sh`命令设置环境变量。其中${install_path}为CANN软件的安装目录，例如：/usr/local/Ascend/cann。
 
-    > [!NOTE] 说明
+    > [!NOTE]
     >
     > 上述环境变量只在当前窗口生效，用户可以将上述命令写入~.bashrc文件，使其永久生效，操作如下：
     > 1. 以安装用户在任意目录下执行`vi ~/.bashrc`，打开.bashrc文件，并在该文件最后添加上述环境变量。
@@ -122,7 +123,8 @@ pip3 install jedi           # 必选，用于跨文件解析
 
 4. 完成脚本迁移，进入脚本迁移结果的输出路径查看结果件。
 
-    > [!NOTE] 说明
+    > [!NOTE]
+    > 
     > 脚本迁移过程中会启动迁移分析，默认使用torch_apis和affinity_apis的分析模式，可参见[输出结果文件说明](#输出结果文件说明)查看对应的结果件。
 
 5. 迁移工具自动保存权重成功，说明迁移成功。
@@ -484,7 +486,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
     运行分析修改后的训练脚本，将在分析结果件所在的根目录下生成保存动态shape的分析报告msft_dynamic_shape_analysis_report.csv。
 
-    > [!NOTE] 说明
+    > [!NOTE]
     >
     > - 动态shape分析得到的模型训练脚本文件建议在GPU上执行。若已完成模型训练脚本文件迁移且需要在NPU上运行时，则存在动态shape的算子运行时间将会较长。
     > - 若生成的msft_dynamic_shape_analysis_report.csv文件内容为空时，表示训练脚本中没使用动态shape。
@@ -520,6 +522,14 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
 2. 迁移操作完成。请参考[训练配置](#训练配置)及原始脚本提供的训练流程，在昇腾NPU平台直接运行修改后的模型脚本。
 3. 训练完成后，迁移工具自动保存权重成功，说明迁移成功。若迁移失败，请参考[迁移异常处理](#迁移异常处理)进行解决。
+
+    > [!NOTE]
+    >
+    > 训练日志打印权重保存相关信息，即为权重保存成功。打印信息参考如下。
+    >
+    > ```text
+    > saving checkpoint at iteration 5 to ./your_ckpts_path in torch_dist format
+    > ```
 
 **迁移异常处理**<a id="迁移异常处理"></a>
 
@@ -592,7 +602,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 
 3. 完成脚本迁移，进入脚本迁移结果的输出路径查看结果件。
 
-    > [!NOTE] 说明
+    > [!NOTE]
     >
     > - 脚本迁移过程中会启动迁移分析，默认使用torch_apis和affinity_apis的分析模式，可参见[输出结果文件说明](#输出结果文件说明)查看对应的结果件。
     > - 若迁移时启用了“distributed”参数，可参见[GPU单卡脚本迁移为NPU多卡脚本](#gpu单卡脚本迁移为npu多卡脚本)获取相关结果件。
@@ -640,7 +650,8 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 - 若用户训练脚本中包含昇腾NPU平台不支持的**amp_C**模块，需要用户手动删除**import amp_C**相关代码内容后，再进行训练。
 - 若用户训练脚本中包含**torch.cuda.get_device_capability**接口，迁移后在昇腾NPU平台上运行时，会返回“None”值。
 
-    > [!NOTE] 说明
+    > [!NOTE]
+    > 
     > GPU平台调用**torch.cuda.get_device_capability**接口时，会返回数据类型为Tuple[int, int]的GPU算力值。而NPU平台的**torch.npu.get_device_capability**接口没有相应概念，会返回“None”。若遇报错，需要用户将“None”值手动修改为Tuple[int, int]类型的固定值。
 
 - **torch.cuda.get_device_properties**接口迁移后在昇腾NPU平台上运行时，返回值不包含minor和major属性，建议用户注释掉调用minor和major属性的代码。
@@ -675,7 +686,8 @@ for images, labels in train_loader:
 
 如果迁移时启用了“distributed”参数，想将GPU单卡脚本迁移为NPU多卡脚本，需进行如下操作获取结果文件：
 
-> [!NOTE] 说明
+> [!NOTE]
+> 
 > 将GPU单卡脚本迁移为NPU多卡脚本之后，若原模型训练命令中包含指定卡号进行单卡运行的参数（如--gpu），需要删除该参数，以确保多卡运行不失效。
 
 1. 训练脚本语句替换。
