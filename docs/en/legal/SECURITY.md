@@ -2,13 +2,13 @@
 
 ## System Security Hardening
 
-You are advised to enable **address space layout randomization** (ASLR) Level in the system. Run the following command to enable it:
+You are advised to enable **address space layout randomization** (ASLR) level 2 in the system. Run the following command to enable it:
 
     echo 2 > /proc/sys/kernel/randomize_va_space
 
 ## Runtime User Recommendations
 
-For security and the principle of least privilege, the tools in this code repository should not be run using high-privilege accounts such as the **root**. You are advised to install and execute the tools as a regular user.
+For security and the principle of least privilege, the tools in this code repository should not be run using high-privilege accounts such as the `root`. You are advised to install and execute the tools as a regular user.
 
 ## File Permission Control
 
@@ -44,11 +44,11 @@ For security and the principle of least privilege, the tools in this code reposi
 
 The tb-graph-ascend tool depends on webpack-dev-server in the development state. Version 4.x has been identified as having known security vulnerabilities (CVE-2025-30359 and CVE-2025-30360). However, the final built release artifacts (production environment code/packages) do not contain webpack-dev-server or its related code, and users will not download this dependency library during use. Therefore, these vulnerabilities do not affect the security of the final application generated using this tool, nor will they be downloaded or triggered by end users. However, developers need to ensure the security of the development process themselves.
 
-For details about the vulnerability handling mechanism, see [MindStudio Vulnerability Handling Procedure](mindstudio_vulnerability_handling_procedure.md).
+For details about the vulnerability handling mechanism, see [MindStudio Vulnerability Handling Procedure](./mindstudio_vulnerability_handling_procedure.md).
 
 ## Data Security Statement
 
-During tool usage, data needs to be loaded and saved. Some interfaces directly or indirectly use the risky module pickle, which may pose data risks, such as the torch.load interface. For details about specific risks, see [torch.load](https://pytorch.org/docs/main/generated/torch.load.html#torch.load).
+During tool usage, data needs to be loaded and saved. Some interfaces directly or indirectly use the risky module `pickle`, which may pose data risks, such as the `torch.load` interface. For details about specific risks, see [torch.load](https://pytorch.org/docs/main/generated/torch.load.html#torch.load).
 
 ## Build Security Statement
 
@@ -64,7 +64,7 @@ msMonitor and msProbe support source code compilation and installation. During c
 
    Prerequisites: The Python source code of the object to be collected must be readable and executable so that public information such as the public call stack can be obtained.
 
-   Usage scenario: When you need to perform model accuracy analysis, they can add the dump API of msProbe to the model training script, collect accuracy data while executing training, and directly output the accuracy data file after training is completed. The data file content includes the API data in the model, the model structure, and the stack information of API calls (so that when an API with an accuracy issue is located, the position of the API in the model can be quickly found).
+   Usage scenario: When you need to perform model accuracy analysis, you can add the dump API of msProbe to the model training script, collect accuracy data while executing training, and directly output the accuracy data file after training is completed. The data file content includes the API data in the model, the model structure, and the stack information of API calls (so that when an API with an accuracy issue is located, the position of the API in the model can be quickly found).
 
     Risk warning: Using this function generates accuracy data locally. You must strengthen the protection of related accuracy data files. Use it only when model accuracy analysis is required, and disable it promptly after analysis is complete.
 
@@ -72,35 +72,35 @@ msMonitor and msProbe support source code compilation and installation. During c
 
 ## Public IP Address Statement
 
-[Public IP address information](public_ip_address.md) present in the configuration files and scripts of the msTT repository tools
+[Public IP address information](./public_ip_address.md) present in the configuration files and scripts of the msTT repository tools
 
 ## Public API Statement
 
 The msTT project is jointly developed using C++ and Python. All provided external interfaces have been disclosed in the documentation. Official interfaces are provided only as Python interfaces. Dynamic libraries do not directly provide services. Exposed interfaces are for internal use and are not recommended for user use.
 
-For scripting languages such as Python, the source code is released. You are advised use the public interfaces described in the documentation. Directly calling the source code of interfaces that are not explicitly disclosed is not recommended.
+For scripting languages such as Python, the source code is released. You are advised to use the public interfaces described in the documentation. Directly calling the source code of interfaces that are not explicitly disclosed is not recommended.
 
 ## Instructions for Using Security Functions
 
-Insecure functions are not forcibly disabled, but it is recommended to use the `_s` secure versions that explicitly pass the buffer length as a parameter, such as `memset_s` and `memcpy_s`.
+Insecure functions are not forcibly disabled, but you are advised to use the `_s` secure versions that explicitly pass the buffer length as a parameter, such as `memset_s` and `memcpy_s`.
 
 ## Communication Security Hardening
 
-**1. Security risk of native dynolog wildcard address listening**
+**1. Security Risk of Native Dynolog Wildcard Address Listening**
 
-**Background**: msMonitor integrates the open-source third-party library dynolog. msMonitor has adapted dynolog for NPU. The adapted file **msMonitor/dynolog_npu/dynolog/src/rpc/SimpleJsonServer.cpp** contains code for wildcard address listening. To ensure tool functionality and usability, the native dynolog wildcard address listening has not been modified yet.
+**Background**: msMonitor integrates the open-source third-party library dynolog. msMonitor has adapted dynolog for NPU. The adapted file `msMonitor/dynolog_npu/dynolog/src/rpc/SimpleJsonServer.cpp` contains code for wildcard address listening. To ensure tool functionality and usability, the native dynolog wildcard address listening has not been modified yet.
 
-**Risk**: The **dynolog/src/rpc/SimpleJsonServer.cpp** file of this library contains the functionality of wildcard address listening (bind to in6addr_any), posing a network exposure security risk. This security risk originates from the dynolog open-source third-party library.
+**Risk**: The `dynolog/src/rpc/SimpleJsonServer.cpp` file of this library contains the functionality of wildcard address listening (bind to `in6addr_any`), posing a network exposure security risk. This security risk originates from the dynolog open-source third-party library.
 
 **Risk mitigation measures**: In the default security mode, you need to provide the root certificate, server certificate, server private key file, client certificate, client private key file, and certificate revocation list file. You must ensure the validity and legitimacy of the provided certificate files. At the same time, you must ensure that the directory where the certificates are located has file permissions of 700 and the certificates and other files have file permissions of 600. You are advised to configure firewall mechanisms such as `iptables` to restrict network access to the RPC port.
 
-**2. Model hierarchical visualization TensorBoard plugin**
+**2. Model Hierarchical Visualization TensorBoard Plugin**
 
-**Background**: The model hierarchical visualization plugin (**plugins/tensorboard-plugins/tb_graph_ascend**) is developed and debugged based on the TensorBoard framework. After installing the plugin, you need to start TensorBoard to use it.
+**Background**: The model hierarchical visualization plugin (`plugins/tensorboard-plugins/tb_graph_ascend`) is developed and debugged based on the TensorBoard framework. After installing the plugin, you need to start TensorBoard to use it.
 
 **Risk**: When starting TensorBoard, you can specify an IP address using `--host` or bind to all zeros using `--bind-all`. Since the hierarchical visualization plugin is only a plugin for TensorBoard, it cannot perform security hardening on the TensorBoard service itself. Users are advised to ensure environmental security when using it.
 
-**Risk mitigation measures**: You are advised to bind `--host=127.0.0.1` or localhost during use and avoid starting with the root user as much as possible. If TensorBoard needs to be started on a non-localhost address for remote access scenarios, users are advised to ensure the security of the environment itself and protect it through network security hardening solutions, such as restricting client access using access control policies like iptables, or performing HTTPS hardening through reverse proxy tools like nginx.
+**Risk mitigation measures**: You are advised to bind `--host=127.0.0.1` or localhost during use and avoid starting with the `root` user as much as possible. If TensorBoard needs to be started on a non-localhost address for remote access scenarios, users are advised to ensure the security of the environment itself and protect it through network security hardening solutions, such as restricting client access using access control policies like `iptables`, or performing HTTPS hardening through reverse proxy tools like `nginx`.
 
 ## Communication Matrix
 
