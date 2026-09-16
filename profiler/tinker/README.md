@@ -22,7 +22,7 @@ Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供�
    | MindSpeed-LLM 2.0.0 | git checkout 2.0.0_core_r0.8.0 |
    | MindSpeed-LLM 2.3.0 | git checkout 2.3.0             |
 
-   python, driver, firmware, CANN, torch, torch_npu以及其他依赖安装步骤请参考训练框架（MindSpeed-LLM）的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/introduction.md)。
+   Python、driver、firmware、CANN、torch、torch_npu以及其他依赖安装步骤请参考训练框架（MindSpeed-LLM）的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/introduction.md)。
 
    备注：ModelLink从1.0.0开始正式更名为MindSpeed-LLM，Tinker支持上述版本的ModelLink/MindSpeed-LLM，建议使用最新版本以获得更好的性能和功能支持。
 
@@ -34,7 +34,7 @@ Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供�
 
 ## 具体使用方式
 
-请通过tinker_auto_parallel入口脚本来使用Tinker的寻优功能，并在工作目录下运行命令和相关参数，建议使用一键运行模式
+请通过tinker_auto_parallel入口脚本来使用Tinker的寻优功能，并在工作目录下运行命令和相关参数，建议使用一键运行模式。
 
 ### 一键运行
 
@@ -49,56 +49,56 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --config_path /xxx/tinker/
 python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xxx/xxx.sh  --output_dir /xxx/results ...
 ```
 
-- `--mode`：位置参数，推荐使用一键运行(all)功能，此外支持性能测量(profile)，策略寻优(search)，模拟仿真(simulate)三种模式
+- `--mode`：位置参数，推荐使用一键运行(all)功能，此外支持性能测量(profile)、策略寻优(search)、模拟仿真(simulate)三种模式。
 - 默认全量参数位于 /xxx/tinker/utils/constant.py
 - `--config_path`：(可选) 位置参数，用于指定配置文件路径，默认配置文件位于/xxx/tinker/parameter_config.json。使用该参数会覆盖原始路径/xxx/tinker/utils/constant.py。客户可以在config_path里调整参数。
-- `--is_full_tune`：布尔值，标记是否为全参微调任务，默认为False，程序会通过脚本路径中关键字`tune` `full`检测，自动赋值，用户无需感知
+- `--is_full_tune`：布尔值，标记是否为全参微调任务，默认为False，程序会通过脚本路径中关键字`tune` `full`检测，自动赋值，用户无需感知。
 
-以下三种模式参数可以在config_path里做修改也可以直接加入命令行
+以下三种模式参数可以在config_path里做修改也可以直接加入命令行。
 
 【profile模式参数】
 
-- `--model_name`: 位置参数，用于标识模型名称
-- `--model_size`: 位置参数，用于标识模型尺寸
+- `--model_name`: 位置参数，用于标识模型名称。
+- `--model_size`: 位置参数，用于标识模型尺寸。
 - `--pretrain_script_path`: 指定`待优化脚本`
-- `--version`: 指定使用的MindSpeed-LLM框架版本，可选`1.2` `1.1` `1.0` `1.0.0` `2.0.0`分别对应`1.0.RC3` `1.0.RC2` `1.0.RC1` `1.0.0` `2.0.0`(可选，默认值1.1)
-- `--max_npu`: 指定最大npu数(可选，默认值8)
+- `--version`: 指定使用的MindSpeed-LLM框架版本，可选`1.2` `1.1` `1.0` `1.0.0` `2.0.0` `2.3.0`分别对应`1.0.RC3` `1.0.RC2` `1.0.RC1` `1.0.0` `2.0.0` `2.3.0`(可选，默认值1.1)。
+- `--max_npu`: 指定最大NPU数(可选，默认值8)。
 
-运行后，Tinker会在`./profiled_data`下生成形如`profiled_data_xxx`的测量数据文件夹，内含若干`.csv`文件以及运行日志
+运行后，Tinker会在`./profiled_data`下生成形如`profiled_data_xxx`的测量数据文件夹，内含若干`.csv`文件以及运行日志。
 
 【search模式参数】
 
-- `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件夹(一键运行模式时不需要该参数)
-- `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据批尺寸、节点数量、单节点计算卡数
-- `--memory_limit`: 指定内存上限（单位MB，仅算子内存占用，64GB内存推荐设定57000，性能摸高时可设定60000；32GB内存推荐设定25000，性能摸高时可设定27000）
-- `--cpus`: 指定多进程加速计算时使用的进程数(可选，默认值5)
-- `--output_dir`: 指定输出结果路径(可选，默认为`./results`)
+- `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件夹(一键运行模式时不需要该参数)。
+- `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据批尺寸、节点数量、单节点计算卡数。
+- `--memory_limit`: 指定内存上限（单位MB，仅算子内存占用，64GB内存推荐设定57000，性能摸高时可设定60000；32GB内存推荐设定25000，性能摸高时可设定27000）。
+- `--cpus`: 指定多进程加速计算时使用的进程数(可选，默认值5)。
+- `--output_dir`: 指定输出结果路径(可选，默认为`./results`)。
 
 运行完成后，Tinker会在results文件夹中生成类似`qwen15-7b-gbs32-56000-1nodes8npus-2024-11-18-01-50-38`的文件夹，其中`.log`为运行日志，`config`文件夹存放命令行参数结果。
 
 【simulate模式参数】
 
-- `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件
-- `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据批尺寸、节点数量、单节点计算卡数
-- `--simu_tp`: 指定tp值(可选，默认值1)
-- `--simu_pp`: 指定pp值(可选，默认值1)
-- `--simu_ep`: 指定ep值(可选，默认值1)
-- `--simu_sp`: 指定sp值(可选，默认值0)
-- `--zero`: 指定ZeRO模式(0关或1开)
-- `--micro_batch_size`: 指定micro batch size
-- `--num_layer_list`: 模型分层列表，例如4,4,4,4
-- `--recompute`: 是否开启重计算(0关或1开)
-- `--detail`: 是否展示详细开销信息
+- `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件。
+- `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据批尺寸、节点数量、单节点计算卡数。
+- `--simu_tp`: 指定tp值(可选，默认值1)。
+- `--simu_pp`: 指定pp值(可选，默认值1)。
+- `--simu_ep`: 指定ep值(可选，默认值1)。
+- `--simu_sp`: 指定sp值(可选，默认值0)。
+- `--zero`: 指定ZeRO模式(0关或1开)。
+- `--micro_batch_size`: 指定micro batch size。
+- `--num_layer_list`: 模型分层列表，例如4,4,4,4。
+- `--recompute`: 是否开启重计算(0关或1开)。
+- `--detail`: 是否展示详细开销信息。
 
 【注意】
 
-1. mode、config以外的其它参数均为tinker工具使能的相关运行参数，手动指定后会覆盖parameter_config.json中的默认参数
+1. mode、config以外的其它参数均为tinker工具使能的相关运行参数，手动指定后会覆盖parameter_config.json中的默认参数。
 
-2. 使能tinker工具时可选择在命令中指定相关参数，也可以选择直接将参数写入parameter_config.json中并指定为config参数对应的配置文件
+2. 使能tinker工具时可选择在命令中指定相关参数，也可以选择直接将参数写入parameter_config.json中并指定为config参数对应的配置文件。
 
-3. 一键运行模式需要profile模式参数和search模式参数，其余模式只需要对应参数
+3. 一键运行模式需要profile模式参数和search模式参数，其余模式只需要对应参数。
 
-4. 全参微调脚本使用时，确保脚本名称存在`tune` `full`关键字（如不符合则使能--is_full_tune参数），数据集请使用转换后的微调数据集，其余使用流程无变更
+4. 全参微调脚本使用时，确保脚本名称存在`tune` `full`关键字（如不符合则使能--is_full_tune参数），数据集请使用转换后的微调数据集，其余使用流程无变更。
 
 【配置文件示例】
 
@@ -122,7 +122,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
       "pretrain_script_path_search": null
     },
     "simulate": {
-      "profiled_data_path": null, 
+      "profiled_data_path": null,
       "num_layers": null,
       "global_batch_size": null,
       "num_nodes": null,
@@ -141,7 +141,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 ## FAQ
 
-1. 性能测量中Tinker对训练脚本依赖的说明
+1. 性能测量中Tinker对训练脚本依赖的说明。
 
    Tinker测量数据时会处理、保存指定的训练脚本并部分运行。请确保正确填写`TOKENIZER_PATH`，`DATA_PATH`（可参考MindSpeed-LLM的[README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/zh/introduction.md)填写）。Tinker在处理脚本时，会删除torchrun逻辑、并行策略、预训练权重存取相关命令行参数，然后将其他模型、训练相关参数存放于`GPT_ARGS`中。具体剔除的参数包括：
 

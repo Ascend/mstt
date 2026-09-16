@@ -1,6 +1,6 @@
 # mstx_torch_plugin
 
-Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md#%E9%87%87%E9%9B%86%E5%B9%B6%E8%A7%A3%E6%9E%90mstx%E6%95%B0%E6%8D%AE)功能已经内置了通信算子的打点。为了方便用户在不修改业务代码的基础上获取更多关键阶段的耗时数据，mstx_torch_plugin在Ascend Pytorch Profiler内置了**dataloader**、**forward**、**step**、**save_checkpoint**这四个关键阶段函数的打点。
+Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md#%E9%87%87%E9%9B%86%E5%B9%B6%E8%A7%A3%E6%9E%90mstx%E6%95%B0%E6%8D%AE)功能已经内置了通信算子的打点。为了方便用户在不修改业务代码的基础上获取更多关键阶段的耗时数据，mstx_torch_plugin在Ascend PyTorch Profiler内置了**dataloader**、**forward**、**step**、**save_checkpoint**这四个关键阶段函数的打点。
 
 ## 约束
 
@@ -28,7 +28,7 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
 
       {name}为whl包名称。
 
-      若回显呈现对应版本whl包一致的**校验码**，则表示下载了正确的性能工具whl安装包。示例如下：
+      若回显呈现与对应版本whl包一致的**校验码**，则表示下载了正确的性能工具whl安装包。示例如下：
 
       ```bash
       sha256sum mstx_torch_plugin-1.0-py3-none-any.whl
@@ -48,7 +48,7 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
    ```python
    import torch
    import torch_npu
-   
+
    import mstx_torch_plugin
    ```
 
@@ -59,14 +59,14 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
    ```python
    import torch
    import torch_npu
-   
+
    import mstx_torch_plugin
    ...
    experimental_config = torch_npu.profiler._ExperimentalConfig(
       export_type=torch_npu.profiler.ExportType.Text,
       profiler_level=torch_npu.profiler.ProfilerLevel.Level_none
    )
-   
+
    with torch_npu.profiler.profile(
       activities=[
          torch_npu.profiler.ProfilerActivity.CPU,
