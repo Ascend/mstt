@@ -64,9 +64,9 @@ AI框架Profiler接口封装了msprof命令行工具，进一步增加了对AI�
 
 | **采集方式**                    | **特点**                                                     | **推荐使用场景**              | 文档参考链接                                                 |
 | ------------------------------- | ------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------ |
-| msprof命令行采集                | msprof命令行工具提供了AI任务运行性能数据、昇腾AI处理器系统数据等性能数据的采集和解析能力。<br>msprof命令行工具无AI框架层数据。 | 训练、推理场景下均可使用。    | 《[msProf模型调优工具](https://gitcode.com/Ascend/msprof/blob/master/docs/zh/quick_start/msprof_quick_start.md)》 |
-| Ascend PyTorch Profiler接口采集 | 完全对标PyTorch GPU场景下的使用方式，支持采集PyTorch框架和昇腾软硬件数据。 | 基于PyTorch的常规性能分析。   | 《[Ascend PyTorch调优工具](https://gitcode.com/Ascend/pytorch/tree/master/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md)》 |
-| MindSpore Profiler接口采集      | 支持采集MindSpore框架和昇腾软硬件数据。                      | 基于MindSpore的常规性能分析。 | 《[MindSpore调优工具](https://gitcode.com/Ascend/docs/blob/master/MindStudio/master/zh/menu/mindspore_profiler_user_guide.md)》 |
+| msprof命令行采集                | msprof命令行工具提供了AI任务运行性能数据、昇腾AI处理器系统数据等性能数据的采集和解析能力。<br>msprof命令行工具无AI框架层数据。 | 训练、推理场景下均可使用。    | 《[msProf模型调优工具](https://gitcode.com/Ascend/msprof/blob/26.2.0/docs/zh/quick_start/msprof_quick_start.md)》 |
+| Ascend PyTorch Profiler接口采集 | 完全对标PyTorch GPU场景下的使用方式，支持采集PyTorch框架和昇腾软硬件数据。 | 基于PyTorch的常规性能分析。   | 《[Ascend PyTorch调优工具](https://gitcode.com/Ascend/pytorch/tree/v2.14.0-26.2.0/docs/zh/ascend_pytorch_profiler/ascend_pytorch_profiler_user_guide.md)》 |
+| MindSpore Profiler接口采集      | 支持采集MindSpore框架和昇腾软硬件数据。                      | 基于MindSpore的常规性能分析。 | 《[MindSpore调优工具](https://gitcode.com/Ascend/docs/blob/master/MindStudio/26.2.0/zh/menu/mindspore_profiler_user_guide.md)》 |
 
 使用AI框架Profiler采集时，可以参考[表2](#ZH-CN_TOPIC_0000002504087082__table3829mcpsimp)信息配置参数。
 
@@ -91,7 +91,7 @@ AI框架Profiler接口封装了msprof命令行工具，进一步增加了对AI�
 
 ### 模型调优快速分析（msprof-analyze命令行工具）<a name="performance_tool_usage01"></a>
 
-针对AI作业中的性能瓶颈，[msprof-analyze工具](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/quick_start/msprof-analyze_quick_start.md)提供快速分析的命令行工具，包含三个核心能力，如[表1](#ZH-CN_TOPIC_0000002535887119__table2845mcpsimp)所示。
+针对AI作业中的性能瓶颈，[msprof-analyze工具](https://gitcode.com/Ascend/msprof-analyze/blob/26.2.0/docs/zh/quick_start/msprof-analyze_quick_start.md)提供快速分析的命令行工具，包含三个核心能力，如[表1](#ZH-CN_TOPIC_0000002535887119__table2845mcpsimp)所示。
 
 **表1** msprof-analyze工具的核心能力<a name="ZH-CN_TOPIC_0000002535887119__table2845mcpsimp"></a>
 
@@ -169,7 +169,7 @@ MindStudio Insight工具的软件包及资料获取方式如[表1](#ZH-CN_TOPIC_
 | 类别   | 获取链接                                                     |
 | ------ | ------------------------------------------------------------ |
 | 软件包 | [获取链接](https://www.hiascend.com/developer/software/mindstudio/download) |
-| 资料   | [获取链接](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/overview.md) |
+| 资料   | [获取链接](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/overview.md) |
 
 #### 集群性能分析<a name="performance_tool_usage05"></a>
 
@@ -310,7 +310,7 @@ MindStudio Insight工具的软件包及资料获取方式如[表1](#ZH-CN_TOPIC_
 | 6    | Overlap Analysis（覆盖分析）  | 将Ascend Hardware（NPU层）的计算、通信任务垂直投影至此，得到计算、通信、空闲时间的拆分。常用于快速比对不同卡间计算、通信、空闲差异来源。 |
 | 7    | Stats System View（统计视图） | 单卡维度统计汇总信息，可通过左侧“卡序号”下拉框切换不同卡。   |
 
-此处列举了定位过程中Timeline最常用的泳道与界面，每条泳道可展开查看具体细节，如[图2](#ZH-CN_TOPIC_0000002535807019__fig7728122216162)所示。完整界面介绍请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md)》的"[时间线（Timeline）](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md#%E6%97%B6%E9%97%B4%E7%BA%BF%EF%BC%88timeline%EF%BC%89)"章节。
+此处列举了定位过程中Timeline最常用的泳道与界面，每条泳道可展开查看具体细节，如[图2](#ZH-CN_TOPIC_0000002535807019__fig7728122216162)所示。完整界面介绍请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md)》的"[时间线（Timeline）](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md#%E6%97%B6%E9%97%B4%E7%BA%BF%EF%BC%88timeline%EF%BC%89)"章节。
 
 **图2** 泳道展开查看具体细节<a name="ZH-CN_TOPIC_0000002535807019__fig7728122216162"></a>
 
@@ -320,7 +320,7 @@ MindStudio Insight工具的软件包及资料获取方式如[表1](#ZH-CN_TOPIC_
 
 想要快速查看或了解当前所有快捷键操作，可单击界面右上角的问号按钮，在下拉菜单中选择“键盘快捷键”，即可打开快捷键说明的弹窗。
 
-Timeline常用操作包括**通信与时间线相互跳转、置顶比对、覆盖分析、旗帜标记重点区域、框选统计、下发连线关系查看**等功能。详情请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md)》的"[时间线（Timeline）](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md#%E6%97%B6%E9%97%B4%E7%BA%BF%EF%BC%88timeline%EF%BC%89)"章节。
+Timeline常用操作包括**通信与时间线相互跳转、置顶比对、覆盖分析、旗帜标记重点区域、框选统计、下发连线关系查看**等功能。详情请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md)》的"[时间线（Timeline）](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md#%E6%97%B6%E9%97%B4%E7%BA%BF%EF%BC%88timeline%EF%BC%89)"章节。
 
 **定位快慢卡具体差异来源**
 
@@ -398,7 +398,7 @@ Timeline常用操作包括**通信与时间线相互跳转、置顶比对、覆�
 
 ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/zh-cn_image_0000002503927340.png)
 
-内存（Memory）界面还支持两卡间的比对功能，详情请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md)》的“内存（Memory） > [使用说明](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md#%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E-1)”章节。
+内存（Memory）界面还支持两卡间的比对功能，详情请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md)》的“内存（Memory） > [使用说明](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md#%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E-1)”章节。
 
 ##### 算子（Operator）<a name="performance_tool_usage11"></a>
 
@@ -415,7 +415,7 @@ Timeline常用操作包括**通信与时间线相互跳转、置顶比对、覆�
 
 ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/zh-cn_image_0000002535807197.png)
 
-算子（Operator）界面还支持两卡间的比对功能，详情请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md)》的“算子（Operator） > [使用说明](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md#%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E-2)”章节。
+算子（Operator）界面还支持两卡间的比对功能，详情请参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md)》的“算子（Operator） > [使用说明](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md#%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E-2)”章节。
 
 **典型案例：利用算子比对功能快速定位计算性能劣化原因**
 
@@ -423,7 +423,7 @@ Timeline常用操作包括**通信与时间线相互跳转、置顶比对、覆�
 
 1. 将两卡的性能数据移动至同一父目录，使用MindStudio Insight打开该父目录。
 
-2. 参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md)》的“算子（Operator） > [使用说明](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md#%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E-3)”章节设置两卡间数据比对。
+2. 参见《[MindStudio Insight系统调优](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md)》的“算子（Operator） > [使用说明](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md#%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E-3)”章节设置两卡间数据比对。
 
 3. 已知慢卡相比快卡单Step计算耗时多出约80ms。开启比对模式后，在“算子详情”中，按照“总耗时”进行排序，如[图2](#ZH-CN_TOPIC_0000002535807065__fig459772715412)所示。观察可发现，计算时间差异主要来源是Matmul算子，在数量一致的前提下（数量差为0），总耗时相差约74ms，为主要耗时差异来源。
 
@@ -453,7 +453,7 @@ Timeline常用操作包括**通信与时间线相互跳转、置顶比对、覆�
 
 | 工具名称                                                     | 工具简介                                                     |
 | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| [推理预检工具](https://gitcode.com/Ascend/msit/blob/master/msprechecker/README.md) | 支持推理前、推理中和推理后的全流程检测。<br>&#8226; 推理前，提供一键式预检功能，全面排查环境变量、系统内核、配置文件等可能导致服务部署失败或性能下降的问题。<br/>&#8226; 推理过程中，支持将环境相关的所有数据完整落盘。<br/>&#8226; 推理结束后，支持对落盘文件进行比对，帮助识别差异点，便于复现基线环境。 |
-| [服务化专家建议](https://gitcode.com/Ascend/msserviceprofiler/blob/master/docs/zh/service_profiling_advisor_instruct.md) | 根据当前的Benchmark输出结果及MindIE service的config.json配置，结合理论分析性能上限，提出提升首令牌生成时间（TFTT）和吞吐量（Throughput）等关键指标的优化建议。 |
-| [服务化自动寻优](https://gitcode.com/Ascend/msserviceprofiler/blob/master/docs/zh/serviceparam_optimizer_instruct.md) | 提供MindIE服务化和vLLM服务化的参数自动优化功能。利用先进的检索算法，在参数空间中高效寻找最优解，实现自动化调优。该功能同时支持轻量化设计，部署快速便捷，确保搜索结果更加准确。 |
-| [服务化调优工具](https://gitcode.com/Ascend/msserviceprofiler/blob/master/docs/zh/msserviceprofiler_serving_tuning_instruct.md) | 提供推理服务化性能数据采集接口的解析和拆解能力。此接口专为服务化调优设计，能够采集关键流程的起止时间点，识别并记录关键函数调用、关键事件、服务化调度等信息，同时支持采集算子信息，助力快速定位性能问题。 |
+| [推理预检工具](https://gitcode.com/Ascend/msit/blob/26.2.0/msprechecker/README.md) | 支持推理前、推理中和推理后的全流程检测。<br>&#8226; 推理前，提供一键式预检功能，全面排查环境变量、系统内核、配置文件等可能导致服务部署失败或性能下降的问题。<br/>&#8226; 推理过程中，支持将环境相关的所有数据完整落盘。<br/>&#8226; 推理结束后，支持对落盘文件进行比对，帮助识别差异点，便于复现基线环境。 |
+| [服务化专家建议](https://gitcode.com/Ascend/msserviceprofiler/blob/26.2.0/docs/zh/user_guide/service_profiling_advisor_instruct.md) | 根据当前的Benchmark输出结果及MindIE service的config.json配置，结合理论分析性能上限，提出提升首令牌生成时间（TFTT）和吞吐量（Throughput）等关键指标的优化建议。 |
+| [服务化自动寻优](https://gitcode.com/Ascend/msserviceprofiler/blob/26.2.0/docs/zh/user_guide/serviceparam_optimizer_instruct.md) | 提供MindIE服务化和vLLM服务化的参数自动优化功能。利用先进的检索算法，在参数空间中高效寻找最优解，实现自动化调优。该功能同时支持轻量化设计，部署快速便捷，确保搜索结果更加准确。 |
+| [服务化调优工具](https://gitcode.com/Ascend/msserviceprofiler/blob/26.2.0/docs/zh/user_guide/msserviceprofiler_serving_tuning_instruct.md) | 提供推理服务化性能数据采集接口的解析和拆解能力。此接口专为服务化调优设计，能够采集关键流程的起止时间点，识别并记录关键函数调用、关键事件、服务化调度等信息，同时支持采集算子信息，助力快速定位性能问题。 |

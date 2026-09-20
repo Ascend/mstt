@@ -47,7 +47,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 - 分析迁移后的执行逻辑与迁移前需保持一致。
 - 若原始代码中调用了第三方库，迁移过程可能会存在适配问题。在迁移原始代码前，用户需要根据已调用的第三方库，自行安装昇腾已适配的第三方库版本，已适配的第三方库信息和使用指南请参考《[TorchNPU配套软件库](https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.1.0/zh/supported_suites_and_third_party_libraries/supported_suites_and_third_party_libraries.md)》。
 - APEX中使用的FusedAdam优化器不支持使用自动迁移和PyTorch GPU2Ascend工具进行迁移，若原始代码中包含该优化器，用户需自行修改。
-- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboexs_diou()、bboexs_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[TorchNPU自定义API](https://gitcode.com/Ascend/op-plugin/blob/master/docs/zh/custom_APIs/overview.md)》中“Python接口 > torch_npu.contrib”节点进行分析和替换。
+- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboexs_diou()、bboexs_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[TorchNPU自定义API](https://gitcode.com/Ascend/op-plugin/blob/26.2.0/docs/zh/custom_APIs/overview.md)》中“Python接口 > torch_npu.contrib”节点进行分析和替换。
 - 若用户训练脚本中包含昇腾NPU平台不支持的**amp_C**模块，需要用户手动删除import amp_C相关代码内容后，再进行训练。
 - 由于转换后的脚本与原始脚本平台不一致，迁移后的脚本在调试运行过程中可能会由于算子差异等原因而抛出异常，导致进程终止，该类异常需要用户根据异常信息进一步调试解决。
 
@@ -536,7 +536,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 - 如果模型包含评估、在线推理功能，也可在对应脚本中导入自动迁移库代码，并通过对比评估推理结果和日志打印情况，判断与GPU、CPU是否一致决定是否迁移成功。
 - 若训练过程中提示部分CUDA接口报错，可能是部分API（算子API或框架API）不支持引起，用户可参考以下方案进行解决。
     - 使用分析迁移工具对模型脚本进行分析，获得支持情况存疑的API列表，进入[昇腾开源社区](https://gitcode.com/Ascend/pytorch)提出ISSUE求助。
-    - Ascend C算子请参考“PyTorch框架特性指南 >  自定义算子适配开发 > [基于OpPlugin算子适配开发](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/developer_notes/custom_operator_adaptation/opplugin_operator_adaptation/adaptation_overview_opplugin.md)”章节进行算子适配。
+    - Ascend C算子请参考“PyTorch框架特性指南 >  自定义算子适配开发 > [基于OpPlugin算子适配开发](https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/developer_notes/custom_operator_adaptation/opplugin_operator_adaptation/adaptation_overview_opplugin.md)”章节进行算子适配。
 
 ### PyTorch GPU2Ascend工具迁移方式
 

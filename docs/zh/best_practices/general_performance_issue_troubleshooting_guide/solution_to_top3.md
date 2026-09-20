@@ -43,11 +43,11 @@ export TASK_QUEUE_ENABLE=2
 
 **详细原理**
 
-task_queue算子下发队列支持三个配置级别（以add算子为例），用户可以根据需要自行配置，详细介绍请参见《[TorchNPU环境变量参考](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/api/environment_variable/env_variable_list.md)》的“[TASK_QUEUE_ENABLE](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/api/environment_variable/op_execution/TASK_QUEUE_ENABLE.md)”章节。
+task_queue算子下发队列支持三个配置级别（以add算子为例），用户可以根据需要自行配置，详细介绍请参见《[TorchNPU环境变量参考](https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/api/environment_variable/env_variable_list.md)》的“[TASK_QUEUE_ENABLE](https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/api/environment_variable/op_execution/TASK_QUEUE_ENABLE.md)”章节。
 
 **注意事项**
 
-- 当ASCEND_LAUNCH_BLOCKING设置为"1"时，task_queue算子队列将被强制关闭，此时TASK_QUEUE_ENABLE配置失效，ASCEND_LAUNCH_BLOCKING的配置可参见《[TorchNPU环境变量参考](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/api/environment_variable/env_variable_list.md)》的“[ASCEND_LAUNCH_BLOCKING](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/api/environment_variable/op_execution/ASCEND_LAUNCH_BLOCKING.md)”章节。
+- 当ASCEND_LAUNCH_BLOCKING设置为"1"时，task_queue算子队列将被强制关闭，此时TASK_QUEUE_ENABLE配置失效，ASCEND_LAUNCH_BLOCKING的配置可参见《[TorchNPU环境变量参考](https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/api/environment_variable/env_variable_list.md)》的“[ASCEND_LAUNCH_BLOCKING](https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/api/environment_variable/op_execution/ASCEND_LAUNCH_BLOCKING.md)”章节。
 
 - 配置 TASK_QUEUE_ENABLE=2 时，由于内存访问并发性增加，可能导致运行期间 NPU 内存峰值上升。
 

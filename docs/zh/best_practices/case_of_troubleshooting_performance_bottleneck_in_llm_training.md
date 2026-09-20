@@ -25,14 +25,14 @@
 
 1. 进行性能数据采集，可以使用Ascend PyTorch Profiler提供的接口进行数据采集和解析。
 2. 使用MindStudio Insight可视化工具定界性能问题，定界结果通常分为计算、调度、通信三个方向。
-3. 使用[advisor专家建议工具](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/user_guide/advisor_instruct.md)辅助定位问题，advisor工具通过内置案例集，自动对性能数据进行分析，并输出性能调优建议。
+3. 使用[advisor专家建议工具](https://gitcode.com/Ascend/msprof-analyze/blob/26.2.0/docs/zh/user_guide/advisor_instruct.md)辅助定位问题，advisor工具通过内置案例集，自动对性能数据进行分析，并输出性能调优建议。
 4. 针对具体问题使用对应的调优手段进行调优，每次调优后**重跑训练**，**采集性能数据**，使用MindStudio Insight可视化工具查看调优手段是否生效。重复这个过程，直到解决性能问题。
 
 ### Ascend PyTorch Profiler采集性能数据<a name="case_of_troubleshooting_performance_bottleneck_in_llm_training01"></a>
 
 Ascend PyTorch Profiler是大模型在Ascend PyTorch框架下训练过程中提供的一套采集性能数据的API接口，能够采集到框架侧、CANN侧和Device侧的原始性能数据，并完成解析。
 
-Ascend PyTorch Profiler详细介绍请参见[Ascend PyTorch Profiler](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md)。
+Ascend PyTorch Profiler详细介绍请参见[Ascend PyTorch Profiler](https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md)。
 
 在训练脚本（如train_*.py文件）内添加如下示例代码进行性能数据采集参数配置，之后启动训练。
 
@@ -105,11 +105,11 @@ with torch_npu.profiler.profile(
 
 MindStudio Insight提供了丰富的调优分析手段：可视化呈现真实软硬件运行数据；多维度分析性能数据，定位性能瓶颈点；支持百卡、千卡及以上规模的集群性能分析。
 
-可以根据《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/overview.md)》中的“基础操作 > [导入数据](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/basic_operations.md#%E5%AF%BC%E5%85%A5%E6%95%B0%E6%8D%AE)”，在MindStudio Insight中导入[Ascend PyTorch Profiler采集性能数据](#case_of_troubleshooting_performance_bottleneck_in_llm_training01)采集的性能数据，根据以下步骤进行性能数据分析。
+可以根据《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/overview.md)》中的“基础操作 > [导入数据](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/basic_operations.md#%E5%AF%BC%E5%85%A5%E6%95%B0%E6%8D%AE)”，在MindStudio Insight中导入[Ascend PyTorch Profiler采集性能数据](#case_of_troubleshooting_performance_bottleneck_in_llm_training01)采集的性能数据，根据以下步骤进行性能数据分析。
 
 #### 通过概览界面查看数据总体情况
 
-可以通过概览页了解每个模块的具体内容。详细介绍请参见《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/overview.md)》中的“系统调优 > [概览（Summary）](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md#%E6%A6%82%E8%A7%88%EF%BC%88summary%EF%BC%89)”。
+可以通过概览页了解每个模块的具体内容。详细介绍请参见《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/overview.md)》中的“系统调优 > [概览（Summary）](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md#%E6%A6%82%E8%A7%88%EF%BC%88summary%EF%BC%89)”。
 
 1. 在“并行策略分析”模块，提供PP、TP、CP、DP、EP等不同并行策略分析视角。
 
@@ -146,7 +146,7 @@ MindStudio Insight提供了丰富的调优分析手段：可视化呈现真实�
 
 #### 计算问题
 
-当数据指标现象指示为计算问题时，可以直接查看异常卡的算子数据，并与正常卡进行比较。此时可以使用MindStudio Insight的卡间性能比对功能，根据《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/overview.md)》中的使用说明，设置两卡进入比对模式，并在算子界面查看结果。以下图中存在的计算问题为例，可以看到在算子数量相等的前提下，MatMul类算子平均耗时明显增加，造成了两张单卡的计算时间差异。
+当数据指标现象指示为计算问题时，可以直接查看异常卡的算子数据，并与正常卡进行比较。此时可以使用MindStudio Insight的卡间性能比对功能，根据《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/overview.md)》中的使用说明，设置两卡进入比对模式，并在算子界面查看结果。以下图中存在的计算问题为例，可以看到在算子数量相等的前提下，MatMul类算子平均耗时明显增加，造成了两张单卡的计算时间差异。
 
 **图3** 计算算子类型
 
@@ -160,7 +160,7 @@ MindStudio Insight提供了丰富的调优分析手段：可视化呈现真实�
 
 #### 调度问题
 
-当数据指标现象指示为调度问题时，需要到时间线界面将异常卡和正常卡进行比较，进一步定位出现问题的算子，可以根据《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/overview.md)》中的“系统调优 > [时间线（Timeline）](https://gitcode.com/Ascend/msinsight/blob/master/docs/zh/user_guide/system_tuning.md#%E6%97%B6%E9%97%B4%E7%BA%BF%EF%BC%88timeline%EF%BC%89)”了解界面详情。进入时间线界面，选择HostToDevice连线类型，HostToDevice展示了CANN层算子到Ascend Hardware的算子的下发执行关系和CANN层算子到HCCL通信算子的下发执行关系，用于定位调度问题。
+当数据指标现象指示为调度问题时，需要到时间线界面将异常卡和正常卡进行比较，进一步定位出现问题的算子，可以根据《[MindStudio Insight工具用户指南](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/overview.md)》中的“系统调优 > [时间线（Timeline）](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/zh/user_guide/system_tuning.md#%E6%97%B6%E9%97%B4%E7%BA%BF%EF%BC%88timeline%EF%BC%89)”了解界面详情。进入时间线界面，选择HostToDevice连线类型，HostToDevice展示了CANN层算子到Ascend Hardware的算子的下发执行关系和CANN层算子到HCCL通信算子的下发执行关系，用于定位调度问题。
 
 HostToDevice的连线通常有两种形态，倾斜和竖直。下图是一个存在调度问题的案例，如果HostToDevice连线如左侧所示，是倾斜的，说明此时间段调度任务安排合理，昇腾设备是满负荷执行计算和通信任务的。如果HostToDevice连线如右侧所示，是竖直的，说明昇腾设备此时快速执行完了CPU下发的任务，未满负荷进行计算和通信任务，这一般表示存在调度问题。此时，可以通过增大batch size、绑核、融合算子替换等方法进行调优。
 
@@ -239,7 +239,7 @@ MindStudio Insight加载全部数据，进行问题定位。
 
 ### advisor辅助定位
 
-此案例还可以使用[advisor专家建议工具](https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/user_guide/advisor_instruct.md)辅助定位。
+此案例还可以使用[advisor专家建议工具](https://gitcode.com/Ascend/msprof-analyze/blob/26.2.0/docs/zh/user_guide/advisor_instruct.md)辅助定位。
 
 1. 执行`msprof-analyze advisor all -d $HOME/profiling_data/`命令，获得保存专家建议的文件路径。其中$HOME/profiling_data/为性能数据所在路径。
 

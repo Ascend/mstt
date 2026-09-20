@@ -30,7 +30,7 @@
    - 版本排查：收集当前使用版本，至少包括HDK、OS、CANN、框架，通过兼容性列表，确认是否版本上存在兼容性问题，同时确认是否存在版本已知性能相关问题。
    - 变更排查：明确近期是否进行过变更，包括但不限于版本升级、集群重划分等。
    - 环境排查：查看是否存在硬件告警、查看存储（io等）、网络（丢包等）等KPI是否正常。
-   - 配置排查：参考[预检工具指南](https://gitcode.com/Ascend/msit/blob/master/msprechecker/README.md)中典型检查项是否配置正确。
+   - 配置排查：参考[预检工具指南](https://gitcode.com/Ascend/msit/blob/26.2.0/msprechecker/README.md)中典型检查项是否配置正确。
 
    > [!NOTE]
    >
