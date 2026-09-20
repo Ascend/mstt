@@ -4,7 +4,7 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
 
 ## 约束
 
-暂不支持PyTorch图模式场景使用。
+暂不支持在PyTorch图模式场景下使用。
 
 ## 使用指导
 
@@ -59,14 +59,14 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
    ```python
    import torch
    import torch_npu
-
+   
    import mstx_torch_plugin
    ...
    experimental_config = torch_npu.profiler._ExperimentalConfig(
       export_type=torch_npu.profiler.ExportType.Text,
       profiler_level=torch_npu.profiler.ProfilerLevel.Level_none
    )
-
+   
    with torch_npu.profiler.profile(
       activities=[
          torch_npu.profiler.ProfilerActivity.CPU,
