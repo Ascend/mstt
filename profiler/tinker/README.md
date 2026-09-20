@@ -30,7 +30,7 @@ Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供�
 
 3. 导入MindSpeed-LLM框架路径`export ML_PATH=/XX/XX/XX/MindSpeed-LLM`
 
-4. 克隆mstt库`git clone https://gitcode.com/Ascend/mstt.git`
+4. 克隆mstt库`git clone https://gitcode.com/Ascend/mstt.git -b 26.2.0`
 
 ## 具体使用方式
 
