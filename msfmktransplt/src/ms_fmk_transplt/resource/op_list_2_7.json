@@ -70,6 +70,7 @@
         "torch.distributed.optim.DistributedOptimizer.step": "-",
         "torch.TypedStorage.float8_e4m3fn": "-",
         "torch.TypedStorage.float8_e5m2": "-",
+        "torch.TypedStorage.from_file": "-",
         "torch.TypedStorage.hpu": "-",
         "torch.TypedStorage.is_cuda": "-",
         "torch.TypedStorage.is_hpu": "-",
