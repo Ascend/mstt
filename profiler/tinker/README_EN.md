@@ -4,14 +4,14 @@
 
 The large model parallel strategy automatic optimization system, Tinker, performs approximately 15 minutes of single-node NPU performance measurement based on the provided training script, and recommends a high-performance parallel strategy training script.
 
-1. Data measurement: Specify the `.sh` training script to be optimized. `Tinker` uses the `profiler` to obtain the cost performance data of each model subgraph under different parallel strategies on the current hardware for the specified model;
+1. Data measurement: Specify the `.sh` training script to be optimized. `Tinker` uses the `profiler` to obtain the cost performance data of each model subgraph under different parallel strategies on the current hardware for the specified model.
 2. Strategy optimization: Specify the `.sh` training script to be optimized and the measurement data from step 1. `Tinker` uses the `optimizer` to recommend the parallel strategy with the optimal time cost.
 3. Obtain the recommended result script: Strategy optimization generates the script in a subfolder under `./results/` by default.
 4. You are advised to use the one-click run feature to automatically perform data measurement & strategy optimization.
 
 ## Pre-Use Checklist
 
-1. Configure the training framework environment: Ensure that the current environment has installed/configured dependencies such as `CANN suite`, `training framework dependency libraries`, `Megatron`, and `MindSpeed acceleration library` (Tinker requires training framework capabilities to run);
+1. Configure the training framework environment: Ensure that the current environment has installed/configured dependencies such as `CANN suite`, `training framework dependency libraries`, `Megatron`, and `MindSpeed acceleration library` (Tinker requires training framework capabilities to run).
 
    | Software and Version     | Corresponding Branch              |
    |--------------------------|-----------------------------------|
@@ -22,19 +22,19 @@ The large model parallel strategy automatic optimization system, Tinker, perform
    | MindSpeed-LLM 2.0.0      | git checkout 2.0.0_core_r0.8.0    |
    | MindSpeed-LLM 2.3.0      | git checkout 2.3.0                |
 
-    For installation steps of Python, driver, firmware, CANN, Torch, TorchNPU, and other dependencies, please refer to the [README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/en) of the training framework (MindSpeed LLM).
+    For installation steps of Python, driver, firmware, CANN, Torch, TorchNPU, and other dependencies, please refer to the [README](https://atomgit.com/Ascend/MindSpeed-LLM/blob/master/docs/en/introduction.md) of the training framework (MindSpeed LLM).
 
     Note: ModelLink was officially renamed to MindSpeed LLM starting from version 1.0.0. Tinker supports the above versions of ModelLink/MindSpeed LLM. You are advised to use the latest version for better performance and feature support.
 
-2. Prepare the `training script to be optimized`: Configure the `.sh` training script to be optimized, especially the paths for the vocabulary file (`TOKENIZER_PATH` or `TOKENIZER_MODEL`) and data file (`DATA_PATH`) (Tinker needs to align with the model (training configuration) used during the user's actual training when performing strategy optimization);
+2. Prepare the `training script to be optimized`: Configure the `.sh` training script to be optimized, especially the paths for the vocabulary file (`TOKENIZER_PATH` or `TOKENIZER_MODEL`) and data file (`DATA_PATH`) (Tinker needs to align with the model (training configuration) used during the user's actual training when performing strategy optimization).
 
 3. Import the MindSpeed LLM framework path `export ML_PATH=/XX/XX/XX/MindSpeed-LLM`
 
-4. Clone the mstt repository `git clone https://gitcode.com/Ascend/mstt.git`
+4. Clone the mstt repository `git clone https://atomgit.com/Ascend/mstt.git`
 
 ## Specific Usage
 
-Please use the Tinker optimization functionality through the tinker_auto_parallel entry script, and run commands and related parameters in the working directory. You are advised to use the One-Click Run mode.
+Please use the Tinker optimization functionality through the `tinker_auto_parallel` entry script, and run commands and related parameters in the working directory. You are advised to use the One-Click Run mode.
 
 ### One-Click Run
 
@@ -51,17 +51,17 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 - `--mode`: Positional parameter. The one-click run (all) function is recommended. Additionally, three modes are supported: performance measurement (profile), strategy optimization (search), and simulation (simulate).
 - The default full set of parameters is located at `/xxx/tinker/utils/constant.py`
-- `--config_path`: (Optional) Positional parameter used to specify the configuration file path. The default configuration file is located at `/xxx/tinker/parameter_config.json`. Using this parameter will override the original path `/xxx/tinker/utils/constant.py`. Users can adjust parameters in config_path.
+- `--config_path`: (Optional) Positional parameter used to specify the configuration file path. The default configuration file is located at `/xxx/tinker/parameter_config.json`. Using this parameter will override the original path `/xxx/tinker/utils/constant.py`. Users can adjust parameters in `config_path`.
 - `--is_full_tune`: Boolean value, marking whether it is a full-parameter fine-tuning task. The default is False. The program will detect and automatically assign the value through the keywords `tune` and `full` in the script path, requiring no user awareness.
 
-The following three mode parameters can be modified in config_path or added directly to the command line
+The following three mode parameters can be modified in `config_path` or added directly on the CLI
 
 [Profile Mode Parameters]
 
 - `--model_name`: Positional parameter, used to identify the model name
 - `--model_size`: Positional parameter, used to identify the model size
 - `--pretrain_script_path`: Specifies the `script to be optimized`.
-- `--version`: Specifies the MindSpeed LLM framework version to use. Options include `1.2`, `1.1`, `1.0`, `1.0.0`, and `2.0.0`, corresponding to `1.0.RC3`, `1.0.RC2`, `1.0.RC1`, `1.0.0`, and `2.0.0` respectively (optional, default value: 1.1).
+- `--version`: Specifies the MindSpeed LLM framework version to use. Options include 1.2, 1.1, 1.0, 1.0.0, 2.0.0, and 2.3.0, corresponding to 1.0.RC3, 1.0.RC2, 1.0.RC1, 1.0.0, 2.0.0, and 2.3.0 respectively (optional, default value: 1.1).
 - `--max_npu`: Specifies the maximum number of NPUs (optional, default value: 8).
 
 After execution, Tinker will generate a measurement data folder named like `profiled_data_xxx` under `./profiled_data`, containing several `.csv` files and execution logs.
@@ -70,7 +70,7 @@ After execution, Tinker will generate a measurement data folder named like `prof
 
 - `--profiled_data_path`: Specifies the path where the performance data is located. You can also pass only the folder name, and Tinker will look for that folder under the `./profiled_data` path (this parameter is not required in One-Click Run mode).
 - `--global_batch_size` `--num_nodes` `--num_npus_per_node`: Specifies the data batch size, number of nodes, and number of compute devices per node, respectively.
-- `--memory_limit`: Specifies the memory limit (in MB, operator memory usage only; for 64GB memory, 57000 is recommended, and 60000 can be set for performance ceiling testing; for 32GB memory, 25000 is recommended, and 27000 can be set for performance ceiling testing).
+- `--memory_limit`: Specifies the memory limit (in MB, operator memory usage only; for 64GB memory, 57000 is recommended, and 60000 can be set for performance ceiling testing. For 32GB memory, 25000 is recommended, and 27000 can be set for performance ceiling testing).
 - `--cpus`: Specifies the number of processes used for multi-process accelerated computation (optional, default value: 5).
 - `--output_dir`: Specifies the output result path (optional, default: `./results`).
 
@@ -143,7 +143,7 @@ After the run is complete, Tinker will generate a folder in the results director
 
 1. Notes on the dependency of Tinker on the training script during performance measurement
 
-    When measuring data, Tinker processes, stores, and partially runs the specified training script. Ensure that `TOKENIZER_PATH` and `DATA_PATH` are correctly filled in (refer to the MindSpeed LLM [README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/en) for guidance). When processing the script, Tinker removes torchrun logic, parallel strategy, and CLI parameters related to pretrained weight access, then stores other model and training-related parameters in `GPT_ARGS`. The specific parameters removed include:
+    When measuring data, Tinker processes, stores, and partially runs the specified training script. Ensure that `TOKENIZER_PATH` and `DATA_PATH` are correctly filled in (refer to the MindSpeed LLM [README](https://atomgit.com/Ascend/MindSpeed-LLM/blob/master/docs/en/introduction.md) for guidance). When processing the script, Tinker removes `torchrun` logic, parallel strategy, and CLI parameters related to pretrained weight access, then stores other model and training-related parameters in `GPT_ARGS`. The specific parameters removed include:
 
    ```bash
    --tensor-model-parallel-size
