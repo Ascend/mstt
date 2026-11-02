@@ -2,7 +2,8 @@
 
 <br>
 
-Thank you for considering contributing to this project! We welcome any form of contribution, including bug fixes, feature enhancements, documentation improvements, and even simple usage feedback.  
+Thank you for considering contributing to this project! We welcome any form of contribution, including bug fixes, feature enhancements, documentation improvements, and even simple usage feedback.
+
 Whether you are an experienced developer or a first-time open source contributor, your contribution is highly valued.
 
 You can support this project in the following ways:
@@ -16,7 +17,7 @@ You can support this project in the following ways:
 ## 1. Contribution Workflow
 
 1. **Repository Forking**: Fork the source code repository to your private repository, then clone it to your local development environment.
-2. **Branch Creation**: Create a feature branch based on the latest main branch. The branch name should be concise and reflect the change (e.g., `fix_xxx_bug`, `feature_xxx`).
+2. **Branch Creation**: Create a feature branch based on the latest main branch. The branch name should be concise and reflect the change (for example, `fix_xxx_bug`, `feature_xxx`).
 3. **Code Development**: Develop on the feature branch. Follow the [Code Guidelines](#2-code-guidelines) and keep commits clear and atomic.
 4. **Local Testing**: Perform thorough functional tests on the code. Supplement unit tests as needed based on the developed module, ensuring all tests pass.
 5. **Documentation Update**: Supplement or update documentation related to your changes, following the [Documentation Guidelines](#3-documentation-guidelines).
@@ -37,7 +38,7 @@ You can support this project in the following ways:
 ### 2.2 C++ Code Guidelines
 
 - **Style Consistency**: Follow the existing coding style of the project and maintain consistency with surrounding code.
-- **Naming Conventions**: Class and struct names in PascalCase (e.g., `DataManager`), function names in camelCase (e.g., `parseData`).
+- **Naming Conventions**: Class and struct names in PascalCase (for example, `DataManager`), function names in camelCase (for example, `parseData`).
 - **Comment Requirements**: Complex logic and public interfaces must have comments explaining functionality, parameters, and return values.
 - **Exception Handling**: Handle exceptions properly. Do not suppress exceptions without handling or logging. Use RAII for resource acquisition to ensure exception safety.
 
@@ -51,7 +52,7 @@ You can support this project in the following ways:
 ## 4. Pull Request Guidelines
 
 - **Moderate Size**: Keep individual PRs concise to help reviewers understand and provide feedback quickly.
-- **Single Responsibility**: One PR should solve one problem or implement one feature, facilitating backtracking and merge.
+- **Single Responsibility**: One PR should solve one issue or implement one feature, facilitating backtracking and merge.
 - **Timely Response**: Respond to review comments and update the code promptly to avoid blocking the merge process.
 
 <br>
@@ -71,7 +72,7 @@ Before committing a PR, ensure that:
 
 ### 5.2 Creating a PR
 
-When creating a PR on [GitCode](https://gitcode.com/), complete the following:
+When creating a PR on [AtomGit](https://atomgit.com/), complete the following:
 
 1. **Title**: Briefly summarize the theme or functionality of this change.
 2. **Description**: Explain what was changed, the reason for the change, and self-testing details (including environment and results) to help reviewers understand.

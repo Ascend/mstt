@@ -1,6 +1,6 @@
 # mstx_torch_plugin
 
-The [collect and parse `msprof_tx` data](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/developer_notes/ascend_pytorch_profiler_user_guide.md#profile-and-parse-mstx-data) feature in Ascend PyTorch Profiler already includes instrumentation for communication operators. To help you obtain duration data for more key stages without modifying your service code, `mstx_torch_plugin` adds instrumentation for the following four key-stage functions in Ascend PyTorch Profiler: `dataloader`, `forward`, `step`, and `save_checkpoint`.
+The [collect and parse `msprof_tx` data](https://atomgit.com/Ascend/pytorch/blob/master/docs/en/developer_notes/ascend_pytorch_profiler_user_guide.md#profile-and-parse-mstx-data) feature in Ascend PyTorch Profiler already includes instrumentation for communication operators. To help you obtain duration data for more key stages without modifying your service code, `mstx_torch_plugin` adds instrumentation for the following four key-stage functions in Ascend PyTorch Profiler: `dataloader`, `forward`, `step`, and `save_checkpoint`.
 
 ## Constraints
 
