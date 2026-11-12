@@ -47,7 +47,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 - 分析迁移后的执行逻辑与迁移前需保持一致。
 - 若原始代码中调用了第三方库，迁移过程可能会存在适配问题。在迁移原始代码前，用户需要根据已调用的第三方库，自行安装昇腾已适配的第三方库版本，已适配的第三方库信息和使用指南请参考《[TorchNPU配套软件库](https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.1.0/zh/supported_suites_and_third_party_libraries/supported_suites_and_third_party_libraries.md)》。
 - APEX中使用的FusedAdam优化器不支持使用自动迁移和PyTorch GPU2Ascend工具进行迁移，若原始代码中包含该优化器，用户需自行修改。
-- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboexs_diou()、bboexs_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[TorchNPU自定义API](https://gitcode.com/Ascend/op-plugin/blob/master/docs/zh/custom_APIs/overview.md)》中“Python接口 > torch_npu.contrib”节点进行分析和替换。
+- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboxes_diou()、bboxes_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[TorchNPU自定义API](https://gitcode.com/Ascend/op-plugin/blob/master/docs/zh/custom_APIs/overview.md)》中“Python接口 > torch_npu.contrib”节点进行分析和替换。
 - 若用户训练脚本中包含昇腾NPU平台不支持的**amp_C**模块，需要用户手动删除import amp_C相关代码内容后，再进行训练。
 - 由于转换后的脚本与原始脚本平台不一致，迁移后的脚本在调试运行过程中可能会由于算子差异等原因而抛出异常，导致进程终止，该类异常需要用户根据异常信息进一步调试解决。
 
@@ -121,7 +121,7 @@ pip3 install jedi           # 必选，用于跨文件解析
     python main.py -a resnet50 --gpu 1 --epochs 1 --dummy  # --gpu 1表示使用卡1，--epochs 1是指迭代次数为1
     ```
 
-4. 完成脚本迁移，进入脚本迁移结果的输出路径查看结果件。
+4. 完成脚本迁移，进入脚本迁移结果的输出路径查看结果文件。
 
     > [!NOTE]
     >
@@ -422,7 +422,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     </tbody>
     </table>
 
-- 分析模式为“third_party“时，分析结果如下所示：
+- 分析模式为“third_party”时，分析结果如下所示：
 
     ```tex
     ├── xxxx_analysis     // 分析结果输出目录
@@ -652,7 +652,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
 
     > [!NOTE]
     >
-    > GPU平台调用**torch.cuda.get_device_capability**接口时，会返回数据类型为Tuple[int, int]的GPU算力值。而NPU平台的**torch.npu.get_device_capability**接口没有相应概念，会返回“None”。若遇报错，需要用户将“None”值手动修改为Tuple[int, int]类型的固定值。
+    > GPU平台调用**torch.cuda.get_device_capability**接口时，会返回数据类型为Tuple[int, int]的GPU算力值。而NPU平台的**torch_npu.npu.get_device_capability**接口没有相应概念，会返回“None”。若遇报错，需要用户将“None”值手动修改为Tuple[int, int]类型的固定值。
 
 - **torch.cuda.get_device_properties**接口迁移后在昇腾NPU平台上运行时，返回值不包含minor和major属性，建议用户注释掉调用minor和major属性的代码。
 
@@ -889,4 +889,4 @@ for images, labels in train_loader:
 |运行报错：Could not run ‘aten::empty_with_format’ with arguments from the ‘CPUTensorId’ backend. ‘aten::empty_with_format’ is only available for these backend "CUDA、NPU".|需要将Tensor放到NPU上，类似input = input.npu()。|
 |运行报错：options.device().type() == DeviceType::NPU INTERNAL ASSERT FAILED xxx:|需要将Tensor放到NPU上，类似input = input.npu()。|
 |运行报错：Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False.|此错误一般是torch.load()接口导致的，需要加关键字参数map_location，如map_location='npu'或map_location='cpu'。|
-|运行报错：RuntimeError: Incoming model is an instance of torch.nn.parallel.DistributedDataParallel. Parallel wrappers should only be applied to the model(s) AFTER.|此错误是由于torch.nn.parallel.DistributedDataParallel接口在apex.amp.initial接口之前调用导致的，需要手动将torch.nn.parallel.DistributedDataParallel接口的调用移到apex.amp.initial接口调用之后即可。|
+|运行报错：RuntimeError: Incoming model is an instance of torch.nn.parallel.DistributedDataParallel. Parallel wrappers should only be applied to the model(s) AFTER.|此错误是由于torch.nn.parallel.DistributedDataParallel接口在apex.amp.initialize接口之前调用导致的，需要手动将torch.nn.parallel.DistributedDataParallel接口的调用移到apex.amp.initial接口调用之后即可。|

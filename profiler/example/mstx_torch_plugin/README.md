@@ -28,7 +28,7 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
 
       {name}为whl包名称。
 
-      若回显呈现与对应版本whl包一致的**校验码**，则表示下载了正确的性能工具whl安装包。示例如下：
+      若打印与对应版本whl包一致的**校验码**，则表示下载了正确的性能工具whl安装包。示例如下：
 
       ```bash
       sha256sum mstx_torch_plugin-1.0-py3-none-any.whl
