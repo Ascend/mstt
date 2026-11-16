@@ -45,9 +45,9 @@ After the migration function is executed, if you need to run the migrated traini
 - The analysis and migration tool currently supports the analysis and migration of training scripts for PyTorch versions 2.1.0, 2.6.0, 2.7.1, 2.8.0, 2.9.0, and 2.10.0.
 - The original script must be able to run successfully in a GPU environment based on Python 3.7 or later.
 - The execution logic after analysis and migration must remain consistent with that before migration.
-- If the original code calls third-party libraries, adaptation issues may arise during the migration process. Before migrating the original code, users need to install the Ascend-adapted versions of the third-party libraries based on the libraries already called. For information on adapted third-party libraries and usage guides, please refer to the [TorchNPU Supporting Software Libraries](https://atomgit.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.1.0/en/supported_suites_and_third_party_libraries/supported_suites_and_third_party_libraries.md).
+- If the original code calls third-party libraries, adaptation issues may arise during the migration process. Before migrating the original code, users need to install the Ascend-adapted versions of the third-party libraries based on the libraries already called. For information on adapted third-party libraries and usage guides, please refer to the [TorchNPU Supporting Software Libraries](https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.1.0/en/supported_suites_and_third_party_libraries/supported_suites_and_third_party_libraries.md).
 - The FusedAdam optimizer used in APEX does not support migration using the automatic migration and PyTorch GPU2Ascend tools. If the original code contains this optimizer, users need to modify it themselves.
-- The current analysis tool does not support affinity API analysis for native functions such as `self.dropout()`, `nn.functional.softmax()`, `torch.add`, `bboexs_diou()`, `bboexs_giou()`, `LabelSmoothingCrossEntropy()`, or `ColorJitter`. If the original training script involves any of the above native functions, refer to the "Python APIs > torch_npu.contrib" section in the [TorchNPU Custom API](https://atomgit.com/Ascend/op-plugin/blob/master/docs/en/custom_APIs/overview.md) for analysis and replacement.
+- The current analysis tool does not support affinity API analysis for native functions such as `self.dropout()`, `nn.functional.softmax()`, `torch.add`, `bboexs_diou()`, `bboexs_giou()`, `LabelSmoothingCrossEntropy()`, or `ColorJitter`. If the original training script involves any of the above native functions, refer to the "Python APIs > torch_npu.contrib" section in the [TorchNPU Custom API](https://gitcode.com/Ascend/op-plugin/blob/master/docs/en/custom_APIs/overview.md) for analysis and replacement.
 - If the user's training script contains the `amp_C` module, which is unsupported on the Ascend NPU platform, the user must manually delete the code related to `import amp_C` before proceeding with training.
 - Since the converted script runs on a different platform than the original script, the migrated script may throw exceptions during debugging and execution due to reasons such as operator differences, causing the process to terminate. Such exceptions require further debugging and resolution by the user based on the error information.
 
@@ -67,8 +67,8 @@ This sample uses the ResNet-50 model with the ImageNet dataset.
 
 ### Environment Setup
 
-- Prepare a training server based on the Atlas training series and install the corresponding driver and firmware. For driver and firmware installation, refer to the [CANN Software Installation Guide](https://www.hiascend.com/document/detail/en/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netconda), specifically its "[Installing NPU Driver Firmware](https://www.hiascend.com/document/detail/en/canncommercial/900/softwareinst/instg/instg_0005.html?OS=openEuler&InstallType=netconda)" section.
-- Install the development suite package Ascend-cann-toolkit and the ops operator package. For details, refer to the [CANN Software Installation Guide](https://www.hiascend.com/document/detail/en/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum), specifically its "[Installing CANN](https://www.hiascend.com/document/detail/en/canncommercial/900/softwareinst/instg/instg_0089.html?OS=openEuler&InstallType=netyum)" section.
+- Prepare a training server based on the Atlas training series and install the corresponding driver and firmware. For driver and firmware installation, refer to the [CANN Software Installation Guide](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/latest/softwareinst/instg/instg_0000.html), specifically its "[Installing NPU Driver Firmware](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/latest/softwareinst/instg/instg_0005.html)" section.
+- Install the development suite package Ascend-cann-toolkit and the ops operator package. For details, refer to the [CANN Software Installation Guide](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/latest/softwareinst/instg/instg_0000.html), specifically its "[Installing CANN](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/latest/softwareinst/instg/instg_0089.html)" section.
 - Install the PyTorch framework and the TorchNPU plugin. For details, refer to [TorchNPU Software Installation](https://www.hiascend.com/document/detail/en/Pytorch/latest/installguide/swinstall/docs/en/installation_guide/installation_description.md).
 - Download the [main.py](https://gitee.com/ascend/mstt/blob/master/sample/transfer_to_npu/main.py) file and place the obtained ResNet50 model in a user-defined path (such as `/home/user`).
 
@@ -238,8 +238,8 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
     |--|--|
     |unsupported_api.csv|A list of APIs not supported by the current framework. You can seek help from the Ascend open-source community. For details, see [Figure 1 Example of an unsupported API list](#example-of-an-unsupported-api-list).|
     |cuda_op_list.csv|CUDA API information contained in the current training script.|
-    |unknown_api.csv|A list of APIs with uncertain support status. For specific PyTorch API information, see [Table 4 PyTorch API interface information](#pytorch-api-interface-information). If training fails, you can seek help from the [Ascend open-source community](https://atomgit.com/Ascend/pytorch).|
-    |api_precision_advice.csv|Expert advice for precision tuning in the current training script. In addition, you can use the [msProbe](https://atomgit.com/Ascend/msprobe) tool for tuning.|
+    |unknown_api.csv|A list of APIs with uncertain support status. For specific PyTorch API information, see [Table 4 PyTorch API interface information](#pytorch-api-interface-information). If training fails, you can seek help from the [Ascend open-source community](https://gitcode.com/Ascend/pytorch).|
+    |api_precision_advice.csv|Expert advice for precision tuning in the current training script. In addition, you can use the [msProbe](https://gitcode.com/Ascend/msprobe) tool for tuning.|
     |api_performance_advice.csv|Expert advice and guidance for performance tuning in the current training script. In addition, you can use the [Ascend PyTorch Profiler](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/latest/devaids/Profiling/atlasprofiling_16_0033.html) tool for tuning. The analysis results are based on the API interface information of the native PyTorch framework. For details, see [Table 4 PyTorch API interface information](#pytorch-api-interface-information).|
 
     **Figure 1** Example of an unsupported API list![unsupported api](./docs/en/figures/unsupported_api.png)<a id="example-of-an-unsupported-api-list"></a>
@@ -438,11 +438,11 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
     |File Name|Description|
     |--|--|
-    |framework_unsupported_op.csv|List of APIs unsupported by the framework. View the third-party library APIs in the third-party library source code that are not supported by the current framework. For APIs not supported by the current framework, you can seek help from the [Ascend Open Source Community](https://atomgit.com/Ascend/pytorch). For details, see [Figure 2 Example of an unsupported API list](#unsupported-api-list-example2).|
+    |framework_unsupported_op.csv|List of APIs unsupported by the framework. View the third-party library APIs in the third-party library source code that are not supported by the current framework. For APIs not supported by the current framework, you can seek help from the [Ascend Open Source Community](https://gitcode.com/Ascend/pytorch). For details, see [Figure 2 Example of an unsupported API list](#unsupported-api-list-example2).|
     |cuda_op.csv|CUDA API information contained in the current third-party library source code.|
     |full_unsupported_results.csv|Full list of unsupported APIs. A list of third-party library APIs that are unsupported due to the lack of support for CUDA and the PyTorch framework. You can use the `-api` option to specify this file when performing analysis on other training scripts that call the analyzed third-party library source code, helping you quickly obtain analysis results.|
     |migration_needed_op.csv|List of APIs to be migrated. The APIs in the list support migration using the migration tool.|
-    |unknown_op.csv|List of APIs with uncertain support status. If training fails, you can seek help from the [Ascend Open Source Community](https://atomgit.com/Ascend/pytorch).|
+    |unknown_op.csv|List of APIs with uncertain support status. If training fails, you can seek help from the [Ascend Open Source Community](https://gitcode.com/Ascend/pytorch).|
 
     **Figure 2** Example of an unsupported API list <a id="unsupported-api-list-example2"></a>
     ![framework unsupported api](./docs/en/figures/framework_unsupported_api.png)
@@ -535,8 +535,8 @@ This chapter guides users on migrating PyTorch training scripts from a GPU platf
 
 - If the model includes evaluation or online inference functionality, you can also import the automatic migration library code in the corresponding scripts and determine whether the migration is successful by comparing the evaluation/inference results and log outputs with those on GPU or CPU.
 - If some CUDA API errors are reported during training, it may be caused by unsupported APIs (operator APIs or framework APIs). You can refer to the following solutions to resolve the issue.
-  - Use the analysis and migration tool to analyze the model script, obtain the list of APIs with uncertain support status, and submit an ISSUE for assistance in the [Ascend Open Source Community](https://atomgit.com/Ascend/pytorch).
-  - For Ascend C operators, refer to the "PyTorch Framework Feature Guide > Custom Operator Adaptation Development > [OpPlugin-based Operator Adaptation Development](https://atomgit.com/Ascend/pytorch/blob/master/docs/en/developer_notes/framework_feature_guide_pytorch/adaptation_overview_opplugin.md)" section to adapt operators.
+  - Use the analysis and migration tool to analyze the model script, obtain the list of APIs with uncertain support status, and submit an ISSUE for assistance in the [Ascend Open Source Community](https://gitcode.com/Ascend/pytorch).
+  - For Ascend C operators, refer to the "PyTorch Framework Feature Guide > Custom Operator Adaptation Development > [OpPlugin-based Operator Adaptation Development](https://www.hiascend.com/en-sg/document/detail/en/Pytorch/latest/devguide/fwfeatures/docs/en/framework_feature_guide_pytorch/adaptation_overview_opplugin.md)" section to adapt operators.
 
 ### Migration with PyTorch GPU2Ascend
 
@@ -623,7 +623,7 @@ None.
 
 #### Usage Example
 
-- To improve model running speed, you are advised to enable binary operators. Refer to the [CANN Software Installation Guide](https://www.hiascend.com/document/detail/en/canncommercial/900/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=local), specifically its "[Installing CANN](https://www.hiascend.com/document/detail/en/canncommercial/900/softwareinst/instg/instg_0008.html?OS=openEuler&InstallType=local)" section, to install the Toolkit development suite package and the ops operator package, and then enable it as follows:
+- To improve model running speed, you are advised to enable binary operators. Refer to the [CANN Software Installation Guide](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/latest/softwareinst/instg/instg_0000.html), specifically its "[Installing CANN](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/latest/softwareinst/instg/instg_0089.html)" section, to install the Toolkit development suite package and the ops operator package, and then enable it as follows:
   - In a single-device scenario, modify the training entry file, such as `main.py`, and add the following code below `import torch_npu`.
 
     ```python

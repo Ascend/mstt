@@ -22,7 +22,7 @@ The large model parallel strategy automatic optimization system, Tinker, perform
    | MindSpeed-LLM 2.0.0      | git checkout 2.0.0_core_r0.8.0    |
    | MindSpeed-LLM 2.3.0      | git checkout 2.3.0                |
 
-    For installation steps of Python, driver, firmware, CANN, Torch, TorchNPU, and other dependencies, please refer to the [README](https://atomgit.com/Ascend/MindSpeed-LLM/blob/master/docs/en/introduction.md) of the training framework (MindSpeed LLM).
+    For installation steps of Python, driver, firmware, CANN, Torch, TorchNPU, and other dependencies, please refer to the [README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/en/introduction.md) of the training framework (MindSpeed LLM).
 
     Note: ModelLink was officially renamed to MindSpeed LLM starting from version 1.0.0. Tinker supports the above versions of ModelLink/MindSpeed LLM. You are advised to use the latest version for better performance and feature support.
 
@@ -30,7 +30,7 @@ The large model parallel strategy automatic optimization system, Tinker, perform
 
 3. Import the MindSpeed LLM framework path `export ML_PATH=/XX/XX/XX/MindSpeed-LLM`
 
-4. Clone the mstt repository `git clone https://atomgit.com/Ascend/mstt.git`
+4. Clone the mstt repository `git clone https://gitcode.com/Ascend/mstt.git`
 
 ## Specific Usage
 
@@ -143,7 +143,7 @@ After the run is complete, Tinker will generate a folder in the results director
 
 1. Notes on the dependency of Tinker on the training script during performance measurement
 
-    When measuring data, Tinker processes, stores, and partially runs the specified training script. Ensure that `TOKENIZER_PATH` and `DATA_PATH` are correctly filled in (refer to the MindSpeed LLM [README](https://atomgit.com/Ascend/MindSpeed-LLM/blob/master/docs/en/introduction.md) for guidance). When processing the script, Tinker removes `torchrun` logic, parallel strategy, and CLI parameters related to pretrained weight access, then stores other model and training-related parameters in `GPT_ARGS`. The specific parameters removed include:
+    When measuring data, Tinker processes, stores, and partially runs the specified training script. Ensure that `TOKENIZER_PATH` and `DATA_PATH` are correctly filled in (refer to the MindSpeed LLM [README](https://gitcode.com/Ascend/MindSpeed-LLM/blob/master/docs/en/introduction.md) for guidance). When processing the script, Tinker removes `torchrun` logic, parallel strategy, and CLI parameters related to pretrained weight access, then stores other model and training-related parameters in `GPT_ARGS`. The specific parameters removed include:
 
    ```bash
    --tensor-model-parallel-size
