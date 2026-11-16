@@ -2,7 +2,7 @@
 
 ## Approach for Analyzing Cluster Performance Degradation
 
-For the overall approach to analyzing cluster performance issues, see [Troubleshooting Approach](./positioning_process_for_performance_issues.md#troubleshooting-principles).
+For the overall approach to analyzing cluster performance issues, see [Troubleshooting Approach](./positioning_process_for_performance_issues.md#troubleshooting-approach).
 
 For a general long-term stability performance issue, that is, a performance fluctuation that occurs during normal training, you first need to consider recent changes and perform a preliminary check for hardware issues, and then use Profiling to find the specific issue point and locate it in detail.
 

@@ -310,7 +310,7 @@ The Timeline lays out the details of host and device execution during training o
 | 6 | Overlap Analysis | It vertically projects the computation and communication tasks of Ascend Hardware (NPU layer) here to break down computation, communication, and idle time. It is often used to quickly compare the sources of differences in computation, communication, and idle time among devices. |
 | 7 | Stats System View | It provides statistical summary information at the single-device dimension. You can switch between devices using the "Device ID" drop-down list on the left.|
 
-This section lists the Timeline lanes and pages most commonly used during issue locating. Each lane can be expanded to view specific details, as shown in [Figure 2](#ZH-CN_TOPIC_0000002535807019__fig7728122216162). For a complete description of the page, see [Timeline](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md#timeline) in [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md).
+This section lists the Timeline lanes and pages most commonly used during issue locating. Each lane can be expanded to view specific details, as shown in [Figure 2](#ZH-CN_TOPIC_0000002535807019__fig7728122216162). For a complete description of the page, see [Timeline](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning/timeline.md) in [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md).
 
 **Figure 2** Expanding a lane to view specific details<a name="ZH-CN_TOPIC_0000002535807019__fig7728122216162"></a>
 
@@ -320,7 +320,7 @@ This section lists the Timeline lanes and pages most commonly used during issue 
 
 To quickly view or learn about all current shortcut key operations, click the question mark button in the upper right corner of the page and choose "Keyboard Shortcuts" from the drop-down menu to open the shortcut key description dialog box.
 
-Common Timeline operations include **jumping between Communication and Timeline, pin-to-top comparison, overlap analysis, flagging key regions, box selection statistics, and viewing dispatch connection relationships**. For details, see [Timeline](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md#timeline) in [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md).
+Common Timeline operations include **jumping between Communication and Timeline, pin-to-top comparison, overlap analysis, flagging key regions, box selection statistics, and viewing dispatch connection relationships**. For details, see [Timeline](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning/timeline.md) in [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md).
 
 **Locating the Specific Source of Fast/Slow Device Differences**
 
@@ -398,7 +398,7 @@ Based on the time point of a memory spike, box-select the operators in the spike
 
 ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/zh-cn_image_0000002503927340.png)
 
-The Memory page also supports comparison between two devices. For details, see the "Memory > [Usage Instructions](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md#usage-description-1)" chapter of [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md).
+The Memory page also supports comparison between two devices. For details, see the "Memory > [Usage Instructions](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning/memory.md#usage-description)" chapter of [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md).
 
 ##### Operator<a name="performance_tool_usage11"></a>
 
@@ -415,7 +415,7 @@ For specific locating and optimization methods, see [Operator Performance Issue 
 
 ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/operator-page.png "operator-page")
 
-The Operator page also supports comparison between two devices. For details, see the "Operator > [Usage Instructions](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md#usage-description-2)" chapter of [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md).
+The Operator page also supports comparison between two devices. For details, see the "Operator > [Usage Instructions](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning/operator.md#usage-description)" chapter of [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md).
 
 **Typical Case: Using the Operator Comparison Function to Quickly Locate the Cause of Compute Performance Degradation**
 
@@ -423,7 +423,7 @@ Background: The same model is deployed on different machines and compute perform
 
 1. Move the performance data of the two devices to the same parent directory and open that parent directory with MindStudio Insight.
 
-2. Set up data comparison between the two devices as described in the "Operator > [Usage Instructions](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md#usage-description-3)" chapter of [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md).
+2. Set up data comparison between the two devices as described in the "Operator > [Usage Instructions](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning/operator.md#usage-description)" chapter of [MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md).
 
 3. The slow device is known to take about 80ms more computation time per step than the fast device. After you enable comparison mode, sort by "Total Duration" in "Operator Details", as shown in [Figure 2](#ZH-CN_TOPIC_0000002535807065__fig459772715412). You can observe that the main source of the computation time difference is the Matmul operator. Given the same quantity (a quantity difference of 0), the total duration differs by about 74ms, which is the main source of the duration difference.
 

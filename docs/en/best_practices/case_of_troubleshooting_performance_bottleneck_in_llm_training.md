@@ -109,7 +109,7 @@ Follow the [MindStudio Insight Tool User Guide](https://gitcode.com/Ascend/msins
 
 #### Viewing Overall Data on the Summary Page
 
-You can view the details of each module on the Summary page. For details, see the [MindStudio Insight Tool User Guide](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md), "System Tuning > [Summary](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md#summary)".
+You can view the details of each module on the Summary page. For details, see the [MindStudio Insight Tool User Guide](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md), "System Tuning > [Summary](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning/summary.md)".
 
 1. The "Parallel Strategy Analysis" module provides analysis perspectives for different parallel strategies, such as PP, TP, CP, DP, and EP.
 
@@ -160,7 +160,7 @@ Experience shows that MatMul operators are likely to degrade under specific shap
 
 #### Scheduling Issues
 
-When the data metrics indicate scheduling issues, compare the abnormal devices with normal devices on the Timeline page to further locate the operators that cause the issue. For details about the page, see the [MindStudio Insight Tool User Guide](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md), "System Tuning > [Timeline](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning.md#timeline)". On the Timeline page, select the host-to-device link type. Host-to-device shows the delivery and execution relationship between CANN layer operators and Ascend Hardware operators, and between CANN layer operators and HCCL communication operators. You can use it to locate scheduling issues.
+When the data metrics indicate scheduling issues, compare the abnormal devices with normal devices on the Timeline page to further locate the operators that cause the issue. For details about the page, see the [MindStudio Insight Tool User Guide](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/overview.md), "System Tuning > [Timeline](https://gitcode.com/Ascend/msinsight/blob/master/docs/en/user_guide/system_tuning/timeline.md)". On the Timeline page, select the host-to-device link type. Host-to-device shows the delivery and execution relationship between CANN layer operators and Ascend Hardware operators, and between CANN layer operators and HCCL communication operators. You can use it to locate scheduling issues.
 
 Host-to-device links usually have two shapes: slanted and vertical. The following figure shows a case with scheduling issues. If the host-to-device links are slanted, as shown on the left, scheduling tasks are arranged properly in this period, and the Ascend devices run compute and communication tasks at full load. If the host-to-device links are vertical, as shown on the right, the Ascend devices quickly finish the tasks delivered by the CPU and do not run compute and communication tasks at full load, which generally indicates scheduling issues. In this case, you can tune performance by increasing the batch size, binding CPU cores, or replacing operators with fused ones.
 
