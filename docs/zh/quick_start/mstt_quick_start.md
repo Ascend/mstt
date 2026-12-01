@@ -6,7 +6,7 @@
 
 ### 1.1 功能简介
 
-MindStudio Training Tools（msTT）是面向昇腾 AI 训练开发场景的开源全流程工具链，为开发者提供从精度调试到在线运维的全周期工具支持。工具链涵盖精度、性能、监控、迁移四大环节，帮助开发者在昇腾硬件上高效应对 Loss 异常、性能不达标等训练开发中的典型挑战，实现精度与性能双优。
+MindStudio Training Tools（msTT）是面向昇腾 AI 训练开发场景的开源全流程工具链，为开发者提供从精度调试到在线运维的全周期工具支持。工具链涵盖精度、性能、监控、迁移四大环节，并提供调试调优智能体能力，帮助开发者在昇腾硬件上高效应对 Loss 异常、性能不达标等训练开发中的典型挑战，实现精度与性能双优。
 
 ### 1.2 核心能力
 
@@ -34,4 +34,4 @@ msTT 围绕训练开发的关键阶段，提供以下核心能力：
 |  性能  | **msPTI**          | **【性能剖析】** 面向昇腾的 Profiling API，可据此开发 NPU 应用性能分析工具。 | [点击查看](https://gitcode.com/Ascend/mspti/blob/master/docs/zh/quick_start/mspti_quick_start.md) |
 |  监控  | **msMonitor**      | **【在线监控】** 一站式监控，支持落盘与在线采集，面向集群的监测与问题定位。 | [点击查看](https://gitcode.com/Ascend/msmonitor/blob/master/docs/zh/quick_start/msmonitor_quick_start.md) |
 |  迁移  | **msTransplant**   | **【分析迁移】** PyTorch 训练脚本一键迁移至昇腾 NPU，支持少量改码或零改码完成迁移。 |    [点击查看](../../../msfmktransplt/README.md#快速入门)     |
-| 智能体 | **msAgent**        | **【调试调优】** 在性能调优、精度分析、模型量化、算子优化、文档体验与代码审查等任务中更快定位问题并形成可执行建议 | [点击查看](https://gitcode.com/Ascend/msagent/blob/master/docs/zh/quick_start/msagent_quick_start.md) |
+| 智能体 | **msAgent**        | **【调试调优】** 在性能调优、精度分析、模型量化、算子优化、文档体验与代码审查等任务中更快定位问题并形成可执行建议。 | [点击查看](https://gitcode.com/Ascend/msagent/blob/master/docs/zh/quick_start/msagent_quick_start.md) |
