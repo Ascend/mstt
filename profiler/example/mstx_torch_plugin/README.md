@@ -1,6 +1,6 @@
 # mstx_torch_plugin
 
-Ascend PyTorch Profiler中的[采集并解析mstx数据](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md#%E9%87%87%E9%9B%86%E5%B9%B6%E8%A7%A3%E6%9E%90mstx%E6%95%B0%E6%8D%AE)功能已经内置了通信算子的打点。为了方便用户在不修改业务代码的基础上获取更多关键阶段的耗时数据，mstx_torch_plugin在Ascend PyTorch Profiler内置了**dataloader**、**forward**、**step**、**save_checkpoint**这四个关键阶段函数的打点。
+Ascend PyTorch Profiler中的[采集并解析mstx数据](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md#%E9%87%87%E9%9B%86%E5%B9%B6%E8%A7%A3%E6%9E%90mstx%E6%95%B0%E6%8D%AE)功能已经内置了通信算子的打点。为了方便用户在不修改业务代码的基础上获取更多关键阶段的耗时数据，mstx_torch_plugin在Ascend PyTorch Profiler内置了**dataloader**、**forward**、**step**、**save_checkpoint**这四个关键阶段函数的打点。
 
 ## 约束
 
@@ -59,7 +59,7 @@ Ascend PyTorch Profiler中的[采集并解析mstx数据](https://gitcode.com/Asc
    ```python
    import torch
    import torch_npu
-   
+
    import mstx_torch_plugin
    ...
    experimental_config = torch_npu.profiler._ExperimentalConfig(
@@ -67,7 +67,7 @@ Ascend PyTorch Profiler中的[采集并解析mstx数据](https://gitcode.com/Asc
       profiler_level=torch_npu.profiler.ProfilerLevel.Level_none,
       mstx=True
    )
-   
+
    with torch_npu.profiler.profile(
       activities=[
          torch_npu.profiler.ProfilerActivity.CPU,
