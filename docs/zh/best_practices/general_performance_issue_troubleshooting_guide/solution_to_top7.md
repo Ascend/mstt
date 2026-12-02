@@ -21,7 +21,7 @@
 
 msprof-analyze compare工具提供了算子级性能比对，结果在performance_comparison_result_{timestamp}.xlsx中“OperatorCompare”和“OperatorCompareStatistic”的sheet页，呈现了全面的Shape信息、下发的kernel、device耗时，以及内存占用情况。
 
-1. 查看“OperatorCompareStatistic”页，给出了算子调用次数与Device上运行总耗时，按照"Diff Duration(ms)"或"Diff Ratio"字段逆向排序，找出耗时差距TOP的算子。
+1. 查看“OperatorCompareStatistic”页，给出了算子调用次数与Device上运行总耗时，按照“Diff Duration(ms)”或“Diff Ratio”字段逆向排序字段逆向排序，找出耗时差距TOP的算子。
 
 2. 在“OperatorCompare”页，搜索耗时差距TOP的算子，查看具体执行的kernel耗时，如[图1](#ZH-CN_TOPIC_0000002503927216__fig142391113203011)所示，寻找可优化点。
 
@@ -33,7 +33,7 @@ msprof-analyze compare工具提供了算子级性能比对，结果在performanc
 
 compare工具也支持module级比对，帮助快速识别劣化的模块和算子，并定位至代码块。
 
-1. 查看“ModuleCompareStatistic”页， 筛选“Operator Name”字段为[ TOTAL ]，将模块总体情况按照“Device Self Time(ms)”字段逆向排序，找出耗时差距TOP的模块。
+1. 查看“ModuleCompareStatistic”页，筛选“Operator Name”字段为“TOTAL”，将模块总体情况按照“Device Self Time(ms)”字段逆向排序，找出耗时差距TOP的模块。
 
 2. 查看“ModuleCompare”页，查找耗时差距TOP模块下的劣化算子。
 
@@ -59,13 +59,13 @@ compare工具也支持module级比对，帮助快速识别劣化的模块和算�
 
 2. 在“OverallMetrics”工作表中，按通信域维度进行深入对比分析。
 
-   需重点关注同一通信域下transit_time，wait time指标的差异分析，如[图2](#ZH-CN_TOPIC_0000002504087130__fig165861453143815)所示。
+   需重点关注同一通信域下Transmit、Wait指标的差异分析，如[图2](#ZH-CN_TOPIC_0000002504087130__fig165861453143815)所示。
 
    **图2** 关注重点指标差异<a name="ZH-CN_TOPIC_0000002504087130__fig165861453143815"></a>
 
    ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/zh-cn_image_0000002535887229.png)
 
-3. 如果通信性能分析没有劣化的通信算子，代表通信与计算的并行度较差，继续进行NPU的集群性能分析。
+3. 如果通信性能分析没有发现劣化的通信算子，代表通信与计算的并行度较差，继续进行NPU的集群性能分析。
 
 ## 内存劣化对比分析
 

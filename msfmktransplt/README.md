@@ -35,10 +35,10 @@ pip3 install jedi           # 必选，用于跨文件解析
 
     > [!NOTE]
     >
-    > 上述环境变量只在当前窗口生效，用户可以将上述命令写入~.bashrc文件，使其永久生效，操作如下：
+    > 上述环境变量只在当前窗口生效，用户可以将上述命令写入~/.bashrc文件，使其永久生效，操作如下：
     > 1. 以安装用户在任意目录下执行`vi ~/.bashrc`，打开.bashrc文件，并在该文件最后添加上述环境变量。
     > 2. 执行`:wq!`命令，保存文件并退出。
-    > 3. 执行`source ~.bashrc`命令，使环境变量生效。
+    > 3. 执行`source ~/.bashrc`命令，使环境变量生效。
 
 **约束**
 
@@ -47,7 +47,7 @@ pip3 install jedi           # 必选，用于跨文件解析
 - 分析迁移后的执行逻辑与迁移前需保持一致。
 - 若原始代码中调用了第三方库，迁移过程可能会存在适配问题。在迁移原始代码前，用户需要根据已调用的第三方库，自行安装昇腾已适配的第三方库版本，已适配的第三方库信息和使用指南请参考《[TorchNPU配套软件库](https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.1.0/zh/supported_suites_and_third_party_libraries/supported_suites_and_third_party_libraries.md)》。
 - APEX中使用的FusedAdam优化器不支持使用自动迁移和PyTorch GPU2Ascend工具进行迁移，若原始代码中包含该优化器，用户需自行修改。
-- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboxes_diou()、bboxes_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[TorchNPU自定义API](https://gitcode.com/Ascend/op-plugin/blob/master/docs/zh/custom_APIs/overview.md)》中“Python接口 > torch_npu.contrib”节点进行分析和替换。
+- 当前分析工具不支持对原生函数self.dropout()、nn.functional.softmax()、torch.add、bboxes_diou()、bboxes_giou()、LabelSmoothingCrossEntropy()或ColorJitter进行亲和API分析，若原训练脚本涉及以上原生函数，请参考《[TorchNPU自定义API](https://gitcode.com/Ascend/op-plugin/blob/master/docs/zh/custom_APIs/overview.md)》中“Python接口 > torch_npu.contrib”章节进行分析和替换。
 - 若用户训练脚本中包含昇腾NPU平台不支持的**amp_C**模块，需要用户手动删除import amp_C相关代码内容后，再进行训练。
 - 由于转换后的脚本与原始脚本平台不一致，迁移后的脚本在调试运行过程中可能会由于算子差异等原因而抛出异常，导致进程终止，该类异常需要用户根据异常信息进一步调试解决。
 
@@ -68,9 +68,9 @@ pip3 install jedi           # 必选，用于跨文件解析
 **环境准备**
 
 - 准备一台基于Atlas训练系列产品的训练服务器，并安装对应的驱动和固件。驱动和固件的安装请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/softwareinst/instg/instg_0000.html)》中的“[安装NPU驱动固件](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/softwareinst/instg/instg_0005.html)”章节。
-- 安装开发套件包Ascend-cann-toolkit及ops算子包，具体请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/softwareinst/instg/instg_0000.html)》的“[安装CANN](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/softwareinst/instg/instg_0089.html)”节点。
+- 安装开发套件包Ascend-cann-toolkit及ops算子包，具体请参考《[CANN 软件安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/softwareinst/instg/instg_0000.html)》的“[安装CANN](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/softwareinst/instg/instg_0089.html)”章节。
 - 安装PyTorch框架和TorchNPU插件，具体请参考《[TorchNPU软件安装](https://www.hiascend.com/zh/developer/software/ai-frameworks/pytorch/download)》。
-- 下载[main.py](https://gitee.com/ascend/mstt/blob/master/sample/transfer_to_npu/main.py)文件，将获得ResNet50模型放到用户自定义路径下（如/home/user）。
+- 下载[main.py](https://gitee.com/ascend/mstt/blob/master/sample/transfer_to_npu/main.py)文件，将获得的ResNet50模型放到用户自定义路径下（如/home/user）。
 
 **自动迁移（推荐）**
 
@@ -449,7 +449,7 @@ bash pytorch_analyse.sh -i <input> -o <output> -v <version> [-m <mode>] [-env <e
 
 - 分析模式为“affinity_apis”时，分析结果如下所示：
 
-    ```ColdFusion
+    ```text
     ├── xxxx_analysis // 分析结果输出目录
     │   ├──  affinity_api_call.csv      // 可替换为亲和API的原生API调用列表
     │   ├──  pytorch_analysis.txt       // 分析过程日志
@@ -642,7 +642,7 @@ bash pytorch_gpu2npu.sh -i <input> -o <output> -v <version>  [-s] distributed -m
             main_worker(args.gpu, ngpus_per_node, args)
         def main_worker(gpu, ngpus_per_node, args):
             # 加在进程拉起的主函数中
-           torch_npu.npu.set_compile_mode(jit_compile=False)
+            torch_npu.npu.set_compile_mode(jit_compile=False)
             ......
         ```
 
@@ -731,7 +731,7 @@ for images, labels in train_loader:
 
    脚本迁移完成后，进入结果输出路径查看结果文件。以GPU单卡脚本迁移为NPU多卡脚本为例，结果文件包含以下内容：
 
-    ```tex
+    ```text
     ├── xxx_msft/xxx_msft_multi         // 脚本迁移结果输出目录
     │   ├── 生成脚本文件                 // 与迁移前的脚本文件目录结构一致
     │   ├── msFmkTranspltlog.txt        // 脚本迁移过程日志文件,日志文件限制大小为1MB,若超过限制将分多个文件进行存储,最多不会超过10个
@@ -869,7 +869,7 @@ for images, labels in train_loader:
 报错“No supported Ops kernel and engine are found for [ReduceStdV2A], optype [ReduceStdV2A]”，算子ReduceStdV2A不支持。
 
 **解决方案**
-可以通过用std求标准差再平方得到var，均值单独调用mean接口求来规避问题，例如：
+可以通过用std求标准差再平方得到var，均值单独调用mean接口来求，以规避问题，例如：
 
 ![](./docs/zh/figures/脚本迁移FAQ1.png)
 
@@ -883,7 +883,7 @@ for images, labels in train_loader:
 
 |报错信息|解决措施|
 |--|--|
-|运行报错：RuntimeError: Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False. If you are running on a CPU-only machine, please use torch.load with map_location=torch.device(‘cpu’) to map your storages to the CPU.|一般在报错代码行加入参数map_location=torch.device(‘cpu’)即可规避此问题。|
+|运行报错：RuntimeError: Attempting to deserialize object on a CUDA device but torch.cuda.is_available() is False. If you are running on a CPU-only machine, please use torch.load with map_location=torch.device(‘cpu’) to map your storages to the CPU.|一般在报错代码行加入参数map_location=torch.device('cpu')即可规避此问题。|
 |运行报错：Unsupported data type: at::ScalarType::Double.|在报错代码行前添加数据类型转换语句即可规避此问题。如报错代码行为pos = label.data.eq(1).nonzero(as_tuple =False).squeeze().npu()不支持数据类型，在代码上一行加上label = label.cpu().float().npu()进行数据类型转换。|
 |运行报错：IndexError: invalid index of a 0-dim tensor. Use tensor.item() in Python or tensor.item() in C++ to convert a 0-dim tensor to a number.|遇到类似错误直接将代码中.data[0]改成.item()。例如将：`M = (d_loss_real + torch.abs(diff)).data[0]`改为：`M = (d_loss_real + torch.abs(diff)).item()`|
 |运行报错：Could not run ‘aten::empty_with_format’ with arguments from the ‘CPUTensorId’ backend. ‘aten::empty_with_format’ is only available for these backend "CUDA、NPU".|需要将Tensor放到NPU上，类似input = input.npu()。|

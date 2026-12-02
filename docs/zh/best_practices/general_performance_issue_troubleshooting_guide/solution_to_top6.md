@@ -46,9 +46,9 @@ MindIE推理性能可以从纯模型和服务化两个角度进行优化。
 
 4. 如需纯模型性能调优（并行策略，环境变量等），对不同的配置重复步骤1直到选取最优配置。
 
-5. 将纯模型的Decode Batchsize和Prefill Batchsize转化为服务化参数maxBatchsize和maxPrefillBatchSize。
+5. 将纯模型的Decode Batchsize和Prefill Batchsize转化为服务化参数maxBatchSize和maxPrefillBatchSize。
 
-6. 设置其他服务化和测试参数，根据实际测试结果调整最大并发Requestrate/maxBatchSize/maxPrefillBatchsize。
+6. 设置其他服务化和测试参数，根据实际测试结果调整最大并发RequestRate/maxBatchSize/maxPrefillBatchSize。
 
 ## 服务化性能调优方法论
 
@@ -58,7 +58,7 @@ MindIE推理性能可以从纯模型和服务化两个角度进行优化。
 
 - 低时延场景：实时交互（如对话系统），关注首Token生成速度（Prefill阶段优化）。
 
-- 高吞吐场景：离线批量处理（如文档生成），关注Tokens/秒（Decode阶段优化）。
+- 高吞吐场景：离线批量处理（如文档生成），关注Tokens/s（Decode阶段优化）。
 
   > [!NOTE]
   >
@@ -80,7 +80,7 @@ MindIE推理性能可以从纯模型和服务化两个角度进行优化。
   - Decode是带宽瓶颈而非算力瓶颈，理论单个Decode的Batchsize越大，总吞吐越大，直至达到显存限制。
   - 服务化的输出吞吐和非首Token时延，可参考相同并发（即Decode Batchsize）下的纯模型结果作为理论估计的上限，考虑到服务化推理会有框架侧调度等额外的时间开销，服务化吞吐的乐观估计可折算为纯模型吞吐0.8~0.9倍。
 
-- 显存瓶颈下的最大并发/maxBatchsize的理论上限：Decode阶段maxBatchSize主要受显存限制，可根据KV Cache Block数量和序列长度计算。
+- 显存瓶颈下的最大并发/maxBatchSize的理论上限：Decode阶段maxBatchSize主要受显存限制，可根据KV Cache Block数量和序列长度计算。
 
   - KV Cache缓存池以Block为单位分配，Block的大小通过MindIE服务化参数配置中的cacheBlockSize设置，一般使用默认值128，即每个Block可存储128个Token，根据使用场景的上下文长度计算每个请求需要占用的KV Cache Block数量：
 
@@ -115,7 +115,7 @@ MindIE推理性能可以从纯模型和服务化两个角度进行优化。
 |              | supportSelectBatch                   | false, 强制Prefill优先调度。                                 |
 |              | maxQueueDelayMicroseconds            | ≤50ms（减少等待延迟）。                                      |
 | **高吞吐**   | maxBatchSize（Decode阶段）           | 最大化（受显存限制）。                                       |
-|              | maxPrefillBatchSize/maxPrefillTokens | 相对调高，按照实际平均输入折算，使maxPrefilltokens在10000上下。 |
+|              | maxPrefillBatchSize/maxPrefillTokens | 相对调高，按照实际平均输入折算，使maxPrefillTokens在10000上下。 |
 |              | supportSelectBatch                   | 开启吞吐优先调度。                                           |
 |              | maxQueueDelayMicroseconds            | 等待时间加大，让测试开始时尽量组成大的Batch。                |
 |              | RequestRate（通过测试工具设定）      | 增加下发频率，提高至硬件上限。                               |
@@ -152,7 +152,7 @@ MindIE推理性能可以从纯模型和服务化两个角度进行优化。
 
 ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/zh-cn_image_0000002504087208.png)
 
-如[图2](#ZH-CN_TOPIC_0000002504087096__fig145925476375)所示，上半部分截图为纯模型测试结果，300并发下纯模型Decode阶段平均时延为35.44ms，与2.0.T3性能非常接近；下半部分为服务化测试结果，300并发下Decode阶段平均时延约为95ms，较2.0.T3版本性能劣化50%。
+如[图2](#ZH-CN_TOPIC_0000002504087096__fig145925476375)所示，上半部分截图为纯模型测试结果，300并发下纯模型Decode阶段平均时延为35.44ms，与2.0.T3性能非常接近；下半部分为服务化测试结果，300并发下Decode阶段平均时延约为95ms，较2.0.T3版本性能劣化约44%。
 
 **图2** MindIE 2.0.RC1性能测试结果<a name="ZH-CN_TOPIC_0000002504087096__fig145925476375"></a>
 
@@ -236,17 +236,17 @@ DeepSeek双机服务化推理时，实际Batchsize无法达到192。
 
 **问题现象**
 
-Qwen3-32B 单机4卡服务化部署，用户使用场景中并发较小且请求缓慢达到（最大并发40，实际使用情况接近请求速率9.4），PD混部的默认服务化配置下测试输入长度128输出长度100的性能，平均非首Token时延 48ms，但非首Token时延请求级别P99分位数（TPOT SLO P99）为157ms，导致个别请求流式输出卡顿，无法满足用户非首Token时延50ms的时延要求。
+Qwen3-32B 单机4卡服务化部署，用户使用场景中并发较小且请求缓慢到达（最大并发40，实际使用情况接近请求速率9.4），PD混部的默认服务化配置下测试输入长度128输出长度100的性能，平均非首Token时延 48ms，但非首Token时延请求级别P99分位数（TPOT SLO P99）为157ms，导致个别请求流式输出卡顿，无法满足用户非首Token时延50ms的时延要求。
 
 **解决方案**
 
-1. 观察默认服务化配置下，性能测试的初步结果如[图1](#ZH-CN_TOPIC_0000002504087058__fig57131966516)所示，可以发现（1）默认的Prefill优先调度下，首Token时延最大值也只有158ms，说明Prefill性能正常且未达到算力瓶颈（2）P75首Token时延小于50ms，说明大多数非首Token时延正常，实际Decode性能已符合预期（3）注意到非首Token的P90/P99/最大时延偏高，推测是因为请求缓慢达到，新请求的Prefill打断推理中请求的Decode，导致部分非首Token需等待新请求Prefill完成，非首Token时延激增。
+1. 观察默认服务化配置下，性能测试的初步结果如[图1](#ZH-CN_TOPIC_0000002504087058__fig57131966516)所示，可以发现（1）默认的Prefill优先调度下，首Token时延最大值也只有158ms，说明Prefill性能正常且未达到算力瓶颈（2）P75首Token时延小于50ms，说明大多数非首Token时延正常，实际Decode性能已符合预期（3）注意到非首Token的P90/P99/最大时延偏高，推测是因为请求缓慢到达，新请求的Prefill打断推理中请求的Decode，导致部分非首Token需等待新请求Prefill完成，非首Token时延激增。
 
    **图1** 性能测试初步结果<a name="ZH-CN_TOPIC_0000002504087058__fig57131966516"></a>
 
    ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/zh-cn_image_0000002503927324.png)
 
-2. 在此场景下，可以开启SupportSelectBatch，通过设置prefillTimeMsPerReq和decodeTimeMsPerReq调整Prefill和Decode的优先级，使调度器允许在一定情况下Decode优先。此策略可以减少“新请求Prefill打断推理中请求的Decode“的情况，进而提高连续Decode的占比，降低非首Token时延，如[图2](#ZH-CN_TOPIC_0000002504087058__fig99048387485)所示；虽然此策略会导致部分请求Prefill等待，但此案例场景中模型Prefill性能已经足够好，即使首Token时延略有增加，仍可通过调整优先级参数，将首Token时延控制在用户可以接受的范围内。
+2. 在此场景下，可以开启supportSelectBatch，通过设置prefillTimeMsPerReq和decodeTimeMsPerReq调整Prefill和Decode的优先级，使调度器允许在一定情况下Decode优先。此策略可以减少“新请求Prefill打断推理中请求的Decode“的情况，进而提高连续Decode的占比，降低非首Token时延，如[图2](#ZH-CN_TOPIC_0000002504087058__fig99048387485)所示；虽然此策略会导致部分请求Prefill等待，但此案例场景中模型Prefill性能已经足够好，即使首Token时延略有增加，仍可通过调整优先级参数，将首Token时延控制在用户可以接受的范围内。
 
    **图2** 非首Token时延劣化现象原理示意图<a name="ZH-CN_TOPIC_0000002504087058__fig99048387485"></a>
 
@@ -278,7 +278,7 @@ Qwen3-32B 单机4卡服务化部署，用户使用场景中并发较小且请求
 
 - Attention的TP尽量减小，增加DP，避免KV Cache复制，避免重复访问和存储。
 - 纯DP通信可节省KV Cache，但模型权重需要占更多空间。
-- 专家通信（EP）通过ATB-Models安装目录中配置文件config.json里的ep_level关键字配置，AlltoAll理论通信量会少一些。
+- 专家通信（EP）通过模型权重目录下模型配置文件config.json里的ep_level关键字配置，AlltoAll理论通信量会少一些。
 - 通信可选择走LCCL或者HCCL，通常LCCL性能更优，但部分并行策略下适配可能有问题。
 
 ### 其他优化方法

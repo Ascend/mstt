@@ -46,7 +46,7 @@ MindStudio提供多种灵活的系统级性能数据采集方式，可根据实�
 
 按照使能方式可以分为命令行采集（msprof）和AI框架Profiler接口采集（Ascend PyTorch Profiler，MindSpore Profiler）两大类。
 
-msprof命令行工具主要采集CANN层与NPU层性能数据，是其它采集接口的底座。
+msprof命令行工具主要采集CANN层与NPU层性能数据，是其他采集接口的底座。
 
 > [!NOTE]
 >
@@ -302,7 +302,7 @@ MindStudio Insight工具的软件包及资料获取方式如[表1](#ZH-CN_TOPIC_
 
 | 序号 | 名称                          | 说明                                                         |
 | ---- | ----------------------------- | ------------------------------------------------------------ |
-| 1    | Python泳道（一级流水）        | 查看Python层代码，采集时开启with stack开关可查看代码调用栈。 |
+| 1    | Python泳道（一级流水）        | 查看Python层代码，采集时开启with_stack开关可查看代码调用栈。 |
 | 2    | CANN泳道（二级流水）          | 收集ACL接口执行、GE融合、Runtime等数据。Python侧算子从一级流水下发至此二级流水，任务从二级流水出队后被下发至NPU层。 |
 | 3    | Ascend Hardware（NPU层）      | 也称Device侧，记录发生在NPU上计算、通信等任务的执行时序。    |
 | 4    | AI Core Freq（AI Core频率）   | AI Core频率，可用于观察降频问题。                            |
