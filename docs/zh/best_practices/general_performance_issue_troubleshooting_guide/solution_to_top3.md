@@ -29,7 +29,7 @@ Host Bound问题主要由算子下发延迟、CPU计算负载过重两个因素�
 | CPU计算优化  | 发挥异构算力优势 | 尽量减少AI CPU算子的使用，优先选用亲和性更优的算子，可参考[亲和算子优化策略](solution_to_top2.md#亲和算子优化策略)。 |
 |              | 发挥并行计算优势 | 促进CPU与NPU的异步并行处理（例如，将数据处理逻辑置于DataLoader中），并减少流同步操作（如谨慎使用item(), cpu(), npu() 等操作，尽量合并或避免使用）。 |
 
-此外，存在一类属于下发异常问题，即算子下发过程因为资源抢占、操作系统调度策略冲突等因素导致耗时显著增加，参考[下发异常分析](solution_to_top3.md#下发异常分析)。
+此外，存在一类属于下发异常的问题，即算子下发过程因为资源抢占、操作系统调度策略冲突等因素导致耗时显著增加，参考[下发异常分析](solution_to_top3.md#下发异常分析)。
 
 ## 流水优化
 
@@ -165,7 +165,7 @@ Python源码编译过程会尝试调用系统库。若编译时相关系统头�
 
 **编译Python**
 
-根据需求从以下地址下载对应版本的Python源码并解压：<https://www.python.org/downloads/source/>
+根据需求从以下地址下载对应版本的Python源码并解压：[Python源码下载页](https://www.python.org/downloads/source/)
 
 以Python 3.8.17为例，参考以下命令编译安装。
 
@@ -398,7 +398,7 @@ bash ci/build.sh --python=3.8 --enable_lto --enable_pgo=2
   bt
   #查看线程调用栈
   info threads
-  thread<n>
+  thread <n>
   bt
   ```
 

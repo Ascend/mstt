@@ -78,7 +78,7 @@ Profiling数据采集操作详情可参见《[msprof模型调优工具](https://
    --output_type=FP16 \
    --op_select_implmode=high_precision \
    --output=$outputPath/$outname  \
-   --soc_version=Ascendxxxyy \  # xxxyy为用户实际使用的具体芯片类型
+   --soc_version=Ascendxxxyy   # xxxyy为用户实际使用的具体芯片类型
    ```
 
 3. 重新执行ATC，将输出的信息重定向到一个日志文本文件连同ATC执行产生的fusion_result.jsonl一并获取，用于后续的性能分析。
@@ -108,7 +108,7 @@ ONNX是业内目前比较主流的模型格式，广泛用于模型交流及部�
 
 1. 将收集到的性能数据文件导入至MindStudio Insight工具中进行分析。
 
-2. 分析Free占比，通常情况Atlas 200I A2加速模块的Free占比应该比较小(<10%)。如[图1](#ZH-CN_TOPIC_0000002535807001__fig82447235328)所示，Free占比超过30%，明显存在异常。需要进一步分析该芯片的OS是否运行了其它业务导致资源占用，进而导致出现等待。
+2. 分析Free占比，通常情况下Atlas 200I A2加速模块的Free占比应该比较小(<10%)。如[图1](#ZH-CN_TOPIC_0000002535807001__fig82447235328)所示，Free占比超过30%，明显存在异常。需要进一步分析该芯片的OS是否运行了其它业务导致资源占用，进而导致出现等待。
 
    **图1** 分析Free占比<a name="ZH-CN_TOPIC_0000002535807001__fig82447235328"></a>
 
@@ -143,7 +143,7 @@ ONNX是业内目前比较主流的模型格式，广泛用于模型交流及部�
 
 ### ATC转换日志分析
 
-查耗时长的算子是否在日志中存在未命中高性能知识库的记录：
+检查耗时长的算子是否在日志中存在未命中高性能知识库的记录：
 
 - 搜索关键字1：does not hit the high-priority operator information library。
 
@@ -201,7 +201,7 @@ onnxsim -h  #查看参数说明
 onnxsim  --overwrite-input-shape="1,3,224,24" efficient.onnx efficient_sim.onnx
 ```
 
-如[图1](#ZH-CN_TOPIC_0000002535807047__fig1360715412575)所示，对导出的ONNX文件进行onnxsim后可以看到，减少了ONNX部分的操作。
+如[图1](#ZH-CN_TOPIC_0000002535807047__fig1360715412575)所示，对导出的ONNX文件进行onnxsim后可以看到，减少了ONNX模型部分的操作。
 
 **图1** 使用ONNX Simplifier工具<a name="ZH-CN_TOPIC_0000002535807047__fig1360715412575"></a>
 
@@ -271,7 +271,7 @@ aoe --framework 5 --model ./model.onnx --output model --job_type 2 --ip xx.xx.xx
 
   - Host机
 
-    加载CANN安装路径的环境变量脚本set_env.sh, CANN安装路径以***${\****install_path****}\***为例。
+    加载CANN安装路径的环境变量脚本set_env.sh, CANN安装路径以`${install_path}`为例。
 
     ```cfg
     source ${install_path}/ascend-toolkit/set_env.sh
@@ -325,10 +325,10 @@ aoe --framework 5 --model ./model.onnx --output model --job_type 2 --ip xx.xx.xx
    openssl req -newkey rsa:${KEY_LEN} -nodes -keyout device-key.pem -out device-cert.csr -subj "/C=${COUNTRY}/ST=${STATE}/L=${LOCATION}/O=${ORGANIZATION}/OU=${ORGANIZATION_UNIT}/CN=NCS"
 
    # generate device cert
-   openssl x509 -req -in device-cert.csr -days ${VALID_DAYS} -CA ca-cert.pem -CAkeyca-key.pem -CAcreateserial -out device-cert.pem -extensions ext -extfile device-ext.cnf
+   openssl x509 -req -in device-cert.csr -days ${VALID_DAYS} -CA ca-cert.pem -CAkey ca-key.pem -CAcreateserial -out device-cert.pem -extensions ext -extfile device-ext.cnf
 
    # generate host cert request
-   opensslreq-newkeyrsa:${KEY_LEN}-nodes-keyouthost-key.pem-outhost-cert.csr-subj"/C=${COUNTRY}/ST=${STATE}/L=${LOCATION}/O=${ORGANIZATION}/OU=${ORGANIZATION_UNIT}/CN=NCA"
+   openssl req -newkey rsa:${KEY_LEN} -nodes -keyout host-key.pem -out host-cert.csr -subj "/C=${COUNTRY}/ST=${STATE}/L=${LOCATION}/O=${ORGANIZATION}/OU=${ORGANIZATION_UNIT}/CN=NCA"
 
    # generate host cert
    openssl x509 -req -in host-cert.csr -days ${VALID_DAYS} -CA ca-cert.pem -CAkey ca-key.pem -CAcreateserial -out host-cert.pem -extensions ext -extfile host-ext.cnf
@@ -378,7 +378,7 @@ aoe --framework 5 --model ./model.onnx --output model --job_type 2 --ip xx.xx.xx
 
    回显如下，表示证书导入成功。
 
-   ```ColdFusion
+   ```shell
    Load cert, password, and key successfully.
    ```
 
@@ -408,13 +408,13 @@ aoe --framework 5 --model ./model.onnx --output model --job_type 2 --ip xx.xx.xx
 
    回显信息如下所示，代表NCS服务启动成功。ID为257435的进程是ncs守护进程，ID为257440的进程是ncs运行进程。
 
-   ```ColdFusion
-   root 257440 257435 0 07:54 pts/300:00:01 ncs--ip xx.xx.xx.xx --port XXXX --daemonfalse
+   ```text
+   root 257440 257435 0 07:54 pts/3 00:00:01 ncs --ip xx.xx.xx.xx --port XXXX --daemon false
    ```
 
    Host机侧：
 
-   ```ColdFusion
+   ```shell
    aoe --framework 5 --model ./model.onnx --output model --job_type 2 --ip xx.xx.xx.xx --aicore_num=1
    ```
 
@@ -430,7 +430,7 @@ aoe --framework 5 --model ./model.onnx --output model --job_type 2 --ip xx.xx.xx
    | --ip         | Device机的Ip地址。                                           |
    | --aicore_num | AI Core数量。                                                |
 
-3. 命令执行后，会有打印提示性能优化的比例，如[图2](#ZH-CN_TOPIC_0000002535807043__fig2438192682417)所示，性能优化提升53%。
+3. 命令执行后，会打印提示性能优化的比例，如[图2](#ZH-CN_TOPIC_0000002535807043__fig2438192682417)所示，性能优化提升53%。
 
    **图2** 调优回显<a name="ZH-CN_TOPIC_0000002535807043__fig2438192682417"></a>
 

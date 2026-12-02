@@ -29,7 +29,7 @@
 
 | 主要信息     | 说明                                                         |
 | ------------ | ------------------------------------------------------------ |
-| 问题场景     | 在模型训练或推理过程中，其表现未达到预期标准或竞品水平，或者出现了性能下降等异常情况。 <br/>&#8226; 性能不及预期，一般出现在模型迁移后，相较于竞品性能表现不及预期。 <br/>&#8226; 性能出现抖动，模型长稳训练过程中，随机或伴随特定事件出现性能波动。 <br/>&#8226; 集群线性度不足，集群规模扩大后，模型性能没有按照预期增长。 <br/>&#8226; 纯模型性能差，相同配置下纯模型性能异常，参考训练问题解决。<br/>&#8226; 服务化调度调优。 |
+| 问题场景     | 在模型训练或推理过程中，其表现未达到预期标准或竞品水平，或者出现了性能下降等异常情况。 <br/>&#8226; 性能不及预期，一般出现在模型迁移后，相较于竞品性能表现不及预期。 <br/>&#8226; 性能出现抖动，模型长稳训练过程中，随机或伴随特定事件出现性能波动。 <br/>&#8226; 集群线性度不足，集群规模扩大后，模型性能没有按照预期增长。 <br/>&#8226; 纯模型性能差，相同配置下纯模型性能异常，参考训练问题解决方案。<br/>&#8226; 服务化调度调优。 |
 | 当前性能指标 | 明确当前性能问题的状况，性能指标的优先级排序请参考《[PyTorch训练模型迁移调优指南](https://gitcode.com/Ascend/ModelZoo-PyTorch/blob/master/PyTorch/docs/zh/README.md)》中的“性能调优 > 性能概述 > [性能指标介绍](https://gitcode.com/Ascend/ModelZoo-PyTorch/blob/master/PyTorch/docs/zh/performance_tuning/performance_overview.md)”章节。 |
 
 **表3** 优化目标<a name="ZH-CN_TOPIC_0000002503927266__table8794114914508"></a>
@@ -68,9 +68,9 @@
 
 理想情况下，NPU侧的计算流水不停运转，不会出现NPU等待CPU的场景，一旦出现下发延迟，将导致流水线阻塞，从而影响AI Core的算力利用率。此时即判定存在下发问题。下发问题主要通过MindStudio Insight工具中[时间线（Timeline）](performance_tool_usage.md#performance_tool_usage09)进行观察，若存在下列任一现象，请参考[下发异常分析](solution_to_top3.md#下发异常分析)进行分析。
 
-- 覆盖Free Time占比过大：Overlap Analysis中Free Time占比远超Computing和Communication。理想的Free Time占比应在10%以内。
+- 覆盖分析Free Time占比过大：Overlap Analysis中Free Time占比远超Computing和Communication。理想的Free Time占比应在10%以内。
 
-  **图2** 查看Free
+  **图2** 查看Free Time占比
 
   ![img](../../figures/best_practices/general_performance_issue_troubleshooting_guide/zh-cn_image_0000002535807195.png)
 
@@ -92,7 +92,7 @@
 
 > [!NOTE]
 >
-> 在大集群场景中，全量集群的Profiling可能会数据量过大，不利于分析，建议使用[模型调优快速分析（msprof-analyze命令行工具）](performance_tool_usage.md#performance_tool_usage01)中的cluster_analyze（集群分析）工具先对全量Profiling做一遍集群分析，将交付件cluster_analysis_output目录导入MindStudio Insight，观察是否存在明显快慢卡或通信传输问题，再挑选部分感兴趣卡的Profiling，从单卡维度分析。
+> 在大集群场景中，全量集群的Profiling数据量可能会过大，不利于分析，建议使用[模型调优快速分析（msprof-analyze命令行工具）](performance_tool_usage.md#performance_tool_usage01)中的cluster_analyze（集群分析）工具先对全量Profiling做一遍集群分析，将交付件cluster_analysis_output目录导入MindStudio Insight，观察是否存在明显快慢卡或通信传输问题，再挑选部分感兴趣卡的Profiling，从单卡维度分析。
 
 - **图5**为MindStudio Insight通信（Communication）界面中的“通信耗时分析”功能，其中每一个色块代表一个集合通信算子，其长度代表通信算子的执行时间。如果对于某个集合通信算子，不同卡间通信算子执行时间差距非常大，说明通信算子耗时最短的那张卡是慢卡（其他卡都在等此慢卡）。
 
