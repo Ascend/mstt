@@ -35,7 +35,7 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
       xx *mstx_torch_plugin-1.0-py3-none-any.whl
       ```
 
-3. 安装mstx_torch_plugin
+3. 安装mstx_torch_plugin。
 
    ```bash
    pip install mstx_torch_plugin-1.0-py3-none-any.whl
@@ -84,6 +84,6 @@ Ascend PyTorch Profiler中的[采集并解析msprof_tx数据](https://gitcode.co
 
 采集的性能数据使用MindStudio Insight工具打开，可视化效果如下：
 
-![result](img/result.png)
+![MindStudio Insight中dataloader函数打点耗时数据的上层应用可视化时间线](img/result.png)
 
 上图以dataloader函数为例，与mstx数据相似，在上层应用数据中展示。
