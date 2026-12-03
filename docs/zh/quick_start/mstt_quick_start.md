@@ -1,21 +1,23 @@
 # 训练开发工具链快速入门
 
+本文档介绍训练开发工具链msTT，汇总精度调试、性能调优、在线监控、脚本迁移四类工具的功能定位与快速入门入口，适用于需要在昇腾AI训练开发场景中选择合适工具的开发者。
+
 <br>
 
 ## 1. 概述
 
 ### 1.1 功能简介
 
-MindStudio Training Tools（msTT）是面向昇腾 AI 训练开发场景的开源全流程工具链，为开发者提供从精度调试到在线运维的全周期工具支持。工具链涵盖精度、性能、监控、迁移四大环节，帮助开发者在昇腾硬件上高效应对 Loss 异常、性能不达标等训练开发中的典型挑战，实现精度与性能双优。
+MindStudio Training Tools（msTT）是面向昇腾AI训练开发场景的开源全流程工具链，为开发者提供从精度调试到在线运维的全周期工具支持。工具链涵盖精度、性能、监控、迁移四大环节，帮助开发者在昇腾硬件上高效应对 Loss 异常、性能不达标等训练开发中的典型挑战，实现精度与性能双优。
 
 ### 1.2 核心能力
 
-msTT 围绕训练开发的关键阶段，提供以下核心能力：
+msTT围绕训练开发的关键阶段，提供以下核心能力：
 
 - **精度调试**：支持全场景精度采集与分级对比分析，结合可视化手段帮助开发者快速定位精度偏差根因。
 - **性能调优**：覆盖数据采集、瓶颈分析、可视化诊断、内存调优和性能剖析，提供从单算子到集群的多层级性能优化手段。
 - **在线监控**：面向集群的实时性能监控与故障定位，支持落盘与在线采集，保障训练任务的稳定运行。
-- **脚本迁移**：提供 PyTorch 训练脚本的 NPU 兼容性分析与适配能力，辅助完成从 GPU 到昇腾 NPU 的迁移。
+- **脚本迁移**：提供PyTorch训练脚本的 NPU 兼容性分析与适配能力，辅助完成从 GPU 到昇腾 NPU 的迁移。
 
 ### 1.3 本文用途
 
@@ -34,4 +36,4 @@ msTT 围绕训练开发的关键阶段，提供以下核心能力：
 |  性能  | **msPTI**          | **【性能剖析】** 面向昇腾的 Profiling API，可据此开发 NPU 应用性能分析工具。 | [点击查看](https://gitcode.com/Ascend/mspti/blob/master/docs/zh/quick_start/mspti_quick_start.md) |
 |  监控  | **msMonitor**      | **【在线监控】** 一站式监控，支持落盘与在线采集，面向集群的监测与问题定位。 | [点击查看](https://gitcode.com/Ascend/msmonitor/blob/master/docs/zh/quick_start/msmonitor_quick_start.md) |
 |  迁移  | **msTransplant**   | **【分析迁移】** PyTorch 训练脚本一键迁移至昇腾 NPU，支持少量改码或零改码完成迁移。 |    [点击查看](../../../msfmktransplt/README.md#快速入门)     |
-| 智能体 | **msAgent**        | **【调试调优】** 在性能调优、精度分析、模型量化、算子优化、文档体验与代码审查等任务中更快定位问题并形成可执行建议 | [点击查看](https://gitcode.com/Ascend/msagent/blob/master/docs/zh/quick_start/msagent_quick_start.md) |
+| 智能体 | **msAgent**        | **【调试调优】** 在性能调优、精度分析、模型量化、算子优化、文档体验与代码审查等任务中更快定位问题并形成可执行建议。 | [点击查看](https://gitcode.com/Ascend/msagent/blob/master/docs/zh/quick_start/msagent_quick_start.md) |

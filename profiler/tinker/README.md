@@ -1,17 +1,19 @@
 # Tinker
 
+本文档介绍Tinker大模型并行策略自动寻优系统，根据提供的训练脚本完成约15分钟的单节点NPU性能测量并推荐时间开销最优的并行策略训练脚本，适用于需要为训练脚本确定高性能并行策略的用户。
+
 ## 功能概述
 
 Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供的训练脚本，进行约15分钟的单节点NPU性能测量，推荐高性能并行策略训练脚本。
 
-1. 数据测量：指定待优化的`.sh`训练脚本，`Tinker`通过`profiler`，获取指定模型在当前硬件上，各模型子图在不同并行策略下的开销性能数据；
+1. 数据测量：指定待优化的`.sh`训练脚本，`Tinker`通过`profiler`，获取指定模型在当前硬件上，各模型子图在不同并行策略下的开销性能数据。
 2. 策略寻优：指定待优化的`.sh`训练脚本以及步骤1测量数据，`Tinker`通过`optimizer`，推荐时间开销最优的并行策略。
 3. 获取推荐结果脚本：策略寻优默认将脚本生成在`./results/`下的子文件夹中。
 4. 推荐使用一键运行功能，自动执行数据测量&策略寻优。
 
 ## 使用前CheckList
 
-1. 配置训练框架相关环境：请确保当前环境已安装/配置`CANN套件`、`训练框架依赖库`、`Megatron`、`MindSpeed加速库`等依赖（Tinker运行需要训练框架能力）；
+1. 配置训练框架相关环境：请确保当前环境已安装/配置CANN套件、训练框架依赖库、Megatron、MindSpeed加速库等依赖（Tinker运行需要训练框架能力）。
 
    | 软件及版本     | 对应分支                           |
    |-----------|--------------------------------|
@@ -26,7 +28,7 @@ Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供�
 
    备注：ModelLink从1.0.0开始正式更名为MindSpeed-LLM，Tinker支持上述版本的ModelLink/MindSpeed-LLM，建议使用最新版本以获得更好的性能和功能支持。
 
-2. 准备`待优化训练脚本`：配置待优化的`.sh`训练脚本，特别是词表文件（TOKENIZER_PATH或TOKENIZER_MODEL）和数据文件（DATA_PATH）路径配置（Tinker寻优时需要对齐用户实际训练时的模型（训练配置））；
+2. 准备`待优化训练脚本`：配置待优化的`.sh`训练脚本，特别是词表文件（TOKENIZER_PATH或TOKENIZER_MODEL）和数据文件（DATA_PATH）路径配置（Tinker寻优时需要对齐用户实际训练时的模型（训练配置））。
 
 3. 导入MindSpeed-LLM框架路径`export ML_PATH=/XX/XX/XX/MindSpeed-LLM`
 
@@ -42,7 +44,9 @@ Tinker大模型并行策略自动寻优系统（简称Tinker），根据提供�
 
 `python /xxx/tinker/tinker_auto_parallel.py --mode all --config_path XXX.json ...`
 
-【命令示例】请修改入参后运行
+【命令示例】
+
+请修改入参后运行。
 
 ```shell
 python /xxx/tinker/tinker_auto_parallel.py --mode all --config_path /xxx/tinker/parameter_config.json
@@ -50,8 +54,8 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 ```
 
 - `--mode`：位置参数，推荐使用一键运行(all)功能，此外支持性能测量(profile)、策略寻优(search)、模拟仿真(simulate)三种模式。
-- 默认全量参数位于 /xxx/tinker/utils/constant.py
-- `--config_path`：(可选) 位置参数，用于指定配置文件路径，默认配置文件位于/xxx/tinker/parameter_config.json。使用该参数会覆盖原始路径/xxx/tinker/utils/constant.py。客户可以在config_path里调整参数。
+- 默认全量参数位于 /xxx/tinker/utils/constant.py。
+- `--config_path`：(可选) 位置参数，用于指定配置文件路径，默认配置文件位于/xxx/tinker/parameter_config.json。使用该参数会覆盖原始路径/xxx/tinker/utils/constant.py。用户可以在config_path里调整参数。
 - `--is_full_tune`：布尔值，标记是否为全参微调任务，默认为False，程序会通过脚本路径中关键字`tune` `full`检测，自动赋值，用户无需感知。
 
 以下三种模式参数可以在config_path里做修改也可以直接加入命令行。
@@ -60,7 +64,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 - `--model_name`: 位置参数，用于标识模型名称。
 - `--model_size`: 位置参数，用于标识模型尺寸。
-- `--pretrain_script_path`: 指定`待优化脚本`
+- `--pretrain_script_path`: 指定`待优化脚本`。
 - `--version`: 指定使用的MindSpeed-LLM框架版本，可选`1.2` `1.1` `1.0` `1.0.0` `2.0.0` `2.3.0`分别对应`1.0.RC3` `1.0.RC2` `1.0.RC1` `1.0.0` `2.0.0` `2.3.0`(可选，默认值1.1)。
 - `--max_npu`: 指定最大NPU数(可选，默认值8)。
 
@@ -78,7 +82,7 @@ python /xxx/tinker/tinker_auto_parallel.py --mode all --pretrain_script_path /xx
 
 【simulate模式参数】
 
-- `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件。
+- `--profiled_data_path`: 指定性能数据所在路径，也可以只传入文件夹名称，Tinker会在`./profiled_data`路径下寻找该文件夹。
 - `--global_batch_size` `--num_nodes` `--num_npus_per_node`: 分别指定数据批尺寸、节点数量、单节点计算卡数。
 - `--simu_tp`: 指定tp值(可选，默认值1)。
 - `--simu_pp`: 指定pp值(可选，默认值1)。
