@@ -42,9 +42,7 @@ class DynamicShapeTransformer(cst.CSTTransformer):
             return False
         return True
 
-    def leave_Call(
-            self, original_node: "Call", updated_node: "Call"
-    ) -> "BaseExpression":
+    def leave_Call(self, original_node: cst.Call, updated_node: cst.Call) -> cst.BaseExpression:
         if not self._check_if_need_hook(original_node):
             return updated_node
         func_arg = cst.Arg(value=updated_node.func)
@@ -55,17 +53,21 @@ class DynamicShapeTransformer(cst.CSTTransformer):
                 index += 1
             if arg.keyword and arg.keyword.value == 'self':
                 position = self.get_metadata(cst.metadata.PositionProvider, original_node)
-                msg = 'In Python, `self` is usually used to represent an instance object of a class, ' \
-                      'please do not use it as a keyword argument'
+                msg = (
+                    'In Python, `self` is usually used to represent an instance object of a class, '
+                    'please do not use it as a keyword argument'
+                )
                 translog.warning(
-                    "%-21s %-35s %s" % ("line: %s ~ %s" % (position.start.line, position.end.line), ":", msg))
+                    "%-21s %-35s %s" % ("line: %s ~ %s" % (position.start.line, position.end.line), ":", msg)
+                )
                 if index == 1:
                     arg = arg.with_changes(keyword=None, equal=cst.MaybeSentinel.DEFAULT)
                 else:
                     continue
             if isinstance(arg.value, cst.GeneratorExp):
-                args.append(arg.deep_clone().with_changes(
-                    value=cst.ListComp(elt=arg.value.elt, for_in=arg.value.for_in)))
+                args.append(
+                    arg.deep_clone().with_changes(value=cst.ListComp(elt=arg.value.elt, for_in=arg.value.for_in))
+                )
             else:
                 args.append(arg)
         string_quote = "'"
@@ -82,24 +84,28 @@ class DynamicShapeTransformer(cst.CSTTransformer):
         if line_key not in self.line_number_func_dict:
             self.line_number_func_dict[line_key] = -1
         self.line_number_func_dict[line_key] += 1
-        return updated_node.with_changes(func=cst.Attribute(value=cst.Name("DETECTOR"), attr=cst.Name("hook_func")),
-                                         args=[func_arg,
-                                               cst.Arg(value=cst.SimpleString(
-                                                   value=string_quote + func_name + string_quote)),
-                                               cst.Arg(value=cst.Integer(f"{self.line_number_func_dict[line_key]}")),
-                                               *args])
+        return updated_node.with_changes(
+            func=cst.Attribute(value=cst.Name("DETECTOR"), attr=cst.Name("hook_func")),
+            args=[
+                func_arg,
+                cst.Arg(value=cst.SimpleString(value=string_quote + func_name + string_quote)),
+                cst.Arg(value=cst.Integer(f"{self.line_number_func_dict[line_key]}")),
+                *args,
+            ],
+        )
 
     def leave_Module(self, original_node: cst.Module, updated_node: cst.Module) -> cst.Module:
         self.line_number_func_dict = {}
         body = list(updated_node.body)
         for i, body_item in enumerate(body):
             if self.verify_import_position(body_item):
-                new_body = body[:i] + [cst.parse_statement("from msft_dynamic_analysis.hook import DETECTOR")] + body[
-                                                                                                                 i:]
+                new_body = (
+                    body[:i] + [cst.parse_statement("from msft_dynamic_analysis.hook import DETECTOR")] + body[i:]
+                )
                 return updated_node.with_changes(body=tuple(new_body))
         return updated_node
 
-    def on_visit(self, node: "CSTNode") -> bool:
+    def on_visit(self, node: cst.CSTNode) -> bool:
         getattr(self, f'visit_{type(node).__name__}')(node)
         return True
 
@@ -119,14 +125,18 @@ class DynamicShapeTransformer(cst.CSTTransformer):
         parent_node = self._get_parent_node(original_node, m.FunctionDef())
         if not isinstance(parent_node, cst.Module):
             if parent_node.decorators:
-                return self.get_full_name_for_node(parent_node.decorators[0].decorator) not in \
-                       ('torch.jit.script', 'torch.jit.script_method')
+                return self.get_full_name_for_node(parent_node.decorators[0].decorator) not in (
+                    'torch.jit.script',
+                    'torch.jit.script_method',
+                )
             if self.get_full_name_for_node(parent_node.name) == '__init__':
                 return False
         parent_node = self._get_parent_node(parent_node, m.ClassDef())
         if not isinstance(parent_node, cst.Module) and parent_node.decorators:
-            return self.get_full_name_for_node(parent_node.decorators[0].decorator) not in \
-                   ('torch.jit.script', 'torch.jit.script_method')
+            return self.get_full_name_for_node(parent_node.decorators[0].decorator) not in (
+                'torch.jit.script',
+                'torch.jit.script_method',
+            )
         return True
 
     def _get_parent_node(self, node, condition):
