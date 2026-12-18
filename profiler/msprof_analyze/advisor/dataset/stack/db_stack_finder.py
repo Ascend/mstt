@@ -91,9 +91,31 @@ class DBStackFinder:
     SELECT name, taskType, globalTaskId FROM COMMUNICATION_SCHEDULE_TASK_INFO
     """
 
+    QUERY_TASK_SEQUENCE_TEMPLATE = """
+    WITH combined_tasks AS (
+        SELECT name, taskType, globalTaskId FROM COMPUTE_TASK_INFO
+        {comm_schedule}
+    )
+    SELECT
+        task.globalTaskId AS global_task_id,
+        task.taskId AS task_id,
+        str.value AS op_name,
+        str_type.value AS task_type
+    FROM combined_tasks ct
+    JOIN TASK task ON ct.globalTaskId = task.globalTaskId
+    JOIN STRING_IDS str ON str.id = ct.name
+    JOIN STRING_IDS str_type ON str_type.id = ct.taskType
+    ORDER BY task.globalTaskId ASC
+    """
+
     def __init__(self, db_path):
         self._db_path = db_path
         self.related_table = [Constant.TABLE_PYTORCH_API, Constant.TABLE_PYTORCH_CALLCHAINS]
+        self.task_neighbor_tables = [
+            Constant.TABLE_TASK,
+            Constant.TABLE_COMPUTE_TASK_INFO,
+            Constant.TABLE_STRING_IDS,
+        ]
         self.stack_map = {}
 
     def get_task_stack_by_op_name(self, op_name: List[str], task_type: str):
@@ -109,16 +131,51 @@ class DBStackFinder:
             comm_schedule = self.COMBINE_COMMUNICATION_SCHEDULE_INFO \
                 if DBManager.check_tables_in_db(self._db_path, Constant.TABLE_COMMUNICATION_SCHEDULE_TASK_INFO) \
                 else ""
-            if not self._query_stack(tag, self.QUERY_TASK_STACK_WITH_NAME_TEMPLATE.format(comm_schedule=comm_schedule),
-                                     [task_type]):
-                return []
+            self._query_stack(tag, self.QUERY_TASK_STACK_WITH_NAME_TEMPLATE.format(comm_schedule=comm_schedule),
+                              [task_type])
 
-        df = self.stack_map[tag]
-        filtered_df = df[df['op_name'].isin(op_name)]
+        df = self.stack_map.get(tag)
+        if df is not None and not df.empty:
+            filtered_df = df[df['op_name'].isin(op_name)]
+            if not filtered_df.empty:
+                return filtered_df[['task_id', 'op_name', 'task_type', 'call_stack']].values.tolist()
+        return self.get_task_neighbor_context_by_op_name(op_name, task_type)
 
-        if filtered_df.empty:
+    def get_task_neighbor_context_by_op_name(self, op_name: List[str], task_type: str, window: int = 3):
+        """Fallback attribution for NPUGraph/ACLGraph or ``with_stack=False`` traces.
+
+        When ``PYTORCH_CALLCHAINS`` has no rows for a captured device kernel,
+        format its surrounding ``±window`` kernels ordered by ``globalTaskId``
+        so analysts can pinpoint the exact callsite inside captured graphs.
+        """
+        if not op_name or window < 1:
             return []
-        return filtered_df[['task_id', 'op_name', 'task_type', 'call_stack']].values.tolist()
+        seq_tag = "task_sequence"
+        if seq_tag not in self.stack_map:
+            if not (os.path.exists(self._db_path) and
+                    DBManager.check_tables_in_db(self._db_path, *self.task_neighbor_tables)):
+                self.stack_map[seq_tag] = None
+            else:
+                comm_schedule = self.COMBINE_COMMUNICATION_SCHEDULE_INFO \
+                    if DBManager.check_tables_in_db(self._db_path, Constant.TABLE_COMMUNICATION_SCHEDULE_TASK_INFO) \
+                    else ""
+                self._query_table(seq_tag, self.QUERY_TASK_SEQUENCE_TEMPLATE.format(comm_schedule=comm_schedule))
+
+        seq_df = self.stack_map.get(seq_tag)
+        if seq_df is None or seq_df.empty or 'global_task_id' not in seq_df.columns:
+            return []
+        target_ops = set(op_name)
+        rows = seq_df[['task_id', 'op_name', 'task_type']].values.tolist()
+        results = []
+        total = len(rows)
+        for idx, (tid, name, ttype) in enumerate(rows):
+            if ttype != task_type or name not in target_ops:
+                continue
+            prev_ops = [rows[j][1] for j in range(max(0, idx - window), idx)]
+            next_ops = [rows[j][1] for j in range(idx + 1, min(total, idx + 1 + window))]
+            ctx = f"[GraphNeighbor ±{window}] prev={prev_ops} -> [{name}] -> next={next_ops}"
+            results.append([tid, name, ttype, ctx])
+        return results
 
     def get_api_stack_by_api_index(self, index_list: List[int]):
         """
@@ -147,6 +204,9 @@ class DBStackFinder:
         if not self._is_db_contains_stack():
             self.stack_map[name] = None
             return False
+        return self._query_table(name, sql, params=params)
+
+    def _query_table(self, name, sql, params=None):
         conn, cursor = None, None
         try:
             conn, cursor = DBManager.create_connect_db(self._db_path)
