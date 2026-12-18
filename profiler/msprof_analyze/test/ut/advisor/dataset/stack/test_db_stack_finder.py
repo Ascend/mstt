@@ -78,3 +78,40 @@ class TestDBStackFinder(unittest.TestCase):
         stack_info = db_stack_finder.get_api_stack_by_api_index([15])
         self.assertEqual(stack_info, {15: "/test/test.py(16):test"})
 
+    def test_get_task_stack_falls_back_to_graph_neighbors_without_callchains(self):
+        import os
+        import sqlite3
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_path = os.path.join(tmpdir, "ascend_pytorch_profiler_0.db")
+            conn = sqlite3.connect(db_path)
+            conn.executescript(
+                """
+                CREATE TABLE STRING_IDS (id INTEGER PRIMARY KEY, value TEXT);
+                CREATE TABLE TASK (globalTaskId INTEGER PRIMARY KEY, taskId INTEGER, connectionId INTEGER);
+                CREATE TABLE COMPUTE_TASK_INFO (globalTaskId INTEGER, name INTEGER, taskType INTEGER);
+                INSERT INTO STRING_IDS VALUES
+                    (1, 'AI_CORE'), (2, 'AI_CPU'),
+                    (10, 'aclnnLogicalNot'), (11, 'aclnnBitwiseAnd_BitwiseAndAiCpu'),
+                    (12, 'MegaMoe'), (13, 'aclnnAdd');
+                INSERT INTO TASK VALUES (100, 1, 0), (101, 2, 0), (102, 3, 0), (103, 4, 0);
+                INSERT INTO COMPUTE_TASK_INFO VALUES
+                    (100, 10, 1), (101, 11, 2), (102, 12, 1), (103, 13, 1);
+                """
+            )
+            conn.commit()
+            conn.close()
+
+            finder = DBStackFinder(db_path)
+            stack_info = finder.get_task_stack_by_op_name(
+                ["aclnnBitwiseAnd_BitwiseAndAiCpu"], "AI_CPU"
+            )
+            self.assertEqual(len(stack_info), 1)
+            self.assertEqual(stack_info[0][0], 2)
+            self.assertEqual(stack_info[0][1], "aclnnBitwiseAnd_BitwiseAndAiCpu")
+            self.assertEqual(stack_info[0][2], "AI_CPU")
+            self.assertIn("aclnnLogicalNot", stack_info[0][3])
+            self.assertIn("MegaMoe", stack_info[0][3])
+            self.assertIn("[GraphNeighbor ±3]", stack_info[0][3])
+
